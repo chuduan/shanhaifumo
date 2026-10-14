@@ -15,7 +15,7 @@
 | `mainmenu/` | 主界面贴图，以及**与 ESC 菜单共用**的按钮贴图 | `menu_background.png`、`menu_button_normal.png`、`menu_button_hover.png`、`menu_button_pressed.png`、`esc_menu_panel.png`（ESC 菜单面板） |
 | `map/` | 地图界面贴图（各张地图的背景、卷轴、阴阳鱼） | `mountain_map_background.png`、`sea_map_background.png`、`scroll.png`、`scroll_mirrored.png`、`level_button_normal.png`、`level_button_hover.png`、`level_button_pressed.png`、`dark_fish_normal.png`、`dark_fish_hover.png`、`dark_fish_pressed.png`、`light_fish_normal.png`、`light_fish_hover.png`、`light_fish_pressed.png` |
 | `ui_hud/` | **通用 UI 贴图**：按钮、面板底、方框外框等（不限战斗 HUD） | `back_button_normal/hover/pressed.png`、`prev_button_normal/hover/pressed.png`、`next_button_normal/hover/pressed.png`、`deck_edit_button_normal/hover/pressed.png`、`start_battle_button_normal/hover/pressed.png`、`description_panel.png`、`role_slot_frame.png`、`pollution_icon.png`；战斗 HUD 贴图尚未开始 |
-| `cards/` | 卡牌贴图 | 空（卡牌尚未实现） |
+| `cards/` | **卡牌贴图**，**按角色分子目录**：该角色的**外框**（`card_frame.png`）与**卡插画**（`<card_id>.png`）都放在 `cards/<role_id>/` 下；`cards/` 根目录留给"全体共用"的贴图（现在没有） | `yunlan/card_frame.png`（云岚的外框，**同时兼作共用外框**）、`yunlan/illustration_placeholder.png`（插画占位样例）、`yunlan/hand_thunder.png`（掌心雷的插画） |
 | `enemies/` | 敌人贴图，**命名与敌人名一致**最省事 | 空（敌人美术尚未制作）。敌人**本体**见 [`10_enemy.md`](10_enemy.md)；`texture_path` 留空不影响敌人使用 |
 | `levels/` | 关卡内场景贴图：**每个关卡 5 张阶段背景** | `level0_1…level6_5_background.png`，共 7 关 × 5 阶段 = 35 张，全部是同一张纯色底（见下方逐项表与 [`12_levels.md`](12_levels.md)） |
 | `roles/` | **角色贴图**：剪影、海报、奥义图案、局内形象，以及角色还没有美术时的占位；命名以 `role_id` 为前缀 | 云岚：`yunlan_poster.png`（海报）、`yunlan_cut.png`（剪影）、`yunlan_ultimate.png`（奥义图案）、`yunlan_ingame.png`（局内形象）；另有 `yunlan_energy.png`（另一个螺旋，**尚未被任何界面引用**）；占位：`ultimate_button.png`（奥义按钮圆形底衬）、`role_poster_placeholder.png`（海报兜底） |
@@ -49,6 +49,9 @@
 | `roles/yunlan_energy.png` | 云岚：另一个螺旋图案，猜测是「能量灌注」的能力图标 | 100×100 | 同上 | **尚无引用者**：界面里还没有能力图标这个元素（见 [`14_roles.md`](14_roles.md) 待定） |
 | `roles/yunlan_ingame.png` | 云岚：**局内形象**（竖排「云岚」），显示在局内界面屏幕左侧 | 100×191 | 白底 + 黑字，**完全不透明** | `RoleDefinition.ingame_texture` → 局内 `InGame/Character`（`InGameSettings.character_texture` 是暂定值，见 [`05_ui_hud.md`](05_ui_hud.md)） |
 | `roles/role_poster_placeholder.png` | 角色海报占位（兜底背景） | 1920×1080 | 纯色 `#E9E1D2` | `RoleSelectSettings.poster_fallback_texture` → `RoleSelect/Background`（角色没有海报时用） |
+| `cards/yunlan/card_frame.png` | **云岚的卡牌外框**（按角色统一；**目前同时兼作全体共用外框**）。一张贴图里画了三样：**宣纸底 + 外框线 + 插画框线**（线宽 4px） | 220×320 | 宣纸 `#E9E1D2` 底 + 墨 `#2F2B26` 描边（画在图片内） | `RoleDefinition.card_frame_texture`（云岚）与 `CardSettings.default_frame_texture` → 卡面 `Card/Frame` |
+| `cards/yunlan/illustration_placeholder.png` | **插画占位 / 样例**：卡还没有插画时填在插画框里；也是"复制样例插画"的来源 | 196×119 | 纯色 `#C8BFB0`（淡墨，画在图片内） | `CardSettings.illustration_placeholder_texture` → 卡面 `Card/Illustration` |
+| `cards/yunlan/hand_thunder.png` | **掌心雷的插画**（暂时是上一行那张样例的**逐字节复制**） | 196×119 | 同上 | `CardDefinition.illustration_texture`（`data/cards/hand_thunder.tres`）→ 卡面 `Card/Illustration` |
 | `levels/level{关卡号}_{阶段号}_background.png` | 关卡内**阶段背景**：每个关卡 5 个阶段各一张（1–2 普通敌人、3 精英敌人、4 奇遇、5 领主敌人，见 [`12_levels.md`](12_levels.md)） | 1920×1080 | 纯色 `#E9E1D2`（宣纸米白，画在图片内） | `InGameSettings.background_texture` → `InGame/Background`；**当前固定用 `level0_1`**，关卡与阶段接上传递后改为按当前关卡/阶段取图 |
 | `map/dark_fish_normal.png`、`map/dark_fish_hover.png`、`map/dark_fish_pressed.png` | 阴鱼三态（黑色逗点形，内含白色鱼眼） | 277×397（三张同画布） | 纯色画在图片内：身体普通/悬停/按下 = `#000000` / `#423C34` / `#6F6759`，鱼眼恒为 `#FFFFFF` | `MapSettings.dark_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/DarkFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
 | `map/light_fish_normal.png`、`map/light_fish_hover.png`、`map/light_fish_pressed.png` | 阳鱼三态（白色逗点形，内含黑色鱼眼） | 242×392（三张同画布） | 纯色画在图片内：身体普通/悬停/按下 = `#FFFFFF` / `#CFC7B4` / `#A79E8B`，鱼眼恒为 `#000000` | `MapSettings.light_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/LightFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
@@ -81,6 +84,8 @@
 | `menu_settings.tres` | `MenuSettings` | 主界面背景贴图、按钮三态贴图、按钮尺寸/字号/文字色/间距，以及按钮列表（`MenuButtonDefinition` 的 `button_id`、`text`、`action`、`target_scene_path`） | [`05_ui_hud.md`](05_ui_hud.md) |
 | `map_settings.tres` | `MapSettings` | 卷轴两份贴图与滑动距离/时长、阴阳鱼**三态贴图（6 张）**与拼合布局/开卷间距/旋转时长、关卡按钮三态贴图与尺寸/字号/颜色，以及**地图列表**（`MapDefinition`：`map_id`、`background_texture`、`entry_fish`，以及它自己的 `level_buttons`） | [`05_ui_hud.md`](05_ui_hud.md) |
 | `role_select_settings.tres` | `RoleSelectSettings` | 角色选择界面的全部贴图（四类三态按钮、描述面板底、方框外框、数字小圆、奥义底衬与海报兜底）、**奥义按钮的明暗参数**、全部布局坐标与尺寸、描述面板文字的字号/颜色/偏移，以及**角色列表**（`RoleDefinition`：`role_id` 与四段文案、海报/剪影/奥义图案） | [`05_ui_hud.md`](05_ui_hud.md)、[`14_roles.md`](14_roles.md) |
+| `card_settings.tres` | `CardSettings` | **卡面**尺寸（220×320）、共用外框贴图与插画占位贴图、名称/插画/描述三区的坐标与尺寸、名称与描述的字号与颜色、描述的水平对齐 | [`05_ui_hud.md`](05_ui_hud.md)（「卡面约定」）、[`09_cards.md`](09_cards.md) |
+| `cards/hand_thunder.tres` | `CardDefinition` | **首张卡牌「掌心雷」**：`card_id`、卡名、卡面描述（伤害写在文字里）、插画贴图 | [`09_cards.md`](09_cards.md)（「已有卡牌」） |
 
 配置资源由场景或节点的 Inspector 属性引用（如 `MainMenu.menu_settings`），不通过硬编码路径加载。
 

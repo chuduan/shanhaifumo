@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardSettings" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_settings.gd" id="1_settings"]
+[ext_resource type="Texture2D" path="res://assets/textures/cards/yunlan/card_frame.png" id="2_default_frame"]
+[ext_resource type="Texture2D" path="res://assets/textures/cards/yunlan/illustration_placeholder.png" id="3_illustration_placeholder"]
+
+[resource]
+script = ExtResource("1_settings")
+card_size = Vector2(220, 320)
+default_frame_texture = ExtResource("2_default_frame")
+title_rect = Rect2(4, 0, 212, 34)
+title_font_size = 24
+title_color = Color(0.184314, 0.168627, 0.14902, 1)
+illustration_frame_rect = Rect2(8, 34, 204, 127)
+illustration_border_width = 4
+illustration_placeholder_texture = ExtResource("3_illustration_placeholder")
+description_rect = Rect2(12, 168, 196, 140)
+description_font_size = 16
+description_color = Color(0.184314, 0.168627, 0.14902, 1)
+description_alignment = 1

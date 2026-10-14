@@ -22,19 +22,21 @@
 godot --path <仓库根目录> --headless --script res://tests/main_menu_smoke.gd
 ```
 
+6. 想在 VS Code 里用 Godot 的 MCP 服务：仓库里带了 `.vscode/mcp.json`，但里面的 `GODOT_PATH` 是**上一个使用者机器上的绝对路径**，把它改成你自己那份 Godot 可执行文件的路径再用。
+
 ## 3. 目录地图
 
 | 路径 | 放什么 |
 |---|---|
-| `scenes/` | 场景 `.tscn`：`MainMenu`、`MapScreen`、`RoleSelect`、`InGame`、`EscMenu`（Autoload） |
-| `scripts/` | 行为脚本 `.gd` 与配置资源类 |
+| `scenes/` | 场景 `.tscn`：`MainMenu`、`MapScreen`、`RoleSelect`、`InGame`、`EscMenu`（Autoload）、`Card`（可复用的**卡面**） |
+| `scripts/` | 行为脚本 `.gd` 与配置资源类（含卡牌与牌堆：`card_definition.gd`、`card_pile.gd`、`card_piles.gd`） |
 | `enemies/` | **敌人本体**：一个敌人一个 `.gd`，**文件名即敌人名** |
 | `data/` | **可调数值与外观**（`.tres`），每个界面一份 |
-| `assets/textures/` | 贴图，按用途分子目录：`mainmenu/`、`map/`、`ui_hud/`、`roles/`、`levels/`、`enemies/`、`cards/` |
+| `assets/textures/` | 贴图，按用途分子目录：`mainmenu/`、`map/`、`ui_hud/`、`roles/`、`levels/`、`enemies/`、`cards/`（里面再按角色分子目录） |
 | `docs/bible/` | **设计权威**：分模块 + `_index.md`（入口）+ `99_decisions.md`（决策记录） |
 | `docs/setting/` | 手写设定草稿（**需求输入**，不是权威定义） |
 | `docs/handoff.md` | 本文件 |
-| `tests/` | 冒烟测试（7 个），无窗口运行 |
+| `tests/` | 冒烟测试（8 个），无窗口运行 |
 | `tools/` | 开发期工具，**不参与游戏运行、不打包** |
 | `agents.md` | 给 AI 协作者的工作流前导（人可略过） |
 
@@ -79,7 +81,7 @@ godot --path <仓库根目录> --headless --script res://tests/main_menu_smoke.g
 
 ## 5. 改完怎么验证
 
-7 个无窗口冒烟测试，各自独立：
+9 个无窗口冒烟测试，各自独立：
 
 | 测试 | 覆盖什么 |
 |---|---|
@@ -90,19 +92,21 @@ godot --path <仓库根目录> --headless --script res://tests/main_menu_smoke.g
 | `tests/in_game_smoke.gd` | 局内布局骨架（角色在左、敌人位在右） |
 | `tests/enemy_library_smoke.gd` | 敌人交付机制（文件放进 `enemies/` 就能用） |
 | `tests/esc_menu_smoke.gd` | ESC 菜单：开关、暂停、三个按钮 |
+| `tests/card_piles_smoke.gd` | **牌堆机制的四条规则**（四堆、开局入堆、随机抽牌与弃牌堆回收、消耗本场不回堆、战斗结束归还卡组） |
+| `tests/card_view_smoke.gd` | **卡面**：四层顺序、三区的位置与尺寸、名称与描述取卡的定义、按角色统一的外框与回退 |
 
 一条命令跑全部：
 
 ```bash
 # bash / zsh
-for t in main_menu map_screen map_switch role_select in_game enemy_library esc_menu; do
+for t in main_menu map_screen map_switch role_select in_game enemy_library esc_menu card_piles card_view; do
   godot --path . --headless --script "res://tests/${t}_smoke.gd" || break
 done
 ```
 
 ```powershell
 # PowerShell
-foreach ($t in 'main_menu','map_screen','map_switch','role_select','in_game','enemy_library','esc_menu') {
+foreach ($t in 'main_menu','map_screen','map_switch','role_select','in_game','enemy_library','esc_menu','card_piles','card_view') {
   godot --path . --headless --script "res://tests/${t}_smoke.gd"
 }
 ```
@@ -156,6 +160,29 @@ func _init() -> void:
 - **加按钮**：在 `data/*_settings.tres` 的按钮数组里加一条即可（主界面与 ESC 菜单都是这样）。
 - **给按钮加新行为**：往 `MenuButtonDefinition.MenuAction` 的**末尾追加**枚举成员——枚举值以整数存进 `.tres`，插在中间会**静默改变既有按钮的行为**。
 
+### 加 / 改一张卡牌，或调整牌堆机制
+
+- **牌堆机制已经定死**（四个牌堆 + 四条流转规则，见 [`bible/09_cards.md`](bible/09_cards.md)）：战斗开始时卡组全部进**抽牌堆**、打出与弃掉进**弃牌堆**、抽牌堆空了用**整个弃牌堆**补、**消耗牌堆**不与这两堆交互（消耗只影响**本场战斗**，**战斗结束后被消耗的牌回到卡组**）。改动要连 `tests/card_piles_smoke.gd` 一起改。
+- 代码入口：`CardPiles`（跨堆规则：`start_battle` / `draw` / `draw_up_to` / `play_card` / `discard_card` / `exhaust_card` / `discard_hand` / `end_battle`）、`CardPile`（单个牌堆）、`CardDefinition`（卡牌身份 + 插画）。字段与方法名见 [`bible/08_naming.md`](bible/08_naming.md)。
+- 卡牌的**费用、类型、效果与数值都还没定**——动手前先看 [`bible/09_cards.md`](bible/09_cards.md) 的「待定」；定下来后按不变量 2 写进 [`bible/03_rules.md`](bible/03_rules.md) 与 `data/`。
+- **加一张卡**：在 `data/cards/` 新建 `<card_id>.tres`（`CardDefinition`：`card_id`、`display_name`、`description`、`illustration_texture`），插画放 `assets/textures/cards/<role_id>/<card_id>.png` 且**尺寸必须是 196×119**（画布尺寸 = 显示尺寸）。**不要在卡牌资源里写数值字段**：效果的结构化字段还没定，数字暂时写在卡面描述文字里。已有样例见 `data/cards/hand_thunder.tres`（掌心雷，云岚）。
+- 抽牌**是随机取**（不是"从顶上抽"），所以搬运弃牌堆时不需要真的打乱顺序。
+
+### 加 / 改角色的数值（污染值上限、抽牌数、能量与进度）
+
+- 数值都在**角色条目**里（`data/role_select_settings.tres` 的 `roles` 数组），**改数值不用改脚本**：`pollution_max_text`（污染值**上限**的显示文案）、`draw_count`（抽牌数）、`energy_name` / `progress_name`（叫法，云岚 = 「炁」/「进度」）、`starting_energy`、`energy_per_turn`、`progress_per_damage`、`progress_per_energy`。全是 **0 / 空 = 尚未设置**。
+- 能量的**规则与挂点**见 [`bible/03_rules.md`](bible/03_rules.md) 与 [`bible/01_core_loop.md`](bible/01_core_loop.md)：开局给（战斗开始）、每回合回复（玩家回合的**回合开始阶段**）、伤害换进度（伤害结算时）。**别自己发明新时机**。
+- 能量**怎么花**、有没有**上限**都还没定；局内也还没有能量 HUD（见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md)）。
+- 云岚的卡牌机制是**注能 X**（见 [`bible/09_cards.md`](bible/09_cards.md)）；细节（是否消耗炁、判定挂在哪个阶段）仍未定。
+
+### 加 / 改卡面（一张卡的图像）
+
+- 卡面是组件 `Card.tscn` / `CardView`，**四层自下而上**：外框 `Frame` → 插画 `Illustration` → 名称 `Title` → 描述 `Description`。布局与外观**全在** `data/card_settings.tres`（卡面尺寸、三区坐标与尺寸、字号、颜色），别改脚本里的数字。
+- **外框按角色统一**：一个角色的所有卡共用该角色的外框 `RoleDefinition.card_frame_texture`；留空时回落共用外框 `CardSettings.default_frame_texture`。**目前所有角色都留空、共用同一张**。
+- **贴图尺寸必须等于显示尺寸**：外框贴图 = 卡面尺寸 220×320，插画贴图 = `get_illustration_rect()` = 196×119。贴图放 `assets/textures/cards/<role_id>/`（外框叫 `card_frame.png`，卡插画用 `<card_id>.png`）；共用外框与插画占位块直接放在 `assets/textures/cards/` 下。
+- 外框贴图里画了**三样**：宣纸底、外框线、插画框线——插画因此填在框线**内侧**，换插画不用重画框。
+- 卡面**不自带交互**（四层都 `MOUSE_FILTER_IGNORE`）；手牌区还没做，想单看卡面跑 `godot --path . --script res://tools/card_preview.gd`（截图输出到用户数据目录）。完整约定见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md) 的「卡面约定」。
+
 ### 加一种效果（卡牌 / 状态 / 角色机制 / 敌人技能）
 
 先按 4.3 找到挂点、必要时先改 [`bible/01_core_loop.md`](bible/01_core_loop.md)，再动手；同一阶段内多个效果同时触发时的**结算顺序尚未定**（见 [`bible/04_combat.md`](bible/04_combat.md)），定下来之前不要自行决定。
@@ -174,5 +201,8 @@ func _init() -> void:
 ## 8. 现在做到哪了（接手时心里有数）
 
 - **可运行**：主界面、地图界面（含地图切换）、角色选择界面、ESC 菜单；局内界面**只有布局骨架**（阶段背景 + 左侧角色 + 右侧敌人位）。
+- **已定规则、有代码骨架**：牌堆机制（四个牌堆与流转规则，`scripts/card_piles.gd` 等三件 + `tests/card_piles_smoke.gd`）——**还没接进局内**。
+- **已可用、还没接进局内**：**卡面**（`Card.tscn` + `CardView` + `data/card_settings.tres`）与**首张卡牌「掌心雷」**（`data/cards/hand_thunder.tres`，插画是占位样例的复制）——**手牌区与牌堆区都还没做**，局内底部是空的。
+- **角色数值已齐、玩法还没实现**：云岚的污染值上限、抽牌数、能量（炁）与进度都进了角色条目，规则写在 [`bible/03_rules.md`](bible/03_rules.md)；**能量怎么花、上限多少仍未定**，局内也没有能量 HUD。
 - **已定规则、尚未实现**：局内的回合循环（8 个阶段）、出牌与结算、抽牌（**补到角色的「抽牌数」**）、污染值、敌人在局内上场。
-- **明确待定**：一关各阶段放哪些敌人、奇遇的形式、数值基线、同一阶段内的结算顺序、多敌人排布……详见各模块末尾的「待定」小节，以及 [`bible/99_decisions.md`](bible/99_decisions.md)。
+- **明确待定**：卡牌的费用/类型/效果与数值、各角色的起始牌组、手牌上限、一关各阶段放哪些敌人、奇遇的形式、数值基线、同一阶段内的结算顺序、多敌人排布……详见各模块末尾的「待定」小节，以及 [`bible/99_decisions.md`](bible/99_decisions.md)。

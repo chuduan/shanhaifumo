@@ -328,3 +328,54 @@
   - **历史记录不改写**：[`99_decisions.md`](99_decisions.md) 里 #38/#39 关于旧交付机制的记述**原样保留**（那是当时的决策），只把指向被替换文件的**链接**改到新文件；同时把 #38 里"新增 `docs/enemy_handoff.md`"这类**陈述当时事实**的 code span 还原成原来的文件名，避免把历史改成"当时就存在 handoff.md"。
 - **影响：**新增 `docs/handoff.md`、`.gitignore`；删除 `docs/enemy_handoff.md`、`tools/pack_enemy_handoff.gd`、`tools/handoff_packet/`；[`10_enemy.md`](10_enemy.md)（去掉"对第三方的交付包"一条，改指 [`../handoff.md`](../handoff.md)）、[`07_file_layout.md`](07_file_layout.md)（目录树、`docs/` 与 `tools/` 职责、删掉 `tools/handoff_packet/` 表行）、[`_index.md`](_index.md)（4 处引用 + 速查表行）、`enemies/example.gd` 与 `scripts/enemy_behavior.gd`（注释里的说明指向新文件）。
   **验证**：全 `docs/` Markdown 链接 0 断链（替换后重新扫过）；全仓库不再引用已删文件（`enemy_handoff` / `pack_enemy` / `handoff_packet` 仅剩 [`99_decisions.md`](99_decisions.md) 里 #38/#39 的历史记述）；七个冒烟测试全绿（本次只增删文档与工具，未动游戏代码）。
+
+## 决策 #43 — 2026-10-14
+
+- **决策内容：**确立《杀戮尖塔》式的**牌堆机制**，钉成四条规则：(1) 局内所有卡牌都存放在**牌堆**里，牌堆固定为四个——**抽牌堆**、**弃牌堆**、**手牌**、**消耗牌堆**；(2) 战斗开始时，**卡组**里的卡全部进**抽牌堆**；(3) 打出或弃掉的卡进**弃牌堆**，抽牌从**抽牌堆**里**随机**抽取，抽牌堆空了就把**整个弃牌堆**加回抽牌堆；(4) **消耗牌堆**是特殊牌堆，**不与抽牌堆/弃牌堆交互**，只有极少数卡牌能与其交互。落地为最小数据结构 `CardDefinition`（`card_id` / `display_name` / `description`）与两个运行期容器：`CardPile`（**单个**牌堆）、`CardPiles`（**一整套**牌堆 + 跨堆规则）；权威定义写进 [`09_cards.md`](09_cards.md)，把四条规则钉进 `tests/card_piles_smoke.gd`。
+- **理由：**需求原文「建立如同像《杀戮尖塔》一样的**牌堆**机制」+ 四条规则。六点说明：
+  - **`CardPile` 与 `CardPiles` 分开**：单个牌堆只管"装卡、取卡"，而"抽牌堆空了要用弃牌堆补"这种**跨堆**规则放进 `CardPiles`——否则每个牌堆都得持有另外三堆的引用，耦合会越滚越大。
+  - **抽牌是随机取，不是"从顶上抽"**：规则 3 写的是"随机抽取"，所以 `CardPile.take_random()` 直接用 `randi()` 取；**推论：把弃牌堆搬回抽牌堆时不需要真的打乱顺序**（搬运是整体迁移）。这条已写进 [`09_cards.md`](09_cards.md) 与 [`08_naming.md`](08_naming.md)。
+  - **两堆都空时就是抽不到牌**：需求没说怎么办，**我没有加兜底**（不凭空造卡、也不去动消耗牌堆），列进了 [`09_cards.md`](09_cards.md) 的待定。
+  - **"消耗"= 本场战斗内不再回来**（我的推断，依据是"如同《杀戮尖塔》"）：`exhaust_card()` 只从**手牌**取卡放进消耗牌堆，且回填函数**从不**碰消耗牌堆。**"战斗结束后消耗的卡是否回卡组"需求没写，我没有擅自决定**，已列进待定。
+  - **`CardDefinition` 故意只放身份字段**：费用、类型（攻击 / 防御 / 技能）、效果与数值**一个都没定**，所以数据结构里一个都不放——免得先猜一套字段再回头改。对应地 `data/cards/` 只**预留**目录，不造空资源。
+  - **抽牌阶段单独给一个 `draw_up_to(draw_count)`**：决策 #41 定的是"补到手牌数量等于抽牌数"，与 `draw(n)`（"抽 N 张"）是两件事，分开写免得以后有人拿 `draw()` 当抽牌阶段用。手牌已达或超过抽牌数时它**什么都不做**，也**不会因此弃牌**。
+- **影响：**新增 `scripts/card_definition.gd`、`scripts/card_pile.gd`、`scripts/card_piles.gd`、`tests/card_piles_smoke.gd`；文档 [`09_cards.md`](09_cards.md)（从骨架改写为正式内容：四个牌堆表 + 四条规则 + 配套行为 + 最小数据结构 + 待定）、[`01_core_loop.md`](01_core_loop.md)（抽牌阶段原来那句"按洗牌规则处理"改指 [`09_cards.md`](09_cards.md) 的回填规则；已知规则补上牌堆要点；待定里划掉"抽牌堆抽空时的洗牌规则"）、[`04_combat.md`](04_combat.md)（战斗开始第 1 步改成按 [`09_cards.md`](09_cards.md) 初始化四个牌堆）、[`03_rules.md`](03_rules.md)、[`14_roles.md`](14_roles.md)（起始牌组指向 [`09_cards.md`](09_cards.md)）、[`_index.md`](_index.md)（`09_cards.md` 状态：骨架 → **已建立**；速查表行说明"牌堆机制已定、数值仍待定"）、[`08_naming.md`](08_naming.md)、[`07_file_layout.md`](07_file_layout.md)（目录树 + 测试由 7 个改 8 个 + `data/cards/` 标注为**尚未创建**）、[`../handoff.md`](../handoff.md)（第 3 / 5 / 6 / 8 节：测试表与"跑全部"命令加 `card_piles`，新增「加 / 改一张卡牌，或调整牌堆机制」）、[`../setting/cards.md`](../setting/cards.md)（「通用约定」补一句牌堆机制已定并指向 09_cards，**未动用户的其它内容**）。
+  **验证**：`tests/card_piles_smoke.gd` 实测通过（覆盖四个牌堆相互独立、开局卡组全部进抽牌堆且其余三堆清空、打出与弃掉的卡进弃牌堆、抽牌堆空了用**整个**弃牌堆回填、连续 200 次随机抽取不越界、`draw_up_to` 补到抽牌数、消耗的卡不回抽牌堆/弃牌堆、四堆卡数守恒）；八个冒烟测试全绿；全 `docs/` Markdown 链接 0 断链；决策日志 #1–#43 连续。
+
+## 决策 #44 — 2026-10-14
+
+- **决策内容：**确定**消耗的长期口径**（[`09_cards.md`](09_cards.md) 原先列为待定）：**被消耗的牌在本场战斗内不再回来，但战斗结束后回到卡组**——"消耗"只影响**本场战斗**，本作**没有"永久移出卡组"的牌**。落地为 `CardPiles.end_battle()`（清空四个牌堆，把这一场的**全部**卡——**含被消耗的**——交回调用方放回卡组），并把战斗结束的善后步骤写进 [`04_combat.md`](04_combat.md) 战斗生命周期的第 3 步。
+- **理由：**需求原文「消耗的牌在战斗结束后回到牌组」。五点说明：
+  - **这条把决策 #43 里我留的待定项关掉了**：当时按《杀戮尖塔》的口径只写到"**本场战斗内**不再回来"，"战斗结束后是否回卡组"**我没有擅自决定**（见 #43 的理由与 [`09_cards.md`](09_cards.md) 的待定）。现在由用户给定：**回卡组**。
+  - **推论：不存在"永久移出卡组"的牌**。既然消耗牌战斗结束全都回到卡组，现有规则里就没有能真正删卡的机制；以后若要做，属于**新规则**，要另立决策。
+  - **牌堆被明确为"战斗期结构"**：`start_battle()` 进来、`end_battle()` 出去，跨战斗不保留堆内状态。这一条比"消耗牌怎么处理"更重要——它同时回答了"手牌与弃牌堆战斗结束后怎么办"：**一并清空、全部回到卡组**，而不是"只把消耗牌掏出来"。
+  - **不做"战斗内回填到弃牌堆"这种中间做法**：那会变成规则 4 的另一种读法。战斗**内不可逆**、战斗**结束一次性归还**，界线清晰。
+  - **`end_battle()` 只交还、不自己持有卡组**：`CardPiles` 不知道"卡组"是什么（卡组归角色 / 关卡层），所以它只负责把牌交出来，由调用方放回卡组——与 `start_battle(deck)` 的入参方向对称。
+- **影响：**`scripts/card_piles.gd`（新增 `end_battle()`，类注释补"牌堆是战斗期结构"）；`tests/card_piles_smoke.gd`（新增整段断言：战斗结束后四个牌堆清空、交回的卡数等于原卡组、被消耗的牌在其中、下一场 `start_battle` 后它**能再被抽到**）；文档 [`09_cards.md`](09_cards.md)（规则 4 补长期口径、消耗牌堆表行、配套行为加一条、**待定里删掉该条**）、[`04_combat.md`](04_combat.md)（战斗生命周期第 3 步）、[`01_core_loop.md`](01_core_loop.md)、[`03_rules.md`](03_rules.md)、[`08_naming.md`](08_naming.md)（`end_battle`）、[`../handoff.md`](../handoff.md)（第 6 节的卡牌一节）、[`../setting/cards.md`](../setting/cards.md)（「通用约定」）。
+  **验证**：`tests/card_piles_smoke.gd` 实测通过（含新增的"战斗结束归还卡组"整段）；八个冒烟测试全绿；全 `docs/` Markdown 链接 0 断链；决策日志 #1–#44 连续。
+
+## 决策 #45 — 2026-10-14
+
+- **决策内容：**按设计草图做出**卡牌图像（卡面）**：一张卡 = **一个外框 + 一张插画 + 名称 + 描述**。落地为可复用组件 `Card.tscn` / [`CardView`]（四层自下而上：`Frame` → `Illustration` → `Title` → `Description`）与配置资源 `data/card_settings.tres`（`CardSettings`）；**卡面 220×320**（取草图卡面 218×315 的比例 0.692，凑成整数）：名称区 `(4,0) 212×34`、插画框 `(8,34) 204×127`（线宽 4）、插画贴图 `(12,38) 196×119`、描述区 `(12,168) 196×140`。**外框按角色统一**——一个角色的所有卡共用该角色的外框，字段落在角色身上（`RoleDefinition.card_frame_texture`），留空时回落共用外框 `CardSettings.default_frame_texture`；**插画**来自卡自己的 `CardDefinition.illustration_texture`，留空时用纯色占位块。生成两张占位贴图（共用外框、插画占位块），并加预览工具 `tools/card_preview.gd`（开窗口把三张示例卡截图到用户数据目录）。草图比例是量出来的，不是猜的。
+- **理由：**需求原文「如图设计卡牌图像，要求：一个按角色统一外框，一张插画，插画可以用纯色代替」+ 草图。六点说明：
+  - **尺寸与坐标从草图量出来**：逐像素扫描草图（269×359）得到卡面外框 `(19,20)-(236,334)` = **218×315**（比例 0.692），四条长横线 `y=20/53/174/332`、四条长竖线 `x=19/26/226/233`，据此换算出上面那套坐标。所以 220×320 与四个矩形都是**有依据的**，不是随手取整。
+  - **外框贴图里画三样**（宣纸底 + 外框线 + **插画框线**），插画填在框线**内侧**：这样"换插画"不用重画框，而框线仍归角色所有（不同角色可以有自己的插画框样式）。代价是插画尺寸不是整数倍关系（196×119），所以由 `CardSettings.get_illustration_rect()` 算出来、只在一处定义，避免两处尺寸对不上。
+  - **外框放在角色身上**（用户选定的口径）：这符合本项目"角色专属内容都进 `RoleDefinition`"的做法（海报、剪影、奥义图案、局内形象都是如此）。**用户提到的 `assets/textures/cards/yunlan/` 空目录**因此成为路径约定：`assets/textures/cards/<role_id>/card_frame.png` 是该角色的外框，同目录放该角色的卡插画 `<card_id>.png`；共用外框与插画占位块直接放在 `assets/textures/cards/` 下。注意这与 `assets/textures/roles/`（平铺 + `<role_id>_<用途>.png` 前缀）**不是同一种命名**，所以两处都写进了文档。
+  - **`CardDefinition` 只加 `illustration_texture` 一个字段**：插画是"身份/外观"，不是数值，加它不违反不变量 2；**费用、类型、效果与数值仍然一个都不写**（决策 #43 已定的边界不变）。
+  - **卡面不自带交互**：四层全部 `MOUSE_FILTER_IGNORE`。悬停、拖拽、点击属于**手牌区**，而手牌区尚未实现——所以这轮只交付"卡面长什么样"，玩家还摸不到它。
+  - **占位先行**：插画用纯色块 `#C8BFB0`（淡墨）、外框用宣纸 `#E9E1D2` 底 + 墨 `#2F2B26` 线，符合不变量 3 的水墨调性；换成正式素材时**只换 PNG、保持画布尺寸**，不需要改代码或配置。
+- **影响：**新增 `scripts/card_settings.gd`、`scripts/card_view.gd`、`scenes/Card.tscn`、`data/card_settings.tres`、`assets/textures/cards/card_frame.png`（220×320）、`assets/textures/cards/illustration_placeholder.png`（196×119）、`tools/card_preview.gd`、`tests/card_view_smoke.gd`；`scripts/card_definition.gd`（新增 `illustration_texture`，计入 `is_placeholder()`）、`scripts/role_definition.gd`（新增 `card_frame_texture`，计入 `is_placeholder()`）；文档 [`05_ui_hud.md`](05_ui_hud.md)（新增「卡面约定」整节 + 已有 UI 表加一行 + 尚未实现的 UI）、[`09_cards.md`](09_cards.md)、[`11_assets.md`](11_assets.md)、[`07_file_layout.md`](07_file_layout.md)、[`08_naming.md`](08_naming.md)、[`14_roles.md`](14_roles.md)、[`_index.md`](_index.md)、[`../handoff.md`](../handoff.md)（测试 8 → 9、新增「加 / 改卡面」一节、第 8 节进度）、[`../setting/cards.md`](../setting/cards.md)（条目模板的「贴图」行改成插画要求、「通用约定」补卡面）。
+  **验证**：`tests/card_view_smoke.gd` 实测通过（四层顺序、三区矩形、名称与描述取卡的定义、空卡用占位、传角色外框优先、卡自己的插画优先、`card_frame_texture` 计入占位判定）；**预览工具实测截图**（800×400）确认卡面与草图一致：名称在顶部、插画框在中间（纯色占位）、描述在下方且长描述自动换行；九个冒烟测试全绿；全 `docs/` Markdown 链接 0 断链；决策日志 #1–#45 连续。
+
+## 决策 #46 — 2026-10-14
+
+- **决策内容：**三件事一起落地：(1) **云岚的数值补齐、新增「能量」系统**：每名角色有自己的**能量**与能量**进度**（云岚 = 「**炁**」与「**进度**」），`RoleDefinition` 新增 6 个字段 `energy_name` / `progress_name` / `starting_energy` / `energy_per_turn` / `progress_per_damage` / `progress_per_energy`（云岚 = 炁 / 进度 / 3 / 1 / 1 / 10），规则与**挂点**写进 [`03_rules.md`](03_rules.md) 与 [`01_core_loop.md`](01_core_loop.md)。(2) **首张卡牌落定**：`data/cards/hand_thunder.tres`（掌心雷，云岚；卡面文字「造成 6 点伤害。每注入 1 点炁，伤害增加 4。」；插画 = 占位样例图的**逐字节复制** `assets/textures/cards/yunlan/hand_thunder.png`），并把云岚的**卡牌机制「注能 X」**记进 [`09_cards.md`](09_cards.md)。(3) **资源文件搬家**：用户把 `assets/textures/cards/card_frame.png` 与 `illustration_placeholder.png` 移到了 `assets/textures/cards/yunlan/` 下——引用全部改到新位置（`data/card_settings.tres` 两个字段），并顺势把云岚的 `card_frame_texture` 接上。
+- **理由：**需求原文「我完善了角色，添加了一张卡牌（插画直接复制样例的就行），我将资源文件换了个位置」。六点说明：
+  - **数字进 data、规则进 Bible**：能量那 4 个数字按不变量 2 落进**角色条目**（与 `draw_count` 同处），`03_rules.md` 只写**规则与挂点**。**能量怎么花、有没有上限**用户没给，所以只立规则、把它们留在待定——尤其**没有**擅自决定「注入是否消耗炁」。
+  - **挂点按「效果挂点原则」钉死**：开局能量 → **战斗开始**（[`04_combat.md`](04_combat.md) 生命周期第 1 步）；每回合回复 → **玩家回合 · 回合开始阶段**（[`01_core_loop.md`](01_core_loop.md) 的阶段表里补了这一句）；进度 → **伤害结算时**。这样后面实现时不用再猜时机。
+  - **卡牌只写「身份 + 插画 + 卡面文字」**：效果的**结构化字段没有加进 `CardDefinition`**——效果系统还没定，先猜一套字段等于现在就把数值定死（决策 #43 的边界不变）。数字暂存在 `description`（那本来就是**卡面的描述文字**，也是数据），并在 [`09_cards.md`](09_cards.md) 与 [`03_rules.md`](03_rules.md) 的待定里写明「等效果系统定了再抽成字段」。
+  - **云岚的外框接成"自己的外框"**：外框已经进了 `cards/yunlan/`，就按[`05_ui_hud.md`](05_ui_hud.md) 的「卡面约定」把它接到 `RoleDefinition.card_frame_texture`，**同时保留**它作为共用外框 `CardSettings.default_frame_texture`（两个字段指向同一个 PNG）：这样占位角色与还没配外框的角色不会出现"没有外框的卡面"，等各自有外框后单独替换。`cards/` 根目录留给以后真正共用的贴图。
+  - **插画按要求直接复制样例**：`hand_thunder.png` 与 `illustration_placeholder.png` 逐字节相同，尺寸因此天然合规（196×119）；等正式插画到位只替换图片，**不动配置**。
+  - **顺手修掉预览工具的一个尺度问题**：原来会改窗口尺寸，而画布是固定 1920×1080（`stretch/mode="canvas_items"`），缩窗口会把画布整体缩放，截出来的卡面不是 1:1。现在不改窗口、只按内容区域裁图。
+- **影响：**`scripts/role_definition.gd`（新增 6 个能量字段，计入 `is_placeholder()`）、`data/role_select_settings.tres`（云岚的 6 个字段 + `card_frame_texture`，新增 1 个 ext_resource）、`data/card_settings.tres`（两张贴图改到新路径）、`data/cards/hand_thunder.tres`（新）、`assets/textures/cards/yunlan/hand_thunder.png`（新，样例复制）；`tools/card_preview.gd`（中间那张改成**真实卡牌资源** + 角色外框）、`tests/card_view_smoke.gd`（新增首张卡牌与云岚数据两段断言，含两条"贴图尺寸必须等于显示尺寸"）；文档 [`03_rules.md`](03_rules.md)、[`01_core_loop.md`](01_core_loop.md)、[`09_cards.md`](09_cards.md)（新增「已有卡牌」与「云岚的卡牌机制：注能」两节）、[`14_roles.md`](14_roles.md)、[`11_assets.md`](11_assets.md)、[`05_ui_hud.md`](05_ui_hud.md)、[`07_file_layout.md`](07_file_layout.md)、[`08_naming.md`](08_naming.md)、[`_index.md`](_index.md)、[`../handoff.md`](../handoff.md)（新增「加一张卡」「改角色数值」两节 + 第 8 节进度）。
+  **验证**：`tests/card_view_smoke.gd` 实测通过（`hand_thunder.tres` 的字段与插画尺寸、云岚的 6 个数值、外框与卡面尺寸一致、真实卡 + 角色外框渲染不回落到占位）；九个冒烟测试全绿；重扫工程后 `.png.import` 的 `source_file` 已被引擎改到新路径；**预览工具实测截图**确认中间那张是真实卡牌「掌心雷」（云岚外框 + 它自己的插画）；全 `docs/` Markdown 链接 0 断链；决策日志 #1–#46 连续。

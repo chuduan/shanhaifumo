@@ -21,6 +21,25 @@ class_name RoleDefinition
 ## 这是**角色属性**，不是全局值；0 表示尚未设置（占位角色都是 0）。
 @export var draw_count: int = 0
 
+## **能量的叫法**（云岚 = 「炁」）。留空表示该角色的能量还没有定（见 14_roles.md、03_rules.md）。
+@export var energy_name: String = ""
+
+## 能量**进度**的叫法（云岚 = 「进度」）。留空表示还没有定。
+@export var progress_name: String = ""
+
+## **开局能量点数**：战斗开始时拥有几点（云岚 = 3）。0 表示尚未设置。
+@export var starting_energy: int = 0
+
+## **每回合回复的能量**：每个玩家回合的**回合开始阶段**回复几点（云岚 = 1；
+## 挂点见 01_core_loop.md）。0 表示尚未设置。
+@export var energy_per_turn: int = 0
+
+## **每 1 点伤害获得的进度**：造成伤害或受到伤害都算（云岚 = 1）。0 表示尚未设置。
+@export var progress_per_damage: int = 0
+
+## **多少点进度换 1 点能量**（云岚 = 10）。0 表示尚未设置。
+@export var progress_per_energy: int = 0
+
 ## 简介（模板描述面板里的「简介」）。
 @export var intro_text: String = ""
 
@@ -40,11 +59,20 @@ class_name RoleDefinition
 ## 留空时局内角色区域为空；局内目前仍先用配置里的暂定贴图（见 InGameSettings.character_texture）。
 @export var ingame_texture: Texture2D
 
+## 卡牌**外框**（见 05_ui_hud.md 的「卡面约定」）。**按角色统一**：该角色的所有卡共用这一张。
+## 贴图放 `assets/textures/cards/<role_id>/card_frame.png`，尺寸必须等于 `CardSettings.card_size`。
+## 留空时用共用外框 `CardSettings.default_frame_texture`（目前所有角色都留空，暂时共用同一张）。
+@export var card_frame_texture: Texture2D
+
 
 ## 用于调试与测试的说明文字：当前还没有角色内容，所以允许全空。
 func is_placeholder() -> bool:
 	return display_name.is_empty() and pollution_max_text.is_empty() \
 		and draw_count == 0 \
+		and energy_name.is_empty() and progress_name.is_empty() \
+		and starting_energy == 0 and energy_per_turn == 0 \
+		and progress_per_damage == 0 and progress_per_energy == 0 \
 		and intro_text.is_empty() and ability_text.is_empty() \
 		and poster_texture == null and silhouette_texture == null \
-		and ultimate_texture == null and ingame_texture == null
+		and ultimate_texture == null and ingame_texture == null \
+		and card_frame_texture == null
