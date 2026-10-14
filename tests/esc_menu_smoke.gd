@@ -1,0 +1,174 @@
+extends SceneTree
+
+## ESC 菜单冒烟测试：配置结构、autoload 注册、遮罩与面板落位，以及**按 Esc 开关菜单**。
+## 运行：godot --headless --script res://tests/esc_menu_smoke.gd
+
+const ESC_MENU_SCENE := "res://scenes/EscMenu.tscn"
+const ESC_MENU_SETTINGS := "res://data/esc_menu_settings.tres"
+const MENU_SETTINGS := "res://data/menu_settings.tres"
+const MAIN_MENU_SCENE := "res://scenes/MainMenu.tscn"
+const BUTTON_ASSET_DIR := "res://assets/textures/mainmenu/"
+const VIEWPORT := Vector2(1920, 1080)
+
+
+func _initialize() -> void:
+	call_deferred("_run_test")
+
+
+func _run_test() -> void:
+	var settings := load(ESC_MENU_SETTINGS) as EscMenuSettings
+	assert(settings != null)
+
+	# ---- 面板是一张贴图，且**不占满整屏** ----
+	assert(settings.panel_texture != null, "菜单面板缺少贴图")
+	assert(settings.panel_texture.get_size() == settings.panel_size,
+		"面板贴图画布应与显示尺寸一致")
+	assert(settings.panel_size.x < VIEWPORT.x and settings.panel_size.y < VIEWPORT.y,
+		"菜单不应占满整个屏幕")
+	# 面板高度要放得下按钮列
+	var column_height := settings.buttons.size() * settings.button_size.y
+	if settings.buttons.size() > 1:
+		column_height += (settings.buttons.size() - 1) * settings.button_separation
+	assert(settings.panel_size.y > column_height, "面板高度应放得下按钮列")
+
+	# ---- 遮罩：半透明，能把当前场景压暗 ----
+	assert(settings.dim_color.a > 0.0 and settings.dim_color.a < 1.0, "遮罩应是半透明")
+
+	# ---- 按钮**沿用主界面的 menu_button**：贴图与外观参数都取自同一套 ----
+	assert(settings.button_texture_normal == load(BUTTON_ASSET_DIR + "menu_button_normal.png"),
+		"菜单按钮应沿用主界面的贴图")
+	assert(settings.button_texture_hover == load(BUTTON_ASSET_DIR + "menu_button_hover.png"))
+	assert(settings.button_texture_pressed == load(BUTTON_ASSET_DIR + "menu_button_pressed.png"))
+	var menu_settings := load(MENU_SETTINGS) as MenuSettings
+	assert(menu_settings != null)
+	assert(settings.button_size == menu_settings.button_size)
+	assert(settings.button_font_size == menu_settings.button_font_size)
+	assert(settings.button_text_color == menu_settings.button_text_color)
+	assert(settings.button_separation == menu_settings.button_separation)
+
+	# ---- 三个按钮：返回（继续游戏）/ 返回主菜单 / 退出游戏 ----
+	assert(settings.buttons.size() == 3, "菜单目前应有三个按钮")
+	var resume := settings.buttons[0]
+	var go_main_menu := settings.buttons[1]
+	var quit := settings.buttons[2]
+	assert(resume.action == MenuButtonDefinition.MenuAction.CLOSE_MENU, "「返回」应是关闭菜单、继续游戏")
+	assert(resume.target_scene_path.is_empty(), "「返回」不该有目标场景")
+	assert(go_main_menu.action == MenuButtonDefinition.MenuAction.CHANGE_SCENE)
+	assert(go_main_menu.target_scene_path == MAIN_MENU_SCENE, "「返回主菜单」应回主界面")
+	assert(quit.action == MenuButtonDefinition.MenuAction.QUIT)
+
+	# 枚举序号不能变：既有的 .tres 按**整数**存 action，插在中间会静默改变既有按钮的行为
+	assert(MenuButtonDefinition.MenuAction.START_GAME == 1)
+	assert(MenuButtonDefinition.MenuAction.QUIT == 2)
+	assert(MenuButtonDefinition.MenuAction.CLOSE_MENU == 3)
+	assert(MenuButtonDefinition.MenuAction.CHANGE_SCENE == 4)
+	# 主界面自己的按钮不受影响
+	assert(menu_settings.buttons[0].action == MenuButtonDefinition.MenuAction.START_GAME)
+	assert(menu_settings.buttons[1].action == MenuButtonDefinition.MenuAction.QUIT)
+
+	# ---- 注册成 autoload，才可能「任何场景下」都能开 ----
+	assert(ProjectSettings.get_setting("autoload/EscMenu") == "*" + ESC_MENU_SCENE,
+		"EscMenu 应注册为 autoload")
+	var menu := root.get_node_or_null("EscMenu")
+	assert(menu != null, "autoload EscMenu 不在场景树里")
+	assert(menu is CanvasLayer, "ESC 菜单应是 CanvasLayer，才能盖在所有界面上")
+
+	# ---- 遮罩铺满整屏、面板居中且不占满 ----
+	var dim := menu.get_node_or_null("Dim") as ColorRect
+	var panel := menu.get_node_or_null("Panel") as TextureRect
+	assert(dim != null, "缺少压暗层")
+	assert(panel != null, "缺少菜单面板")
+	assert(dim.color == settings.dim_color)
+	assert(dim.size == VIEWPORT, "压暗层应铺满整屏")
+	assert(dim.mouse_filter == Control.MOUSE_FILTER_STOP, "压暗层要挡住下面的界面，别让点击穿透")
+	assert(panel.texture == settings.panel_texture)
+	assert(panel.size == settings.panel_size)
+	assert(panel.position == (VIEWPORT - settings.panel_size) / 2.0, "面板应屏幕居中")
+
+	# ---- 三个按钮的节点 ----
+	var button_list := menu.get_node_or_null("Panel/Center/ButtonList")
+	assert(button_list != null, "缺少按钮列")
+	assert(button_list.get_child_count() == 3)
+	for index in 3:
+		var button := button_list.get_child(index) as TextureButton
+		assert(button != null)
+		assert(button.name == settings.buttons[index].button_id)
+		assert(button.texture_normal == settings.button_texture_normal)
+		assert(button.texture_hover == settings.button_texture_hover)
+		assert(button.texture_pressed == settings.button_texture_pressed)
+		var label := button.get_node_or_null("ButtonLabel") as Label
+		assert(label != null, "%s 缺少文字" % button.name)
+		assert(label.text == settings.buttons[index].text)
+		assert(label.mouse_filter == Control.MOUSE_FILTER_IGNORE, "文字会吃掉按钮的点击")
+
+	# ---- 初始关闭；按 Esc 开关；打开时暂停游戏 ----
+	assert(not menu.is_open(), "菜单应初始关闭")
+	assert(not paused, "初始不该处于暂停")
+	# 注意：父节点隐藏时子节点的 visible 属性仍为 true，要问「在树上可见吗」
+	assert(not dim.is_visible_in_tree(), "关闭时遮罩不该显示")
+
+	_press_escape()
+	await create_timer(0.2).timeout
+	assert(menu.is_open(), "按 Esc 应打开菜单")
+	assert(paused, "菜单打开时应暂停游戏")
+	assert(dim.is_visible_in_tree(), "打开时遮罩应显示")
+
+	_press_escape()
+	await create_timer(0.2).timeout
+	assert(not menu.is_open(), "再按一次 Esc 应关闭菜单")
+	assert(not paused, "关闭菜单后应恢复运行")
+
+	# ---- 「返回」= 继续游戏 ----
+	menu.open()
+	assert(paused)
+	_find_button(menu, "ResumeButton").pressed.emit()
+	await process_frame
+	assert(not menu.is_open(), "「返回」应关闭菜单")
+	assert(not paused, "「返回」应继续游戏（取消暂停）")
+
+	# ---- 「返回主菜单」：先收起菜单再切场景（它是 autoload，不关掉会跟着新场景留着）----
+	menu.open()
+	assert(paused)
+	_find_button(menu, "MainMenuButton").pressed.emit()
+	for index in 4:
+		await process_frame
+	assert(not menu.is_open(), "切场景前应先收起菜单")
+	assert(not paused, "切场景前应先取消暂停")
+	assert(current_scene != null, "应已切到主界面")
+	assert(current_scene.scene_file_path == MAIN_MENU_SCENE,
+		"「返回主菜单」应切到主界面，实际 %s" % current_scene.scene_file_path)
+
+	# ---- 暂停状态不是菜单按下的，菜单就不该顺手取消它 ----
+	paused = true
+	menu.open()
+	menu.close()
+	assert(paused, "暂停不是菜单造成的，菜单关闭时不该取消它")
+	paused = false
+
+	print("Esc menu smoke test passed.")
+
+	# ---- 「退出游戏」：按下后进程应结束；若退出没生效才会走到下面的断言 ----
+	_find_button(menu, "QuitGameButton").pressed.emit()
+	await create_timer(0.5).timeout
+	assert(false, "按下「退出游戏」后进程仍在运行（quit 未生效）")
+
+
+func _find_button(menu: Node, button_id: String) -> TextureButton:
+	var button := menu.get_node_or_null("Panel/Center/ButtonList/" + button_id) as TextureButton
+	assert(button != null, "找不到按钮 %s" % button_id)
+	return button
+
+
+## 注入一次真实的 Esc 按键（按下 + 抬起），走的是引擎的输入分发，不直接调处理函数。
+func _press_escape() -> void:
+	var down := InputEventKey.new()
+	down.keycode = KEY_ESCAPE
+	down.physical_keycode = KEY_ESCAPE
+	down.pressed = true
+	Input.parse_input_event(down)
+
+	var up := InputEventKey.new()
+	up.keycode = KEY_ESCAPE
+	up.physical_keycode = KEY_ESCAPE
+	up.pressed = false
+	Input.parse_input_event(up)

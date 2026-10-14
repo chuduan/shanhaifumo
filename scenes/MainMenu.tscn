@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://b1ypd4y6v345w"]
+
+[ext_resource type="Script" uid="uid://cotyj8xg4g4yx" path="res://scripts/main_menu.gd" id="1_main_menu"]
+[ext_resource type="Resource" uid="uid://chu15pe6e2qoj" path="res://data/menu_settings.tres" id="2_menu_settings"]
+
+[node name="MainMenu" type="Control" unique_id=1320016561]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main_menu")
+menu_settings = ExtResource("2_menu_settings")

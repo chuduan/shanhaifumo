@@ -1,0 +1,292 @@
+extends Control
+
+## 地图界面：卷轴开合 + 阴阳鱼选图。
+## 闭卷：两张卷轴拼满全屏盖住地图，阴阳鱼拼成完整图案停在屏幕正中心的最上层。
+## 开卷：卷轴向外滑到屏幕边缘只留轴杆，两条鱼分开停在左右两侧，点任一条切换地图。
+
+enum MapState {
+	CLOSED,
+	OPEN,
+}
+
+@export var map_settings: MapSettings
+
+var _state: MapState = MapState.CLOSED
+var _current_map_index: int = -1
+var _is_animating: bool = false
+var _level_button_click_mask: BitMap
+
+var _background: TextureRect
+var _level_button_layer: Control
+var _left_scroll: TextureRect
+var _right_scroll: TextureRect
+var _fish_group: Control
+var _dark_fish: TextureButton
+var _light_fish: TextureButton
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if map_settings == null:
+		push_error("MapScreen requires a MapSettings resource.")
+		return
+	_build_background()
+	_build_level_button_layer()
+	_build_scrolls()
+	_build_fish()
+	_set_map_content(0)
+	_apply_closed_layout()
+
+
+## 当前是否处于「开卷」状态。
+func is_open() -> bool:
+	return _state == MapState.OPEN
+
+
+## 当前已进入的地图下标；尚未进入任何地图时为 -1。
+func get_current_map_index() -> int:
+	return _current_map_index
+
+
+## 是否正在播放开合/旋转动画。
+func is_animating() -> bool:
+	return _is_animating
+
+
+func _build_background() -> void:
+	_background = TextureRect.new()
+	_background.name = "Background"
+	_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_background.stretch_mode = TextureRect.STRETCH_SCALE
+	_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_background)
+
+
+func _build_level_button_layer() -> void:
+	_level_button_layer = Control.new()
+	_level_button_layer.name = "LevelButtons"
+	_level_button_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_level_button_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_level_button_layer)
+
+
+func _build_scrolls() -> void:
+	# 卷轴排在关卡按钮之后，才能盖住地图、并拦掉被遮住区域的点击。
+	_left_scroll = _create_scroll("LeftScroll", map_settings.scroll_texture_left)
+	_right_scroll = _create_scroll("RightScroll", map_settings.scroll_texture_right)
+
+
+func _create_scroll(node_name: String, texture: Texture2D) -> TextureRect:
+	var scroll := TextureRect.new()
+	scroll.name = node_name
+	scroll.texture = texture
+	scroll.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scroll.stretch_mode = TextureRect.STRETCH_SCALE
+	scroll.mouse_filter = Control.MOUSE_FILTER_STOP
+	scroll.size = map_settings.scroll_size
+	add_child(scroll)
+	return scroll
+
+
+func _build_fish() -> void:
+	# 鱼的父节点以「拼合中心」为原点，组的旋转就是整体绕中心转 180°。
+	_fish_group = Control.new()
+	_fish_group.name = "FishGroup"
+	_fish_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fish_group.position = map_settings.symbol_center
+	add_child(_fish_group)
+
+	_dark_fish = _create_fish("DarkFish", map_settings.dark_fish_texture_normal,
+		map_settings.dark_fish_texture_hover, map_settings.dark_fish_texture_pressed)
+	_dark_fish.pressed.connect(_on_fish_pressed.bind(MapDefinition.EntryFish.DARK))
+	_light_fish = _create_fish("LightFish", map_settings.light_fish_texture_normal,
+		map_settings.light_fish_texture_hover, map_settings.light_fish_texture_pressed)
+	_light_fish.pressed.connect(_on_fish_pressed.bind(MapDefinition.EntryFish.LIGHT))
+
+
+func _create_fish(node_name: String, normal: Texture2D, hover: Texture2D,
+		pressed: Texture2D) -> TextureButton:
+	var fish := TextureButton.new()
+	fish.name = node_name
+	fish.texture_normal = normal
+	fish.texture_hover = hover
+	fish.texture_pressed = pressed
+	fish.ignore_texture_size = true
+	fish.stretch_mode = TextureButton.STRETCH_SCALE
+	# 三态贴图共用同一画布，尺寸与命中掩码都取普通态即可。
+	if normal != null:
+		fish.size = normal.get_size()
+		fish.texture_click_mask = ClickMask.from_texture(normal)
+	_fish_group.add_child(fish)
+	return fish
+
+
+## 关卡按钮共用同一张普通态贴图，掩码只建一次并缓存；全地图切换时复用。
+func _get_level_button_click_mask() -> BitMap:
+	if _level_button_click_mask == null:
+		_level_button_click_mask = ClickMask.from_texture(map_settings.button_texture_normal)
+	return _level_button_click_mask
+
+
+func _fish_symbol_position(offset_in_symbol: Vector2) -> Vector2:
+	return -map_settings.symbol_size * 0.5 + offset_in_symbol
+
+
+func _fish_open_position(texture: Texture2D, to_left: bool) -> Vector2:
+	# 让鱼的外沿贴住屏幕边缘（留 fish_open_edge_margin 的余量），竖直居中。
+	# 两条鱼宽度不同，所以按各自宽度分别算，不能用「距中心固定距离」。
+	# 左右槽位固定不变：组旋转 180° 后本地坐标会被自动镜像到另一侧，换边的同时仍然贴边。
+	var size := Vector2.ZERO
+	if texture != null:
+		size = texture.get_size()
+	var half_screen := map_settings.symbol_center.x
+	var margin := map_settings.fish_open_edge_margin
+	var x := -half_screen + margin if to_left else half_screen - size.x - margin
+	return Vector2(x, -size.y * 0.5)
+
+
+func _apply_closed_layout() -> void:
+	_left_scroll.position = Vector2.ZERO
+	_right_scroll.position = Vector2(map_settings.scroll_size.x, 0.0)
+	_dark_fish.position = _fish_symbol_position(map_settings.dark_fish_offset_in_symbol)
+	_light_fish.position = _fish_symbol_position(map_settings.light_fish_offset_in_symbol)
+	_state = MapState.CLOSED
+
+
+func _apply_open_layout() -> void:
+	_left_scroll.position = Vector2(-map_settings.scroll_slide_distance, 0.0)
+	_right_scroll.position = Vector2(map_settings.scroll_size.x + map_settings.scroll_slide_distance, 0.0)
+	_dark_fish.position = _fish_open_position(map_settings.dark_fish_texture_normal, true)
+	_light_fish.position = _fish_open_position(map_settings.light_fish_texture_normal, false)
+	_state = MapState.OPEN
+
+
+func _animate_scrolls_and_fish(to_open: bool) -> void:
+	var duration := map_settings.scroll_slide_duration
+	var slide := map_settings.scroll_slide_distance
+	var tween := create_tween().set_parallel(true)
+	if to_open:
+		tween.tween_property(_left_scroll, "position:x", -slide, duration)
+		tween.tween_property(_right_scroll, "position:x", map_settings.scroll_size.x + slide, duration)
+		tween.tween_property(_dark_fish, "position",
+			_fish_open_position(map_settings.dark_fish_texture_normal, true), duration)
+		tween.tween_property(_light_fish, "position",
+			_fish_open_position(map_settings.light_fish_texture_normal, false), duration)
+	else:
+		tween.tween_property(_left_scroll, "position:x", 0.0, duration)
+		tween.tween_property(_right_scroll, "position:x", map_settings.scroll_size.x, duration)
+		tween.tween_property(_dark_fish, "position",
+			_fish_symbol_position(map_settings.dark_fish_offset_in_symbol), duration)
+		tween.tween_property(_light_fish, "position",
+			_fish_symbol_position(map_settings.light_fish_offset_in_symbol), duration)
+	await tween.finished
+	_state = MapState.OPEN if to_open else MapState.CLOSED
+
+
+func _animate_half_turn() -> void:
+	var tween := create_tween()
+	tween.tween_property(_fish_group, "rotation", _fish_group.rotation + PI, map_settings.fish_rotation_duration)
+	await tween.finished
+
+
+func _set_map_content(index: int) -> void:
+	if index < 0 or index >= map_settings.maps.size():
+		return
+	var map_definition: MapDefinition = map_settings.maps[index]
+	_background.texture = map_definition.background_texture
+	for child in _level_button_layer.get_children():
+		_level_button_layer.remove_child(child)
+		child.queue_free()
+	for definition in map_definition.level_buttons:
+		_level_button_layer.add_child(_create_level_button(definition))
+
+
+func _create_level_button(definition: LevelButtonDefinition) -> TextureButton:
+	var button := TextureButton.new()
+	button.name = definition.button_id
+	button.texture_normal = map_settings.button_texture_normal
+	button.texture_hover = map_settings.button_texture_hover
+	button.texture_pressed = map_settings.button_texture_pressed
+	button.ignore_texture_size = true
+	button.stretch_mode = TextureButton.STRETCH_SCALE
+	button.texture_click_mask = _get_level_button_click_mask()
+	button.custom_minimum_size = map_settings.button_size
+	button.size = map_settings.button_size
+	# 配置里给的是圆心坐标，而节点 position 指左上角，所以左上角要往回转半个尺寸。
+	button.position = definition.button_position - map_settings.button_size * 0.5
+	button.pressed.connect(_on_level_button_pressed.bind(definition))
+	button.add_child(_create_button_label(definition))
+	return button
+
+
+func _create_button_label(definition: LevelButtonDefinition) -> Label:
+	# 贴图是纯色圆块、本身不带字，按钮上的数字由这个 Label 渲染；它必须忽略鼠标，否则会吃掉按钮的点击。
+	var label := Label.new()
+	label.name = "ButtonLabel"
+	label.text = str(definition.level_number)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", map_settings.number_font_size)
+	label.add_theme_color_override("font_color", map_settings.number_text_color)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return label
+
+
+func _on_level_button_pressed(definition: LevelButtonDefinition) -> void:
+	if definition.target_scene_path.is_empty():
+		push_warning("Level button \"%s\" has no target scene yet." % definition.button_id)
+		return
+	get_tree().change_scene_to_file(definition.target_scene_path)
+
+
+func _on_fish_pressed(entry_fish: MapDefinition.EntryFish) -> void:
+	if _is_animating:
+		return
+	var target := _find_map_index(entry_fish)
+	if target < 0:
+		push_warning("地图列表里没有由该阴阳鱼进入的地图。")
+		return
+	if _state == MapState.OPEN and target == _current_map_index:
+		return
+	await _enter_map(target, _should_rotate(target))
+
+
+func _find_map_index(entry_fish: MapDefinition.EntryFish) -> int:
+	for index in map_settings.maps.size():
+		if map_settings.maps[index].entry_fish == entry_fish:
+			return index
+	return -1
+
+
+func _should_rotate(target: int) -> bool:
+	# 除「首次从闭卷状态经阴鱼进入默认地图」外，每次进入地图都让阴阳鱼整体转 180°。
+	if _current_map_index < 0 and map_settings.maps[target].entry_fish == MapDefinition.EntryFish.DARK:
+		return false
+	return true
+
+
+func _enter_map(target: int, rotate: bool) -> void:
+	_is_animating = true
+	if _state == MapState.OPEN:
+		await _animate_scrolls_and_fish(false)
+	_set_map_content(target)
+	if rotate:
+		await _animate_half_turn()
+	await _animate_scrolls_and_fish(true)
+	_current_map_index = target
+	_is_animating = false
+	_sync_mouse_over()
+
+
+## 重播一次「鼠标当前位置」的移动事件。
+## 悬停是靠鼠标事件判定的，而开合动画是鱼自己移动、鼠标没动——引擎不会重新求值，
+## 悬停态就会粘在已经离开鼠标的那条鱼上（贴图接上悬停态后这个陈旧状态会看得见）。
+func _sync_mouse_over() -> void:
+	var viewport := get_viewport()
+	if viewport == null:
+		return
+	var motion := InputEventMouseMotion.new()
+	motion.position = viewport.get_mouse_position()
+	viewport.push_input(motion, true)

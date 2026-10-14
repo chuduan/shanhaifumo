@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="EscMenuSettings" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/esc_menu_settings.gd" id="1_settings"]
+[ext_resource type="Script" path="res://scripts/menu_button_definition.gd" id="2_button_definition"]
+[ext_resource type="Texture2D" path="res://assets/textures/mainmenu/esc_menu_panel.png" id="3_panel"]
+[ext_resource type="Texture2D" path="res://assets/textures/mainmenu/menu_button_normal.png" id="4_button_normal"]
+[ext_resource type="Texture2D" path="res://assets/textures/mainmenu/menu_button_hover.png" id="5_button_hover"]
+[ext_resource type="Texture2D" path="res://assets/textures/mainmenu/menu_button_pressed.png" id="6_button_pressed"]
+
+[sub_resource type="Resource" id="MenuButtonDefinition_resume"]
+script = ExtResource("2_button_definition")
+button_id = "ResumeButton"
+text = "返回"
+action = 3
+
+[sub_resource type="Resource" id="MenuButtonDefinition_main_menu"]
+script = ExtResource("2_button_definition")
+button_id = "MainMenuButton"
+text = "返回主菜单"
+action = 4
+target_scene_path = "res://scenes/MainMenu.tscn"
+
+[sub_resource type="Resource" id="MenuButtonDefinition_quit"]
+script = ExtResource("2_button_definition")
+button_id = "QuitGameButton"
+text = "退出游戏"
+action = 2
+
+[resource]
+script = ExtResource("1_settings")
+dim_color = Color(0, 0, 0, 0.5)
+panel_texture = ExtResource("3_panel")
+panel_size = Vector2(720, 560)
+panel_center_offset = Vector2(0, 0)
+button_texture_normal = ExtResource("4_button_normal")
+button_texture_hover = ExtResource("5_button_hover")
+button_texture_pressed = ExtResource("6_button_pressed")
+button_size = Vector2(400, 110)
+button_font_size = 32
+button_text_color = Color(0.929412, 0.901961, 0.839216, 1)
+button_separation = 28
+buttons = Array[ExtResource("2_button_definition")]([SubResource("MenuButtonDefinition_resume"), SubResource("MenuButtonDefinition_main_menu"), SubResource("MenuButtonDefinition_quit")])

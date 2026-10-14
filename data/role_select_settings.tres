@@ -1,0 +1,119 @@
+[gd_resource type="Resource" script_class="RoleSelectSettings" load_steps=31 format=3]
+
+[ext_resource type="Script" path="res://scripts/role_select_settings.gd" id="1_settings"]
+[ext_resource type="Script" path="res://scripts/role_definition.gd" id="2_role_definition"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/back_button_normal.png" id="3_back_normal"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/back_button_hover.png" id="4_back_hover"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/back_button_pressed.png" id="5_back_pressed"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/prev_button_normal.png" id="6_prev_normal"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/prev_button_hover.png" id="7_prev_hover"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/prev_button_pressed.png" id="8_prev_pressed"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/next_button_normal.png" id="9_next_normal"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/next_button_hover.png" id="10_next_hover"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/next_button_pressed.png" id="11_next_pressed"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/deck_edit_button_normal.png" id="12_deck_normal"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/deck_edit_button_hover.png" id="13_deck_hover"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/deck_edit_button_pressed.png" id="14_deck_pressed"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/description_panel.png" id="15_panel"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/role_slot_frame.png" id="16_slot_frame"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/pollution_icon.png" id="17_pollution_icon"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/ultimate_button.png" id="18_ultimate"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/role_poster_placeholder.png" id="19_poster_fallback"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/start_battle_button_normal.png" id="20_start_battle_normal"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/start_battle_button_hover.png" id="21_start_battle_hover"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/start_battle_button_pressed.png" id="22_start_battle_pressed"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_poster.png" id="23_yunlan_poster"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_cut.png" id="24_yunlan_cut"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ultimate.png" id="25_yunlan_ultimate"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ingame.png" id="26_yunlan_ingame"]
+
+[sub_resource type="Resource" id="RoleDefinition_0"]
+script = ExtResource("2_role_definition")
+role_id = "yunlan"
+display_name = "云岚"
+pollution_max_text = "100"
+draw_count = 4
+intro_text = "气功师"
+ability_text = "能量灌注：能将能量注入卡牌引发特殊效果"
+poster_texture = ExtResource("23_yunlan_poster")
+silhouette_texture = ExtResource("24_yunlan_cut")
+ultimate_texture = ExtResource("25_yunlan_ultimate")
+ingame_texture = ExtResource("26_yunlan_ingame")
+
+[sub_resource type="Resource" id="RoleDefinition_1"]
+script = ExtResource("2_role_definition")
+role_id = "role_1"
+
+[sub_resource type="Resource" id="RoleDefinition_2"]
+script = ExtResource("2_role_definition")
+role_id = "role_2"
+
+[sub_resource type="Resource" id="RoleDefinition_3"]
+script = ExtResource("2_role_definition")
+role_id = "role_3"
+
+[resource]
+script = ExtResource("1_settings")
+back_texture_normal = ExtResource("3_back_normal")
+back_texture_hover = ExtResource("4_back_hover")
+back_texture_pressed = ExtResource("5_back_pressed")
+prev_texture_normal = ExtResource("6_prev_normal")
+prev_texture_hover = ExtResource("7_prev_hover")
+prev_texture_pressed = ExtResource("8_prev_pressed")
+next_texture_normal = ExtResource("9_next_normal")
+next_texture_hover = ExtResource("10_next_hover")
+next_texture_pressed = ExtResource("11_next_pressed")
+deck_edit_texture_normal = ExtResource("12_deck_normal")
+deck_edit_texture_hover = ExtResource("13_deck_hover")
+deck_edit_texture_pressed = ExtResource("14_deck_pressed")
+start_battle_texture_normal = ExtResource("20_start_battle_normal")
+start_battle_texture_hover = ExtResource("21_start_battle_hover")
+start_battle_texture_pressed = ExtResource("22_start_battle_pressed")
+description_panel_texture = ExtResource("15_panel")
+role_slot_frame_texture = ExtResource("16_slot_frame")
+pollution_icon_texture = ExtResource("17_pollution_icon")
+poster_fallback_texture = ExtResource("19_poster_fallback")
+ultimate_normal_modulate = Color(1, 1, 1, 1)
+ultimate_hover_modulate = Color(1.7, 1.7, 1.7, 1)
+ultimate_pressed_modulate = Color(0.6, 0.6, 0.6, 1)
+ultimate_backdrop_texture = ExtResource("18_ultimate")
+back_button_position = Vector2(50, 35)
+back_button_size = Vector2(120, 80)
+prev_button_position = Vector2(118, 785)
+prev_button_size = Vector2(180, 170)
+next_button_position = Vector2(1660, 785)
+next_button_size = Vector2(180, 170)
+deck_edit_button_position = Vector2(1660, 152)
+deck_edit_button_size = Vector2(180, 250)
+start_battle_button_position = Vector2(1660, 433)
+start_battle_button_size = Vector2(180, 250)
+ultimate_button_offset = Vector2(475, 24)
+ultimate_button_size = Vector2(112, 112)
+description_panel_position = Vector2(989, 145)
+description_panel_size = Vector2(611, 484)
+slot_size = Vector2(300, 300)
+slot_positions = Array[Vector2]([Vector2(410, 740), Vector2(810, 740), Vector2(1210, 740)])
+slot_unselected_opacity = 0.5
+slot_silhouette_margin = 10.0
+deck_edit_label_text = "卡组编辑"
+ultimate_label_text = ""
+start_battle_label_text = "开始战斗"
+button_label_font_size = 28
+button_label_color = Color(0.913725, 0.882353, 0.823529, 1)
+name_font_size = 44
+pollution_max_font_size = 28
+intro_font_size = 26
+ability_font_size = 28
+text_color = Color(0.184314, 0.168627, 0.14902, 1)
+name_offset = Vector2(44, 40)
+pollution_icon_offset = Vector2(288, 33)
+pollution_max_offset = Vector2(380, 51)
+intro_offset = Vector2(44, 160)
+ability_offset = Vector2(44, 300)
+pollution_icon_size = Vector2(76, 76)
+description_text_wrap_width = 523.0
+back_target_scene_path = "res://scenes/MapScreen.tscn"
+deck_edit_target_scene_path = ""
+ultimate_target_scene_path = ""
+start_battle_target_scene_path = "res://scenes/InGame.tscn"
+roles = Array[ExtResource("2_role_definition")]([SubResource("RoleDefinition_0"), SubResource("RoleDefinition_1"), SubResource("RoleDefinition_2"), SubResource("RoleDefinition_3")])

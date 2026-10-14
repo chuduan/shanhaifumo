@@ -1,0 +1,165 @@
+extends Resource
+class_name RoleSelectSettings
+
+## 角色选择界面：全部贴图、奥义按钮的明暗参数、布局坐标与角色列表。
+## 仅供项目配置/Inspector 调整，不提供游戏内玩家设置。
+##
+## 坐标口径与其他界面一致：**设计分辨率 1920×1080 的左上角为原点**（见 05_ui_hud.md），
+## 位置一律指节点的左上角。全部数值都在这里，脚本里不写死。
+
+@export_group("按钮贴图：返回")
+## 返回按钮普通态贴图。
+@export var back_texture_normal: Texture2D
+## 返回按钮悬停态贴图。
+@export var back_texture_hover: Texture2D
+## 返回按钮按下态贴图。
+@export var back_texture_pressed: Texture2D
+
+@export_group("按钮贴图：切换角色")
+## 上一个角色按钮普通态贴图（左箭头）。
+@export var prev_texture_normal: Texture2D
+## 上一个角色按钮悬停态贴图。
+@export var prev_texture_hover: Texture2D
+## 上一个角色按钮按下态贴图。
+@export var prev_texture_pressed: Texture2D
+## 下一个角色按钮普通态贴图（右箭头）。
+@export var next_texture_normal: Texture2D
+## 下一个角色按钮悬停态贴图。
+@export var next_texture_hover: Texture2D
+## 下一个角色按钮按下态贴图。
+@export var next_texture_pressed: Texture2D
+
+@export_group("按钮贴图：卡组编辑")
+## 卡组编辑按钮普通态贴图。
+@export var deck_edit_texture_normal: Texture2D
+## 卡组编辑按钮悬停态贴图。
+@export var deck_edit_texture_hover: Texture2D
+## 卡组编辑按钮按下态贴图。
+@export var deck_edit_texture_pressed: Texture2D
+
+@export_group("按钮贴图：开始战斗")
+## 开始战斗按钮普通态贴图。这是局外流程「角色选择界面 → 局内界面」的确认入口。
+@export var start_battle_texture_normal: Texture2D
+## 开始战斗按钮悬停态贴图。
+@export var start_battle_texture_hover: Texture2D
+## 开始战斗按钮按下态贴图。
+@export var start_battle_texture_pressed: Texture2D
+
+@export_group("面板与方框贴图")
+## 角色描述面板底（统一贴图背景，内部文字可变）。
+@export var description_panel_texture: Texture2D
+## 下方角色方框的外框（内部透明，用于承载剪影）。
+@export var role_slot_frame_texture: Texture2D
+## 描述面板里的**污染值图标**（模板上的小圆）。
+## 污染值相当于传统游戏的生命值，但方向相反：**满值即失败**（见 03_rules.md）。
+@export var pollution_icon_texture: Texture2D
+## 角色没有海报时的兜底背景，避免整屏空白。
+@export var poster_fallback_texture: Texture2D
+
+@export_group("奥义按钮")
+## 奥义按钮的图案取自**当前角色**的 `ultimate_texture`，按钮自身不用三态贴图，
+## 交互一律靠这三种 `modulate` 做明暗变化（1 为原色，大于 1 变亮，小于 1 变暗）。
+@export var ultimate_normal_modulate: Color = Color.WHITE
+@export var ultimate_hover_modulate: Color = Color(1.7, 1.7, 1.7, 1.0)
+@export var ultimate_pressed_modulate: Color = Color(0.6, 0.6, 0.6, 1.0)
+## 奥义按钮的圆形底衬贴图（角色没有奥义图案时也能看见按钮）。
+@export var ultimate_backdrop_texture: Texture2D
+
+
+## 奥义按钮在给定交互状态下应使用的着色。
+## 抽成方法是为了让「明暗变化」这条规则能被无窗口测试直接断言，不必依赖真实的鼠标悬停。
+func ultimate_color(pressed: bool, hovered: bool) -> Color:
+	if pressed:
+		return ultimate_pressed_modulate
+	if hovered:
+		return ultimate_hover_modulate
+	return ultimate_normal_modulate
+
+@export_group("布局：按钮与面板")
+## 返回按钮左上角坐标。
+@export var back_button_position: Vector2 = Vector2(50, 35)
+## 返回按钮尺寸。
+@export var back_button_size: Vector2 = Vector2(120, 80)
+## 上一个角色按钮左上角坐标。
+@export var prev_button_position: Vector2 = Vector2(118, 785)
+## 上一个角色按钮尺寸。
+@export var prev_button_size: Vector2 = Vector2(180, 170)
+## 下一个角色按钮左上角坐标。右边缘与上方「卡组编辑 / 奥义」按钮对齐（都落在 x=1840）。
+@export var next_button_position: Vector2 = Vector2(1660, 785)
+## 下一个角色按钮尺寸。
+@export var next_button_size: Vector2 = Vector2(180, 170)
+## 卡组编辑按钮左上角坐标。
+@export var deck_edit_button_position: Vector2 = Vector2(1660, 152)
+## 卡组编辑按钮尺寸。
+@export var deck_edit_button_size: Vector2 = Vector2(180, 250)
+## 开始战斗按钮左上角坐标。占的就是原奥义按钮的位置，右边缘与卡组编辑对齐（都落在 x=1840）。
+@export var start_battle_button_position: Vector2 = Vector2(1660, 433)
+## 开始战斗按钮尺寸。长方形：与卡组编辑同尺寸，右侧一列按钮节奏统一。
+@export var start_battle_button_size: Vector2 = Vector2(180, 250)
+## 奥义按钮**相对描述面板左上角**的偏移（与 PollutionIcon 等同一口径）。
+## 奥义缩小后移到面板的右上角，因此它是面板的子节点、坐标随面板走。
+@export var ultimate_button_offset: Vector2 = Vector2(475, 24)
+## 奥义按钮尺寸。贴图是圆形，宽高必须相等，否则会被拉成椭圆。
+@export var ultimate_button_size: Vector2 = Vector2(112, 112)
+## 角色描述面板左上角坐标。
+@export var description_panel_position: Vector2 = Vector2(989, 145)
+## 角色描述面板尺寸。
+@export var description_panel_size: Vector2 = Vector2(611, 484)
+
+@export_group("布局：下方角色方框")
+## 每个角色方框的尺寸（三个相同）。
+@export var slot_size: Vector2 = Vector2(286, 340)
+## 三个方框左上角坐标，顺序固定为 **上一个角色、目前角色、下一个角色**。
+@export var slot_positions: Array[Vector2] = [
+	Vector2(437, 700), Vector2(821, 700), Vector2(1209, 700)]
+## 未选中方框的不透明度（左右两个）。1 表示不淡化。
+@export var slot_unselected_opacity: float = 0.5
+## 剪影在方框内的内边距，单位：像素。
+@export var slot_silhouette_margin: float = 10.0
+
+@export_group("文案")
+## 按钮上的文字，留空则不显示。
+@export var deck_edit_label_text: String = "卡组编辑"
+## 奥义按钮**按需求不带文字**（留空即不生成文字节点）；按钮上的图案由当前角色的
+## `ultimate_texture` 提供（见 14_roles.md）。
+@export var ultimate_label_text: String = ""
+@export var start_battle_label_text: String = "开始战斗"
+## 按钮文字的字号与颜色。按钮底是墨色，文字必须是浅色——沿用描述面板的 text_color（深墨）
+## 会让文字与底色完全相同、**看不见**。
+@export var button_label_font_size: int = 28
+@export var button_label_color: Color = Color(0.913725, 0.882353, 0.823529, 1.0)
+## 描述面板里各段文字的字号。
+@export var name_font_size: int = 44
+@export var pollution_max_font_size: int = 28
+@export var intro_font_size: int = 26
+@export var ability_font_size: int = 28
+## 描述面板里文字的颜色。
+@export var text_color: Color = Color(0.184314, 0.168627, 0.14902, 1.0)
+## 各段文字相对**描述面板左上角**的偏移，单位：像素。
+## 面板顶部一行从左到右是「名字 → 污染值图标 → 污染值上限 → 奥义按钮」，
+## 名字/图标/上限三者的**视觉中心落在同一条水平线上**（约 y=71）；
+## CJK 文字的墨迹中心 ≈ 偏移 + 0.71×字号，改字号时这里要跟着调。
+@export var name_offset: Vector2 = Vector2(44, 40)
+@export var pollution_icon_offset: Vector2 = Vector2(288, 33)
+@export var pollution_max_offset: Vector2 = Vector2(380, 51)
+## 简介与能力都排在**奥义按钮下方**（奥义底边 y=136），避免文字跑到按钮底下；两者按换行宽度折行。
+@export var intro_offset: Vector2 = Vector2(44, 160)
+@export var ability_offset: Vector2 = Vector2(44, 300)
+## 污染值图标的尺寸。贴图是圆环，画布尺寸与此一致。
+@export var pollution_icon_size: Vector2 = Vector2(76, 76)
+## 描述面板里长文本（简介 / 能力）的换行宽度，单位：像素。默认 = 面板宽 611 − 左右各 44。
+@export var description_text_wrap_width: float = 523.0
+
+@export_group("跳转目标")
+## 返回按钮的目标场景。局外流程规定「角色选择界面 → 地图界面」（见 13_outer_flow.md）。
+@export var back_target_scene_path: String = "res://scenes/MapScreen.tscn"
+## 卡组编辑按钮的目标场景。卡组编辑界面尚未实现，留空表示点击只输出警告。
+@export var deck_edit_target_scene_path: String = ""
+## 奥义按钮的目标场景。奥义尚未实现，留空表示点击只输出警告。
+@export var ultimate_target_scene_path: String = ""
+## 开始战斗按钮的目标场景：**局内界面**（局外流程第四步，见 13_outer_flow.md）。
+@export var start_battle_target_scene_path: String = "res://scenes/InGame.tscn"
+
+@export_group("角色列表")
+## 全部可选角色；顺序即切换顺序，切换是**循环**的（首尾相接）。
+@export var roles: Array[RoleDefinition] = []

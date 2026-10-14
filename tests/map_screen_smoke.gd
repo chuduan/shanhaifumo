@@ -1,0 +1,217 @@
+extends SceneTree
+
+## 地图界面冒烟测试：配置结构、场景节点、闭卷布局与默认地图的关卡按钮。
+## 运行：godot --headless --script res://tests/map_screen_smoke.gd
+
+
+func _initialize() -> void:
+	call_deferred("_run_test")
+
+
+func _run_test() -> void:
+	assert(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/MainMenu.tscn")
+
+	# 设计空间锁死为 1920x1080：本项目所有界面的坐标都是按这个画布写死的绝对值
+	# （卷轴 0/960、阴阳鱼贴边、关卡按钮圆心等）。
+	# 若把 stretch/aspect 改回 expand，非 16:9 窗口下画布会横向或纵向撑大，
+	# 绝对坐标布局就会在边缘露出背景。
+	assert(ProjectSettings.get_setting("display/window/stretch/mode") == "canvas_items")
+	assert(ProjectSettings.get_setting("display/window/stretch/aspect") == "keep")
+	assert(ProjectSettings.get_setting("display/window/size/viewport_width") == 1920)
+	assert(ProjectSettings.get_setting("display/window/size/viewport_height") == 1080)
+
+	var settings := load("res://data/map_settings.tres") as MapSettings
+	assert(settings != null)
+	assert(settings.maps.size() == 2)
+
+	var mountain := settings.maps[0]
+	assert(mountain.map_id == "mountain")
+	assert(mountain.entry_fish == MapDefinition.EntryFish.DARK)
+	assert(mountain.background_texture != null)
+	assert(mountain.level_buttons.size() == 6)
+	for index in mountain.level_buttons.size():
+		var definition := mountain.level_buttons[index]
+		assert(definition.button_id == "Level%dButton" % index)
+		assert(definition.level_number == index)
+		assert(definition.target_scene_path == "res://scenes/RoleSelect.tscn")
+		# 关卡按钮整行上移到 y=250，给开卷后停在两侧的阴阳鱼让位。
+		assert(definition.button_position.y == 250.0)
+
+	var sea := settings.maps[1]
+	assert(sea.map_id == "sea")
+	assert(sea.entry_fish == MapDefinition.EntryFish.LIGHT)
+	assert(sea.background_texture != null)
+	assert(sea.background_texture != mountain.background_texture)
+	assert(sea.level_buttons.size() == 1)
+	assert(sea.level_buttons[0].button_id == "SeaLevel0Button")
+	assert(sea.level_buttons[0].button_position == Vector2(960, 540))
+	# 关卡按钮都接角色选择界面（局外流程第二步 → 第三步）。
+	assert(sea.level_buttons[0].target_scene_path == "res://scenes/RoleSelect.tscn")
+
+	# 卷轴：闭卷时两张各占半个视口，拼满全屏；滑动距离等于宽度减轴杆宽度。
+	assert(settings.scroll_texture_right != null)
+	assert(settings.scroll_texture_left != null)
+	assert(settings.scroll_texture_left != settings.scroll_texture_right)
+	assert(settings.scroll_size == Vector2(960, 1080))
+	assert(settings.scroll_slide_distance == 760.0)
+
+	# 阴阳鱼：拼合尺寸与两条鱼在拼合中的相对位置。
+	# 两张贴图已按「补缝」重做（源图两半面积差 16%、不全等），这组数值把它们拼成完整圆。
+	assert(settings.symbol_size == Vector2(396, 397))
+	assert(settings.dark_fish_offset_in_symbol == Vector2(0, 0))
+	assert(settings.light_fish_offset_in_symbol == Vector2(154, 0))
+	assert(settings.symbol_center == Vector2(960, 540))
+	assert(settings.dark_fish_texture_normal != settings.light_fish_texture_normal)
+
+	var map_scene := load("res://scenes/MapScreen.tscn") as PackedScene
+	assert(map_scene != null)
+	var map := map_scene.instantiate()
+	assert(map.name == "MapScreen")
+	root.add_child(map)
+	current_scene = map
+	await process_frame
+	await process_frame
+
+	# 运行时画布必须等于设计尺寸，否则上面那些绝对坐标全部会整体偏移。
+	assert(map.size == Vector2(1920, 1080))
+
+	# 闭卷状态：尚未进入任何地图，两张卷轴拼满全屏，阴阳鱼在正中心拼成完整图案。
+	assert(not map.is_open())
+	assert(map.get_current_map_index() == -1)
+	assert(not map.is_animating())
+
+	var left_scroll := map.get_node_or_null("LeftScroll") as TextureRect
+	var right_scroll := map.get_node_or_null("RightScroll") as TextureRect
+	assert(left_scroll != null)
+	assert(right_scroll != null)
+	assert(left_scroll.position.x == 0.0)
+	assert(right_scroll.position.x == settings.scroll_size.x)
+	assert(left_scroll.texture == settings.scroll_texture_left)
+	assert(right_scroll.texture == settings.scroll_texture_right)
+	# 闭卷时卷轴必须拦住被遮住区域的点击，否则会误触底下的关卡按钮。
+	assert(left_scroll.mouse_filter == Control.MOUSE_FILTER_STOP)
+	assert(right_scroll.mouse_filter == Control.MOUSE_FILTER_STOP)
+
+	var fish_group := map.get_node_or_null("FishGroup") as Control
+	assert(fish_group != null)
+	assert(fish_group.position == settings.symbol_center)
+	var dark_fish := map.get_node_or_null("FishGroup/DarkFish") as TextureButton
+	var light_fish := map.get_node_or_null("FishGroup/LightFish") as TextureButton
+	assert(dark_fish != null)
+	assert(light_fish != null)
+	assert(dark_fish.texture_normal == settings.dark_fish_texture_normal)
+	assert(light_fish.texture_normal == settings.light_fish_texture_normal)
+	assert(dark_fish.size == settings.dark_fish_texture_normal.get_size())
+	assert(light_fish.size == settings.light_fish_texture_normal.get_size())
+
+	# 阴阳鱼是三态贴图：悬停与按下必须真的接上，否则鼠标操作没有反馈。
+	assert(dark_fish.texture_hover == settings.dark_fish_texture_hover)
+	assert(dark_fish.texture_pressed == settings.dark_fish_texture_pressed)
+	assert(light_fish.texture_hover == settings.light_fish_texture_hover)
+	assert(light_fish.texture_pressed == settings.light_fish_texture_pressed)
+
+	var fish_states := [
+		[settings.dark_fish_texture_normal, settings.dark_fish_texture_hover,
+			settings.dark_fish_texture_pressed],
+		[settings.light_fish_texture_normal, settings.light_fish_texture_hover,
+			settings.light_fish_texture_pressed],
+	]
+	for group in fish_states:
+		# 三态必须共用同一画布尺寸，否则切换状态时鱼会跳大小；
+		# 几何尺寸（拼合偏移、贴边槽位）统一按普通态算，尺寸不一致就会整体错位。
+		for texture in group:
+			assert(texture != null)
+			assert(texture.get_size() == group[0].get_size())
+		# 三态「只改颜色」：alpha（形状）逐像素一致，RGB（颜色）必须真的变了。
+		var alpha_reference: PackedByteArray = group[0].get_image().get_data()
+		var opaque_count := 0
+		var mismatch := 0
+		for index in range(3, alpha_reference.size(), 4):
+			if alpha_reference[index] > 127:
+				opaque_count += 1
+		for texture in group:
+			var data: PackedByteArray = texture.get_image().get_data()
+			mismatch = 0
+			for index in range(3, data.size(), 4):
+				if data[index] != alpha_reference[index]:
+					mismatch += 1
+			assert(mismatch == 0, "阴阳鱼三态贴图的形状（alpha）不一致")
+		assert(_rgb_differs(group[0], group[1]), "阴阳鱼悬停态与普通态颜色相同")
+		assert(_rgb_differs(group[1], group[2]), "阴阳鱼按下态与悬停态颜色相同")
+
+		# 命中区必须跟随鱼身形状，不能是整个矩形：
+		# 鱼身只占画布约六成（阴鱼矩形内有 18189 px 是透明死区），
+		# 不给掩码时鼠标落在透明处也会变色，闭卷时两条鱼的矩形还会互相抢悬停。
+		var fish: TextureButton = dark_fish if group == fish_states[0] else light_fish
+		var mask: BitMap = fish.texture_click_mask
+		assert(mask != null, "阴阳鱼缺少命中掩码：悬停与点击会落在整块矩形上")
+		var mask_size := mask.get_size()
+		var texture_size: Vector2 = group[0].get_size()
+		assert(mask_size.x == int(texture_size.x) and mask_size.y == int(texture_size.y))
+		# 掩码置位数应约等于贴图的不透明像素数（容差 1%）；若掩码退化成整块矩形，这里会差 60% 以上。
+		assert(absf(mask.get_true_bit_count() - opaque_count) / float(opaque_count) < 0.01,
+			"阴阳鱼命中掩码与鱼身形状不符")
+
+	# 闭卷时两条鱼拼合成完整图案并居中：拼合整体中心应落在屏幕正中心。
+	var symbol_left := minf(dark_fish.position.x, light_fish.position.x)
+	var symbol_right := maxf(dark_fish.position.x + dark_fish.size.x, light_fish.position.x + light_fish.size.x)
+	var symbol_top := minf(dark_fish.position.y, light_fish.position.y)
+	var symbol_bottom := maxf(dark_fish.position.y + dark_fish.size.y, light_fish.position.y + light_fish.size.y)
+	var symbol_center := Vector2((symbol_left + symbol_right) * 0.5, (symbol_top + symbol_bottom) * 0.5) + settings.symbol_center
+	assert(symbol_center.is_equal_approx(settings.symbol_center))
+	# 拼合整体尺寸必须与配置一致：这保证两条鱼拼成一枚完整太极、中间不留缝。
+	# 源图的两半面积差 16%、形状不全等，若偏移或贴图被改回未补缝的版本，这里会立刻失败。
+	assert(is_equal_approx(symbol_right - symbol_left, settings.symbol_size.x))
+	assert(is_equal_approx(symbol_bottom - symbol_top, settings.symbol_size.y))
+
+	# 两张贴图应当正好拼满这个圆：不透明面积之和应约等于圆面积（容差 2%）。
+	var opaque_total := 0
+	for texture in [settings.dark_fish_texture_normal, settings.light_fish_texture_normal]:
+		var data: PackedByteArray = texture.get_image().get_data()
+		for index in range(3, data.size(), 4):
+			if data[index] > 127:
+				opaque_total += 1
+	var circle_area := PI * pow(settings.symbol_size.x * 0.5, 2.0)
+	assert(absf(opaque_total - circle_area) / circle_area < 0.02)
+
+	# 闭卷时下层已经铺好默认地图（山经）的关卡按钮，开卷时露出的就是它。
+	var buttons := map.get_node_or_null("LevelButtons")
+	assert(buttons != null)
+	assert(buttons.get_child_count() == mountain.level_buttons.size())
+
+	# 关卡按钮的圆心坐标必须落回配置值。
+	var first_button := buttons.get_node_or_null("Level0Button") as TextureButton
+	assert(first_button != null)
+	assert((first_button.position + first_button.size * 0.5).is_equal_approx(mountain.level_buttons[0].button_position))
+
+	# 关卡按钮贴图是「正方形画布 + 内切圆」，命中区必须跟着圆走，否则四角空白处也会触发。
+	# 内切圆面积占正方形 π/4 ≈ 78.5%，所以掩码置位数应落在 76%..81% 之间；
+	# 若掩码缺失或退化成整块矩形，这个比例会跳到 100%。
+	var button_mask: BitMap = first_button.texture_click_mask
+	assert(button_mask != null, "关卡按钮缺少命中掩码：四角空白处也会触发悬停")
+	var expected_side := int(settings.button_size.x)
+	var mask_size := button_mask.get_size()
+	assert(mask_size.x == expected_side and mask_size.y == expected_side)
+	var ratio := float(button_mask.get_true_bit_count()) / float(expected_side * expected_side)
+	assert(ratio > 0.76 and ratio < 0.81, "关卡按钮命中掩码不是内切圆（占比 %.3f）" % ratio)
+	# 6 个按钮共用同一张贴图，应当共用同一个掩码实例。
+	for child in buttons.get_children():
+		assert((child as TextureButton).texture_click_mask == button_mask)
+
+	# 点击「开始」的接线仍然成立。
+	var menu_settings := load("res://data/menu_settings.tres") as MenuSettings
+	assert(menu_settings != null)
+	assert(menu_settings.buttons[0].target_scene_path == "res://scenes/MapScreen.tscn")
+
+	print("Map screen smoke test passed.")
+	quit()
+
+
+## 两张贴图是否存在 RGB 差异。只需找到第一个不同像素即可判定，不必比完全图。
+func _rgb_differs(first: Texture2D, second: Texture2D) -> bool:
+	var first_data: PackedByteArray = first.get_image().get_data()
+	var second_data: PackedByteArray = second.get_image().get_data()
+	for index in range(0, first_data.size(), 4):
+		if first_data[index] != second_data[index]:
+			return true
+	return false

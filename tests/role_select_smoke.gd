@@ -1,0 +1,329 @@
+extends SceneTree
+
+## 角色选择界面冒烟测试：配置结构、场景节点、布局、切换角色与奥义按钮的明暗交互。
+## 运行：godot --headless --script res://tests/role_select_smoke.gd
+
+const ROLE_SELECT_SCENE := "res://scenes/RoleSelect.tscn"
+const FISH_MAP_SCENE := "res://scenes/MapScreen.tscn"
+const IN_GAME_SCENE := "res://scenes/InGame.tscn"
+
+
+func _initialize() -> void:
+	call_deferred("_run_test")
+
+
+func _run_test() -> void:
+	var settings := load("res://data/role_select_settings.tres") as RoleSelectSettings
+	assert(settings != null)
+
+	# ---- 角色列表：第 1 位是已制作完成的云岚（替掉了原来的占位角色），其余 3 位仍是占位 ----
+	assert(settings.roles.size() == 4)
+	var yunlan := settings.roles[0]
+	assert(yunlan.role_id == "yunlan", "第 1 位应该是云岚（role_id = yunlan）")
+	assert(not yunlan.is_placeholder(), "云岚已经制作，不该再被当成占位角色")
+	# 云岚的文案与三张贴图都必须接上（草案见 docs/setting/roles.md）
+	assert(yunlan.display_name == "云岚")
+	assert(yunlan.pollution_max_text == "100")
+	# 抽牌数是**角色属性**：云岚 4，占位角色未设置（0）
+	assert(yunlan.draw_count == 4, "云岚的抽牌数应是 4")
+	assert(not yunlan.intro_text.is_empty())
+	assert(not yunlan.ability_text.is_empty())
+	assert(yunlan.poster_texture != null, "云岚缺少海报")
+	assert(yunlan.silhouette_texture != null, "云岚缺少剪影")
+	assert(yunlan.ultimate_texture != null, "云岚缺少奥义图案")
+	assert(yunlan.ingame_texture != null, "云岚缺少局内形象贴图")
+	# 其余 3 个仍是占位：文案与贴图全空
+	for index in range(1, settings.roles.size()):
+		var role := settings.roles[index]
+		assert(role.role_id == "role_%d" % index)
+		assert(role.draw_count == 0, "占位角色不该有抽牌数")
+		assert(role.is_placeholder(), "角色 %s 不应带有内容" % role.role_id)
+
+	# ---- 三态按钮贴图：三张都要接上，且同组尺寸一致 ----
+	var state_groups := {
+		"back": [settings.back_texture_normal, settings.back_texture_hover,
+			settings.back_texture_pressed, settings.back_button_size],
+		"prev": [settings.prev_texture_normal, settings.prev_texture_hover,
+			settings.prev_texture_pressed, settings.prev_button_size],
+		"next": [settings.next_texture_normal, settings.next_texture_hover,
+			settings.next_texture_pressed, settings.next_button_size],
+		"deck_edit": [settings.deck_edit_texture_normal, settings.deck_edit_texture_hover,
+			settings.deck_edit_texture_pressed, settings.deck_edit_button_size],
+		"start_battle": [settings.start_battle_texture_normal, settings.start_battle_texture_hover,
+			settings.start_battle_texture_pressed, settings.start_battle_button_size],
+	}
+	for name in state_groups:
+		var entry: Array = state_groups[name]
+		for texture in [entry[0], entry[1], entry[2]]:
+			assert(texture != null, "%s 缺少三态贴图" % name)
+			# 画布尺寸必须与显示尺寸一致，否则会被拉伸变形。
+			assert(texture.get_size() == entry[3], "%s 贴图画布与配置尺寸不符" % name)
+		assert(entry[0] != entry[1] and entry[1] != entry[2], "%s 三态贴图重复" % name)
+
+	# ---- 单态贴图 ----
+	assert(settings.description_panel_texture != null)
+	assert(settings.description_panel_texture.get_size() == settings.description_panel_size)
+	assert(settings.role_slot_frame_texture != null)
+	assert(settings.role_slot_frame_texture.get_size() == settings.slot_size)
+	assert(settings.pollution_icon_texture != null)
+	assert(settings.pollution_icon_texture.get_size() == settings.pollution_icon_size)
+	assert(settings.ultimate_backdrop_texture != null)
+	assert(settings.ultimate_backdrop_texture.get_size() == settings.ultimate_button_size)
+	assert(settings.poster_fallback_texture != null)
+
+
+	# ---- 奥义按钮：不用三态，靠明暗变化 ----
+	assert(settings.ultimate_color(false, false) == settings.ultimate_normal_modulate)
+	assert(settings.ultimate_color(false, true) == settings.ultimate_hover_modulate)
+	assert(settings.ultimate_color(true, false) == settings.ultimate_pressed_modulate)
+	# 悬停要更亮、按下要更暗，三个值必须互不相同，否则看不出交互。
+	assert(settings.ultimate_hover_modulate != settings.ultimate_normal_modulate)
+	assert(settings.ultimate_pressed_modulate != settings.ultimate_normal_modulate)
+	assert(settings.ultimate_hover_modulate.r > settings.ultimate_normal_modulate.r)
+	assert(settings.ultimate_pressed_modulate.r < settings.ultimate_normal_modulate.r)
+
+	# ---- 布局：三态按钮是矩形（拉不变形），奥义与角色方框是正方形（宽高必须相等） ----
+	assert(is_equal_approx(settings.ultimate_button_size.x, settings.ultimate_button_size.y))
+	# 方框贴图与剪影都是正方形，所以方框也必须等宽高，否则方形会被压成长方形
+	assert(is_equal_approx(settings.slot_size.x, settings.slot_size.y),
+		"方框应为正方形：role_slot_frame.png 与角色剪影都是正方形画布")
+
+	# 三个方框：数量、同宽高、同一行
+	assert(settings.slot_positions.size() == 3)
+	for position in settings.slot_positions:
+		assert(is_equal_approx(position.y, settings.slot_positions[0].y))
+	for index in range(1, settings.slot_positions.size()):
+		assert(settings.slot_positions[index].x > settings.slot_positions[index - 1].x)
+	assert(settings.slot_unselected_opacity > 0.0 and settings.slot_unselected_opacity < 1.0)
+
+	# ---- 跳转：返回地图界面、开始战斗进局内；卡组编辑与奥义的目标仍未实现，留空 ----
+	assert(settings.back_target_scene_path == FISH_MAP_SCENE)
+	assert(settings.deck_edit_target_scene_path.is_empty())
+	assert(settings.ultimate_target_scene_path.is_empty())
+	assert(settings.start_battle_target_scene_path == IN_GAME_SCENE,
+		"开始战斗应进入局内界面")
+
+	# ---- 描述面板顶部一行：名字 → 污染值图标 → 污染值上限 → 奥义按钮 ----
+	# 顺序由 x 递增保证；奥义必须**完全落在面板内**（它是面板右上角的一部分）。
+	var panel_rect := Rect2(Vector2.ZERO, settings.description_panel_size)
+	var ultimate_rect := Rect2(settings.ultimate_button_offset, settings.ultimate_button_size)
+	assert(panel_rect.encloses(ultimate_rect), "奥义按钮应完全落在描述面板内")
+	assert(settings.name_offset.x < settings.pollution_icon_offset.x)
+	assert(settings.pollution_icon_offset.x + settings.pollution_icon_size.x
+		< settings.pollution_max_offset.x)
+	assert(settings.pollution_max_offset.x < settings.ultimate_button_offset.x)
+	# 奥义缩小后仍要明显大于污染值图标，否则和旁边的图标分不出主次
+	assert(settings.ultimate_button_size.x > settings.pollution_icon_size.x * 1.4)
+	# 简介排在奥义按钮下方，不会跑到按钮底下
+	assert(settings.intro_offset.y >= settings.ultimate_button_offset.y
+		+ settings.ultimate_button_size.y)
+
+	# ---- 按钮文字：底色是墨色，文字必须是浅色，否则与底色同色、完全看不见 ----
+	assert(settings.button_label_color != settings.text_color,
+		"按钮文字色不能与描述面板的深色文字色相同：按钮底是墨色，那样文字看不见")
+	assert(settings.button_label_color.v > settings.text_color.v)
+	assert(settings.button_label_font_size > 0)
+	# 卡组编辑与开始战斗必须有文字；奥义按钮按需求**不带文字**
+	assert(not settings.deck_edit_label_text.is_empty())
+	assert(not settings.start_battle_label_text.is_empty())
+	assert(settings.ultimate_label_text.is_empty(), "奥义按钮不应带文字")
+
+	# ---- 场景 ----
+	var scene := load(ROLE_SELECT_SCENE) as PackedScene
+	assert(scene != null)
+	var screen := scene.instantiate() as Control
+	assert(screen.name == "RoleSelect")
+	root.add_child(screen)
+	current_scene = screen
+	await process_frame
+	await process_frame
+
+	# 设计空间与其他界面一致
+	assert(screen.size == Vector2(1920, 1080))
+
+	var background := screen.get_node_or_null("Background") as TextureRect
+	var panel := screen.get_node_or_null("DescriptionPanel") as TextureRect
+	assert(background != null)
+	assert(panel != null)
+	assert(panel.texture == settings.description_panel_texture)
+	assert(panel.position == settings.description_panel_position)
+	assert(panel.size == settings.description_panel_size)
+
+	var back := screen.get_node_or_null("BackButton") as TextureButton
+	var prev := screen.get_node_or_null("PrevButton") as TextureButton
+	var next := screen.get_node_or_null("NextButton") as TextureButton
+	var deck := screen.get_node_or_null("DeckEditButton") as TextureButton
+	var start_battle := screen.get_node_or_null("StartBattleButton") as TextureButton
+	# 奥义在描述面板内，所以按面板查找
+	var ultimate := panel.get_node_or_null("UltimateButton") as TextureButton
+	assert(back != null)
+	assert(prev != null)
+	assert(next != null)
+	assert(deck != null)
+	assert(start_battle != null)
+	assert(ultimate != null)
+
+	# 除奥义以外的按钮挂在根上，坐标是画布坐标；奥义挂在面板下，坐标相对面板。
+	for pair in [[back, settings.back_button_position, settings.back_button_size],
+			[prev, settings.prev_button_position, settings.prev_button_size],
+			[next, settings.next_button_position, settings.next_button_size],
+			[deck, settings.deck_edit_button_position, settings.deck_edit_button_size],
+			[start_battle, settings.start_battle_button_position,
+				settings.start_battle_button_size],
+			[ultimate, settings.ultimate_button_offset, settings.ultimate_button_size]]:
+		var button: TextureButton = pair[0]
+		assert(button.position == pair[1], "%s 坐标与配置不符" % button.name)
+		assert(button.size == pair[2], "%s 尺寸与配置不符" % button.name)
+	assert(ultimate.get_parent() == panel, "奥义按钮应是描述面板的子节点，坐标随面板走")
+	# 画布坐标 = 面板原点 + 面板内偏移，确认换算没写反
+	assert(panel.position + ultimate.position == settings.description_panel_position
+		+ settings.ultimate_button_offset)
+
+	# 返回/切换/卡组编辑/开始战斗是三态；奥义只有单态贴图
+	assert(back.texture_hover == settings.back_texture_hover)
+	assert(back.texture_pressed == settings.back_texture_pressed)
+	assert(prev.texture_hover == settings.prev_texture_hover)
+	assert(next.texture_pressed == settings.next_texture_pressed)
+	assert(deck.texture_hover == settings.deck_edit_texture_hover)
+	assert(start_battle.texture_normal == settings.start_battle_texture_normal)
+	assert(start_battle.texture_hover == settings.start_battle_texture_hover)
+	assert(start_battle.texture_pressed == settings.start_battle_texture_pressed)
+	assert(ultimate.texture_hover == null, "奥义按钮不应有三态贴图")
+	assert(ultimate.texture_pressed == null, "奥义按钮不应有三态贴图")
+	assert(ultimate.modulate == settings.ultimate_normal_modulate)
+
+	# 奥义按钮的命中区跟随**当前角色**的图案：ClickMask 会把贴图缩放到按钮尺寸再取样，
+	# 所以掩码尺寸恒等于按钮尺寸，图案画布与按钮不同也不会错位。
+	var ultimate_side := int(settings.ultimate_button_size.x)
+	var ultimate_mask := ultimate.texture_click_mask
+	assert(ultimate_mask != null, "奥义按钮缺少命中掩码")
+	assert(ultimate_mask.get_size().x == ultimate_side and ultimate_mask.get_size().y == ultimate_side,
+		"奥义掩码尺寸应等于按钮尺寸，否则命中区会错位")
+	# 图案确实用的是云岚自己的贴图，而不是圆形底衬
+	assert(ultimate.texture_normal == yunlan.ultimate_texture, "奥义按钮应显示当前角色的奥义图案")
+	# 云岚的奥义图案 alpha 全 255（完全不透明方块），所以整个按钮都可点
+	var yunlan_ratio := float(ultimate_mask.get_true_bit_count()) / float(ultimate_side * ultimate_side)
+	assert(is_equal_approx(yunlan_ratio, 1.0),
+		"云岚的奥义图案完全不透明，掩码应整块为真（实测 %.3f）" % yunlan_ratio)
+
+	# 返回 / 切换 / 卡组编辑 / 开始战斗是图标按钮：贴图透明边距**有意**保留为额外的点击余量
+	# （它们不与任何控件相邻重叠，放大一点更好点），所以这几类不加掩码。
+	for plain in [back, prev, next, deck, start_battle]:
+		assert(plain.texture_click_mask == null,
+			"%s 是图标按钮，应保留透明边距作点击余量" % plain.name)
+
+	assert(deck.get_node_or_null("ButtonLabel").text == settings.deck_edit_label_text)
+	assert(start_battle.get_node_or_null("ButtonLabel").text == settings.start_battle_label_text)
+	# 奥义按钮按需求**不带文字**：配置留空，因此连文字节点都不该生成
+	assert(settings.ultimate_label_text.is_empty())
+	assert(ultimate.get_node_or_null("ButtonLabel") == null, "奥义按钮不应再有文字")
+	# 有文字的按钮必须用浅色 + 配置字号（用深色会与墨色底同色、看不见）
+	for labeled in [deck, start_battle]:
+		var button_label := labeled.get_node_or_null("ButtonLabel") as Label
+		assert(button_label.get_theme_color("font_color") == settings.button_label_color,
+			"%s 的文字色不对：按钮底是墨色，文字必须用浅色" % labeled.name)
+		assert(button_label.get_theme_font_size("font_size") == settings.button_label_font_size)
+
+	# ---- 起始状态：第 0 个角色、左右方框淡化、内容为空 ----
+	assert(screen.get_current_index() == 0)
+	assert(screen.get_current_role() == settings.roles[0])
+	assert(is_equal_approx(screen.get_slot_opacity(0), settings.slot_unselected_opacity))
+	assert(is_equal_approx(screen.get_slot_opacity(1), 1.0))
+	assert(is_equal_approx(screen.get_slot_opacity(2), settings.slot_unselected_opacity))
+
+	var slots := screen.get_node_or_null("RoleSlots")
+	assert(slots != null)
+	assert(slots.get_child_count() == 3)
+	for index in 3:
+		var slot := slots.get_node_or_null("Slot%d" % index) as Control
+		assert(slot != null)
+		assert(slot.position == settings.slot_positions[index])
+		assert(slot.size == settings.slot_size)
+		var frame := slot.get_node_or_null("Frame") as TextureRect
+		var silhouette := slot.get_node_or_null("Silhouette") as TextureRect
+		assert(frame != null and frame.texture == settings.role_slot_frame_texture)
+		assert(silhouette != null)
+		# 中间方框是当前角色（云岚），要显示它的剪影；左右两个是占位角色，里面为空
+		if index == 1:
+			assert(silhouette.texture == yunlan.silhouette_texture,
+				"中间方框应显示云岚的剪影（%s）" % yunlan.role_id)
+		else:
+			assert(silhouette.texture == null, "占位角色没有剪影，方框里应为空")
+
+	# 描述面板的四段文字都来自当前角色（云岚）
+	assert((panel.get_node_or_null("NameLabel") as Label).text == yunlan.display_name)
+	assert((panel.get_node_or_null("PollutionMaxLabel") as Label).text == yunlan.pollution_max_text)
+	assert((panel.get_node_or_null("IntroLabel") as Label).text == yunlan.intro_text)
+	assert((panel.get_node_or_null("AbilityLabel") as Label).text == yunlan.ability_text)
+	# 简介与能力是长文本，必须折行，否则会一直排到奥义按钮底下
+	for wrapped_name in ["IntroLabel", "AbilityLabel"]:
+		var wrapped := panel.get_node_or_null(wrapped_name) as Label
+		assert(wrapped.autowrap_mode != TextServer.AUTOWRAP_OFF,
+			"%s 必须折行，以免文字排到奥义按钮底下" % wrapped_name)
+		assert(is_equal_approx(wrapped.custom_minimum_size.x,
+			settings.description_text_wrap_width))
+	# 名字与数字是短文本，不折行
+	assert((panel.get_node_or_null("NameLabel") as Label).autowrap_mode == TextServer.AUTOWRAP_OFF)
+	# 污染值图标（相当于"生命值"，但满值即失败）
+	var pollution_icon := panel.get_node_or_null("PollutionIcon") as TextureRect
+	assert(pollution_icon != null, "描述面板缺少污染值图标")
+	assert(pollution_icon.texture == settings.pollution_icon_texture)
+	assert(pollution_icon.position == settings.pollution_icon_offset)
+	assert(pollution_icon.size == settings.pollution_icon_size)
+	# 当前角色有海报就用它，没有才回落到兜底背景
+	assert(background.texture == yunlan.poster_texture, "整屏背景应使用云岚的海报")
+
+	# ---- 切换角色：循环、方框淡化规则不变 ----
+	next.pressed.emit()
+	await process_frame
+	assert(screen.get_current_index() == 1)
+	next.pressed.emit()
+	await process_frame
+	assert(screen.get_current_index() == 2)
+	next.pressed.emit()
+	await process_frame
+	assert(screen.get_current_index() == 3)
+	# 末尾再下一个应回绕到第一个
+	next.pressed.emit()
+	await process_frame
+	assert(screen.get_current_index() == 0)
+	# 第一个再上一个应回绕到最后一个
+	prev.pressed.emit()
+	await process_frame
+	assert(screen.get_current_index() == 3)
+	prev.pressed.emit()
+	await process_frame
+	assert(screen.get_current_index() == 2)
+	# 越过任意下标也要正确回绕：2 的上一个回绕到 3，9 取模后落到 1
+	screen.select_role(-1)
+	assert(screen.get_current_index() == 3)
+	screen.select_role(9)
+	assert(screen.get_current_index() == 1)
+	for index in 3:
+		var expected: float = 1.0 if index == 1 else settings.slot_unselected_opacity
+		assert(is_equal_approx(screen.get_slot_opacity(index), expected),
+			"切换后第 %d 个方框的淡化规则不对" % index)
+
+	# ---- 切到占位角色后，角色专属内容要整体回落，不能残留云岚的东西 ----
+	# 此刻 _current_index 就是 1（占位角色）
+	var placeholder: RoleDefinition = screen.get_current_role()
+	assert(placeholder.is_placeholder())
+	assert((panel.get_node_or_null("NameLabel") as Label).text.is_empty(),
+		"占位角色没有名字，名字标签应为空")
+	assert((panel.get_node_or_null("PollutionMaxLabel") as Label).text.is_empty())
+	assert((panel.get_node_or_null("IntroLabel") as Label).text.is_empty())
+	assert((panel.get_node_or_null("AbilityLabel") as Label).text.is_empty())
+	assert(background.texture == settings.poster_fallback_texture,
+		"占位角色没有海报，应回落到兜底背景")
+	assert(ultimate.texture_normal == settings.ultimate_backdrop_texture,
+		"占位角色没有奥义图案，应回落到圆形底衬")
+	# 掩码也要跟着重建：圆形底衬是「圆画在正方形里」，内切圆占 π/4 ≈ 78.5%
+	var fallback_mask := ultimate.texture_click_mask
+	assert(fallback_mask.get_size().x == ultimate_side,
+		"回落到圆形底衬后掩码也要重建成按钮尺寸")
+	var fallback_ratio := float(fallback_mask.get_true_bit_count()) / float(ultimate_side * ultimate_side)
+	assert(fallback_ratio > 0.76 and fallback_ratio < 0.81,
+		"圆形底衬的掩码应是内切圆（实测占比 %.3f）" % fallback_ratio)
+
+	print("Role select smoke test passed.")
+	quit()

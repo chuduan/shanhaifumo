@@ -1,0 +1,148 @@
+# 工程目录结构与放置约定
+
+## 当前目录结构
+
+```text
+project/
+├── project.godot
+├── .gitignore
+├── agents.md
+├── scenes/
+│   ├── EscMenu.tscn
+│   ├── InGame.tscn
+│   ├── MainMenu.tscn
+│   ├── MapScreen.tscn
+│   └── RoleSelect.tscn
+├── scripts/
+│   ├── click_mask.gd
+│   ├── enemy_behavior.gd
+│   ├── esc_menu.gd
+│   ├── esc_menu_settings.gd
+│   ├── in_game.gd
+│   ├── in_game_settings.gd
+│   ├── level_button_definition.gd
+│   ├── main_menu.gd
+│   ├── map_definition.gd
+│   ├── map_screen.gd
+│   ├── map_settings.gd
+│   ├── menu_button_definition.gd
+│   ├── menu_settings.gd
+│   ├── role_definition.gd
+│   ├── role_select.gd
+│   └── role_select_settings.gd
+├── enemies/
+│   └── example.gd
+├── data/
+│   ├── esc_menu_settings.tres
+│   ├── in_game_settings.tres
+│   ├── map_settings.tres
+│   ├── menu_settings.tres
+│   └── role_select_settings.tres
+├── assets/
+│   └── textures/
+│       ├── cards/
+│       ├── enemies/
+│       ├── levels/
+│       │   ├── level0_1_background.png … level6_5_background.png
+│       │   └── （7 关 × 5 阶段 = 35 张，命名 level{关卡号}_{阶段号}_background.png）
+│       ├── mainmenu/
+│       │   ├── menu_background.png
+│       │   ├── menu_button_hover.png
+│       │   ├── menu_button_normal.png
+│       │   └── menu_button_pressed.png
+│       ├── map/
+│       │   ├── dark_fish_hover.png
+│       │   ├── dark_fish_normal.png
+│       │   ├── dark_fish_pressed.png
+│       │   ├── level_button_hover.png
+│       │   ├── level_button_normal.png
+│       │   ├── level_button_pressed.png
+│       │   ├── light_fish_hover.png
+│       │   ├── light_fish_normal.png
+│       │   ├── light_fish_pressed.png
+│       │   ├── mountain_map_background.png
+│       │   ├── scroll.png
+│       │   ├── scroll_mirrored.png
+│       │   └── sea_map_background.png
+│       ├── roles/
+│       │   ├── role_poster_placeholder.png
+│       │   ├── ultimate_button.png
+│       │   ├── yunlan_cut.png
+│       │   ├── yunlan_energy.png
+│       │   ├── yunlan_ingame.png
+│       │   ├── yunlan_poster.png
+│       │   └── yunlan_ultimate.png
+│       ├── ui_hud/
+│       │   ├── back_button_hover.png
+│       │   ├── back_button_normal.png
+│       │   ├── back_button_pressed.png
+│       │   ├── pollution_icon.png
+│       │   ├── deck_edit_button_hover.png
+│       │   ├── deck_edit_button_normal.png
+│       │   ├── deck_edit_button_pressed.png
+│       │   ├── start_battle_button_normal.png
+│       │   ├── start_battle_button_hover.png
+│       │   ├── start_battle_button_pressed.png
+│       │   ├── description_panel.png
+│       │   ├── next_button_hover.png
+│       │   ├── next_button_normal.png
+│       │   ├── next_button_pressed.png
+│       │   ├── prev_button_hover.png
+│       │   ├── prev_button_normal.png
+│       │   ├── prev_button_pressed.png
+│       │   └── role_slot_frame.png
+├── docs/
+│   ├── bible/
+│   │   ├── 00_world.md、01_core_loop.md、02_entities.md、03_rules.md、04_combat.md
+│   │   ├── 05_ui_hud.md、06_audio.md、07_file_layout.md、08_naming.md、09_cards.md
+│   │   ├── 10_enemy.md、11_assets.md、12_levels.md、13_outer_flow.md、14_roles.md
+│   │   ├── 99_decisions.md
+│   │   └── _index.md
+│   ├── prompt/
+│   ├── setting/
+│   │   ├── roles.md
+│   │   └── cards.md
+│   └── handoff.md
+├── tests/
+│   ├── enemy_library_smoke.gd
+│   ├── esc_menu_smoke.gd
+│   ├── in_game_smoke.gd
+│   ├── main_menu_smoke.gd
+│   ├── map_screen_smoke.gd
+│   ├── map_switch_smoke.gd
+│   └── role_select_smoke.gd
+├── tools/
+│   ├── hit_region_debug.gd
+│   └── list_enemies.gd
+└── .vscode/
+    └── mcp.json
+```
+
+Godot 可能为脚本生成 `.uid` 文件，并会为每张贴图生成 `.png.import` 旁文件；两者都要保留。`.godot/` 是导入/编辑器缓存目录，由 Godot 管理，不作为手写游戏逻辑存放位置。
+
+## 目录职责
+
+| 路径 | 放置内容 |
+|---|---|
+| `scenes/` | 可复用或可运行的 `.tscn` 场景；当前启动场景为 `MainMenu.tscn`，局外流程第二至四步依次为 `MapScreen.tscn`、`RoleSelect.tscn`、`InGame.tscn`；`EscMenu.tscn` 是注册成 **Autoload** 的全局覆盖层（任何场景下都能开）。 |
+| `scripts/` | GDScript 行为脚本；脚本职责保持单一，场景实例通过明确引用挂载。 |
+| `assets/textures/` | 游戏内贴图（PNG），**按用途分子目录**：`mainmenu/` 主界面、`map/` 地图界面、`ui_hud/` 通用 UI（按钮、面板底、方框外框）、`roles/` 角色（剪影、海报、奥义图案）、`cards/` 卡牌、`enemies/` 敌人、`levels/` 关卡内场景。由 `data/` 下的配置资源以 `Texture2D` 引用，**不在代码里生成**；逐个文件的用途、画布、颜色来源与引用者见 [`11_assets.md`](11_assets.md)。 |
+| `audio/` | 后续新增的音乐与音效源资源；当前目录尚不存在。 |
+| `enemies/` | **敌人交付目录**：一个敌人一个 `.gd`，**文件名即敌人名**，文件放进来自动生效（见 [`10_enemy.md`](10_enemy.md)）。基线在 [`../../scripts/enemy_behavior.gd`](../../scripts/enemy_behavior.gd)（行为引擎 + 基类 `EnemyBehavior`）。**这里只放敌人本体**，引擎代码仍归 `scripts/`，因此不违反「按职责分目录」。 |
+| `data/` | 集中存放可调数值与外观配置资源；当前包含主界面配置 `menu_settings.tres`、地图界面配置 `map_settings.tres`（卷轴与阴阳鱼的开合/旋转参数、关卡按钮外观、地图列表）、角色选择界面配置 `role_select_settings.tres`（贴图、奥义明暗参数、布局坐标、角色列表）、局内界面配置 `in_game_settings.tres`（阶段背景、角色与敌人两区的坐标/尺寸/贴图），以及 ESC 菜单配置 `esc_menu_settings.tres`（面板贴图与尺寸、遮罩色、按钮外观与按钮列表）。 |
+| `docs/` | 文档根目录。`bible/` 是长期有效的设计约束、领域定义、数值基线与决策记录（模块清单见 [`_index.md`](_index.md)，资源文件清单见 [`11_assets.md`](11_assets.md)）；`prompt/` 存放协作流程提示，不与运行时代码混放；`setting/` 是**手写的设定草稿**（角色、卡牌；敌人那一份已删除，改见 `docs/handoff.md`），按各自的条目模板记录、作为需求输入交由 AI 读取——**它是草稿而不是权威定义**，其中定下的数值仍须同步进 [`03_rules.md`](03_rules.md) 与 `data/`（不变量 2）；根目录的 `handoff.md` 是**给人看的协作者交接单**（怎么上手、规矩、改完怎么验证）。 |
+| `tests/` | 无窗口冒烟测试（`*_smoke.gd`）；以 `godot --headless --script res://tests/<name>.gd` 运行。当前包含主界面、地图界面、地图切换、角色选择、局内界面、敌人交付机制与 ESC 菜单七个冒烟测试。 |
+| `tools/` | **只给开发期用的调试工具，不参与游戏运行、不被打包**。`hit_region_debug.gd`：把每个可交互控件的**命中区**描边画在屏幕上（绿=真命中区、品红=节点矩形、黄十字=引擎鼠标），用来核对「可点击区域」与「可见图形」是否一致；`list_enemies.gd`：列出 `enemies/` 里识别到的敌人并跑 4 个回合，供交付方自检。以 `godot --path <工程> --headless --script res://tools/<name>.gd` 运行；不需要时整个目录删掉即可，游戏不受影响。 |
+| `.vscode/` | VS Code 工作区配置，包括项目级 MCP 配置。 |
+| `.gitignore` | 忽略引擎生成物（`.godot/` 等）。**不要把 `.godot/` 提交进仓库**——它是各机器各自生成的导入/编辑器缓存。 |
+| `agents.md` | 仓库根的**工作流前导**：约束「AI 协作者怎么做事」（先读 Bible、跨模块先确认范围、命名与数值规矩等），不写设计内容。面向**人**的接手说明是 [`../handoff.md`](../handoff.md)。 |
+| `.godot/` | Godot 自动生成的缓存/导入数据；不手动编辑或提交生成内容，除非项目另有约定。 |
+
+## 文件组织规则
+
+- 新场景放在 `scenes/`；行为脚本放在 `scripts/`；资源按用途放入相应资源目录。
+- 贴图文件放在 `assets/textures/` 下与用途对应的子目录里，由 `data/` 下的配置资源以 `Texture2D` 引用，不在代码里生成贴图；换素材只需替换 PNG 或改配置引用，不改脚本。**移动贴图会同时打断配置资源里的 `path=` 和 `.import` 旁文件的 `source_file=`**（共两处），必须在编辑器内用 FileSystem 面板移动、或移动后同步修正这两处引用，否则整个资源加载失败。清单与替换步骤见 [`11_assets.md`](11_assets.md)。
+- 不把可调数值、界面文案或贴图路径硬编码进脚本；其权威定义放在 `data/` 的配置资源里，命名按 [`08_naming.md`](08_naming.md)。
+- 新增目录前先检查是否已有承担相同职责的目录，避免出现 `data`、`config` 等重复配置源。
+- 删除或移动脚本/资源前，先搜索 `.tscn`、`.tres`、代码与配置中的引用，并保留必要 UID/资源映射。
+- Bible 文件新增、改名或职责变化后，必须同步更新 [`_index.md`](_index.md) 的文件索引和速查表。

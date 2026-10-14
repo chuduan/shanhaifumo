@@ -1,0 +1,330 @@
+# 决策日志（仅追加）
+
+本文件记录已经采纳的项目决策。新增记录使用递增编号，旧条目只补充勘误说明，不删除或重写；尚未决定的事项放在对应模块的“未定规则”或“待确认”部分。
+
+## 决策 #1 — 2026-10-13
+
+- **决策内容：**启动主界面不设标题文字，只包含全屏背景贴图与一列按钮；背景用 `TextureRect`、按钮用 `TextureButton`，两者都由 `data/menu_settings.tres` 以 `Texture2D` 引用贴图，脚本不生成贴图、也不写死路径。视口按 1920×1080 设计并启用 `canvas_items` 拉伸。
+- **理由：**贴图化使将来换正式水墨素材时只需替换 PNG、不动代码；去掉标题是当前最小骨架，标题文案待美术方向确定后再议。
+- **影响：**`scenes/MainMenu.tscn`、`scripts/main_menu.gd`、`scripts/menu_settings.gd`、`data/menu_settings.tres`、`project.godot`、`assets/textures/menu_background.png`、[`05_ui_hud.md`](05_ui_hud.md)、[`11_assets.md`](11_assets.md)。
+
+## 决策 #2 — 2026-10-13
+
+- **决策内容：**主界面按钮由配置驱动：`data/menu_settings.tres` 的 `buttons` 数组，每个条目是一个 `MenuButtonDefinition`（`button_id`、`text`、`action`、`target_scene_path`），增删条目即增删按钮，节点名取自 `button_id`。
+- **理由：**需求要求按钮可自由增删；写死在脚本里会导致每加一个按钮都要改代码，也违反「文案与可调数值集中在配置」的约定。
+- **影响：**`scripts/menu_button_definition.gd`、`scripts/menu_settings.gd`、`scripts/main_menu.gd`、`data/menu_settings.tres`、[`05_ui_hud.md`](05_ui_hud.md)、[`08_naming.md`](08_naming.md)。
+
+## 决策 #3 — 2026-10-13
+
+- **决策内容：**按钮采用三态贴图（普通/悬停/按下），不采用「单态贴图 + `modulate` 换色」；占位期用宣纸底 `#E9E1D2`、按钮 `#2F2B26` / `#423C34` / `#1C1916`、文字 `#EDE6D6`。
+- **理由：**三态贴图让悬停与按下的反馈最明确，也最贴近「按钮为贴图形式」的需求；占位色必须落在墨色系，否则与不变量 3 的水墨调性冲突。
+- **影响：**`assets/textures/menu_button_normal.png`、`menu_button_hover.png`、`menu_button_pressed.png`、`data/menu_settings.tres`、[`11_assets.md`](11_assets.md)。
+
+## 决策 #4 — 2026-10-13
+
+- **决策内容：**「开始」按钮的目标场景路径留在配置里但当前为空，点击时不跳转、只输出警告；玩法场景做好后改配置即可，不改代码。
+- **理由：**玩法场景尚不存在，写死跳转会在运行时直接报错；把路径放进配置既避免崩溃，也免得将来为了接场景再改脚本。
+- **影响：**`data/menu_settings.tres`（`MenuButtonDefinition_start.target_scene_path`）、`scripts/main_menu.gd`、[`05_ui_hud.md`](05_ui_hud.md)。
+
+## 决策 #5 — 2026-10-13
+
+- **决策内容：**局外流程固定为四步「主界面 → 地图界面（选择关卡）→ 角色选择界面 → 局内界面」；地图界面是枢纽，一局结束（胜负都算）后回到地图继续挑关，另有「地图界面 → 主界面」与「角色选择界面 → 地图界面」两条返回路径，其余跳转不允许；局内界面不设中途返回地图的入口。
+- **理由：**需要一份明确的局外推进与返回规则，否则界面间的跳转关系会随实现漂移；把地图设为枢纽，玩家一局结束后可直接继续挑关，不必每次从主界面重走整条流程。
+- **影响：**[`13_outer_flow.md`](13_outer_flow.md)、[`05_ui_hud.md`](05_ui_hud.md)、[`_index.md`](_index.md)。
+
+## 决策 #6 — 2026-10-13
+
+- **决策内容：**新增不变量 6：「局外流程必须保留：主界面 → 地图界面 → 角色选择界面 → 局内界面。」
+- **理由：**局外流程是进入局内战斗的唯一路径，被悄悄删步骤或改顺序会让玩家无法按预期进入局内；与不变量 1 锁住核心循环同理，需要一条不变量锁住「进入循环的路径」。
+- **影响：**[`_index.md`](_index.md)、[`13_outer_flow.md`](13_outer_flow.md)。
+
+## 决策 #7 — 2026-10-13
+
+- **决策内容：**地图界面的关卡呈现方式与解锁条件**明确留待后续**，本版不做规定；同时把项目定位里的「没有爬塔地图与路线选择」修正为「关卡/章节依次挑战，没有爬塔式的路线分支与随机地图」。
+- **理由：**地图界面的形态尚未想清楚，提前写死会被后续实现倒推着走；而原表述在「流程里出现地图界面」之后已不准确，需要澄清「有地图界面」与「没有路线分支」并不矛盾。
+- **影响：**[`13_outer_flow.md`](13_outer_flow.md)、[`_index.md`](_index.md)、[`12_levels.md`](12_levels.md)（待建）。
+
+## 决策 #8 — 2026-10-13
+
+- **决策内容：**地图界面由「纯色背景贴图 + 圆形关卡按钮」构成：背景为 1920×1080 纯色 `#E9E1D2`；关卡按钮用正方形画布（160×160）的圆形纯色三态贴图（`#2F2B26` / `#423C34` / `#1C1916`），按钮上的关卡编号由子节点 `ButtonLabel` 渲染（`#EDE6D6`）；每个按钮的**圆心坐标**逐个写在 `data/map_settings.tres` 的 `level_buttons` 里，当前放 0–5 共 6 个占位按钮。
+- **理由：**「按钮可自由增删、位置可自由摆放」要求坐标进配置而不是脚本，否则将来把按钮摆成路线图还得改代码；圆形靠画布四角透明实现，与已有的长方形按钮贴图明确区分。
+- **影响：**`scenes/MapScreen.tscn`、`scripts/map_screen.gd`、`scripts/map_settings.gd`、`scripts/level_button_definition.gd`、`data/map_settings.tres`、`assets/textures/map_background.png`、`level_button_normal.png`、`level_button_hover.png`、`level_button_pressed.png`、[`05_ui_hud.md`](05_ui_hud.md)、[`11_assets.md`](11_assets.md)、[`08_naming.md`](08_naming.md)。
+
+## 决策 #9 — 2026-10-13
+
+- **决策内容：**关卡按钮的 `target_scene_path` 一律留在配置里但当前为空，点击时不跳转、只输出警告；角色选择界面做好后改配置即可，不改代码。
+- **理由：**局外流程第三步（角色选择界面）尚不存在，写死跳转会在运行时直接报错；与决策 #4 对「开始」按钮的处理保持一致。
+- **影响：**`data/map_settings.tres`、`scripts/map_screen.gd`、[`05_ui_hud.md`](05_ui_hud.md)。
+
+## 决策 #10 — 2026-10-13
+
+- **决策内容：**把主界面「开始」按钮的 `target_scene_path` 从空改为 `res://scenes/MapScreen.tscn`。
+- **理由：**地图界面已存在，而局外流程第一步「主界面 → 地图界面」此前走不通（点了没有目标）；接上之后流程的第一步才真正可执行。
+- **影响：**`data/menu_settings.tres`、`tests/main_menu_smoke.gd`（断言从「路径为空、原地不动」改为「跳到 MapScreen」）、[`13_outer_flow.md`](13_outer_flow.md)、[`05_ui_hud.md`](05_ui_hud.md)。
+
+## 决策 #11 — 2026-10-13
+
+- **决策内容：**地图界面这一版**不加**「返回主界面」按钮，只做背景与关卡按钮。
+- **理由：**先把地图界面本体做完；返回入口虽已在流程里规定，但缺了它不影响「主界面 → 地图」的正向推进，留到后续补。
+- **影响：**`scenes/MapScreen.tscn`、[`05_ui_hud.md`](05_ui_hud.md)（已在「尚未实现的 UI」登记该缺口）、[`13_outer_flow.md`](13_outer_flow.md)。
+
+## 决策 #12 — 2026-10-13
+
+- **决策内容：**`assets/textures/` 按用途细分为子目录：`mainmenu/`（主界面）、`map/`（地图界面）、`ui_hud/`（战斗 HUD）、`cards/`（卡牌）、`enemies/`（敌人）、`levels/`（关卡内场景）、`roles/`（角色）；一个界面或系统一个目录，尚未实现的界面先建空目录占位。
+- **理由：**贴图原先平铺在 `assets/textures/` 根下，界面一多就分不清归属；按用途分目录后「这张图属于哪个界面」一眼可读，也便于将来按界面整体替换素材。
+- **影响：**`assets/textures/` 下全部贴图、`data/menu_settings.tres`、`data/map_settings.tres`、[`07_file_layout.md`](07_file_layout.md)、[`11_assets.md`](11_assets.md)、[`08_naming.md`](08_naming.md)。
+
+## 决策 #13 — 2026-10-13
+
+- **决策内容：**地图界面**不拆成多个场景**：始终是同一个 `MapScreen`，内部承载多张地图（当前规划「山经」与「海经」两张）。每张地图各有**自己的背景贴图**与**自己的关卡按钮**，切换地图时两者一起换；地图界面在局外流程里仍只占一步，不变量 6 的四步流程不变。
+- **理由：**两张地图共享同一套关卡按钮贴图、数字样式与坐标逻辑，拆成两个场景会让这些共享内容重复两份；放在同一场景内切换既能复用，也不必把流程从四步改成五步。
+- **影响：**`scenes/MapScreen.tscn`、`scripts/map_screen.gd`、`scripts/map_settings.gd`、`data/map_settings.tres`、[`05_ui_hud.md`](05_ui_hud.md)、[`13_outer_flow.md`](13_outer_flow.md)、[`11_assets.md`](11_assets.md)。
+
+## 决策 #14 — 2026-10-13
+
+- **决策内容：**「山经」「海经」的贴图文件名用**意译**而非拼音：`map/mountain_map_background.png`（山经）与 `map/sea_map_background.png`（海经）；原 `map/map_background.png` 随之改名。
+- **理由：**`08_naming.md` 明确要求「避免拼音/英文混杂」，改用拼音就得先放宽那条约定；意译既守住约定，也让文件名对非中文读者可读。
+- **影响：**`assets/textures/map/mountain_map_background.png`、`assets/textures/map/sea_map_background.png`、`data/map_settings.tres`（引用随改名同步更新）、[`11_assets.md`](11_assets.md)、[`07_file_layout.md`](07_file_layout.md)。
+
+## 决策 #15 — 2026-10-13
+
+- **决策内容：**把根目录的源图 `阴阳鱼.png` 按 **alpha 轮廓的连通域**切成两张贴图 `dark_fish.png`（阴鱼）与 `light_fish.png`（阳鱼），各自裁到自身包围盒（567×816 与 482×790），放进 `assets/textures/map/`；切割时丢弃 164 个孤立噪点（共 395 px），源图及其导入缓存随后删除。命名用**意译**而非拼音（不用 `yin`/`yang`），与决策 #14 同一口径。
+- **理由：**两条鱼在 alpha 轮廓里本就是互不相连的两个连通域，按连通域切最准确——若按竖向直线切，会沿着斜向的鱼尾把两条鱼都切断；软边随各自主体保留、孤立噪点丢弃，包围盒才与鱼的实际轮廓一致（否则噪点会把包围盒从 567×816 撑到 693×959）。源图是中文文件名又放在工程根，既违反目录约定也违反命名约定，故删除。
+- **影响：**`assets/textures/map/dark_fish.png`、`assets/textures/map/light_fish.png`、[`11_assets.md`](11_assets.md)、[`07_file_layout.md`](07_file_layout.md)、[`08_naming.md`](08_naming.md)。
+
+## 决策 #16 — 2026-10-13
+
+- **决策内容：**把 `dark_fish.png` 与 `light_fish.png` **非等比**压缩，使两图拼合后恰好为 400×400：水平缩放因子 `sx=0.3861`、垂直 `sy=0.4890`，产出 219×399 与 186×386；拼合时两图分别放在 400×400 画布的 `(0,1)` 与 `(214,0)` 处。
+- **理由：**需求要求「能拼成 400px 直径的完整阴阳鱼」。需注意源素材拼合后是 1036×818、**不是正圆**（宽高比 1.267，外接矩形填充率 0.602，圆的为 0.785），因此不存在天然的「直径」口径；采用非等比压缩后整体恰为 400×400，代价是两条鱼相对原图被横向压扁（水平压缩比垂直更强）。实测视觉效果比原始拉长形态更接近常见太极构图。
+- **影响：**`assets/textures/map/dark_fish.png`、`assets/textures/map/light_fish.png`、[`11_assets.md`](11_assets.md)。
+- **勘误（已由决策 #17 取代）：**本条采用的非等比压缩后来被改为**等比缩放**，两张贴图现为 277×399 与 236×386，不再是 219×399 与 186×386；拼合偏移也随之改为 (105,47) 与 (376,46)，拼合整体由 400×400 变为 507×400。本条关于「源素材拼合轮廓不是正圆、不存在天然的直径口径」的分析仍然成立，故保留不删。
+
+## 决策 #17 — 2026-10-13
+
+- **决策内容：**把阴阳鱼两张贴图**等比缩放**到「拼成 400px 直径的完整阴阳鱼」：以源图拼合轮廓的**高度**为圆的正向直径（源图拼合 1036×818，故系数 = 400 ÷ 818 = 0.488998），两图用同一系数等比缩放。结果 `dark_fish.png` 277×399、`light_fish.png` 236×386，拼合整体 507×400，竖向直径恰为 400 px。
+- **理由：**源图两条鱼之间有横向间隙，拼合轮廓宽高比是 1.267，**等比缩放无法同时让宽和高都等于 400**；必须二选一。取高度为准，是因为它等于阴阳鱼外接圆的竖向直径，也就是「直径」这个词的本义；取宽度为准会把直径缩成 316 px，反而小于目标。缩放从**原始 1536×1024 源图**重新切分后再缩，而不是把已被横向压扁的版本拉回来，以免二次重采样损失清晰度；重采样使用预乘 alpha，避免透明区黑色渗入浅色鱼边缘。
+- **影响：**`assets/textures/map/dark_fish.png`、`assets/textures/map/light_fish.png`、[`11_assets.md`](11_assets.md)（画布尺寸、等比系数、拼合偏移 (105,47) 与 (376,46)）。
+
+## 决策 #18 — 2026-10-13
+
+- **决策内容：**把源图 `卷轴.png`（960×1080）按命名规范改名为 `scroll.png` 放进 `assets/textures/map/`，并生成它的左右镜像 `scroll_mirrored.png`（逐像素反转，轴杆由图片左侧变到右侧）；原图及其导入缓存随后删除。命名用**意译**（`scroll`）而非拼音，与决策 #14、#15 同一口径。
+- **理由：**闭卷时左卷轴的轴杆必须朝向屏幕中心，才能与右卷轴的轴杆在正中相接；用镜像而不是再画一张，能保证两张贴图的纸面与轴杆尺寸完全一致。原图是中文文件名又放在工程根，违反目录与命名两处约定。
+- **影响：**`assets/textures/map/scroll.png`、`assets/textures/map/scroll_mirrored.png`、[`11_assets.md`](11_assets.md)、[`07_file_layout.md`](07_file_layout.md)、[`08_naming.md`](08_naming.md)。
+
+## 决策 #19 — 2026-10-13
+
+- **决策内容：**地图界面实现「卷轴 + 阴阳鱼」的地图切换。**闭卷**：左卷轴（镜像）与右卷轴各占半个视口拼满全屏、轴杆在屏幕中心相接，阴阳鱼拼合后停在屏幕正中心且位于最上层。进入地图时播放**开卷**：卷轴与两条鱼同时向两侧移动，卷轴只留 **200px 轴杆**在屏内、纸面移出屏幕外。**开卷**后两条鱼分开停在左右两侧（距中心 `fish_open_spread`），点任一条切换到 `entry_fish` 与之对应的地图，过程为「卷轴并拢 → 阴阳鱼整体旋转 180° 并同时换图 → 卷轴打开」。旋转**整体绕拼合中心进行并保持**，左右位置随之互换；**例外**是首次从闭卷状态经阴鱼进入默认地图时不旋转；**点击当前地图对应的那条鱼不做任何事**。
+- **理由：**需求要求「闭卷盖住地图、点鱼进入、开卷露出地图」。卷轴 960px 宽、闭卷时已贴住屏幕边缘，若「滑到边缘即止」就永远露不出地图，因此必须允许纸面移出屏幕外、只留轴杆——这也正是「开卷」该有的样子。旋转取整体旋转并保持，是因为它同时表达了「换到另一张地图」与「两条鱼左右互换」；而首次经阴鱼进入默认地图不旋转，是照需求「点阴鱼进入山经、点阳鱼转 180° 再进海经」的原文执行。
+- **影响：**`scenes/MapScreen.tscn`、`scripts/map_screen.gd`、`scripts/map_settings.gd`、`scripts/map_definition.gd`、`data/map_settings.tres`、`tests/map_screen_smoke.gd`、`tests/map_switch_smoke.gd`、[`05_ui_hud.md`](05_ui_hud.md)、[`13_outer_flow.md`](13_outer_flow.md)、[`11_assets.md`](11_assets.md)。
+
+## 决策 #20 — 2026-10-13
+
+- **决策内容：**山经的 6 个关卡按钮**整行上移**，圆心 y 从 540 改到 **250**；海经新增 1 个占位按钮（编号 0、圆心 (960, 540)）。同时在 `map_settings.tres` 里把结构从「单张背景 + 单个按钮列表」改成**地图列表**（`MapDefinition`：`map_id`、`background_texture`、`entry_fish`、各自的 `level_buttons`）。
+- **理由：**开卷后两条鱼停在左右两侧、竖向范围约 y 340–740，而关卡按钮原来正好在 y=540 那一行，会挡住最左与最右的按钮使其点不到；按钮上移到 y=250（范围 170–330）后与鱼完全分离。结构改为地图列表，是因为「每张地图各有自己的背景与关卡按钮」原先只是文档里的约定，没有对应的数据结构。
+- **影响：**`data/map_settings.tres`、`scripts/map_settings.gd`、`scripts/map_definition.gd`、`tests/map_screen_smoke.gd`、[`05_ui_hud.md`](05_ui_hud.md)、[`11_assets.md`](11_assets.md)。
+
+## 决策 #21 — 2026-10-13
+
+- **决策内容：**修正阴阳鱼的拼合偏移，把源图被画开的两条鱼拼成一枚完整太极：阳鱼相对拼合左上角的偏移由 **(271,0)** 改为 **(159,0)**，拼合整体尺寸由 **507×400** 改为 **395×400**。阴鱼偏移保持 (0,1)，两张贴图本身不变。
+- **理由：**源图 `阴阳鱼.png` 把两条鱼横向拉开摆放，最小间距 **107px（源图像素，缩放后约 52px）**，所以闭卷时两鱼之间会露出一道缝、拼不成完整太极。判据是两条鱼面积之和换算成等面积圆直径 805.7px、与源图拼合高度 818px 几乎相等，说明它们本就是同一枚太极的两半、只是被画开了。按「拼合轮廓尽量接近圆」搜索横向修正量，最优为把阳鱼左移 112px（即 271−112=159）；此时拼合轮廓 389×394、外接圆填充率 0.941、圆度波动 3.0%，两条鱼沿 S 缝相接。**此前误判为「源图两条鱼就是分开的、照搬即可」，是错的**——照搬会保留那道缝。
+- **影响：**`data/map_settings.tres`、`scripts/map_settings.gd`（默认值同步）、`tests/map_screen_smoke.gd`（断言同步，并新增「拼合整体尺寸必须等于配置值」的回归断言，防止偏移被写回源图值）、[`11_assets.md`](11_assets.md)。
+
+## 决策 #22 — 2026-10-13
+
+- **决策内容：**把两张阴阳鱼贴图按「**程序补缝**」重做，使两半能拼成一枚完整圆：以两半的最小外接圆为理想太极圆，把「圆内未被覆盖」的像素按就近原则分给两条鱼（阴鱼 3819px、阳鱼 2726px），补入像素的颜色取自各自**鱼体内部**（先腐蚀掉边缘灰色渐变），alpha 统一乘以圆的覆盖率。重做后 `dark_fish.png` 277×397、`light_fish.png` 242×392，拼合尺寸 **396×397**、偏移改为阴鱼 (0,0) / 阳鱼 (154,0)。
+- **理由：**决策 #21 只把阳鱼平移回正确位置，仍留下一条**沿 S 缝的月牙形缝隙**——判定依据是：源图两半**面积差 16%**（64343 : 53992）、形状**不全等**，而真太极两半的面积必须相等，所以纯平移在数学上不可能拼合；实测最好的一档（偏移 159）圆内仍有 6593px 未覆盖。决策 #21 用「外接圆填充率 0.94」当判据，掩盖了这个局部缺陷，是本条的教训。补缝后圆内未覆盖为 0、最大半径等于外接圆半径。
+- **影响：**`assets/textures/map/dark_fish.png`、`assets/textures/map/light_fish.png`、`data/map_settings.tres`、`scripts/map_settings.gd`、`tests/map_screen_smoke.gd`（新增「不透明面积之和 ≈ 圆面积」的回归断言）、[`11_assets.md`](11_assets.md)。
+
+## 决策 #23 — 2026-10-13
+
+- **决策内容：**开卷后两条鱼改为「**外沿贴屏幕边缘**」：把原来的 `fish_open_spread`（距屏幕中心的固定距离，560）换成 `fish_open_edge_margin`（外沿与屏幕边缘的间距，0 = 正好贴边）。两条鱼宽度不同（阴鱼 277、阳鱼 242），所以槽位按**各自宽度**分别算：左槽 `x = -symbol_center.x + margin`、右槽 `x = symbol_center.x - 鱼宽 - margin`。左右槽位在组内固定不变，组旋转 180° 后本地坐标被自动镜像，换边的同时仍然贴边。
+- **理由：**用户反馈「打开时没有打开到最两边」——原实现把两条鱼停在距中心 560px（x≈400 与 x≈1520），离屏幕两侧还远。改用「外沿贴边」后阴鱼左沿=0、阳鱼右沿=1920。不能用「距中心固定距离」是因为两条鱼宽度不同，同一个距离必然让其中一条到不了边。
+- **影响：**`scripts/map_settings.gd`、`scripts/map_screen.gd`、`data/map_settings.tres`、`tests/map_switch_smoke.gd`（新增「外沿贴边」断言）、[`05_ui_hud.md`](05_ui_hud.md)、[`08_naming.md`](08_naming.md)。
+
+## 决策 #24 — 2026-10-13
+
+- **决策内容：**把 `project.godot` 的 `window/stretch/aspect` 由 `"expand"` 改为 `"keep"`，**把设计空间锁死为 1920×1080**（`stretch/mode` 保持 `"canvas_items"`）；并在 `tests/map_screen_smoke.gd` 里加回归断言：`stretch/mode`、`stretch/aspect`、视口 1920×1080，以及运行时 `MapScreen.size == Vector2(1920, 1080)`。
+- **理由：**修一个既有隐患。本项目所有界面坐标都是按 1920×1080 写死的绝对值（卷轴 0 / 960、阴阳鱼开卷后贴屏幕边缘、关卡按钮圆心、背景贴图 1920×1080）。`expand` 会在窗口比例不等于 16:9 时把画布沿较长的一边撑大：实测窗口 1924×1000 时画布变成 **2077×1080**，多出的 157px 没有任何控件覆盖，**闭卷时右侧一条露出地图背景**（实测最右 30 列 100% 是地图背景色 `#E9E1D2`，全图 7.54% 像素露底）。换成 `keep` 后画布恒为 1920×1080，同一窗口下边缘露出降为 0.00%；再测 1280×1024、1600×900、1924×900、1924×1061 四种比例，画布都是 1920×1080、闭卷四条边覆盖率均为 100%，开卷时阴鱼左沿 0.0、阳鱼右沿 1920.0 正好贴边。
+- **影响：**`project.godot`、`tests/map_screen_smoke.gd`、[`05_ui_hud.md`](05_ui_hud.md)（新增「设计空间与拉伸策略」一节）、[`11_assets.md`](11_assets.md)、[`_index.md`](_index.md)（速查表新增一行）。**代价**：窗口比例不是 16:9 时出现信箱黑边（窗口 1920×1061 时左右各约 17px）；16:9 窗口没有黑边。以后若要做「宽屏多露一点地图」这类自适应，必须先改这一条决策并重构全部绝对坐标。
+
+## 决策 #25 — 2026-10-13
+
+- **决策内容：**`tests/map_switch_smoke.gd` 里 4 处「点完鱼后固定等 `ANIMATION_MARGIN_SEC`（2.0s）」改成 `await _wait_until_idle(map)`：轮询到 `is_animating()` 为假再往下断言，同时保留 10 秒上限（动画真卡死仍会失败）。该常量随之删除。
+- **理由：**验证决策 #24 时发现这个测试**偶发误报失败**（同一份代码有窗口模式 3 轮错 2 轮，报错在 `assert(not map.is_animating())` 与旋转断言）。实测动画本身没问题：首次开卷 446–460ms、切换 1401ms，都远小于 2.0s。根因是有窗口模式下引擎冷启动（建窗口、首次加载贴图）会让进程时钟落后于真实时间，而固定等待和 Tween 都按进程时钟计时，固定等待就可能提前到期。headless 模式本来就稳定（该测试 docstring 也指定用 `--headless` 跑），加固后 headless 与本机窗口模式各 6 轮全通过。
+- **影响：**`tests/map_switch_smoke.gd`。教训：涉及动画的测试不要用固定等待，等状态而不是等时间。
+
+## 决策 #26 — 2026-10-14
+
+- **决策内容：**把阴阳鱼改成**纯色占位 + 三态贴图**。阴鱼身体 `#000000`（纯黑）/ `#423C34` / `#6F6759`，阳鱼身体 `#FFFFFF`（纯白）/ `#CFC7B4` / `#A79E8B`，鱼眼恒为对比色（阴鱼白点、阳鱼黑点）；贴图改名并拆成 `dark_fish_normal/hover/pressed.png` 与 `light_fish_normal/hover/pressed.png` 共 6 张，`MapSettings` 相应改为 `dark_fish_texture_normal` / `_hover` / `_pressed`（两条鱼各三张），`MapScreen` 接上 `texture_hover` / `texture_pressed`。**alpha 通道三态逐字节保留原图**，只替换 RGB。
+- **理由：**需求要求「改为纯色（纯黑/纯白），鼠标悬停、按下要有变化，可以仅变色」。**不能用 `modulate` 换色**：`modulate` 只做乘法，纯黑的阴鱼乘任何值仍是纯黑，做不出悬停/按下变化，所以必须走三态贴图——这也与决策 #3（按钮一律三态贴图）和 11_assets 的「换素材只替换 PNG、不改代码」约定一致。**保留鱼眼**：整条拍平会连鱼眼一起涂掉，闭卷时就只剩半个黑圆加半个白圆、失去阴阳鱼读法。占位色选墨色系（不变量 3），悬停/按下同时区别于轴杆 `#EFE4B0` 与地图底 `#E9E1D2`——**第一版给的阳鱼悬停色 `#E9E1D2` 与地图底完全相同，开卷悬停时白鱼会直接消失**，已改掉。
+- **影响：**`assets/textures/map/`（新增 6 张、删除旧的 `dark_fish.png` / `light_fish.png`）、`scripts/map_settings.gd`、`scripts/map_screen.gd`（`_create_fish` 改收三个贴图；新增 `_sync_mouse_over`）、`data/map_settings.tres`、`tests/map_screen_smoke.gd`（新增三态接线、同画布、alpha 一致而 RGB 必须有差异的断言）、`tests/map_switch_smoke.gd`、[`05_ui_hud.md`](05_ui_hud.md)、[`11_assets.md`](11_assets.md)、[`07_file_layout.md`](07_file_layout.md)、[`08_naming.md`](08_naming.md)、[`_index.md`](_index.md)。**勘误**：决策 #21、#22、#23 中提到的 `dark_fish.png` / `light_fish.png` 现已更名为 `dark_fish_*.png` / `light_fish_*.png`（那些条目的形状、尺寸、偏移结论不变）。
+- **附带修掉的问题：**贴图接上悬停态后，「悬停态粘在已离开鼠标的鱼上」这个既有缺陷**第一次变得看得见**——鱼是动画自己移动、鼠标没动，引擎不会重新求值。修法是在开合动画结束后重播一次「鼠标当前位置」的移动事件（`_sync_mouse_over`）。验证方式：先把真实系统光标 `warp_mouse` 到没有鱼的位置，再走一遍「悬停→按下→开卷」，开卷后 `gui_get_hovered_control()` 为 `MapScreen`、两条鱼 `get_draw_mode()` 都是 0（普通态）；不修的话阴鱼会停在悬停色。
+
+## 决策 #27 — 2026-10-14
+
+- **决策内容：**把普通态贴图的改动同步到悬停态与按下态：**各态保留自己的 RGB 颜色，alpha 一律取普通态的 alpha**（只替换 hover/pressed 的 alpha 通道，普通态文件本身不动）。
+- **理由：**用户手工改了 `dark_fish_normal.png` 与 `light_fish_normal.png`，要求「按照这个修改修改其它状态」。逐像素比对确认改动**只在 alpha**：阴鱼 65417 个像素（几乎整个鱼体）从不透明提升到 255、阳鱼 5992 个像素（沿轮廓的一圈）提升到 255；RGB 仅 13 个像素有差异（阴鱼鱼眼边缘的抗锯齿），另外阳鱼鱼体是 254 而非 255（编辑器写入的 1 级差异，肉眼不可辨）。起因多半是补缝时 alpha 只到 ~98%、鱼体略发虚。按「**形状归普通态、颜色归各态**」同步，既保留了改动，也维持了「三态同形」这条约定。
+- **影响：**`assets/textures/map/dark_fish_hover.png`、`dark_fish_pressed.png`、`light_fish_hover.png`、`light_fish_pressed.png`、[`11_assets.md`](11_assets.md)。两条**操作教训**：(1) 改贴图 alpha 必须三态一起改，`tests/map_screen_smoke.gd` 的「三态 alpha 逐字节一致」断言会拦住漏改——本次正是它先把问题报出来；(2) **改完 PNG 必须让 Godot 重新导入**（跑一次 `godot --headless --editor --quit`），否则运行时仍在用 `.godot/imported/` 里的旧图——本次一开始测试「通过」就是这个原因，差点误判为无问题。
+
+## 决策 #28 — 2026-10-14
+
+- **决策内容：**给两条阴阳鱼的 `TextureButton` 加上由贴图 alpha 生成的 `texture_click_mask`（新增 `MapScreen._create_click_mask`，阈值 0.5），让悬停与点击只落在鱼身上。
+- **理由：**用户反馈「鼠标悬停位置与变色触发位置不一样」。实测确认：`TextureButton` 不给掩码时用**整个矩形**当命中区，而鱼身只占画布约六成——阴鱼矩形内有 **18189 px** 是透明死区，鼠标落在那里也会变色；闭卷时两条鱼的矩形还**互相重叠**（x 916..1038），重叠处由绘制在上的阳鱼抢走悬停，而视觉上鼠标可能正压在阴鱼身上。用掩码后命中区与形状一致，重叠处也按「谁在上谁接管」正确判定。这也落实了 [`05_ui_hud.md`](05_ui_hud.md) 的 UI 原则「关键交互的可点击区域应与视觉位置一致」。
+- **影响：**`scripts/map_screen.gd`、`tests/map_screen_smoke.gd`（新增断言：掩码存在、尺寸等于贴图、**置位数与贴图不透明像素数相差 <1%**——掩码若退化成整块矩形会差 60% 以上）、[`05_ui_hud.md`](05_ui_hud.md)、[`11_assets.md`](11_assets.md)。**验证**：由贴图 alpha 算出 4 个真值探测点（只在阴鱼形状内 / 阴鱼矩形内但形状外 / 只在阳鱼形状内 / 两条形状重叠），修前「形状外」那点被误判给阴鱼并触发悬停，修后两条鱼都不悬停、悬停控件落到下层 `LeftScroll`；游戏内像素复核确认死区悬停时阴鱼仍是普通态 `(0, 0, 0)`。
+
+## 决策 #29 — 2026-10-14
+
+- **决策内容：**把 `docs/bible/` 补齐：新建 9 个待建模块 `00_world.md`、`01_core_loop.md`、`02_entities.md`、`03_rules.md`、`04_combat.md`、`06_audio.md`、`09_cards.md`、`10_enemy.md`、`12_levels.md`，并**新增角色模块 `14_roles.md`**。10 个文件内部只放「标题 + 一句用途 + 待定标记」，不写实质内容。
+- **理由：**需求是「把 bible 目录补充完善，markdown 内部可以先不写内容，新增角色文档」。**角色文档编号取 14**（接在 `13_outer_flow.md` 之后）：`00`–`13` 的编号已被 `_index.md` 速查表与多个模块引用，插号重编号会拆断全部交叉引用。索引里同时写明三条**拟定的**职责边界——`14_roles.md` 管玩家可玩角色、`10_enemy.md` 管敌人、`02_entities.md` 管两者共用部分；填充内容时先确认这三条边界。索引的状态列新增 `骨架` 取值（= 文件已建、内容待写），与 `已建立` 区分，免得后来者把空模块当成「没有约定」而自由发挥。
+- **影响：**`docs/bible/` 下 10 个新文件、[`_index.md`](_index.md)（文件索引表补全并按编号排序、速查表去掉「待建」标注、新增角色一行、加骨架提示）、[`07_file_layout.md`](07_file_layout.md)（目录树列出全部模块）。`docs/` 根目录的 `Core_Loop.md`、`MVP_Scope.md`、`Priority_Backlog.md` 与协作流程 `docs/prompt/update_bible.md` 仍待创建（本次范围不含）。
+
+## 决策 #30 — 2026-10-14
+
+- **决策内容：**(1) 修 `project.godot` 的两处**编码损坏**：删掉被写入的第 11 行 `"﻿config_version"=5`（UTF-8 BOM 被当成 3 个字符 ï»¿ 混进了 key 名），并补回被删掉的 `window/stretch/aspect="keep"`（显式写回，与决策 #24 的回归断言一致）。(2) 给**关卡按钮**加圆形 `texture_click_mask`（由 `button_texture_normal` 的 alpha 生成，6 个按钮共用一份缓存），与决策 #28 给阴阳鱼加掩码同一做法。
+- **理由：**用户反馈「所有按钮的实际位置都比显示位置偏下，检查下定位与检测」。**排查后没有找到任何坐标偏移**，用四条互相独立的证据否掉了：(a) 从截图反推**绘制像素**的位置——关卡按钮圆心落在画布 y=249.9，与节点矩形中心 250.0 只差 0.1px，主界面按钮的 x 范围 760.5..1158.5 与矩形 760..1160 吻合；(b) **画布坐标下的命中判定**——对 6 个关卡按钮 + 2 个鱼 + 2 个主界面按钮逐个测「上沿外 3px / 上沿内 3px / 中心 / 下沿内 3px / 下沿外 3px」，30 个采样 29 个符合预期；(c) **鱼掩码与贴图 alpha 逐位比对**——277×397 共 68121 位置位，与 `alpha>0.5` **0 处不符**；(d) **绕开 Godot 的外部测量**——用 Win32 取窗口客户区原点、用 .NET 取 OS 光标屏幕坐标，再与 Godot 请求 warp 的画布点比对：请求画布 (830, 250) → keep 模型预测客户区 (832.29, 245.60) → **OS 光标实测 (832, 245)**，同时 `Level2Button.is_hovered = true`，三者同一位置。
+  排查中确实发现两个**真实缺陷**，都修掉了：`project.godot` 的编码损坏（决策 #24 那行 `aspect="keep"` 被删；实测 Godot 4 的该设置**默认值就是 `keep`**，所以运行时行为未变，但文件本身坏了、回归断言也失去显式依据）；以及**关卡按钮方形命中区 vs 圆形视觉**——四角 6px 处（视觉上是空白）也会触发悬停，与决策 #28 修掉的鱼是同一类问题。
+- **影响：**`project.godot`、`scripts/map_screen.gd`（新增 `_level_button_click_mask` 字段与 `_get_level_button_click_mask`）、`tests/map_screen_smoke.gd`（新增断言：关卡按钮掩码存在、尺寸等于按钮尺寸、**置位数占正方形 76%..81%**（内切圆 π/4 ≈ 78.5%）、6 个按钮共用同一掩码实例）、[`05_ui_hud.md`](05_ui_hud.md)、[`11_assets.md`](11_assets.md)。
+  **验证**：加掩码后 6 个按钮「圆心触发、四角不触发」全部符合预期；三个冒烟测试全绿。**排查方法可复用**：矩形按钮「视觉=矩形」没问题，圆形/异形按钮必须查掩码；测量鼠标命中时**不能用单调扫描**（悬停状态切换滞后会让触发带整体偏移，制造出假的"偏下"），要每个采样点先复位到空处再移入、并等状态连续两次一致。
+- **附带产出：**新增调试工具 `tools/hit_region_debug.gd`（[`07_file_layout.md`](07_file_layout.md) 已登记）：把每个可交互控件的**命中区**描边画在屏幕上（绿=真命中区、品红=节点矩形、黄十字=引擎鼠标），按键 1/3/2 切换地图界面闭卷/开卷与主界面。截图实测确认：光标落在关卡按钮矩形四角（圆外）时「命中控件 = MapScreen」、落在圆心时「命中控件 = Level2Button，命中区 = 掩码轮廓（1 段）」。
+  **写这个工具踩到的两个坑**：`--script` 的 MainLoop **收不到 `_input`**，按键必须轮询 `Input` 并自己做边沿检测；`change_scene_to_file` 会把新场景**追加为 root 的最后一个子节点**，先加的叠加层会被场景盖住，必须每帧把它重新置顶。另外叠加层的全屏锚点要在**入树之后**设，否则尺寸为 0、什么也画不出来。
+
+## 决策 #31 — 2026-10-14
+
+- **决策内容：**按用户给的模板建立**角色选择界面**（`RoleSelect` / `role_select.gd` + `data/role_select_settings.tres`）：整屏角色海报背景 + 中间描述面板（名字 / 数字 / 简介 / 能力）+ 右侧「卡组编辑」方框与「奥义」圆 + 下排三个方框（上一个 / 目前 / 下一个，左右淡化 50%）+ 两侧切换箭头 + 左上返回。四类按钮中**返回 / 切换角色 / 卡组编辑用三态贴图**，**奥义用单态贴图 + `modulate` 明暗变化**（普通 1.0 / 悬停 1.7 / 按下 0.6）。把地图界面**全部关卡按钮**的目标接到本界面（共 7 个）。角色专属内容（海报、剪影、奥义图案、四段文案）**一律留空**，只建结构；4 个角色全部是占位条目，加角色只需往配置的 `roles` 数组加条目。
+- **理由：**需求是「点击地图内的任意关卡进入角色选择界面」并按模板布局。三处需要判断的地方：
+  - **不能按宽高各自缩放模板**：模板 926×641（宽高比 1.445）与设计画布 1920×1080（1.778）不同比例，非等比缩放会把圆压成椭圆、方框压扁。因此**位置按模板的相对比例铺到 1920×1080，元素尺寸按统一系数放大**，各元素保持自己的宽高比。
+  - **奥义不能用三态**（用户指定）：贴图取自当前角色的 `ultimate_texture`（角色没有图案时用圆形底衬），交互靠 `modulate`。把映射规则抽成 `RoleSelectSettings.ultimate_color()`，否则「明暗变化」只能靠肉眼验、写不进无窗口测试。
+  - **奥义按钮仍然需要命中掩码**：它是「圆画在正方形里」，与关卡按钮同类（正方形内约 21% 是死区），不加就会重现决策 #28、#30 刚修过的那类缺陷。而返回 / 切换 / 卡组编辑是图标按钮，透明边距**有意**留作点击余量，故不加。这已是第三处需要掩码（鱼、关卡按钮、奥义），于是把逻辑提取为共用工具 `scripts/click_mask.gd`（`ClickMask.from_texture`）。**勘误**：决策 #28、#30 里写的 `MapScreen._create_click_mask` 现已由 `ClickMask.from_texture` 取代，行为不变。
+- **影响：**新增 `scenes/RoleSelect.tscn`、`scripts/role_select.gd`、`scripts/role_select_settings.gd`、`scripts/role_definition.gd`、`scripts/click_mask.gd`、`data/role_select_settings.tres`、`tests/role_select_smoke.gd`、`assets/textures/ui_hud/` 下 15 张 + `assets/textures/roles/` 下 2 张占位贴图；改 `scripts/map_screen.gd`（改用 `ClickMask`）、`data/map_settings.tres`（7 个关卡按钮接上目标）、`tests/map_screen_smoke.gd`（断言从「目标为空」改为「目标为 RoleSelect」）；文档 [`05_ui_hud.md`](05_ui_hud.md)（新增「角色选择界面约定」）、[`07_file_layout.md`](07_file_layout.md)、[`08_naming.md`](08_naming.md)、[`11_assets.md`](11_assets.md)、[`13_outer_flow.md`](13_outer_flow.md)、[`14_roles.md`](14_roles.md)（新增「角色定义字段」）、[`_index.md`](_index.md)。
+  **验证**：四个冒烟测试全绿；真实鼠标悬停四个按钮全部注册；像素实测奥义明暗 1.0→`#2F2B26`、1.7→`#504940`、0.6→`#1C1916`，三态按钮悬停 `#423C34`；方框透明度 0.5 / 1.0 / 0.5；三个新全局类已注册（新增 `class_name` 后必须先跑一次 `godot --headless --editor --quit` 让 Godot 扫描工程，否则 `--script` 会报「Identifier not declared」）。
+  **遗留**：模板上没有「确认开始」的控件，因此**流程第三步到第四步仍走不通**；已登记在 [`05_ui_hud.md`](05_ui_hud.md) 与 [`13_outer_flow.md`](13_outer_flow.md)，是让「目前角色」方框可点当确认、还是另加确认按钮待定。
+
+## 决策 #32 — 2026-10-14
+
+- **决策内容：**三项修改：(1) **游戏启动即全屏**：`project.godot` 增加 `window/size/mode=3`（`Window.MODE_FULLSCREEN`）。(2) 把 `badge_circle` 一系列标识**改名为污染值（pollution）相关**：贴图 `ui_hud/badge_circle.png` → `pollution_icon.png`，配置字段 `badge_texture` / `badge_size` / `badge_font_size` / `badge_circle_offset` / `badge_text_offset` → `pollution_icon_texture` / `pollution_icon_size` / `pollution_font_size` / `pollution_icon_offset` / `pollution_value_offset`，角色字段 `badge_text` → `pollution_text`，节点 `BadgeCircle` / `BadgeLabel` → `PollutionIcon` / `PollutionValueLabel`。(3) **角色选择界面右侧收紧**：描述面板 `(663,145)` → `(989,145)`，卡组编辑与奥义 `x=1426` → `x=1660`（两者右边缘 1840、右侧留边由 314 收到 80），并把「下一个角色」箭头 `x=1640` → `x=1660` 使它的右边缘与上方两个按钮**对齐**。
+- **理由：**需求原文三项。两点需要说明：
+  - **改名范围**：用户只说 `badge_circle` 是污染值图标。模板里那个小圆旁边还有一个数字，二者是同一套读数，若只改图标名会让 `badge_*` 与 `pollution_*` 混在一起，所以把相邻字段一并改名；那个数字的含义（当前值 / 起始值 / 上限）**尚未确定**，已在 [`14_roles.md`](14_roles.md) 标注——如果它其实不是污染值，请告知再改名。
+  - **收缩幅度**：`右移` 没有给出具体数值，取「右上与右下两组控件的右边缘都落在 x=1840、右侧留边 80px」作为口径，同时把面板与按钮之间的间隙收到 60px，这样一列元素对齐、右侧不留空档。所有坐标都在 `data/role_select_settings.tres` 里，想再收或再放改一个数即可。
+- **影响：**`project.godot`、`scripts/role_select_settings.gd`、`scripts/role_select.gd`、`scripts/role_definition.gd`、`data/role_select_settings.tres`、`assets/textures/ui_hud/pollution_icon.png`（旧 `badge_circle.png` 及其 `.import` 已删除，导入缓存一并清理）、`tests/main_menu_smoke.gd`（新增启动全屏断言）、`tests/role_select_smoke.gd`、[`03_rules.md`](03_rules.md)（新增「已知规则」记录污染值满即失败）、[`05_ui_hud.md`](05_ui_hud.md)（新增启动全屏与污染值图标）、[`07_file_layout.md`](07_file_layout.md)、[`08_naming.md`](08_naming.md)、[`11_assets.md`](11_assets.md)、[`14_roles.md`](14_roles.md)、[`_index.md`](_index.md)。
+  **验证**：四个冒烟测试全绿；运行时实测 `DisplayServer.window_get_mode() == 3`；本机桌面恰好是 1920×1080（16:9），全屏下画布正好 1920×1080、**没有黑边**；布局实测卡组编辑/奥义/下一个箭头的右边缘都是 1840、右侧留边 80。
+  **顺带发现**：`window/stretch/aspect="keep"` 这一行曾再次从 `project.godot` 里消失（原因未查明；跑 `--headless --editor --quit` 不会剥掉它）。因为 `keep` **正好是该设置的默认值**，删掉它运行行为不变、而「读值 == keep」的断言照样通过——这种"值与默认相同"的设置**不能靠文件里有没有那一行来判断**。已恢复该行，并在 [`05_ui_hud.md`](05_ui_hud.md) 的「设计空间与拉伸策略」写清：判断依据是**生效值**（由冒烟测试断言），不是文件内容。
+
+## 决策 #33 — 2026-10-14
+
+- **决策内容：**新建 `docs/setting/`，放三个手写的设定草稿：`roles.md`（角色）、`cards.md`（卡牌）、`enemies.md`（敌人），后续同类草稿继续放这里。每个文件都带一段「条目模板」，字段名对齐工程的实现字段（角色对应 `RoleDefinition` 的字段），并各自链到对应的 Bible 模块。
+- **理由：**需要一个「我写想法、AI 读需求」的中间层，避免把还没定稿的草案直接混进 Bible 的权威定义里。三点说明：
+  - **命名**：在三个方案（`docs/setting/` + 英文文件名 / `docs/setting/` + 中文文件名 / `docs/设定/` + 中文文件名）里选了 `docs/setting/` + 英文 snake_case 文件名，与 [`08_naming.md`](08_naming.md)「目录名使用 snake_case」及文件名约定一致。
+  - **与 Bible 的边界**：`setting/` 是**需求输入，不是权威定义**——Bible 放约束与已确认的定义，`setting/` 放想法与草案。这条边界写在每个文件的抬头，也写在 [`_index.md`](_index.md) 与 [`07_file_layout.md`](07_file_layout.md)。
+  - **不变量 2 不受影响**：草稿里可以写数值，但那只是**提案**；定下后仍要同步进 [`03_rules.md`](03_rules.md) 与 `data/` 的配置资源。三个文件的抬头都写明了这一点，所以「可调数值必须集中」没有被绕过。
+- **影响：**新增 `docs/setting/roles.md`、`docs/setting/cards.md`、`docs/setting/enemies.md`；[`07_file_layout.md`](07_file_layout.md)（目录树与 `docs/` 职责补 `setting/`）、[`_index.md`](_index.md)（抬头使用说明 + 速查表新增一行）、[`14_roles.md`](14_roles.md)、[`09_cards.md`](09_cards.md)、[`10_enemy.md`](10_enemy.md)（各加一行指向对应的草稿文件）。
+  **验证**：三个文件均无 BOM、合法 UTF-8；全 `docs/` 目录 Markdown 链接 0 断链。
+
+## 决策 #34 — 2026-10-14
+
+- **决策内容：**角色选择界面的三项调整：(1) **污染值图标略微增大**：`pollution_icon_size` 64×64 → 76×76，圆环贴图按等比重新绘制到 76×76（外径等于画布边长、环宽按比例 5 → 5.94）。(2) **奥义按钮缩小并移到描述面板右上角**：尺寸 180×180 → 112×112，坐标由画布绝对坐标改为**面板内偏移** `ultimate_button_offset=(475,24)`（因此它变成 `DescriptionPanel` 的子节点，面板移动时跟着走）；描述面板顶部一行据此排成「名字 → 污染值图标 → 污染值上限 → 奥义按钮」，三者视觉中心对齐在同一条水平线（CJK 墨迹中心 ≈ 偏移 + 0.71×字号）；简介与能力下移到奥义下方（`intro_offset.y` 108 → 160）并按 `description_text_wrap_width=523` 折行。(3) **新增长方形三态按钮「开始战斗」**（`StartBattleButton`，180×250，占原奥义按钮的位置 `(1660,433)`），作为局外流程「角色选择界面 → 局内界面」的入口。
+- **理由：**需求原文三项。四点说明：
+  - **「污染值上限」把此前的疑点定下来了**：上一轮我把模板上图标旁的数字改名为 `pollution_text` 时标注过「含义（当前值/起始值/上限）待定」，本轮需求明确称它为**污染值上限**，因此把角色字段 `pollution_text` → `pollution_max_text`、配置 `pollution_font_size`/`pollution_value_offset` → `pollution_max_font_size`/`pollution_max_offset`、节点 `PollutionValueLabel` → `PollutionMaxLabel`，让名字与含义一致（[`08_naming.md`](08_naming.md) 要求名称能让使用者读懂含义）。当前值由局内规则维护，不占用这个字段。
+  - **贴图重绘而不是拉伸**：本工程的约定是「贴图画布尺寸 == 配置显示尺寸」（冒烟测试会断言），所以改尺寸时重画贴图，而不是让节点拉伸旧图——否则圆环与圆的边会被拉出模糊。开始战斗的三态贴图则**直接复制卡组编辑的三张**：两者同为 180×250 的墨色圆角矩形，复制可保证形状与配色完全一致。
+  - **顺带修掉一个看不见的缺陷**：按钮文字此前用的是描述面板的深色 `text_color`，而按钮底也是墨色 `#2F2B26`——**两者完全同色，卡组编辑与奥义上的文字其实是看不见的**（新按钮会继承同一问题，所以必须一起修）。改为新增 `button_label_color`（浅色宣纸色）+ `button_label_font_size`（28，此前用主题默认的 16，在 1920×1080 上过小）。
+  - **「开始战斗」的目标留空**：局内界面尚未实现，按用户选择只做按钮、目标留空（点击只输出警告），等局内界面做好后把路径填进 `start_battle_target_scene_path` 即可接通。
+- **影响：**`scripts/role_select_settings.gd`、`scripts/role_select.gd`（新增 `StartBattleButton`；奥义改挂描述面板下；`_create_state_button` 增加 `parent` 参数；简介/能力折行）、`scripts/role_definition.gd`、`data/role_select_settings.tres`、`assets/textures/ui_hud/pollution_icon.png`（重绘 76×76）、`assets/textures/roles/ultimate_button.png`（重绘 112×112）、新增 `assets/textures/ui_hud/start_battle_button_normal/hover/pressed.png`、`tests/role_select_smoke.gd`（新增开始战斗三态、奥义落在面板内、顶部一行顺序、简介在奥义下方、按钮文字色与字号等断言）、[`05_ui_hud.md`](05_ui_hud.md)、[`13_outer_flow.md`](13_outer_flow.md)、[`14_roles.md`](14_roles.md)、[`11_assets.md`](11_assets.md)、[`03_rules.md`](03_rules.md)、[`07_file_layout.md`](07_file_layout.md)、[`_index.md`](_index.md)。
+  **验证**：四个冒烟测试全绿；运行时实测节点矩形——`NameLabel` 墨迹中心 y=216.2、`PollutionIcon` 中心 y=216.0、`PollutionMaxLabel` 墨迹中心 y=215.9（三者对齐），`UltimateButton` 在面板内 (1464,169) 112×112、面板右/上各留 24px，`IntroLabel` 顶边 y=305 在奥义底边 y=281 之下，`StartBattleButton` (1660,433) 180×250 与原奥义位置一致；带占位文案的截图确认文字不再与底色同色、简介折行后未排到奥义按钮底下。
+  **额外查实**：本次跑 `--headless --editor --quit` 时 `project.godot` **被改写**、`window/stretch/aspect="keep"` 随之消失——与之前两次「跑编辑器不改文件」的观测并不矛盾：**编辑器只有在真的保存工程设置时才重写该文件**（本次有新增贴图的导入与 `uid_cache` 更新要做），没有工作时它不碰这个文件。成因已补进 [`05_ui_hud.md`](05_ui_hud.md)；该行已恢复。
+
+## 决策 #35 — 2026-10-14
+
+- **决策内容：**定下两条**底层规则**并补齐对应资源：(1) **回合结构**：一个回合由**玩家回合**与**敌人回合**组成——玩家回合固定 5 个阶段（回合开始 → 抽牌 → 出牌 → 结算 → 弃牌），敌人回合固定 3 个阶段（回合开始 → 敌人行动 → 回合结束）；**一轮 = 一个玩家回合 + 一个敌人回合**；**打出的牌即时生效**（出牌阶段结算），结算阶段只处理回合末的持续效果与状态，不重复结算；阶段是效果触发的**唯一挂点**。(2) **关卡构成**：每个关卡固定由 5 个阶段依次组成——两次普通敌人战斗、一次精英敌人战斗、一次奇遇、一次领主敌人战斗，顺序不可调换；每个阶段有自己的背景贴图。(3) 关卡背景贴图按**全局关卡编号**补齐：山经 0–5、海经 6，新建 `level1_1` … `level6_5_background.png` 共 **30 张**（`level0_*` 由用户提供），`assets/textures/levels/` 现为 7 关 × 5 阶段 = 35 张。
+- **理由：**需求原文两条规则。五点说明：
+  - **奇遇（阶段 4）是唯一的非战斗阶段**：需求没有定义它做什么，经确认**当前只登记为「非战斗阶段」**，形式（有没有选项、给什么结果）**尚未决定**；因此它明确**不走战斗流程**（[`04_combat.md`](04_combat.md) 不适用），也不产生胜负。
+  - **结算时机按「即时结算」定**：需求把「出牌阶段」与「结算阶段」分成两个阶段，形式上也可读成「延迟到结算阶段统一生效」；经确认取**即时结算**——牌打出即生效，结算阶段只承担回合末的持续效果与状态结算。这条写进了 [`01_core_loop.md`](01_core_loop.md) 的已知规则，改动要连文档一起改。
+  - **关卡编号取全局连续编号**（山经 0–5、海经 6），与用户已有的 `level0_*` 命名一致。**代价是留下了两套编号**：`data/map_settings.tres` 里关卡按钮的 `level_number` 是**每张地图各自从 0 开始**（海经那关也是 `0`），而贴图用全局编号（海经是 `level6_*`）。已把对应关系做成 [`12_levels.md`](12_levels.md) 里的表并加了显式提示，同时把「是否给关卡按钮补一个全局编号字段」列为待定——这是将来最容易踩的坑。
+  - **「效果只能挂在阶段上」被写成硬规则**：需求强调「什么阶段触发什么效果，一定要按规矩来」，因此在 [`01_core_loop.md`](01_core_loop.md) 立了「效果挂点原则」一节（不许「随时生效」、需要新时机先改文档、同阶段内顺序见 [`04_combat.md`](04_combat.md)、「回合开始时」必须带主语），并在 [`_index.md`](_index.md) 速查表加了一行「给卡牌、状态、角色机制或敌人技能加触发时机」。**新增效果只能挂到既有 8 个阶段上**。
+  - **一关的 5 个阶段属于局内**：阶段的推进发生在局内界面之内，**不新增局外界面**，因此不变量 6 的局外流程不变；相应地 [`13_outer_flow.md`](13_outer_flow.md) 里「一局」的口径改为「一关」（打完全部 5 个阶段或因污染值满失败后回地图）。
+- **影响：**`assets/textures/levels/` 新增 30 张关卡背景（连 `.import` 旁文件）；[`01_core_loop.md`](01_core_loop.md)（由骨架写成正式内容：回合结构、阶段表、效果挂点原则）、[`04_combat.md`](04_combat.md)（由骨架写成正式内容：战斗生命周期、时序规则、同阶段结算顺序、与关卡阶段的衔接）、[`12_levels.md`](12_levels.md)（由骨架写成正式内容：五阶段构成、全局编号表、当前关卡名单）、[`03_rules.md`](03_rules.md)（已知规则新增「回合结构固定」「一关固定 5 个阶段」，待定项补充）、[`13_outer_flow.md`](13_outer_flow.md)（局内界面职责与「一关」口径）、[`11_assets.md`](11_assets.md)、[`07_file_layout.md`](07_file_layout.md)、[`_index.md`](_index.md)（01/03/04/12 状态改为「已建立」，项目定位段补充，速查表两行改写 + 新增一行）。
+  **验证**：全 `docs/` Markdown 链接 0 断链；`assets/textures/levels/` 35 个 PNG 与 35 个 `.png.import` 一一对应；四个冒烟测试仍全绿（本次未改任何脚本与场景）。
+
+## 决策 #36 — 2026-10-14
+
+- **决策内容：**把新角色**云岚（`role_id = "yunlan"`）接入角色选择界面**——按用户选择**替掉第 1 个占位角色**（角色总数仍是 4）：`display_name = 云岚`、`pollution_max_text = 100`、`intro_text = 气功师`、`ability_text = 能量灌注：能将能量注入卡牌引发特殊效果`，海报 / 剪影 / 奥义图案分别接 `yunlan_poster.png` / `yunlan_cut.png` / `yunlan_ultimate.png`。连带三项：(1) 方框贴图被用户换成**正方形 300×300**，`slot_size` 随之由 286×340 改为 **300×300**，三个方框重排为 `x = 410 / 810 / 1210`、`y = 740`（行居中于 x=960、间距 100，底边与原来一致 1040）。(2) `ClickMask.from_texture()` 增加可选参数 `target_size`，奥义掩码按**按钮尺寸**取样。(3) 更新冒烟测试与文档。
+- **理由：**需求原文「我添加了一位角色，并在 roles 目录下添加了部分贴图，帮我加入角色选择界面」。六点说明：
+  - **替掉第 1 个占位角色**是用户从三个方案里选的（另两个是「追加成第 5 位」与「放在第 1 位、占位排后面」）。
+  - **槽位必须改成正方形**：用户把 `role_slot_frame.png` 从 286×340 换成 300×300，剪影 `yunlan_cut.png` 也是 300×300。若不改 `slot_size`，正方形会被拉伸成长方形，且冒烟测试里「贴图画布 == 配置显示尺寸」这条会直接失败；原来那条「槽位**不是**正方形」的断言也随之失效，改成断言**必须是**正方形并说明理由。
+  - **命中掩码的隐患被顺手消除**：角色的奥义图案画布（100×100）与按钮尺寸（112×112）不同，而 `TextureButton` 在「画布 ≠ 控件尺寸」时如何把采样点换算到贴图空间**无法从脚本侧确认**（`has_point` 在 Godot 4.7 不是公开方法，探针报 `Nonexistent function`）。解决办法是让**掩码尺寸恒等于控件尺寸**——生成时先把贴图缩放到按钮尺寸再取样。这样「引擎会换算」与「引擎不换算」两种可能的行为**结果重合**，命中区必然与按钮矩形一一对应，不必再猜引擎实现。
+  - **用户给的贴图都是完全不透明的白底方块**（`yunlan_cut` / `yunlan_ultimate` / `yunlan_energy` / `yunlan_ingame` / `yunlan_poster` 的 alpha 全是 255），不是带透明边的图形。因此云岚的奥义掩码**整块为真**（整个按钮可点），这与「图案占满按钮」的视觉一致；切换到占位角色回落到圆形底衬时，掩码又变回内切圆（四角死区）。测试对两条路径都做了断言。
+  - **`yunlan_energy.png` 与 `yunlan_ingame.png` 没有引用**：界面里还没有「能力图标」这个元素，局内界面也尚未实现（用户明确说本次不做局内）。两者**登记在 [`14_roles.md`](14_roles.md) 的待定项**里，没有硬塞进界面、也没有删掉。顺带纠正：`yunlan_ultimate.png` 与 `yunlan_energy.png` 的**像素并不相同**（2086 px 差异，是两个不同的螺旋）——第一次比对只比了 alpha 通道、而两张图 alpha 恒为 255，得出了「完全相同」的假结论。
+  - **云岚的海报目前与占位底图逐字节相同**（纯色），仍然把字段指向 `yunlan_poster.png`：这样换正式美术只需替换该文件，不用再改配置。
+- **影响：**`data/role_select_settings.tres`（第 1 个角色条目改为云岚 + 三张贴图 + `slot_size` / `slot_positions`）、`scripts/click_mask.gd`（`from_texture` 增加 `target_size`，会把贴图缩放后再取样）、`scripts/role_select.gd`（奥义掩码按按钮尺寸生成）、`tests/role_select_smoke.gd`（云岚内容与占位回落的新断言，槽位改判为正方形，奥义掩码两条路径）、[`14_roles.md`](14_roles.md)（字段表改为云岚/占位两列 + 新增「角色名单」表 + 待定项）、[`05_ui_hud.md`](05_ui_hud.md)（奥义命中区规则改写、角色状态）、[`11_assets.md`](11_assets.md)（`roles/` 五项新贴图 + 方框贴图改 300×300）、[`07_file_layout.md`](07_file_layout.md)、[`08_naming.md`](08_naming.md)（角色贴图的 `role_id` 前缀命名）、[`13_outer_flow.md`](13_outer_flow.md)、[`_index.md`](_index.md)。
+  **验证**：四个冒烟测试全绿；截图核对界面——名字「云岚」、上限「100」、简介「气功师」、能力文案、奥义按钮显示螺旋图案、中间方框显示「岚」剪影、左右方框为空；实测掩码尺寸等于按钮尺寸 112×112，云岚图案的掩码置位占比 1.000，回落圆形底衬后为内切圆占比。
+
+## 决策 #37 — 2026-10-14
+
+- **决策内容：**两项：(1) **去掉奥义按钮上的「奥义」文字**：`ultimate_label_text` 留空（留空即不生成文字节点），按钮只靠图案表意。(2) **搭建局内界面骨架**（`scenes/InGame.tscn` / `scripts/in_game.gd` / `scripts/in_game_settings.gd` / `data/in_game_settings.tres`）：阶段背景铺满全屏、**屏幕左侧**放当前角色的局内形象、**屏幕右侧**留出敌人区域（敌人尚未制作，贴图留空），并把角色选择界面的「开始战斗」接到本场景，**局外流程第四步由此接通**。同时给 `RoleDefinition` 增加 `ingame_texture` 字段（云岚接 `yunlan_ingame.png`）。
+- **理由：**需求原文「去掉奥义按钮中的奥义文字；搭建局内场景，将角色的游戏内贴图放在屏幕左侧，敌人的放在屏幕右侧（暂时没做）」。五点说明：
+  - **范围只到布局骨架**：经确认，本次**不实现回合的阶段循环与出牌**（[`01_core_loop.md`](01_core_loop.md) 的 5 + 3 个阶段、[`04_combat.md`](04_combat.md) 的时序都还没有代码承载）。界面只负责把舞台上该有的东西摆好，这一点写进了 [`05_ui_hud.md`](05_ui_hud.md) 的「局内界面约定」。
+  - **角色的局内贴图只有唯一来源**：新增 `RoleDefinition.ingame_texture`，云岚指向 `yunlan_ingame.png`（此前这张图"没有引用者"）。`InGameSettings.character_texture` 只是**暂定值**，并留了 `InGame.show_role(role)` 作为接线口——「角色选择界面的结果」传进局内后改调它。**没有把角色的定义复制一份到局内配置里**，避免同一份角色数据两处维护。
+  - **两区关于屏幕中线对称且不下沉到底**：角色区 `(120,220) 400×600`、敌人区 `(1400,220) 400×600`，两区中心到中线 x=960 的距离相等（各 640），顶边对齐、尺寸一致、互不重叠；底部留出 260px 给以后的手牌 / 回合 HUD。两区都用 `STRETCH_KEEP_ASPECT_CENTERED`，以后换成任何画布的立绘都不会被拉变形。
+  - **三个节点都是纯显示**（`MOUSE_FILTER_IGNORE`）：以后 HUD 叠上来时不会被背景或立绘吃掉点击（与地图界面背景同一教训）。
+  - **关卡与阶段的传递仍未接**：`InGameSettings.background_texture` 现在固定指向 `level0_1_background.png`（35 张阶段背景内容目前都是同一张纯色底，所以视觉上无差别）。地图界面选中的关卡还没法传进局内，这条已登记为待定。
+- **影响：**新增 `scenes/InGame.tscn`、`scripts/in_game.gd`、`scripts/in_game_settings.gd`、`data/in_game_settings.tres`、`tests/in_game_smoke.gd`；`scripts/role_definition.gd`（新增 `ingame_texture`，并计入 `is_placeholder()`）、`scripts/role_select_settings.gd` 与 `data/role_select_settings.tres`（`ultimate_label_text` 清空、`start_battle_target_scene_path` 指向局内、云岚补 `ingame_texture`）、`tests/role_select_smoke.gd`（奥义无文字节点、开始战斗进局内、云岚有局内贴图）；文档 [`05_ui_hud.md`](05_ui_hud.md)（新增「局内界面约定」整节 + 已有 UI 表 + 尚未实现的 UI 改写）、[`07_file_layout.md`](07_file_layout.md)、[`08_naming.md`](08_naming.md)、[`11_assets.md`](11_assets.md)、[`13_outer_flow.md`](13_outer_flow.md)、[`14_roles.md`](14_roles.md)、[`_index.md`](_index.md)。
+  **验证**：五个冒烟测试全绿（新增 `in_game_smoke`）；**端到端实测**——角色选择界面按下「开始战斗」后 `current_scene` 变为 `InGame`（`res://scenes/InGame.tscn`）；运行时实测节点矩形 `Background (0,0) 1920×1080`（铺满）、`Character (120,220) 400×600`（贴图为 `yunlan_ingame.png`）、`Enemy (1400,220) 400×600`（贴图为空）；截图确认角色在屏幕左侧、右侧留空。
+
+## 决策 #38 — 2026-10-14
+
+- **决策内容：**建立**敌人交付机制**：全部敌人的行为集中在一个文件 [`../../scripts/enemy_behavior.gd`](../../scripts/enemy_behavior.gd)（全局类 `EnemyBehavior`，既是**行为引擎**又是**基类**），敌人本体则**一个敌人一个 `.gd`** 放在新建的 `enemies/` 目录，**文件名即敌人名**；把文件放进目录即可按名字取用（`EnemyBehavior.load_enemy("<名字>")`），**不需要改配置或引擎代码**。同时产出给第三方的交接单 [`../handoff.md`](../handoff.md)（模板、字段表、钩子表、硬规则、自检命令）、自检工具 `tools/list_enemies.gd`、示例敌人 `enemies/example.gd` 与回归测试 `tests/enemy_library_smoke.gd`。
+- **理由：**需求原文「将所有敌人的行为写在一个gd文件中，然后编写一个markdown文件用于交付工作……别人按照md文件创建了a.gd，我将a.gd放入目录后就能直接使用名字为a的敌人」。六点说明：
+  - **「一个 gd 文件」= 引擎 + 基类**：需求有歧义（是"所有敌人的行为逻辑集中在一个文件"，还是"一个敌人一个文件"），经确认取**两者都要**——`enemy_behavior.gd` 提供声明式默认行为（只写字段就有行为）与可重写的阶段钩子（需要特殊行为时），第三方可以只写声明、也可以重写钩子。
+  - **为了不破不变量 2，敌人文件里不放数值**：本工程规定「所有可调数值必须集中在 [`03_rules.md`](03_rules.md) 与 `data/` 配置，禁止散落在脚本硬编码」。若允许交付的 `a.gd` 里写 `max_hp = 12`，这条就被绕过了。因此敌人文件**只声明意图的「种类」**（`intent_names`，例如 `"attack"`），**不写数值**；「意图名 → 效果与数值」的映射与数值等战斗系统落地后统一进 `data/`。数值本来也还没定（见 [`10_enemy.md`](10_enemy.md)），这样做不牺牲交付的可用性。
+  - **交付目录另开 `enemies/`**：`scripts/` 是引擎代码（它的规矩是「脚本职责保持单一」），把第三方随时增删的交付物混进去会让两者都难维护。`enemies/` **只放敌人本体**，引擎仍在 `scripts/`，因此不违反「按职责分目录、不重复造目录」。
+  - **敌人名取文件名**：需求原话是「直接使用**名字为 a** 的敌人」。用文件名做 id 最直白——交付方只要把文件命名对就完事，工程侧不需要再登记一份名单。中文名放 `display_name`（中文文件名在跨平台路径查找上容易出问题）。
+  - **命中区搜索以磁盘为准**：一开始 `has_enemy()` 用 `ResourceLoader.exists()`，测试立刻暴露问题——**文件删掉后它仍返回 true**（记得住已加载的脚本）。交付机制要求"放进来立刻能用、删掉立刻不可用"，所以改成 `FileAccess.file_exists()`（导出后读包内条目同样成立）。
+  - **交付方最可能犯的错都被兜住了**：忘了 `extends EnemyBehavior` → 跳过该文件并警告（若是 `extends Node` 顺手 `free()`，免得泄漏）、美术路径写错 → 取图时返回 `null` 并警告、`texture_path` 留空 → 照样能用。
+- **影响：**新增 `scripts/enemy_behavior.gd`、`enemies/example.gd`、`tools/list_enemies.gd`、`tests/enemy_library_smoke.gd`、`docs/enemy_handoff.md`；文档 [`10_enemy.md`](10_enemy.md)（由骨架写成正式内容：分工边界、驱动方式、钩子与阶段的对应表、名单、待定）、[`07_file_layout.md`](07_file_layout.md)（目录树 + `enemies/` 与 `docs/` 职责 + 测试/工具清单）、[`08_naming.md`](08_naming.md)、[`11_assets.md`](11_assets.md)、[`_index.md`](_index.md)（速查表新增一行「新增或修改敌人」，10_enemy 状态改「已建立」）。
+  **验证**：**端到端实测交付承诺**——运行时往 `enemies/` 写一个 `zz_probe_enemy.gd`，`has_enemy` / `get_enemy_ids` / `load_enemy` / `load_all` 立刻都能拿到它，且它重写的 `on_enemy_act()` 真的被调用（`act_count == 2`）；写完再删掉，`has_enemy` 立刻变 false，探针文件已清理、目录只剩示例敌人。另实测：声明式意图循环 `attack → attack → defend → attack` 正确、两个实例状态互不串、错基类的文件被跳过且不影响别的敌人；工具 `list_enemies.gd` 输出正常；文档与代码链接 0 断链。
+
+## 决策 #39 — 2026-10-14
+
+- **决策内容：**让敌人交付**可以只给一份文档**：交接单 [`../handoff.md`](../handoff.md) 补上「你要拿到什么」与「两种交付方式」，明确**只给这份文档就够用**（模板是完整代码、不依赖工程里任何其它文件，对方不必装 Godot、也不必拿到整个工程），代价是对方**无法本地自检**、改由工程侧代验。同时新增打包工具 `tools/pack_enemy_handoff.gd`：一条命令把「交付说明 + 框架 + 自检脚本 + 最小 `project.godot` + 示例敌人」拷成一个**独立小工程**（默认 `res://tools/handoff_packet/`），**不含游戏本体**，对方拿到后能自己跑自检。
+- **理由：**需求原文「能否仅交付handoff而不是整个工程的文件」。四点说明：
+  - **只给文档是可行的**：敌人文件只用到 `EnemyBehavior` 这一个基类与几个字段，模板本身完整；对方用任意编辑器就能写，不需要工程上下文。
+  - **但"能自己跑"就绕不开一个最小工程**：实测发现两者都会失败——只有几个文件、**没有 `project.godot`**，以及有工程但**没被引擎扫过**，都会报 `Parse Error: Identifier "EnemyBehavior" not declared in the current scope`。原因是 `extends EnemyBehavior` 用的是**全局类名**，而全局类名要靠引擎扫描工程生成缓存。所以交付包必须带一个最小 `project.godot`，并且文档要写明**第一次先跑一次 `--editor --quit`**——不然对方会以为自己写错了。
+  - **包放在工程内是安全的**：实测 Godot 检测到嵌套的 `project.godot` 会打印 `Detected another project.godot at res://tools/handoff_packet. The folder will be ignored.`，把整个子目录忽略——因此包里那份框架**不会与工程重复定义全局类**，工程扫描无报错、六个测试全绿。所以默认就生成在 `tools/handoff_packet/`，并注明它是**生成物**（可随时删掉重建、不要手工改）。
+  - **用工具生成而不是手工凑文件**：保证包里永远是工程里**当前**的框架与文档，不会出现"发出去的框架比工程里旧"。
+- **影响：**新增 `tools/pack_enemy_handoff.gd`（及其生成物 `tools/handoff_packet/`：`enemy_handoff.md`、`enemy_behavior.gd`、`list_enemies.gd`、`project.godot`、`enemies/example.gd`）；[`../handoff.md`](../handoff.md)（新增「你要拿到什么」、改写三步流程与「怎么自查」为两种情况、补「为什么第一次要先跑一条命令」、美术一节补充包里没有素材目录）、[`07_file_layout.md`](07_file_layout.md)（`tools/` 行补两个新工具 + 新增 `tools/handoff_packet/` 行）、[`10_enemy.md`](10_enemy.md)（补交付包生成方式）。
+  **验证**：把生成的交付包**拷到工程外**当全新目录用——先 `--editor --quit` 再跑自检，正确列出 `example`（示例山魈，意图 `attack/attack/defend`）；再按文档里的模板加一只 `shanxiao.gd`，重跑自检同时列出 `example` 与 `shanxiao`（山魈，意图 `attack/defend/special`）——**对方在没有游戏本体的情况下写出了能跑的敌人**。另：工程内六个冒烟测试全绿；编辑器扫描无报错；贴图 77/77；文档链接 0 断链。
+
+## 决策 #40 — 2026-10-14
+
+- **决策内容：**两项：(1) **新增 ESC 菜单**：任何场景下按 Esc 都能开关的全局覆盖层。它是 **Autoload**（`project.godot` 的 `[autoload]` 注册 `EscMenu="*res://scenes/EscMenu.tscn"`，`CanvasLayer`、`layer = 100`），打开时**整屏压暗 + 暂停游戏**，中间显示一张**不占满屏幕的贴图面板**（720×560），面板里竖排三个按钮：**返回**（关闭菜单、继续游戏）、**返回主菜单**（切到 `MainMenu.tscn`）、**退出游戏**；按钮**沿用主界面的 `menu_button_*`**。外观与按钮列表全部在 `data/esc_menu_settings.tres`。(2) 顺带处理**用户删掉的 `docs/setting/enemies.md`**：改掉 6 处引用（含 3 条断链），敌人的设定改由 `docs/handoff.md` 承载。
+- **理由：**需求原文「创建菜单，在任何场景下按下esc打开菜单……菜单为一张贴图，保存在mainmenu目录下，可以暂时使用纯色，不要占满整个屏幕，当前场景变暗，菜单内按钮可以沿用menu_button，暂时只做返回按钮与退出按钮」+ 追加要求「继续游戏，同时再添加一个『返回主菜单』按钮」。六点说明：
+  - **用 Autoload 才能"任何场景"**：注册一次即对**所有现有与将来的场景**生效，不需要在每个场景里挂节点（新增界面不用管它）。按键用引擎内置动作 `ui_cancel`（默认即 Esc），改键只改输入映射。
+  - **打开时暂停**：「返回」= 继续游戏，这本身就要求暂停/恢复。要暂停就必须把 `process_mode` 设成 `PROCESS_MODE_ALWAYS`——否则一暂停，菜单自己也收不到输入、按钮点不动（已实测：注入 Esc 键后 `is_open=true, paused=true`，再按一次恢复）。
+  - **只取消自己按下的暂停**：菜单记录「暂停是不是它造成的」，避免以后局内自己的暂停被菜单顺手清掉（有断言覆盖）。
+  - **切场景前先收起菜单**：它是 Autoload，`change_scene_to_file` 不会把它带走——不先 `close()` 的话，菜单会连同暂停状态留在新场景上。
+  - **`MenuAction` 的新成员追加在末尾**：枚举值以**整数**存进 `.tres`（实测 `menu_settings.tres` 里是 `action = 1` / `= 2`），把 `CLOSE_MENU` / `CHANGE_SCENE` 插在中间会**静默改变既有按钮的行为**。因此枚举顺序固定为 `NONE, START_GAME, QUIT, CLOSE_MENU, CHANGE_SCENE`，并把这条写进 [`08_naming.md`](08_naming.md) 与 [`05_ui_hud.md`](05_ui_hud.md)。
+  - **按钮外观跟着主界面走**：ESC 菜单直接引用主界面那三张 `menu_button_*`，并把尺寸/字号/颜色/间距配成与 `MenuSettings` 相同（有断言比对两者相等），这样"沿用 menu_button"是真的同源，两处换素材只需换 PNG。
+- **影响：**新增 `scripts/esc_menu.gd`、`scripts/esc_menu_settings.gd`、`scenes/EscMenu.tscn`、`data/esc_menu_settings.tres`、`assets/textures/mainmenu/esc_menu_panel.png`、`tests/esc_menu_smoke.gd`；`project.godot`（新增 `[autoload]` 段）；`scripts/menu_button_definition.gd`（`MenuAction` 末尾追加两个成员）；文档 [`05_ui_hud.md`](05_ui_hud.md)（新增「ESC 菜单约定」整节 + 已有 UI 表 + 尚未实现的 UI）、[`07_file_layout.md`](07_file_layout.md)、[`08_naming.md`](08_naming.md)、[`11_assets.md`](11_assets.md)、[`13_outer_flow.md`](13_outer_flow.md)（说明 ESC 菜单是全局系统菜单、不算局外流程的一步）、[`_index.md`](_index.md)、[`10_enemy.md`](10_enemy.md) 与 [`../setting/roles.md`](../setting/roles.md)、[`../setting/cards.md`](../setting/cards.md)（改掉指向已删 `setting/enemies.md` 的引用）。
+  **验证**：七个冒烟测试全绿（新增 `esc_menu_smoke`）；**注入真实 Esc 键事件**（不是直接调处理函数）实测菜单开关与暂停/恢复；面板实测 `(600,260) 720×560` 恰好居中于 1920×1080、遮罩铺满整屏且 `MOUSE_FILTER_STOP`；截图确认"当前场景变暗 + 面板不占满屏幕 + 三个按钮沿用 menu_button"；按下「退出游戏」后进程确实结束（测试里用"若还活着就断言失败"来验证）。
+
+## 决策 #41 — 2026-10-14
+
+- **决策内容：**立一条新规则：**每名角色都有一个「抽牌数」属性，抽牌阶段会一直抽牌，直到手牌数量等于抽牌数**。落地为：`RoleDefinition` 新增字段 `draw_count`（云岚 = **4**，占位角色 = 0 表示未设置，并计入 `is_placeholder()`），权威定义写进 [`01_core_loop.md`](01_core_loop.md)（阶段表 + 已知规则）与 [`03_rules.md`](03_rules.md)，字段说明与取值进 [`14_roles.md`](14_roles.md)。
+- **理由：**需求原文「每名角色都有一个属性**抽牌数**，抽牌阶段会抽牌直到手牌数量等于**抽牌数**」。五点说明：
+  - **这条规则一次定了两件事**：抽牌数是**角色自己的属性**（不是全局数值），而且抽牌是**「补到」而不是「每次抽 N 张」**。后者影响很大——手牌本来就达到或超过抽牌数时，抽牌阶段**什么都不做**。
+  - **顺手把一个容易漏掉的后果写明白**：因为回合末弃牌是**可选**的（不变量 1），玩家可以靠不弃牌把牌囤到超过抽牌数，此后抽牌阶段就一直抽不到牌。**是否还需要一个独立的手牌上限**我没有擅自加，列进了 [`01_core_loop.md`](01_core_loop.md) 的待定项。
+  - **抽牌数取 4** 由用户给定（此前"每次抽牌数量"在待定列表里，这次一并划掉）。数值存在**角色条目**（`data/role_select_settings.tres`），符合不变量 2——不散落在脚本。
+  - **只立规则、不写实现**：局内界面目前只有布局骨架，还没有回合循环（用户上一轮选定的范围），所以没有实现抽牌逻辑；先把规则的权威定义与字段落下来，等做回合循环时按它写。测试只钉字段（云岚 4 / 占位 0），不测还没有的抽牌行为。
+  - **占位角色的 0 是"未设置"**：把它计入 `is_placeholder()`，这样"没有抽牌数的角色就是占位角色"这条判断仍然自洽。
+- **影响：**`scripts/role_definition.gd`（新增 `draw_count`、计入 `is_placeholder()`）、`data/role_select_settings.tres`（云岚 `draw_count = 4`）、`tests/role_select_smoke.gd`（云岚 4 / 占位 0）、[`01_core_loop.md`](01_core_loop.md)、[`03_rules.md`](03_rules.md)、[`14_roles.md`](14_roles.md)、[`08_naming.md`](08_naming.md)（`draw_count`；顺带补上此前漏记的 `ingame_texture`）、[`../setting/roles.md`](../setting/roles.md)（按用户当时的版本追加「抽牌数」，未把他删掉的行加回去）。
+  **验证**：七个冒烟测试全绿；`role_select_smoke` 新增断言（云岚抽牌数 4、占位角色 0 且仍判为占位）；文档 0 断链；决策日志 #1–#41 连续。
+
+## 决策 #42 — 2026-10-14
+
+- **决策内容：**交付方式从「只给一份文档、把 `.gd` 丢进 `enemies/`」改为**共同仓库 + 面向人的协作者交接单**：(1) 新增 [`../handoff.md`](../handoff.md)，内容为「这是什么项目 / 怎么跑起来 / 目录地图 / **规矩（不变量、数据与代码分工、效果只能挂在阶段上、提交规矩）** / 改完怎么验证（7 个冒烟测试的命令）/ 常见任务怎么做（角色、敌人、关卡、界面、效果）/ 已经踩过的坑 / 现在做到哪了」。(2) **删除**上一版的交付机制：`docs/enemy_handoff.md`、`tools/pack_enemy_handoff.gd` 与其生成物 `tools/handoff_packet/`。(3) 新增仓库根的 `.gitignore`（忽略 `.godot/` 等）。
+- **理由：**需求原文「不要这个handoff了，我要将这个项目放在共同仓库中，帮我拟一份新的handoff」。四点说明：
+  - **交付场景变了**：上一版假定对方**只拿到一个文档**、把敌人文件丢进 `enemies/`；项目进共同仓库后，协作者拿到的是**整个工程**，需要的是"怎么上手、规矩是什么、改完怎么验证"，而不是"怎么交一个文件"。所以旧的那套（含打包工具与交付包）整块删掉，只保留仍然有用的部分：`tools/list_enemies.gd` 自检工具与 `enemies/example.gd` 示例。
+  - **交接单放 `docs/handoff.md`**（用户选的方案）：根目录保持干净，全文归 `docs/`；仓库根已有的 `agents.md` 是**给 AI** 的工作流前导，两者互补，交接单开头就说明了分工。
+  - **面向人的交接单要把"规矩"讲透**：不变量 6 条、数值进 `data/`、**效果只能挂在 8 个回合阶段上**、改设计要同步 Bible 并**追加**决策、提交前跑测试——这些原本散在各模块里，协作者不容易自己拼出来。
+  - **加了 `.gitignore`**：Godot 的 `.godot/` 是各机器各自生成的导入/编辑器缓存，进共同仓库必须忽略（否则冲突频发）。这是"放进仓库"直接需要的东西，随交接单一并给出。
+  - **历史记录不改写**：[`99_decisions.md`](99_decisions.md) 里 #38/#39 关于旧交付机制的记述**原样保留**（那是当时的决策），只把指向被替换文件的**链接**改到新文件；同时把 #38 里"新增 `docs/enemy_handoff.md`"这类**陈述当时事实**的 code span 还原成原来的文件名，避免把历史改成"当时就存在 handoff.md"。
+- **影响：**新增 `docs/handoff.md`、`.gitignore`；删除 `docs/enemy_handoff.md`、`tools/pack_enemy_handoff.gd`、`tools/handoff_packet/`；[`10_enemy.md`](10_enemy.md)（去掉"对第三方的交付包"一条，改指 [`../handoff.md`](../handoff.md)）、[`07_file_layout.md`](07_file_layout.md)（目录树、`docs/` 与 `tools/` 职责、删掉 `tools/handoff_packet/` 表行）、[`_index.md`](_index.md)（4 处引用 + 速查表行）、`enemies/example.gd` 与 `scripts/enemy_behavior.gd`（注释里的说明指向新文件）。
+  **验证**：全 `docs/` Markdown 链接 0 断链（替换后重新扫过）；全仓库不再引用已删文件（`enemy_handoff` / `pack_enemy` / `handoff_packet` 仅剩 [`99_decisions.md`](99_decisions.md) 里 #38/#39 的历史记述）；七个冒烟测试全绿（本次只增删文档与工具，未动游戏代码）。

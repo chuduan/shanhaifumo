@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="InGameSettings" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/in_game_settings.gd" id="1_settings"]
+[ext_resource type="Texture2D" path="res://assets/textures/levels/level0_1_background.png" id="2_stage_background"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ingame.png" id="3_character"]
+
+[resource]
+script = ExtResource("1_settings")
+background_texture = ExtResource("2_stage_background")
+character_texture = ExtResource("3_character")
+character_position = Vector2(120, 220)
+character_size = Vector2(400, 600)
+enemy_position = Vector2(1400, 220)
+enemy_size = Vector2(400, 600)

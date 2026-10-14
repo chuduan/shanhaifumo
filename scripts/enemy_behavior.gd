@@ -1,0 +1,173 @@
+extends Resource
+class_name EnemyBehavior
+
+## 敌人**行为引擎 + 基类**：全部敌人的行为都集中在这一个文件里。
+##
+## - **声明式**（默认行为，见下面 `intent_names`）：第三方只写几个字段就得到一只有行为的敌人。
+## - **钩子式**：需要特殊行为的敌人，在**自己的文件里**重写下面的阶段钩子。
+## 两者的说明与交付流程见 `docs/handoff.md`。
+##
+## **一个敌人 = `res://enemies/` 下的一个 gd 文件，文件名（去掉 .gd）就是敌人名**，
+## 交付后不需要改本文件、也不需要改配置。
+##
+## 钩子严格对应 [`01_core_loop.md`] 里固定的敌人回合阶段，顺序不会变：
+## `回合开始 → 敌人行动 → 回合结束`；
+## 另有一个战斗开始（进场）钩子。**效果只能挂在这些阶段上**
+## （见 `01_core_loop.md` 的「效果挂点原则」），不要自创时机。
+##
+## **本文件不存任何数值**：敌人技能的具体数值属于「可调数值」，
+## 按不变量 2 一律进 [`03_rules.md`] 与 `data/`，因此这里只出现意图的**种类名**。
+
+## 敌人行为文件的目录。**文件名即敌人名**，不要建子目录。
+const ENEMY_DIR := "res://enemies/"
+
+## 界面上或日志里显示的名字。留空时用敌人名兜底。
+@export var display_name: String = ""
+
+## 敌人美术的路径，例如 `"res://assets/textures/enemies/a.png"`。
+## 用**路径字符串**而不是 `Texture2D`：这样美术还没画好时敌人照样能用，
+## 缺文件只会在取图时给出警告，不会让整个敌人加载失败。
+@export var texture_path: String = ""
+
+## 意图名称的**循环序列**：每个敌人回合开始时按顺序取下一个作为本回合意图，
+## 到末尾后从头再来。
+##
+## 名称由作者自定（建议全小写英文动词，例如 `"attack"` / `"defend"`），
+## **只写种类、不写数值**：数值走 `data/`（不变量 2）。
+## 「意图名 → 具体效果」的映射与意图预告的呈现方式，等战斗系统落地后统一收口
+## （见 [`10_enemy.md`]）。
+@export var intent_names: PackedStringArray = PackedStringArray()
+
+var _intent_cursor: int = 0
+var _current_intent: String = ""
+
+
+## 本回合的意图名（玩家可见的预告就是这个）。没有声明意图时返回空字符串。
+func get_intent() -> String:
+	return _current_intent
+
+
+## 敌人名 = 本脚本的文件名（去掉 `.gd`）。取不到时返回空字符串。
+func get_enemy_id() -> String:
+	var script := get_script() as Script
+	if script == null:
+		return ""
+	return script.resource_path.get_file().get_basename()
+
+
+## 显示名：没写 `display_name` 时用敌人名兜底。
+func get_display_name() -> String:
+	if not display_name.is_empty():
+		return display_name
+	return get_enemy_id()
+
+
+## 敌人美术。路径为空或文件不存在时返回 null（并给出警告）。
+func get_texture() -> Texture2D:
+	if texture_path.is_empty():
+		return null
+	if not ResourceLoader.exists(texture_path):
+		push_warning("敌人 %s 的美术没找到：%s" % [get_enemy_id(), texture_path])
+		return null
+	return load(texture_path)
+
+
+# ---- 阶段钩子：下面是「声明式」的默认行为，需要特殊行为时在自己的文件里重写 ----
+
+## **战斗开始（进场）**时调用一次：清空回合状态。
+func on_combat_start() -> void:
+	_intent_cursor = 0
+	_current_intent = ""
+
+
+## 敌人回合的**回合开始阶段**：确定并刷新本回合的意图。
+## `turn_index` 是本场战斗里的第几个敌人回合，从 1 开始。
+func on_enemy_turn_start(_turn_index: int) -> void:
+	if intent_names.is_empty():
+		_current_intent = ""
+		return
+	_current_intent = intent_names[_intent_cursor % intent_names.size()]
+	_intent_cursor += 1
+
+
+## 敌人回合的**敌人行动阶段**：执行本回合的意图。
+## 返回一行描述，供日志与调试使用；具体结算等战斗系统落地后接进来。
+func on_enemy_act() -> String:
+	if _current_intent.is_empty():
+		return "%s 本回合没有意图，跳过行动" % get_display_name()
+	return "%s 执行「%s」" % [get_display_name(), _current_intent]
+
+
+## 敌人回合的**回合结束阶段**：清理只在本回合内有效的临时状态。默认什么都不做。
+func on_enemy_turn_end(_turn_index: int) -> void:
+	pass
+
+
+# ---- 交付机制：把 `<敌人名>.gd` 放进 ENEMY_DIR 就能按名字取用 ----
+
+## 扫描目录，返回 `{敌人名: 实例}`；每个敌人都是**新实例**（各自独立的状态）。
+## 不是 `EnemyBehavior` 子类的文件会被跳过并给出警告。
+static func load_all() -> Dictionary:
+	var enemies := {}
+	for enemy_id in get_enemy_ids():
+		var enemy := load_enemy(enemy_id)
+		if enemy != null:
+			enemies[enemy_id] = enemy
+	return enemies
+
+
+## 按敌人名取一个**新实例**；没有这个敌人时返回 null。
+static func load_enemy(enemy_id: String) -> EnemyBehavior:
+	if enemy_id.is_empty():
+		return null
+	var path := ENEMY_DIR + enemy_id + ".gd"
+	if not _file_exists(path):
+		return null
+	var script := load(path) as Script
+	if script == null:
+		push_warning("%s 不是有效的脚本，已跳过。" % path)
+		return null
+	var instance = script.new()
+	if not (instance is EnemyBehavior):
+		push_warning("敌人 %s 必须 extends EnemyBehavior，已跳过。" % enemy_id)
+		# 对方若是误写了 extends Node，这里顺手释放，免得留下泄漏
+		if instance is Node:
+			instance.free()
+		return null
+	return instance
+
+
+## 目录里现有的敌人名，按字母序。
+static func get_enemy_ids() -> PackedStringArray:
+	var ids := PackedStringArray()
+	for file_name in _enemy_file_names():
+		ids.append(file_name.get_basename())
+	return ids
+
+
+## 目录里有没有这个敌人。
+static func has_enemy(enemy_id: String) -> bool:
+	if enemy_id.is_empty():
+		return false
+	return _file_exists(ENEMY_DIR + enemy_id + ".gd")
+
+
+## 文件在不在。**以磁盘为准**：交付方新拷进来的文件必须立刻可用，
+## 删掉的文件也必须立刻不可用——`ResourceLoader.exists` 会记住已加载过的脚本，做不到后者；
+## 而 `FileAccess` 读的是真实文件（导出后读的是包内条目），两种情况都准确。
+static func _file_exists(path: String) -> bool:
+	return FileAccess.file_exists(path)
+
+
+## 目录下所有敌人文件名（`*_` 开头的文件视为草稿，跳过；子目录不递归）。
+static func _enemy_file_names() -> PackedStringArray:
+	var names := PackedStringArray()
+	var dir := DirAccess.open(ENEMY_DIR)
+	if dir == null:
+		return names
+	for file_name in dir.get_files():
+		if not file_name.ends_with(".gd") or file_name.begins_with("_"):
+			continue
+		names.append(file_name)
+	names.sort()
+	return names

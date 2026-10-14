@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="MenuSettings" format=3 uid="uid://chu15pe6e2qoj"]
+
+[ext_resource type="Script" uid="uid://chd83my26gtug" path="res://scripts/menu_settings.gd" id="1_menu_settings"]
+[ext_resource type="Script" uid="uid://8dobppejibce" path="res://scripts/menu_button_definition.gd" id="2_menu_button_definition"]
+[ext_resource type="Texture2D" uid="uid://cd04dk0nytlig" path="res://assets/textures/mainmenu/menu_background.png" id="3_menu_background"]
+[ext_resource type="Texture2D" uid="uid://ddyj8sw2gfpfi" path="res://assets/textures/mainmenu/menu_button_normal.png" id="4_menu_button_normal"]
+[ext_resource type="Texture2D" uid="uid://dlm7b3uj35med" path="res://assets/textures/mainmenu/menu_button_hover.png" id="5_menu_button_hover"]
+[ext_resource type="Texture2D" uid="uid://j52x0i1erq6k" path="res://assets/textures/mainmenu/menu_button_pressed.png" id="6_menu_button_pressed"]
+
+[sub_resource type="Resource" id="MenuButtonDefinition_start"]
+script = ExtResource("2_menu_button_definition")
+button_id = "StartButton"
+text = "开始"
+action = 1
+target_scene_path = "res://scenes/MapScreen.tscn"
+
+[sub_resource type="Resource" id="MenuButtonDefinition_quit"]
+script = ExtResource("2_menu_button_definition")
+button_id = "QuitButton"
+text = "退出游戏"
+action = 2
+
+[resource]
+script = ExtResource("1_menu_settings")
+background_texture = ExtResource("3_menu_background")
+button_texture_normal = ExtResource("4_menu_button_normal")
+button_texture_hover = ExtResource("5_menu_button_hover")
+button_texture_pressed = ExtResource("6_menu_button_pressed")
+button_text_color = Color(0.929412, 0.901961, 0.839216, 1)
+buttons = Array[ExtResource("2_menu_button_definition")]([SubResource("MenuButtonDefinition_start"), SubResource("MenuButtonDefinition_quit")])

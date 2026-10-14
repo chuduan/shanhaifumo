@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/in_game.gd" id="1_in_game"]
+[ext_resource type="Resource" path="res://data/in_game_settings.tres" id="2_in_game_settings"]
+
+[node name="InGame" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_in_game")
+in_game_settings = ExtResource("2_in_game_settings")
