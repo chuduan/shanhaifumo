@@ -48,12 +48,14 @@ func _run_test() -> void:
 	# 关卡按钮都接角色选择界面（局外流程第二步 → 第三步）。
 	assert(sea.level_buttons[0].target_scene_path == "res://scenes/RoleSelect.tscn")
 
-	# 卷轴：闭卷时两张各占半个视口，拼满全屏；滑动距离等于宽度减轴杆宽度。
-	assert(settings.scroll_texture_right != null)
-	assert(settings.scroll_texture_left != null)
-	assert(settings.scroll_texture_left != settings.scroll_texture_right)
-	assert(settings.scroll_size == Vector2(960, 1080))
-	assert(settings.scroll_slide_distance == 760.0)
+	# 卷轴拆成「轴体 + 桌面」两块：横向拼成一条，两条正好拼满全屏；滑动距离 = 桌面宽度。
+	assert(settings.scroll_axle_texture != null)
+	assert(settings.scroll_desk_texture != null)
+	assert(settings.scroll_axle_texture != settings.scroll_desk_texture)
+	assert(settings.get_axle_size() == Vector2(200, 1080))
+	assert(settings.get_desk_size() == Vector2(760, 1080))
+	assert(settings.get_scroll_size() == Vector2(960, 1080))
+	assert(settings.get_scroll_slide_distance() == 760.0)
 
 	# 阴阳鱼：拼合尺寸与两条鱼在拼合中的相对位置。
 	# 两张贴图已按「补缝」重做（源图两半面积差 16%、不全等），这组数值把它们拼成完整圆。
@@ -80,17 +82,39 @@ func _run_test() -> void:
 	assert(map.get_current_map_index() == -1)
 	assert(not map.is_animating())
 
-	var left_scroll := map.get_node_or_null("LeftScroll") as TextureRect
-	var right_scroll := map.get_node_or_null("RightScroll") as TextureRect
+	var left_scroll := map.get_node_or_null("LeftScroll") as Control
+	var right_scroll := map.get_node_or_null("RightScroll") as Control
 	assert(left_scroll != null)
 	assert(right_scroll != null)
 	assert(left_scroll.position.x == 0.0)
-	assert(right_scroll.position.x == settings.scroll_size.x)
-	assert(left_scroll.texture == settings.scroll_texture_left)
-	assert(right_scroll.texture == settings.scroll_texture_right)
+	assert(right_scroll.position.x == settings.get_scroll_size().x)
 	# 闭卷时卷轴必须拦住被遮住区域的点击，否则会误触底下的关卡按钮。
 	assert(left_scroll.mouse_filter == Control.MOUSE_FILTER_STOP)
 	assert(right_scroll.mouse_filter == Control.MOUSE_FILTER_STOP)
+
+	# 每条卷轴 = 轴体（Axle）+ 桌面（Desk）两块，闭卷时左右拼接成整条卷轴。
+	var left_axle := left_scroll.get_node_or_null("Axle") as TextureRect
+	var left_desk := left_scroll.get_node_or_null("Desk") as TextureRect
+	var right_axle := right_scroll.get_node_or_null("Axle") as TextureRect
+	var right_desk := right_scroll.get_node_or_null("Desk") as TextureRect
+	assert(left_axle != null and left_desk != null)
+	assert(right_axle != null and right_desk != null)
+	assert(right_axle.texture == settings.scroll_axle_texture)
+	assert(right_desk.texture == settings.scroll_desk_texture)
+	assert(right_axle.position == Vector2.ZERO)
+	assert(right_desk.position == Vector2(settings.get_axle_size().x, 0.0))
+	assert(right_axle.size == settings.get_axle_size())
+	assert(right_desk.size == settings.get_desk_size())
+	# 左侧整体镜像：桌面在左、轴体靠屏幕中心，两块贴图都水平翻转。
+	assert(left_desk.position == Vector2.ZERO)
+	assert(left_axle.position == Vector2(settings.get_desk_size().x, 0.0))
+	assert(left_desk.flip_h)
+	assert(left_axle.flip_h)
+	assert(not right_desk.flip_h)
+	assert(not right_axle.flip_h)
+	# 两块贴图自己不吃鼠标，点击由卷轴容器统一拦下。
+	assert(left_axle.mouse_filter == Control.MOUSE_FILTER_IGNORE)
+	assert(left_desk.mouse_filter == Control.MOUSE_FILTER_IGNORE)
 
 	var fish_group := map.get_node_or_null("FishGroup") as Control
 	assert(fish_group != null)

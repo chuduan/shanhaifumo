@@ -94,8 +94,8 @@ project/
 │       │   ├── light_fish_normal.png
 │       │   ├── light_fish_pressed.png
 │       │   ├── mountain_map_background.png
-│       │   ├── scroll.png
-│       │   ├── scroll_mirrored.png
+│       │   ├── scroll_axle.png
+│       │   ├── scroll_desk.png
 │       │   └── sea_map_background.png
 │       ├── roles/
 │       │   ├── role_poster_placeholder.png

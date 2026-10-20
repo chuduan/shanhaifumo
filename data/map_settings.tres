@@ -3,8 +3,8 @@
 [ext_resource type="Script" path="res://scripts/map_settings.gd" id="1_map_settings"]
 [ext_resource type="Script" path="res://scripts/map_definition.gd" id="2_map_definition"]
 [ext_resource type="Script" path="res://scripts/level_button_definition.gd" id="3_level_button_definition"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/scroll.png" id="4_scroll"]
-[ext_resource type="Texture2D" path="res://assets/textures/map/scroll_mirrored.png" id="5_scroll_mirrored"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/scroll_axle.png" id="4_scroll_axle"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/scroll_desk.png" id="5_scroll_desk"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/dark_fish_normal.png" id="13_dark_fish_normal"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/dark_fish_hover.png" id="14_dark_fish_hover"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/dark_fish_pressed.png" id="15_dark_fish_pressed"]
@@ -82,10 +82,8 @@ level_buttons = Array[ExtResource("3_level_button_definition")]([SubResource("Le
 
 [resource]
 script = ExtResource("1_map_settings")
-scroll_texture_right = ExtResource("4_scroll")
-scroll_texture_left = ExtResource("5_scroll_mirrored")
-scroll_size = Vector2(960, 1080)
-scroll_slide_distance = 760.0
+scroll_axle_texture = ExtResource("4_scroll_axle")
+scroll_desk_texture = ExtResource("5_scroll_desk")
 scroll_slide_duration = 0.45
 dark_fish_texture_normal = ExtResource("13_dark_fish_normal")
 dark_fish_texture_hover = ExtResource("14_dark_fish_hover")

@@ -5,14 +5,10 @@ class_name MapSettings
 ## 仅供项目配置/Inspector 调整，不提供游戏内玩家设置。
 
 @export_group("卷轴")
-## 右卷轴贴图（轴杆在图片左侧）。
-@export var scroll_texture_right: Texture2D
-## 左卷轴贴图（轴杆在图片右侧，是右卷轴的左右镜像）。
-@export var scroll_texture_left: Texture2D
-## 卷轴尺寸，单位：像素。闭卷时左右各占半个视口，两张正好拼满全屏。
-@export var scroll_size: Vector2 = Vector2(960, 1080)
-## 开卷时每条卷轴向外滑动的距离，单位：像素。取「卷轴宽度 − 轴杆宽度」时，轴杆正好停在屏幕边缘。
-@export var scroll_slide_distance: float = 760.0
+## 轴体贴图（左侧亮色轴杆）。宽度即轴杆宽度；左右两侧共用这一张，左侧使用时水平镜像。
+@export var scroll_axle_texture: Texture2D
+## 桌面贴图（右侧深色纸面）。与轴体横向拼接成一条卷轴，左侧使用时同样水平镜像。
+@export var scroll_desk_texture: Texture2D
 ## 卷轴开合一次的时长，单位：秒。
 @export var scroll_slide_duration: float = 0.45
 
@@ -64,3 +60,29 @@ class_name MapSettings
 @export_group("地图列表")
 ## 地图界面的全部地图；第一张是首次进入的默认地图（下层先铺上它，开卷时露出的就是它）。
 @export var maps: Array[MapDefinition] = []
+
+
+## 轴体尺寸，单位：像素。未配置贴图时为 0。
+func get_axle_size() -> Vector2:
+	if scroll_axle_texture == null:
+		return Vector2.ZERO
+	return scroll_axle_texture.get_size()
+
+
+## 桌面尺寸，单位：像素。未配置贴图时为 0。
+func get_desk_size() -> Vector2:
+	if scroll_desk_texture == null:
+		return Vector2.ZERO
+	return scroll_desk_texture.get_size()
+
+
+## 单侧卷轴的整体尺寸 = 轴体 + 桌面（横向拼接）。闭卷时左右两条正好拼满 1920 宽的视口。
+func get_scroll_size() -> Vector2:
+	var axle := get_axle_size()
+	var desk := get_desk_size()
+	return Vector2(axle.x + desk.x, maxf(axle.y, desk.y))
+
+
+## 开卷时向外滑动的距离 = 桌面宽度：滑完轴体正好停在屏幕边缘。
+func get_scroll_slide_distance() -> float:
+	return get_desk_size().x

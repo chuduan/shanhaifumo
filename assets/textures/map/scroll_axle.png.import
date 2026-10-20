@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2cc2rj0i0icp"
-path="res://.godot/imported/scroll_mirrored.png-c5c6c3837e07646f84c4302fc37c3bc5.ctex"
+uid="uid://dkpb0c4miyl2m"
+path="res://.godot/imported/scroll_axle.png-62093e0777d7ccd29f8255b654dce55c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/map/scroll_mirrored.png"
-dest_files=["res://.godot/imported/scroll_mirrored.png-c5c6c3837e07646f84c4302fc37c3bc5.ctex"]
+source_file="res://assets/textures/map/scroll_axle.png"
+dest_files=["res://.godot/imported/scroll_axle.png-62093e0777d7ccd29f8255b654dce55c.ctex"]
 
 [params]
 

@@ -18,8 +18,8 @@ var _level_button_click_mask: BitMap
 
 var _background: TextureRect
 var _level_button_layer: Control
-var _left_scroll: TextureRect
-var _right_scroll: TextureRect
+var _left_scroll: Control
+var _right_scroll: Control
 var _fish_group: Control
 var _dark_fish: TextureButton
 var _light_fish: TextureButton
@@ -73,20 +73,41 @@ func _build_level_button_layer() -> void:
 
 func _build_scrolls() -> void:
 	# 卷轴排在关卡按钮之后，才能盖住地图、并拦掉被遮住区域的点击。
-	_left_scroll = _create_scroll("LeftScroll", map_settings.scroll_texture_left)
-	_right_scroll = _create_scroll("RightScroll", map_settings.scroll_texture_right)
+	_left_scroll = _create_scroll("LeftScroll", true)
+	_right_scroll = _create_scroll("RightScroll", false)
 
 
-func _create_scroll(node_name: String, texture: Texture2D) -> TextureRect:
-	var scroll := TextureRect.new()
+## 一条卷轴 = 轴体（Axle）+ 桌面（Desk）两块，装进同一个 Control 里整体移动。
+## 左侧卷轴整体水平镜像：两块贴图都 flip_h，同时左右位置对调（轴体靠屏幕中心）。
+func _create_scroll(node_name: String, mirrored: bool) -> Control:
+	var scroll := Control.new()
 	scroll.name = node_name
-	scroll.texture = texture
-	scroll.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	scroll.stretch_mode = TextureRect.STRETCH_SCALE
 	scroll.mouse_filter = Control.MOUSE_FILTER_STOP
-	scroll.size = map_settings.scroll_size
+	scroll.size = map_settings.get_scroll_size()
+	var axle_size := map_settings.get_axle_size()
+	var desk_size := map_settings.get_desk_size()
+	var axle := _create_scroll_piece("Axle", map_settings.scroll_axle_texture, axle_size)
+	axle.flip_h = mirrored
+	axle.position = Vector2(desk_size.x, 0.0) if mirrored else Vector2.ZERO
+	var desk := _create_scroll_piece("Desk", map_settings.scroll_desk_texture, desk_size)
+	desk.flip_h = mirrored
+	desk.position = Vector2.ZERO if mirrored else Vector2(axle_size.x, 0.0)
+	scroll.add_child(axle)
+	scroll.add_child(desk)
 	add_child(scroll)
 	return scroll
+
+
+func _create_scroll_piece(node_name: String, texture: Texture2D, piece_size: Vector2) -> TextureRect:
+	var piece := TextureRect.new()
+	piece.name = node_name
+	piece.texture = texture
+	piece.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	piece.stretch_mode = TextureRect.STRETCH_SCALE
+	# 点击与遮挡统一由卷轴容器处理，两块贴图本身不吃鼠标。
+	piece.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	piece.size = piece_size
+	return piece
 
 
 func _build_fish() -> void:
@@ -148,15 +169,16 @@ func _fish_open_position(texture: Texture2D, to_left: bool) -> Vector2:
 
 func _apply_closed_layout() -> void:
 	_left_scroll.position = Vector2.ZERO
-	_right_scroll.position = Vector2(map_settings.scroll_size.x, 0.0)
+	_right_scroll.position = Vector2(map_settings.get_scroll_size().x, 0.0)
 	_dark_fish.position = _fish_symbol_position(map_settings.dark_fish_offset_in_symbol)
 	_light_fish.position = _fish_symbol_position(map_settings.light_fish_offset_in_symbol)
 	_state = MapState.CLOSED
 
 
 func _apply_open_layout() -> void:
-	_left_scroll.position = Vector2(-map_settings.scroll_slide_distance, 0.0)
-	_right_scroll.position = Vector2(map_settings.scroll_size.x + map_settings.scroll_slide_distance, 0.0)
+	_left_scroll.position = Vector2(-map_settings.get_scroll_slide_distance(), 0.0)
+	_right_scroll.position = Vector2(
+		map_settings.get_scroll_size().x + map_settings.get_scroll_slide_distance(), 0.0)
 	_dark_fish.position = _fish_open_position(map_settings.dark_fish_texture_normal, true)
 	_light_fish.position = _fish_open_position(map_settings.light_fish_texture_normal, false)
 	_state = MapState.OPEN
@@ -164,18 +186,19 @@ func _apply_open_layout() -> void:
 
 func _animate_scrolls_and_fish(to_open: bool) -> void:
 	var duration := map_settings.scroll_slide_duration
-	var slide := map_settings.scroll_slide_distance
+	var slide := map_settings.get_scroll_slide_distance()
+	var scroll_width := map_settings.get_scroll_size().x
 	var tween := create_tween().set_parallel(true)
 	if to_open:
 		tween.tween_property(_left_scroll, "position:x", -slide, duration)
-		tween.tween_property(_right_scroll, "position:x", map_settings.scroll_size.x + slide, duration)
+		tween.tween_property(_right_scroll, "position:x", scroll_width + slide, duration)
 		tween.tween_property(_dark_fish, "position",
 			_fish_open_position(map_settings.dark_fish_texture_normal, true), duration)
 		tween.tween_property(_light_fish, "position",
 			_fish_open_position(map_settings.light_fish_texture_normal, false), duration)
 	else:
 		tween.tween_property(_left_scroll, "position:x", 0.0, duration)
-		tween.tween_property(_right_scroll, "position:x", map_settings.scroll_size.x, duration)
+		tween.tween_property(_right_scroll, "position:x", scroll_width, duration)
 		tween.tween_property(_dark_fish, "position",
 			_fish_symbol_position(map_settings.dark_fish_offset_in_symbol), duration)
 		tween.tween_property(_light_fish, "position",

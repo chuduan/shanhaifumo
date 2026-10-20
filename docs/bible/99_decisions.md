@@ -600,3 +600,22 @@
   - **写在 `agents.md` 而不是别处**：它是每次对话开始时读的第一份流程文件，把"什么时候改、改成什么"写在那里，下一次推送不依赖记忆。
   - **明确"只有这一行"**：避免以后往里加说明、徽章、目录之类内容，让版本号始终是唯一信息。
 - **影响：**新增 `readme.md`；`agents.md`（文档位置表 + 新增「上传（推送）时」一节）；[`07_file_layout.md`](07_file_layout.md)（目录树与目录职责表各加 `readme.md` 一行）。**未改任何代码**。
+
+## 决策 #64 — 2026-10-20
+
+- **决策内容：**把地图界面的卷轴**拆成「轴体（Axle）+ 桌面（Desk）」两块**，各自独立贴图与节点，但**装在同一个 `Control` 里整体移动**（开合表现与之前一致）。落地为：
+  - **贴图**：`scroll.png`（960×1080，轴体 200 + 桌面 760）拆成 `scroll_axle.png`（200×1080）与 `scroll_desk.png`（760×1080）；`scroll_mirrored.png` 删除。
+  - **左右两侧共用两张图**，左侧整条水平镜像（两块 `flip_h`、位置对调，轴体靠屏幕中心）。
+  - **配置**：`scroll_texture_right` / `scroll_texture_left` / `scroll_size` / `scroll_slide_distance` **删除**，改为 `scroll_axle_texture` / `scroll_desk_texture`，尺寸由贴图推算：新增 `MapSettings.get_axle_size()` / `get_desk_size()` / `get_scroll_size()` / `get_scroll_slide_distance()`（滑动距离 = 桌面宽度）。
+  - **场景结构**：`LeftScroll` / `RightScroll` 由 `TextureRect` 改为 `Control` 容器，内含 `Axle`、`Desk` 两个 `TextureRect`；容器仍负责拦鼠标，两块贴图 `MOUSE_FILTER_IGNORE`。
+- **理由：**需求原文「将卷轴（scroll）拆成轴体（左边亮色部分）与桌面（右边深色部分）两部分，方便后续添加改动，场景内部则是两者一起运动（像之前一样）」。四点说明：
+  - **拆成两个节点而不是画两张整图**：以后单独换轴体或单独改桌面（加纹样、做卷轴转动）不必重新切图；两者在同一个父节点下，开合动画仍只动一个 `position`，所以「一起运动」是结构上保证的，不靠两套坐标同步。
+  - **左右共用两张图（用户选定）**：原来靠一张手工镜像的 `scroll_mirrored.png`，拆开后若保留两份就要同时改四个文件；改用 `flip_h` 后只有两张图，改一次两侧都变。
+  - **尺寸从贴图推算（用户选定）**：原来 `scroll_slide_distance = 760` 是手填的，与「960 − 200」这条隐含关系靠人记住（[`11_assets.md`](11_assets.md) 里专门写了这条）。拆开后轴体宽度就是贴图宽度，滑动距离 = 桌面宽度，**换素材不用再改配置**；`scroll_size` 同理改为计算值。
+  - **外观保持不变**：实测闭卷横幅逐像素扫描——桌面 0–760、轴体 760–956、中心 956–964 为两条描边相接、轴体 964–1160、桌面 1160–1920，与拆分前的画面对齐（仅左卷轴内侧 4px 描边因原镜像图少 1px 而有 1px 差异）。
+- **影响：**
+  - 资源：新增 `assets/textures/map/scroll_axle.png`、`scroll_desk.png`（各带 `.import`，UID 已生成）；删除 `scroll.png`、`scroll_mirrored.png` 及其 `.import`。
+  - 代码：`scripts/map_settings.gd`（两个贴图字段 + 四个推算方法，删三处旧字段）、`scripts/map_screen.gd`（`_left_scroll` / `_right_scroll` 改 `Control`；`_create_scroll` 增加镜像参数并组装两块；新增 `_create_scroll_piece`；布局与补间改用推算值）、`data/map_settings.tres`（换成新贴图与字段）。
+  - 测试：`tests/map_screen_smoke.gd`（改为校验轴体/桌面尺寸、两块的位置/尺寸/`flip_h`、鼠标过滤）、`tests/map_switch_smoke.gd`（改用推算值）。
+  - 文档：[`11_assets.md`](11_assets.md)（`map/` 文件清单、两张贴图的画布与引用者、卷轴说明三条）、[`07_file_layout.md`](07_file_layout.md)（目录树）、[`08_naming.md`](08_naming.md)（字段 / 函数 / 节点 / 贴图名单）、[`05_ui_hud.md`](05_ui_hud.md)（闭卷 / 开卷两处改称「轴体 / 桌面」）。
+  **验证**：`map_screen_smoke`、`map_switch_smoke` 通过；`scene_preview.gd` 截 `MapScreen` 实测闭卷配色与边界位置如上；`docs/` 链接 0 断链。

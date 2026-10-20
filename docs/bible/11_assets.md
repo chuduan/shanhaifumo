@@ -13,7 +13,7 @@
 | 子目录 | 放什么 | 当前内容 |
 |---|---|---|
 | `mainmenu/` | 主界面贴图，以及**与 ESC 菜单共用**的按钮贴图 | `menu_background.png`、`menu_button_normal.png`、`menu_button_hover.png`、`menu_button_pressed.png`、`esc_menu_panel.png`（ESC 菜单面板） |
-| `map/` | 地图界面贴图（各张地图的背景、卷轴、阴阳鱼） | `mountain_map_background.png`、`sea_map_background.png`、`scroll.png`、`scroll_mirrored.png`、`level_button_normal.png`、`level_button_hover.png`、`level_button_pressed.png`、`dark_fish_normal.png`、`dark_fish_hover.png`、`dark_fish_pressed.png`、`light_fish_normal.png`、`light_fish_hover.png`、`light_fish_pressed.png` |
+| `map/` | 地图界面贴图（各张地图的背景、卷轴的**轴体与桌面**、阴阳鱼） | `mountain_map_background.png`、`sea_map_background.png`、`scroll_axle.png`、`scroll_desk.png`、`level_button_normal.png`、`level_button_hover.png`、`level_button_pressed.png`、`dark_fish_normal.png`、`dark_fish_hover.png`、`dark_fish_pressed.png`、`light_fish_normal.png`、`light_fish_hover.png`、`light_fish_pressed.png` |
 | `ui_hud/` | **通用 UI 贴图**：按钮、面板底、方框外框，以及**战斗场景 HUD** 的占位按钮 / 圆圈 / 牌堆图标 / **准星** | `back_button_normal/hover/pressed.png`、`prev_button_normal/hover/pressed.png`、`next_button_normal/hover/pressed.png`、`deck_edit_button_normal/hover/pressed.png`、`start_battle_button_normal/hover/pressed.png`、`description_panel.png`、`role_slot_frame.png`、`pollution_icon.png`；战斗 HUD：`hud_square_button_normal/hover/pressed.png`、`hud_circle_normal/hover/pressed.png`、`hud_pile_normal/hover/pressed.png`、`hud_end_turn_normal/hover/pressed.png`、`hand_slot_placeholder.png`、`crosshair_placeholder.png`、`crosshair_snap_placeholder.png` |
 | `battle/` | **战斗场景专用贴图**（不含 HUD，HUD 在 `ui_hud/`）：**每个关卡阶段一张地面**，与阶段背景一一对应 | `battle_ground_0_1…battle_ground_6_5.png`，共 7 关 × 5 阶段 = 35 张，全部是同一张（含站立线）；阶段背景仍用 `levels/` |
 | `cards/` | **卡牌贴图**，**按角色分子目录**：该角色的**外框**（`card_frame.png`）与**卡插画**（`<card_id>.png`）都放在 `cards/<role_id>/` 下；`cards/` 根目录留给"全体共用"的贴图（现在没有） | `yunlan/card_frame.png`（云岚的外框，**同时兼作共用外框**）、`yunlan/illustration_placeholder.png`（插画占位样例）、`yunlan/hand_thunder.png`（掌心雷的插画） |
@@ -33,8 +33,8 @@
 | `map/level_button_normal.png` | 关卡按钮普通态 | 160×160 | 纯色 `#2F2B26`（圆形，画在图片内） | `MapSettings.button_texture_normal` → 每个关卡按钮的 `texture_normal` |
 | `map/level_button_hover.png` | 关卡按钮悬停态 | 160×160 | 纯色 `#423C34`（圆形，画在图片内） | `MapSettings.button_texture_hover` → 每个关卡按钮的 `texture_hover` |
 | `map/level_button_pressed.png` | 关卡按钮按下态 | 160×160 | 纯色 `#1C1916`（圆形，画在图片内） | `MapSettings.button_texture_pressed` → 每个关卡按钮的 `texture_pressed` |
-| `map/scroll.png` | 右卷轴（轴杆在图片左侧） | 960×1080 | 轴杆 `#EFE4B0`、纸面 `#6E6851`（画在图片内） | `MapSettings.scroll_texture_right` → `MapScreen/RightScroll` |
-| `map/scroll_mirrored.png` | 左卷轴（轴杆在图片右侧，是右卷轴的左右镜像） | 960×1080 | 同上 | `MapSettings.scroll_texture_left` → `MapScreen/LeftScroll` |
+| `map/scroll_axle.png` | 卷轴的**轴体**（亮色轴杆，含内侧 4px 描边）；左右两条卷轴共用，左侧水平镜像 | 200×1080 | 轴体 `#EFE4B0`、内侧描边 `#000000`（画在图片内） | `MapSettings.scroll_axle_texture` → `MapScreen/RightScroll/Axle`（左为 `LeftScroll/Axle`，`flip_h`） |
+| `map/scroll_desk.png` | 卷轴的**桌面**（深色纸面）；左右两条卷轴共用，左侧水平镜像 | 760×1080 | 桌面 `#6E6851`（画在图片内） | `MapSettings.scroll_desk_texture` → `MapScreen/RightScroll/Desk`（左为 `LeftScroll/Desk`，`flip_h`） |
 | `ui_hud/back_button_normal/hover/pressed.png` | 角色选择界面：返回按钮三态（左箭头） | 120×80 | 纯色 `#2F2B26` / `#423C34` / `#1C1916`（画在图片内） | `RoleSelectSettings.back_texture_*` → `RoleSelect/BackButton` |
 | `ui_hud/prev_button_normal/hover/pressed.png` | 角色选择界面：上一个角色三态（左箭头） | 180×170 | 同上 | `RoleSelectSettings.prev_texture_*` → `RoleSelect/PrevButton` |
 | `ui_hud/next_button_normal/hover/pressed.png` | 角色选择界面：下一个角色三态（右箭头） | 180×170 | 同上 | `RoleSelectSettings.next_texture_*` → `RoleSelect/NextButton` |
@@ -81,8 +81,9 @@
 - **当前版本的 alpha 经过一次手工清理**：鱼体（含补缝新增的部分）被拍成**完全不透明**，只有边缘抗锯齿保留渐变。所以鱼体不再带 98% 的半透明（那会显得发虚）。**改 alpha 必须三态一起改**，否则状态切换会改变形状——`tests/map_screen_smoke.gd` 的「三态 alpha 逐字节一致」断言会拦住漏改；改完 PNG 还要让 Godot **重新导入**（跑一次 `godot --headless --editor --quit`），否则运行时仍在用 `.godot/imported/` 里的旧图。
 - **命中掩码不单独存文件**：阴阳鱼、关卡按钮与奥义按钮的 `texture_click_mask` 都在运行时由**贴图的 alpha** 生成（`ClickMask.from_texture`，阈值 0.5 取在抗锯齿边缘中点），所以不需要额外的 `*_mask.png`；换素材后掩码自动跟着新形状走。前提是多态贴图的三态 alpha 一致（见上一条）。需要掩码的是**可见图形远小于画布**或**控件互相重叠**的情况——鱼身只占矩形约六成、关卡按钮与奥义是内切圆（占正方形约 78.5%）；而图标按钮的透明边距**有意**保留为点击余量，不加掩码（见 [`05_ui_hud.md`](05_ui_hud.md) 角色选择界面的「命中区的区别对待」）。
 - **判据**：两条鱼面积之和换算成等面积圆、直径 805.7px，与源图拼合高度 818px 几乎相等，说明它们本就是同一枚太极的两半。
-- **两张卷轴是左右镜像关系**：`scroll_mirrored.png` 是 `scroll.png` 的逐像素左右反转，轴杆因此从图片左侧变到右侧。闭卷时左卷轴（镜像版）的轴杆与右卷轴的轴杆在屏幕中心相接，两条轴杆合成屏幕正中 400px 宽的浅色竖带。
-- **卷轴的轴杆宽度参与玩法**：`scroll_slide_distance` 必须等于「卷轴宽度 − 轴杆宽度」，开卷后轴杆才正好停在屏幕边缘。换正式卷轴素材时若改了轴杆宽度，要同步改这个值（当前 960 − 200 = 760）。
+- **卷轴拆成「轴体 + 桌面」两块贴图**：`scroll_axle.png`（200×1080，含内侧 4px 描边）与 `scroll_desk.png`（760×1080）横向拼成一条 960×1080 的卷轴。左右两条卷轴**共用这两张图**，左侧整条水平镜像（两块都 `flip_h`，位置对调）。闭卷时两条卷轴的轴体在屏幕中心相接，合成正中 400px 宽的浅色竖带。
+- **卷轴尺寸全部由贴图推出来**（`MapSettings.get_axle_size()` / `get_desk_size()` / `get_scroll_size()` / `get_scroll_slide_distance()`）：卷轴宽度 = 轴体 + 桌面，开卷滑动距离 = 桌面宽度，轴体因此正好停在屏幕边缘。换素材只需按原尺寸换 PNG，不必改配置；若改了轴体宽度，滑动距离随贴图自动跟着变。
+- **拆开是为了单独改**：轴体与桌面各是一张 PNG、各是一个节点（`Axle` / `Desk`），替换其中一张不会影响另一张；两者装在同一个卷轴 `Control` 里，开合时一起移动。
 - **同一控件的多态贴图必须共用同一画布尺寸**：`menu_button_normal/hover/pressed.png` 同为 400×110，这样三态切换时按钮尺寸不会跳动。将来换正式素材时，三态也要保持同尺寸。
 - **圆形贴图用「正方形画布 + 圆形图形」**：`level_button_normal/hover/pressed.png` 同为 160×160，圆形之外的画布**四角是透明的**，这样按钮在矩形点击区域内仍呈现为圆形。换素材时不要填掉四角透明度，否则圆会变成方块。
 - **画布尺寸与显示尺寸一致**：`menu_button_*.png` 画布 400×110 与 `MenuSettings.button_size` 相同，`level_button_*.png` 画布 160×160 与 `MapSettings.button_size` 相同；按钮按配置尺寸缩放时不会产生拉伸变形。改显示尺寸时同步检查画布比例。
@@ -102,7 +103,7 @@
 | 文件 | 类型 | 管什么 | 界面说明 |
 |---|---|---|---|
 | `menu_settings.tres` | `MenuSettings` | 主界面背景贴图、按钮三态贴图、按钮尺寸/字号/文字色/间距，以及按钮列表（`MenuButtonDefinition` 的 `button_id`、`text`、`action`、`target_scene_path`） | [`05_ui_hud.md`](05_ui_hud.md) |
-| `map_settings.tres` | `MapSettings` | 卷轴两份贴图与滑动距离/时长、阴阳鱼**三态贴图（6 张）**与拼合布局/开卷间距/旋转时长、关卡按钮三态贴图与尺寸/字号/颜色，以及**地图列表**（`MapDefinition`：`map_id`、`background_texture`、`entry_fish`，以及它自己的 `level_buttons`） | [`05_ui_hud.md`](05_ui_hud.md) |
+| `map_settings.tres` | `MapSettings` | 卷轴的**轴体 / 桌面两张贴图**与开合时长（尺寸由贴图推得）、阴阳鱼**三态贴图（6 张）**与拼合布局/开卷间距/旋转时长、关卡按钮三态贴图与尺寸/字号/颜色，以及**地图列表**（`MapDefinition`：`map_id`、`background_texture`、`entry_fish`，以及它自己的 `level_buttons`） | [`05_ui_hud.md`](05_ui_hud.md) |
 | `role_select_settings.tres` | `RoleSelectSettings` | 角色选择界面的全部贴图（四类三态按钮、描述面板底、方框外框、数字小圆、奥义底衬与海报兜底）、**奥义按钮的明暗参数**、全部布局坐标与尺寸、描述面板文字的字号/颜色/偏移，以及**角色列表**（`RoleDefinition`：`role_id` 与四段文案、海报/剪影/奥义图案） | [`05_ui_hud.md`](05_ui_hud.md)、[`14_roles.md`](14_roles.md) |
 | `card_settings.tres` | `CardSettings` | **卡面**尺寸（220×320）、共用外框贴图与插画占位贴图、名称/插画/描述三区的坐标与尺寸、名称与描述的字号与颜色、描述的水平对齐 | [`05_ui_hud.md`](05_ui_hud.md)（「卡面约定」）、[`09_cards.md`](09_cards.md) |
 | `cards/hand_thunder.tres` | `CardDefinition` | **首张卡牌「掌心雷」**：`card_id`、卡名、卡面描述（伤害写在文字里）、插画贴图 | [`09_cards.md`](09_cards.md)（「已有卡牌」） |

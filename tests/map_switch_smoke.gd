@@ -51,8 +51,8 @@ func _run_test() -> void:
 	var fish_group := map.get_node("FishGroup") as Control
 	var dark_fish := map.get_node("FishGroup/DarkFish") as TextureButton
 	var light_fish := map.get_node("FishGroup/LightFish") as TextureButton
-	var left_scroll := map.get_node("LeftScroll") as TextureRect
-	var right_scroll := map.get_node("RightScroll") as TextureRect
+	var left_scroll := map.get_node("LeftScroll") as Control
+	var right_scroll := map.get_node("RightScroll") as Control
 	var buttons := map.get_node("LevelButtons")
 
 	# ---- 起点：闭卷 ----
@@ -69,13 +69,15 @@ func _run_test() -> void:
 	assert(is_equal_approx(fish_group.rotation, 0.0))
 	assert(buttons.get_child_count() == mountain.level_buttons.size())
 
-	# 开卷：卷轴滑到边缘只留轴杆在屏内，纸面移出屏幕外。
-	assert(is_equal_approx(left_scroll.position.x, -settings.scroll_slide_distance))
-	assert(is_equal_approx(right_scroll.position.x, settings.scroll_size.x + settings.scroll_slide_distance))
-	# 轴杆正好停在屏幕边缘：左卷轴的右沿（轴杆外沿）落在 200，右卷轴的轴杆外沿落在 1920。
-	var rod_width := settings.scroll_size.x - settings.scroll_slide_distance
-	assert(is_equal_approx(left_scroll.position.x + settings.scroll_size.x, rod_width))
-	assert(is_equal_approx(right_scroll.position.x + rod_width, settings.scroll_size.x * 2.0))
+	# 开卷：卷轴滑到边缘只留轴体在屏内，桌面移出屏幕外。
+	var scroll_width := settings.get_scroll_size().x
+	var slide := settings.get_scroll_slide_distance()
+	assert(is_equal_approx(left_scroll.position.x, -slide))
+	assert(is_equal_approx(right_scroll.position.x, scroll_width + slide))
+	# 轴体正好停在屏幕边缘：左卷轴的右沿（轴体外沿）落在 200，右卷体的轴体外沿落在 1920。
+	var rod_width := scroll_width - slide
+	assert(is_equal_approx(left_scroll.position.x + scroll_width, rod_width))
+	assert(is_equal_approx(right_scroll.position.x + rod_width, scroll_width * 2.0))
 
 	# 开卷：两条鱼分开停在左右两侧，且不压住关卡按钮行。
 	assert(dark_fish.global_position.x < settings.symbol_center.x)

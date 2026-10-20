@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bg1ta8febhkv2"
-path="res://.godot/imported/scroll.png-fb06efb6d61a979ec32d2c4d5625bd00.ctex"
+uid="uid://ck8i4xk3ead77"
+path="res://.godot/imported/scroll_desk.png-1244f2de4dd67f248c7408481f9163ab.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/map/scroll.png"
-dest_files=["res://.godot/imported/scroll.png-fb06efb6d61a979ec32d2c4d5625bd00.ctex"]
+source_file="res://assets/textures/map/scroll_desk.png"
+dest_files=["res://.godot/imported/scroll_desk.png-1244f2de4dd67f248c7408481f9163ab.ctex"]
 
 [params]
 
