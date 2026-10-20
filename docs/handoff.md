@@ -35,7 +35,8 @@ godot --path <仓库根目录> --headless --script res://tests/main_menu_smoke.g
 | `data/` | **可调数值与外观**（`.tres`），每个界面一份 |
 | `assets/textures/` | 贴图，按用途分子目录：`mainmenu/`、`map/`、`ui_hud/`（含战斗 HUD 占位图标）、`battle/`（每关每阶段一张地面）、`roles/`、`levels/`、`enemies/`、`cards/`（里面再按角色分子目录） |
 | `assets/shaders/` | 着色器；目前只有 `circular_mask.gdshader`（把方形图案裁成圆形，战斗场景的能量 / 奥义用） |
-| `docs/bible/` | **设计权威**：分模块 + `_index.md`（入口）+ `99_decisions.md`（决策记录） |
+| `docs/bible/` | **设计权威**：分模块 + `_index.md`（入口）+ `99_decisions.md`（main 的决策记录）+ `98_branch_decisions.md`（**分支**决策记录，合并时并进 99） |
+| `docs/prompt/` | 协作流程提示：[`update_bible.md`](prompt/update_bible.md)（改完功能后怎么同步 Bible） |
 | `docs/Priority_Backlog.md` | **未完成事项总表**：优先级、现状、卡在哪个未定问题上。**动手前先看它** |
 | `docs/setting/` | 手写设定草稿（**需求输入**，不是权威定义） |
 | `docs/handoff.md` | 本文件 |
@@ -78,7 +79,12 @@ godot --path <仓库根目录> --headless --script res://tests/main_menu_smoke.g
 
 ### 4.4 提交的规矩
 
-- 改了**设计**（规则、界面约定、字段、数值口径）→ 同步 [`docs/bible/`](bible/_index.md) 对应模块，并在 [`bible/99_decisions.md`](bible/99_decisions.md) **追加**一条决策（编号递增，写清「决策内容 / 理由 / 影响 / 验证」）。**已发布的决策条目不改写、不删除**。
+- 改了**设计**（规则、界面约定、字段、数值口径）→ 同步 [`docs/bible/`](bible/_index.md) 对应模块，并**追加一条决策**（编号递增，写清「决策内容 / 理由 / 影响 / 验证」）。**已发布的决策条目不改写、不删除**。
+  - **先看当前分支，再看仓库根有没有 `.main_operator`**（本机私有文件，不上传，已进 `.gitignore`）：
+    - **不在 `main`** → 决策只写 [`bible/98_branch_decisions.md`](bible/98_branch_decisions.md)，不要动 99。编号：**清空过就从 `#1` 重新开始，没清空就接着最新号往后排**。
+    - **在 `main` 且有该标识** → 决策写 [`bible/99_decisions.md`](bible/99_decisions.md)；98 里有未合并条目时**先问要不要现在清空（合并进 99）**，不要自己清。
+    - **在 `main` 但没有该标识** → 按分支处理，只写 98。
+  - 两个文件的**记录格式完全一致**，否则合并时对不上；合并时分支编号要改成 99 的下一个连续编号，并把原编号记进 98 的「合并记录」表。改完 Bible 按 [`prompt/update_bible.md`](prompt/update_bible.md) 的流程走。
 - 改了**文件的增删移动** → 同步 [`bible/07_file_layout.md`](bible/07_file_layout.md)；改了**资源** → 同步 [`bible/11_assets.md`](bible/11_assets.md)。
 - **提交前跑一遍冒烟测试**（见第 5 节），全绿再提交。
 - **不要提交 `.godot/`**（引擎的导入与编辑器缓存）：仓库根的 `.gitignore` 已经忽略它。

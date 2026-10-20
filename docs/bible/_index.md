@@ -2,7 +2,11 @@
 
 > 每次开始新对话前，先读这个文件；
 > 按任务匹配后只读对应的 1–2 个模块文件。
-> 每次任务执行完毕后，按 `docs/prompt/update_bible.md` 的流程同步 Bible（该流程文件待建）。
+> 每次任务执行完毕后，按 [`../prompt/update_bible.md`](../prompt/update_bible.md) 的流程同步 Bible。
+>
+> **在分支上改动时，决策只写 [`98_branch_decisions.md`](98_branch_decisions.md)，不要动 [`99_decisions.md`](99_decisions.md)**；合并回 `main` 时由 main 分支的操作者把分支日志并进 99（规则见 98 的开头）。
+>
+> **你是不是 main 分支操作者，看仓库根有没有 `.main_operator`**（本机私有、不上传、已进 `.gitignore`）——不要每次问。有它 → 写 99；没有它或不在 `main` → 只写 98。
 >
 > 另有 `docs/setting/`：那是**手写的设定草稿**（角色、卡牌），是需求输入而不是权威定义。做角色/卡牌相关任务前，连同对应模块一起读。敌人那一份草稿已删除，敌人与协作规范改由交接单 `docs/handoff.md` 承载。
 >
@@ -31,12 +35,13 @@
 | [`12_levels.md`](12_levels.md) | 维护关卡与章节名单：**每关固定 5 个阶段**（两次普通敌人、一次精英、一次奇遇、一次领主）与各阶段背景、全局关卡编号、解锁与通过条件。 | 已建立 |
 | [`13_outer_flow.md`](13_outer_flow.md) | 规定局外流程：主界面、地图界面、角色选择界面与局内界面之间的推进、返回与各环节职责。 | 已建立 |
 | [`14_roles.md`](14_roles.md) | 描述玩家可玩角色：角色名单、各自的出牌机制、起始牌组与角色选择界面所需信息；含 `RoleDefinition` 字段表。 | 已建立 |
-| [`99_decisions.md`](99_decisions.md) | 以追加方式记录重要设计决策及其背景。 | 已建立 |
+| [`98_branch_decisions.md`](98_branch_decisions.md) | **分支决策日志**：分支上的改动只写这里，合并回 `main` 时由 main 操作者并进 `99_decisions.md`。记录格式与 99 一致。 | 已建立 |
+| [`99_decisions.md`](99_decisions.md) | 以追加方式记录重要设计决策及其背景（**`main` 分支的权威决策日志**）。 | 已建立 |
 | `_index.md` | Bible 入口，汇总模块索引、不变量及按任务查阅的速查指引。 | — |
 
 **状态列的含义**：`已建立` = 文件已存在且内容已写；`骨架` = 文件已建、**只放了标题/用途/待定标记，内容待写**——用到这些模块时先把内容补上，补前跟我确认范围。
 
-`docs/bible/` 内已无待建模块。**未完成事项集中**在 [`../Priority_Backlog.md`](../Priority_Backlog.md)（给人看也给 AI 看：优先级、现状、卡在哪个未定问题上）。`docs/` 根目录的 `Core_Loop.md`、`MVP_Scope.md`，以及协作流程 `docs/prompt/update_bible.md`，仍待创建（本次只补 `docs/bible/`）。
+`docs/bible/` 内已无待建模块。**未完成事项集中**在 [`../Priority_Backlog.md`](../Priority_Backlog.md)（给人看也给 AI 看：优先级、现状、卡在哪个未定问题上）。`docs/` 根目录的 `Core_Loop.md`、`MVP_Scope.md` **仍待创建**；协作流程 [`../prompt/update_bible.md`](../prompt/update_bible.md) 已建立。
 
 `docs/setting/` 是**手写的设定草稿**目录（角色、卡牌两个文件；敌人那一份已删除，改见 `docs/handoff.md`），与 `bible/` 的分工见下方速查表末行：它是**需求输入**，定下的数值仍以 [`03_rules.md`](03_rules.md) 与 `data/` 为准。
 
@@ -86,5 +91,6 @@
 | 新增、移动或整理项目文件 | [`07_file_layout.md`](07_file_layout.md) | 按目录职责放置文件，保持工程结构一致。 |
 | 修改节点、变量或信号命名 | [`08_naming.md`](08_naming.md) | 按统一命名约定命名，不要自造格式。 |
 | 记录或核对已作出的设计决定 | [`99_decisions.md`](99_decisions.md) | 已确认的决策只追加记录，不覆盖旧条目。 |
+| **在分支上做改动，决策记到哪** | [`98_branch_decisions.md`](98_branch_decisions.md) 与 [`../prompt/update_bible.md`](../prompt/update_bible.md) | **先看分支、再看仓库根有没有 `.main_operator`**：不在 `main` 或没有该标识 → 只写 98、不碰 99；在 `main` 且有标识 → 写 99，并在 98 有未合并条目时先问是否清空。格式与 99 完全一致。 |
 | 判断功能优先级或 MVP 范围 | [`03_rules.md`](03_rules.md) | 优先级按 P0–P3 记录在 03_rules.md；MVP 清单归 `docs/MVP_Scope.md`（待建）。 |
 | 写或改角色 / 卡牌设定 | [`../setting/roles.md`](../setting/roles.md)、[`../setting/cards.md`](../setting/cards.md) | 那是**手写的设定草稿**（需求输入，不是权威定义），各文件带条目模板；定下的数值要同步进 03_rules.md 与 `data/`（不变量 2）。敌人的设定改由 [`../handoff.md`](../handoff.md) 承载。 |

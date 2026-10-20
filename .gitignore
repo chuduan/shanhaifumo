@@ -5,3 +5,6 @@
 .DS_Store
 Thumbs.db
 *.tmp
+
+# main 分支操作者的本机标识：**不上传**（每个人的身份不同，规则见 docs/bible/98_branch_decisions.md）
+.main_operator
