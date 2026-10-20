@@ -205,8 +205,8 @@ func _init() -> void:
 ### 改手牌交互 / 准星瞄准
 
 - **全部交互在 `scripts/in_game.gd`，规则在 `scripts/battle.gd`**——两边不要混：`Battle` 只管"能不能拿、注多少、伤害多少"，`InGame` 只管"鼠标怎么响应、准星画在哪"。
-- 参数在 `data/in_game_settings.tres`：`hand_card_scale`（卡面缩放，0.8 → 176×256）、`hand_hover_lift`（悬浮上浮 28）、`crosshair_texture` / `crosshair_snap_texture` / `crosshair_size`、`aim_snap_radius`（吸附 140）/ `aim_release_radius`（脱离 220）、`aim_preview_offset` / `aim_preview_font_size` / `aim_preview_color`。
-- **吸附半径必须小于脱离半径**，否则准星在边界处会疯狂吸附-脱离抖动。
+- 参数在 `data/in_game_settings.tres`：`hand_card_scale`（卡面缩放，0.8 → 176×256）、`hand_hover_lift`（悬浮上浮 28）、`crosshair_texture` / `crosshair_snap_texture` / `crosshair_size`、`aim_snap_margin`（吸附判定框在人物方框外放宽多少，0 = 正好是方框）/ `aim_release_margin`（脱离放宽多少，0 = 出框立刻脱离）、`aim_preview_offset` / `aim_preview_font_size` / `aim_preview_color`。
+- **吸附范围是"人物方框"**（`InGame._enemy_rect()` = `StandingSprite` 的显示矩形），不是"离中心多少像素"——鼠标在人物轮廓之外的空地上不会吸附。方框重叠时取"离中心最近"的那个。**默认吸附与脱离都是这个方框**；真要加滞后只调 `aim_release_margin`。
 - **一张卡"需不需要目标"** 由 `CardDefinition.target`（枚举 `Target`：`NONE` / `ENEMY`）决定，**不要按 `card_id` 写分支**。有目标的卡 `Battle.play_card()` 会**拒绝**，必须 `begin_aim()` → `release_aim()`。
 - **瞄准中的卡仍属于手牌堆**（四堆守恒）。界面按**张数**少画一张，不要试图用引用比较筛掉"那一个"——同名牌是同一个资源实例。
 - **右键取消要退回注入的能量**（`cancel_aim()` 里退）；结束回合时也会自动取消，别把这段逻辑删掉，否则玩家的炁会被静默吞掉。

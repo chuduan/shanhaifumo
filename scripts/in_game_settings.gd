@@ -88,10 +88,12 @@ class_name InGameSettings
 @export var crosshair_snap_texture: Texture2D
 ## 准星显示尺寸。
 @export var crosshair_size: Vector2 = Vector2(64, 64)
-## 鼠标进入这个距离就**吸附**到敌人身上。
-@export var aim_snap_radius: float = 140.0
-## 已吸附后，鼠标离开这个距离才**脱离**（比吸附半径大，避免在边界抖动）。
-@export var aim_release_radius: float = 220.0
+## 吸附范围 = **敌人的人物方框**（贴图按比例缩进落位框后的显示矩形），不再按"到中心多少像素"。
+## 这个值把判定框在方框外再放宽多少像素：`0` = 正好是方框。
+@export var aim_snap_margin: float = 0.0
+## 已吸附后，鼠标离开到方框外**这么多像素**才**脱离**。默认 `0` = 与吸附同一个方框（出框立刻脱离）；
+## 若觉得沿边缘移动时准星跳得太厉害，单独把它调大即可得到一圈滞后，不必改代码。
+@export var aim_release_margin: float = 0.0
 ## 「预计伤害」文字相对准星的偏移。
 @export var aim_preview_offset: Vector2 = Vector2(40, 30)
 @export var aim_preview_font_size: int = 26

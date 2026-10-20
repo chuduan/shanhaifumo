@@ -615,15 +615,16 @@ func _process(_delta: float) -> void:
 	_update_aim()
 
 
-## 准星跟随鼠标；接近可释放目标时**吸附**，离开一定距离后重新跟随。
-## 吸附/脱离用两个不同半径（`aim_snap_radius` < `aim_release_radius`），避免在边界处抖动。
+## 准星跟随鼠标；鼠标**在敌人的人物方框内**就**吸附**，出框立刻重新跟随。
+## 吸附与脱离默认用**同一个方框**（`aim_snap_margin` / `aim_release_margin` 都是 0）；
+## 想加一圈滞后只调 `aim_release_margin` 即可。
 func _update_aim() -> void:
 	var mouse := get_global_mouse_position()
 	if _snapped_enemy != null and not is_instance_valid(_snapped_enemy):
 		_snapped_enemy = null
 	if _snapped_enemy != null:
-		var center := _enemy_center(_snapped_enemy)
-		if mouse.distance_to(center) > in_game_settings.aim_release_radius:
+		var release_box := _enemy_rect(_snapped_enemy).grow(in_game_settings.aim_release_margin)
+		if not release_box.has_point(mouse):
 			_snapped_enemy = null
 	if _snapped_enemy == null:
 		_snapped_enemy = _find_snap_target(mouse)
@@ -648,7 +649,8 @@ func _update_aim() -> void:
 	_aim_preview.reset_size()
 
 
-## 找出离给定位置最近、且在吸附半径内的敌人（可释放目标 = 右侧敌群里的任意一个）。
+## 找出鼠标**所在方框**的敌人（可释放目标 = 右侧敌群里的任意一个）。
+## **吸附范围就是人物方框**——不是"离中心多少像素"，所以鼠标在人物轮廓之外的空地上不会吸附。
 ## 公开是为了可测试：无窗口测试没法真的移动鼠标。
 func enemy_at(position: Vector2) -> Control:
 	return _find_snap_target(position)
@@ -657,21 +659,35 @@ func enemy_at(position: Vector2) -> Control:
 func _find_snap_target(mouse: Vector2) -> Control:
 	if _enemies == null:
 		return null
+	var snap_margin := in_game_settings.aim_snap_margin
 	var best: Control = null
-	var best_distance := in_game_settings.aim_snap_radius
+	var best_distance := INF
 	for child in _enemies.get_children():
 		var enemy := child as Control
 		if enemy == null:
 			continue
+		if not _enemy_rect(enemy).grow(snap_margin).has_point(mouse):
+			continue
+		# 方框重叠（前后错位时可能发生）由"离中心最近"决定，保证结果唯一、可重复
 		var distance := mouse.distance_to(_enemy_center(enemy))
-		if distance <= best_distance:
+		if distance < best_distance:
 			best_distance = distance
 			best = enemy
 	return best
 
 
+## 敌人的**人物方框**：贴图按比例缩进落位框后的显示矩形（`StandingSprite.size`）。
+## `get_global_rect()` 不含 scale，所以按全局缩放把尺寸补回来（`StandingSprite` 目前不用 scale，留作保险）。
+func _enemy_rect(enemy: Control) -> Rect2:
+	var rect := enemy.get_global_rect()
+	var sprite_scale := enemy.get_global_transform().get_scale()
+	if sprite_scale != Vector2.ONE:
+		rect.size *= sprite_scale
+	return rect
+
+
 func _enemy_center(enemy: Control) -> Vector2:
-	return enemy.get_global_rect().get_center()
+	return _enemy_rect(enemy).get_center()
 
 
 ## 右键取消：退回已注入的能量（用户明确要求），卡牌留在手牌。

@@ -462,8 +462,15 @@ func _run_test() -> void:
 	# 敌人可被吸附（可释放目标），再走一次完整的瞄准 → 注入 → 释放
 	var enemies_node := screen.get_node_or_null("Battlefield/Enemies")
 	var first_enemy := enemies_node.get_child(0) as Control
-	var center := first_enemy.get_global_rect().get_center()
+	var enemy_box := first_enemy.get_global_rect()
+	var center := enemy_box.get_center()
 	assert(screen.enemy_at(center) == first_enemy, "敌人中心应能吸附准星")
+	# **吸附范围 = 人物方框**：方框内靠近边角也吸；方框外只要 8px 就不吸
+	# （旧的"离中心 140px"两处都会误判：边角在 140 之外、框外 8px 在 140 之内）
+	assert(screen.enemy_at(enemy_box.position + Vector2(6, 6)) == first_enemy,
+		"人物方框内靠近边角也应吸附")
+	assert(screen.enemy_at(Vector2(enemy_box.position.x - 8, center.y)) == null,
+		"人物方框外 8px 不该吸附（吸附范围已经缩到方框）")
 	assert(screen.enemy_at(center + Vector2(4000, 0)) == null, "远处不该吸附")
 	var second_card := _first_hand_card(hand_node)
 	second_card.gui_input.emit(click)
