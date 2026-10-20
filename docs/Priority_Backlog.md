@@ -91,7 +91,7 @@
 | `ENEMY-1` | **第一只真正的敌人** | `P1` | 只有 `enemies/example.gd` 示例；`EnemyBehavior` 引擎已可用并有测试 | [`bible/10_enemy.md`](bible/10_enemy.md) |
 | `ENEMY-2` | 意图**词表收口** + 「意图 → 效果」映射 | `P2` `❓` | `intent_names` 现在由作者自定（只是种类名），没有统一词表 | [`bible/10_enemy.md`](bible/10_enemy.md) |
 | `ENEMY-3` | 一关**各阶段放哪些敌人** | `P2` `❓` | 未定（见 `LEVEL-1`） | [`bible/12_levels.md`](bible/12_levels.md) |
-| `ENEMY-4` | 敌人数值（生命、伤害、层数） | `P2` `❓` | 一条都没有；敌人文件里明确**不许**写数值（不变量 2） | [`bible/03_rules.md`](bible/03_rules.md) |
+| `ENEMY-4` | 敌人数值（生命、伤害、层数） | `P2` `❓` | 猾褢与长右的数值、状态规则已确认并记录于 `03_rules.md`；蛊雕仍待定，敌人配置资源尚未建立 | [`bible/03_rules.md`](bible/03_rules.md) |
 | `ENEMY-5` | 敌人意图提前几个回合预告 | `P2` `❓` | 未定 | [`bible/10_enemy.md`](bible/10_enemy.md) |
 
 ## 6. 关卡与局外流程
