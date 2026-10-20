@@ -43,7 +43,10 @@ project/
 │   ├── role_select_settings.gd
 │   └── standing_sprite.gd
 ├── enemies/
-│   └── example.gd
+│   ├── changyou.gd
+│   ├── example.gd
+│   ├── gudiao.gd
+│   └── huaihuai.gd
 ├── data/
 │   ├── cards/
 │   │   └── hand_thunder.tres

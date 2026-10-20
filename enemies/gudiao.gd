@@ -1,0 +1,11 @@
+extends EnemyBehavior
+
+
+func _init() -> void:
+	display_name = "蛊雕"
+	intent_names = PackedStringArray([
+		"cry_strike",
+		"eagle_assault",
+		"circle",
+		"cry_strike",
+	])
