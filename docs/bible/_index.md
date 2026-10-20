@@ -8,7 +8,7 @@
 >
 > **你是不是 main 分支操作者，看仓库根有没有 `.main_operator`**（本机私有、不上传、已进 `.gitignore`）——不要每次问。有它 → 写 99；没有它或不在 `main` → 只写 98。
 >
-> 另有 `docs/setting/`：那是**手写的设定草稿**（角色、卡牌、怪物数值），是需求输入而不是权威定义。做角色/卡牌/敌人相关任务前，连同对应模块一起读。敌人的协作规范仍由交接单 `docs/handoff.md` 承载。
+> 另有 `docs/setting/`：那是**手写的设定草稿**（角色、卡牌、怪物数值、关卡、状态），是需求输入而不是权威定义。做相关任务前，连同对应模块一起读。敌人的协作规范仍由交接单 `docs/handoff.md` 承载。
 >
 > **动手前先读 [`../Priority_Backlog.md`](../Priority_Backlog.md)**：哪里还没做、哪件事卡在哪个未定问题上、哪些只是占位实现，都在那份文件里。**标着 `❓` 的问题不要自己决定**，先问项目所有者。
 
@@ -43,7 +43,7 @@
 
 `docs/bible/` 内已无待建模块。**未完成事项集中**在 [`../Priority_Backlog.md`](../Priority_Backlog.md)（给人看也给 AI 看：优先级、现状、卡在哪个未定问题上）。`docs/` 根目录的 `Core_Loop.md`、`MVP_Scope.md` **仍待创建**；协作流程 [`../prompt/update_bible.md`](../prompt/update_bible.md) 已建立。
 
-`docs/setting/` 是**手写的设定草稿**目录（角色、卡牌、怪物数值三个文件），与 `bible/` 的分工见下方速查表末行：它是**需求输入**，定下的数值仍以 [`03_rules.md`](03_rules.md) 与 `data/` 为准。
+`docs/setting/` 是**手写的设定草稿**目录（角色、卡牌、怪物数值、关卡、状态五个文件），与 `bible/` 的分工见下方速查表末行：它是**需求输入**，定下的数值仍以 [`03_rules.md`](03_rules.md) 与 `data/` 为准。
 
 ## 不变量
 
@@ -94,3 +94,4 @@
 | **在分支上做改动，决策记到哪** | [`98_branch_decisions.md`](98_branch_decisions.md) 与 [`../prompt/update_bible.md`](../prompt/update_bible.md) | **先看分支、再看仓库根有没有 `.main_operator`**：不在 `main` 或没有该标识 → 只写 98、不碰 99；在 `main` 且有标识 → 写 99，并在 98 有未合并条目时先问是否清空。格式与 99 完全一致。 |
 | 判断功能优先级或 MVP 范围 | [`03_rules.md`](03_rules.md) | 优先级按 P0–P3 记录在 03_rules.md；MVP 清单归 `docs/MVP_Scope.md`（待建）。 |
 | 写或改角色 / 卡牌 / 怪物数值设定 | [`../setting/roles.md`](../setting/roles.md)、[`../setting/cards.md`](../setting/cards.md)、[`../setting/enemies.md`](../setting/enemies.md) | 那是**手写的设定草稿**（需求输入，不是权威定义），各文件带条目模板；定下的数值要同步进 03_rules.md 与 `data/`（不变量 2）。敌人的协作规范仍由 [`../handoff.md`](../handoff.md) 承载。 |
+| 写或改关卡 / 状态设定 | [`../setting/levels.md`](../setting/levels.md)、[`../setting/states.md`](../setting/states.md) | 同上：**草稿**，一关 5 阶段、状态效果按格式逐条记录；定下的内容同步进 [`12_levels.md`](12_levels.md)、[`02_entities.md`](02_entities.md) 与 `data/`。 |

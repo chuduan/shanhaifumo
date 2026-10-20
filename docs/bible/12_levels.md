@@ -2,6 +2,7 @@
 
 本模块维护**关卡与章节的名单与构成**：每张地图下有哪些关卡、每个关卡由哪几个阶段组成、各阶段的背景，以及后续的解锁与通过条件。
 回合循环见 [`01_core_loop.md`](01_core_loop.md)、战斗时序见 [`04_combat.md`](04_combat.md)、敌人见 [`10_enemy.md`](10_enemy.md)；关卡按钮的呈现与坐标见 [`05_ui_hud.md`](05_ui_hud.md)；局外推进与返回见 [`13_outer_flow.md`](13_outer_flow.md)；贴图清单见 [`11_assets.md`](11_assets.md)。
+各阶段出现什么的**草稿**在 [`../setting/levels.md`](../setting/levels.md)（`levelX-X` 逐条填，空的留空）。
 
 ## 关卡构成：固定五个阶段
 

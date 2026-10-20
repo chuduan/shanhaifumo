@@ -6,7 +6,7 @@
 > - 这里写下的数值只是**提案**：一旦定下，由 AI 同步进 [`03_rules.md`](../bible/03_rules.md) 与 `data/` 的配置资源（不变量 2 要求可调数值集中在这两处，不散落到脚本）。**怪物脚本里不许写数值。**
 > **怎么写**：一行一条，字段用顿号分隔。没提供的数值一律写 `X`（比留空更明确），不要自己补值。
 
-同目录另有两份配套草稿：[`roles.md`](roles.md)（角色）、[`cards.md`](cards.md)（卡牌）。
+同目录另有：[`roles.md`](roles.md)（角色）、[`cards.md`](cards.md)（卡牌）、[`levels.md`](levels.md)（关卡）、[`states.md`](states.md)（状态）。
 
 ## 条目模板
 
