@@ -2,7 +2,7 @@
 
 本模块描述**敌人**：敌人种类、属性与行动意图，以及它们在战斗中如何被驱动。
 与角色共用的实体约定见 [`02_entities.md`](02_entities.md)，战斗时序见 [`04_combat.md`](04_combat.md)，回合与阶段见 [`01_core_loop.md`](01_core_loop.md)。
-敌人设定的**草稿**（`docs/setting/enemies.md`）已删除；敌人的设定与协作规范改用交接单 [`../handoff.md`](../handoff.md)。
+敌人设定的**数值草案**在 [`../setting/enemies.md`](../setting/enemies.md)（逐只怪物的生命值与行为数值，未提供的写 `X`）；面向协作者的交付规范仍用交接单 [`../handoff.md`](../handoff.md)。
 
 ## 分工边界
 

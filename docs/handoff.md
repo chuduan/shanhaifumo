@@ -156,7 +156,7 @@ func _init() -> void:
 ```
 
 2. 需要特殊行为就**重写四个阶段钩子**：`on_combat_start`、`on_enemy_turn_start`、`on_enemy_act`、`on_enemy_turn_end`——**别自创时机**。
-3. **不要在敌人文件里写数值**（生命、伤害、层数）：数值属不变量 2，要进 `03_rules.md` 与 `data/`；文件里只写**意图的种类**。
+3. **不要在敌人文件里写数值**（生命、伤害、层数）：数值先填进 [`setting/enemies.md`](setting/enemies.md)（逐只怪物的生命值与行为数值，缺的写 `X`），定下后进 `03_rules.md` 与 `data/`（不变量 2）；文件里只写**意图的种类**。
 4. 自检：`godot --path . --headless --script res://tools/list_enemies.gd`，应看到你的敌人名与 4 行回合记录。
 5. 机制说明见 [`bible/10_enemy.md`](bible/10_enemy.md)；行为引擎是 `scripts/enemy_behavior.gd`（**不要改它**，改了会影响所有敌人）；示例见 `enemies/example.gd`。
 
