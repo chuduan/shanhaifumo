@@ -1,7 +1,14 @@
-[gd_resource type="Resource" script_class="CardDefinition" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card_definition"]
 [ext_resource type="Texture2D" path="res://assets/textures/cards/yunlan/hand_thunder.png" id="2_illustration"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="3_effect"]
+
+[sub_resource type="Resource" id="CardEffect_damage"]
+script = ExtResource("3_effect")
+kind = 0
+amount = 6
+inject_bonus = 4
 
 [resource]
 script = ExtResource("1_card_definition")
@@ -9,3 +16,5 @@ card_id = "hand_thunder"
 display_name = "掌心雷"
 description = "造成 6 点伤害。每注入 1 点炁，伤害增加 4。"
 illustration_texture = ExtResource("2_illustration")
+target = 1
+effects = Array[ExtResource("3_effect")]([SubResource("CardEffect_damage")])

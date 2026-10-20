@@ -14,7 +14,7 @@
 |---|---|---|
 | `mainmenu/` | 主界面贴图，以及**与 ESC 菜单共用**的按钮贴图 | `menu_background.png`、`menu_button_normal.png`、`menu_button_hover.png`、`menu_button_pressed.png`、`esc_menu_panel.png`（ESC 菜单面板） |
 | `map/` | 地图界面贴图（各张地图的背景、卷轴、阴阳鱼） | `mountain_map_background.png`、`sea_map_background.png`、`scroll.png`、`scroll_mirrored.png`、`level_button_normal.png`、`level_button_hover.png`、`level_button_pressed.png`、`dark_fish_normal.png`、`dark_fish_hover.png`、`dark_fish_pressed.png`、`light_fish_normal.png`、`light_fish_hover.png`、`light_fish_pressed.png` |
-| `ui_hud/` | **通用 UI 贴图**：按钮、面板底、方框外框，以及**战斗场景 HUD** 的占位按钮 / 圆圈 / 牌堆图标 | `back_button_normal/hover/pressed.png`、`prev_button_normal/hover/pressed.png`、`next_button_normal/hover/pressed.png`、`deck_edit_button_normal/hover/pressed.png`、`start_battle_button_normal/hover/pressed.png`、`description_panel.png`、`role_slot_frame.png`、`pollution_icon.png`；战斗 HUD：`hud_square_button_normal/hover/pressed.png`、`hud_circle_normal/hover/pressed.png`、`hud_pile_normal/hover/pressed.png`、`hud_end_turn_normal/hover/pressed.png`、`hand_slot_placeholder.png` |
+| `ui_hud/` | **通用 UI 贴图**：按钮、面板底、方框外框，以及**战斗场景 HUD** 的占位按钮 / 圆圈 / 牌堆图标 / **准星** | `back_button_normal/hover/pressed.png`、`prev_button_normal/hover/pressed.png`、`next_button_normal/hover/pressed.png`、`deck_edit_button_normal/hover/pressed.png`、`start_battle_button_normal/hover/pressed.png`、`description_panel.png`、`role_slot_frame.png`、`pollution_icon.png`；战斗 HUD：`hud_square_button_normal/hover/pressed.png`、`hud_circle_normal/hover/pressed.png`、`hud_pile_normal/hover/pressed.png`、`hud_end_turn_normal/hover/pressed.png`、`hand_slot_placeholder.png`、`crosshair_placeholder.png`、`crosshair_snap_placeholder.png` |
 | `battle/` | **战斗场景专用贴图**（不含 HUD，HUD 在 `ui_hud/`）：**每个关卡阶段一张地面**，与阶段背景一一对应 | `battle_ground_0_1…battle_ground_6_5.png`，共 7 关 × 5 阶段 = 35 张，全部是同一张（含站立线）；阶段背景仍用 `levels/` |
 | `cards/` | **卡牌贴图**，**按角色分子目录**：该角色的**外框**（`card_frame.png`）与**卡插画**（`<card_id>.png`）都放在 `cards/<role_id>/` 下；`cards/` 根目录留给"全体共用"的贴图（现在没有） | `yunlan/card_frame.png`（云岚的外框，**同时兼作共用外框**）、`yunlan/illustration_placeholder.png`（插画占位样例）、`yunlan/hand_thunder.png`（掌心雷的插画） |
 | `enemies/` | 敌人贴图，**命名与敌人名一致**最省事 | `enemy_placeholder.png`（**占位剪影**，敌人美术尚未制作，战斗场景临时用它）。敌人**本体**见 [`10_enemy.md`](10_enemy.md)；`texture_path` 留空不影响敌人使用 |
@@ -53,13 +53,16 @@
 | `cards/yunlan/card_frame.png` | **云岚的卡牌外框**（按角色统一；**目前同时兼作全体共用外框**）。一张贴图里画了三样：**宣纸底 + 外框线 + 插画框线**（线宽 4px） | 220×320 | 宣纸 `#E9E1D2` 底 + 墨 `#2F2B26` 描边（画在图片内） | `RoleDefinition.card_frame_texture`（云岚）与 `CardSettings.default_frame_texture` → 卡面 `Card/Frame` |
 | `cards/yunlan/illustration_placeholder.png` | **插画占位 / 样例**：卡还没有插画时填在插画框里；也是"复制样例插画"的来源 | 196×119 | 纯色 `#C8BFB0`（淡墨，画在图片内） | `CardSettings.illustration_placeholder_texture` → 卡面 `Card/Illustration` |
 | `cards/yunlan/hand_thunder.png` | **掌心雷的插画**（暂时是上一行那张样例的**逐字节复制**） | 196×119 | 同上 | `CardDefinition.illustration_texture`（`data/cards/hand_thunder.tres`）→ 卡面 `Card/Illustration` |
+| `roles/yunlan_energy.png` | **云岚的能量图标**（螺旋）：战斗场景手牌区左下角的圆圈里显示它 | 100×100 | 白底 + 黑螺旋，**完全不透明**（显示时由 `assets/shaders/circular_mask.gdshader` 裁成圆） | `RoleDefinition.energy_texture` → `InGame/HUD/HandArea/EnergyButton` |
 | `battle/battle_ground{关卡号}_{阶段号}.png` | **战斗地面带**：远端边界线 + **站立线**（世界坐标 y=770，人物脚底就压在这条线上），一直铺到屏幕底部。**每个关卡阶段一张**，与阶段背景一一对应 | 1920×520 | 淡墨 `#C8BFB0`；站立线以下压深为 `#B3AA9B`（近处地面）；两条线为墨 `#2F2B26`（3px） | `InGameSettings.ground_texture` → `InGame/Ground`；**当前固定用 `battle_ground_0_1`**，关卡与阶段接上传递后改为按当前关卡/阶段取图 |
 | `enemies/enemy_placeholder.png` | **敌人占位剪影**（头 + 身，半透明墨色）。敌人美术尚未制作 | 240×360 | 墨 `#2F2B26`、alpha 210（画在图片内） | `InGameSettings.enemy_texture` → `Battlefield/Enemies/Enemy*`；按比例缩进落位框（**立绘类贴图，画布 ≠ 显示尺寸**，与下方「画布尺寸」约定里的例外一致） |
 | `ui_hud/hud_square_button_normal/hover/pressed.png` | 战斗 HUD 右上角方形按钮三态（卡组 / 设置共用） | 64×64 | 墨色圆角矩形：`#2F2B26` / `#423C34` / `#1C1916` | `hud_slots` 的 `DeckButton`、`SettingsButton` |
 | `ui_hud/hud_circle_normal/hover/pressed.png` | 战斗 HUD 小圆圈**占位**三态（圆环，内部透明）。**只在角色没有图案时回落到它**——正常显示的是角色图案 | 84×84 | 墨色圆环、线宽 6，三态同上 | `hud_slots` 的 `EnergyButton`、`UltimateButton`（回落用） |
 | `ui_hud/hud_pile_normal/hover/pressed.png` | 牌堆小图标三态（抽牌 / 弃牌 / 消耗共用），卡背样式 | 72×100 | 墨色圆角矩形 + 宣纸色内框，三态同上 | `hud_slots` 的 `DrawPile`、`DiscardPile`、`ExhaustPile` |
 | `ui_hud/hud_end_turn_normal/hover/pressed.png` | 回合结束按钮三态 | 200×72 | 墨色圆角矩形三态 | `hud_slots` 的 `EndTurnButton` |
-| `ui_hud/hand_slot_placeholder.png` | **手牌占位卡槽**（真正的卡面属下一阶段） | 176×256 | 宣纸 `#E9E1D2` 底 + 墨 `#2F2B26` 描边 3px | `InGameSettings.hand_slot_texture` → `HUD/HandArea/Slot*` |
+| `ui_hud/hand_slot_placeholder.png` | **手牌占位卡槽**（只在战斗未启动时出现；战斗中的手牌是真实卡面 `Card.tscn`） | 176×256 | 宣纸 `#E9E1D2` 底 + 墨 `#2F2B26` 描边 3px | `InGameSettings.hand_slot_texture` → `HUD/HandArea/Slot*` |
+| `ui_hud/crosshair_placeholder.png` | **准星占位图**（瞄准时**没吸到目标**，跟随鼠标） | 64×64 | 墨 `#2F2B26` 圆环 + 十字，中心留空 | `InGameSettings.crosshair_texture` → `AimLayer/Crosshair` |
+| `ui_hud/crosshair_snap_placeholder.png` | **准星占位图**（瞄准时**已吸附到目标**） | 64×64 | 宣纸色 `#E9E1D2` 圆环 + 墨色十字（与上一张刻意可区分） | `InGameSettings.crosshair_snap_texture` → `AimLayer/Crosshair` |
 | `levels/level{关卡号}_{阶段号}_background.png` | 关卡内**阶段背景**：每个关卡 5 个阶段各一张（1–2 普通敌人、3 精英敌人、4 奇遇、5 领主敌人，见 [`12_levels.md`](12_levels.md)） | 1920×1080 | 纯色 `#E9E1D2`（宣纸米白，画在图片内） | `InGameSettings.background_texture` → `InGame/Background`；**当前固定用 `level0_1`**，关卡与阶段接上传递后改为按当前关卡/阶段取图 |
 | `map/dark_fish_normal.png`、`map/dark_fish_hover.png`、`map/dark_fish_pressed.png` | 阴鱼三态（黑色逗点形，内含白色鱼眼） | 277×397（三张同画布） | 纯色画在图片内：身体普通/悬停/按下 = `#000000` / `#423C34` / `#6F6759`，鱼眼恒为 `#FFFFFF` | `MapSettings.dark_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/DarkFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
 | `map/light_fish_normal.png`、`map/light_fish_hover.png`、`map/light_fish_pressed.png` | 阳鱼三态（白色逗点形，内含黑色鱼眼） | 242×392（三张同画布） | 纯色画在图片内：身体普通/悬停/按下 = `#FFFFFF` / `#CFC7B4` / `#A79E8B`，鱼眼恒为 `#000000` | `MapSettings.light_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/LightFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
@@ -104,6 +107,9 @@
 | `card_settings.tres` | `CardSettings` | **卡面**尺寸（220×320）、共用外框贴图与插画占位贴图、名称/插画/描述三区的坐标与尺寸、名称与描述的字号与颜色、描述的水平对齐 | [`05_ui_hud.md`](05_ui_hud.md)（「卡面约定」）、[`09_cards.md`](09_cards.md) |
 | `cards/hand_thunder.tres` | `CardDefinition` | **首张卡牌「掌心雷」**：`card_id`、卡名、卡面描述（伤害写在文字里）、插画贴图 | [`09_cards.md`](09_cards.md)（「已有卡牌」） |
 | `in_game_settings.tres` | `InGameSettings` | **战斗场景**的全部布局：背景与地面贴图、玩家脚底中心与落位框、敌群区域 / 间距 / 纵深参数 / 默认数量、手牌区与占位卡槽、污染值面板、**HUD 元素数组**（`HudSlotDefinition`：三态贴图、位置尺寸、文字、禁用观感），以及不可用状态的变暗程度 | [`05_ui_hud.md`](05_ui_hud.md)（「战斗场景约定」） |
+| `roles/yunlan.tres` | `RoleDefinition` | 云岚的**完整定义**（文案、数值、六张贴图、卡组引用）。**独立成文件**，这样 `role_select_settings.tres` 与 `in_game_settings.tres`（`character_role`）引用的是同一份 | [`14_roles.md`](14_roles.md) |
+| `decks/yunlan.tres` | `DeckDefinition` | 云岚的**卡组**：掌心雷 × 10（`DeckEntryDefinition` = 卡 + 张数） | [`09_cards.md`](09_cards.md) |
+| `cards/hand_thunder.tres` | `CardDefinition` | **掌心雷**：卡名、卡面文字、插画、**效果**（`DAMAGE 6` + `inject_bonus 4`） | [`09_cards.md`](09_cards.md) |
 
 配置资源由场景或节点的 Inspector 属性引用（如 `MainMenu.menu_settings`），不通过硬编码路径加载。
 

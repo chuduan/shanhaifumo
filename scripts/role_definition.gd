@@ -68,6 +68,10 @@ class_name RoleDefinition
 ## 留空时用共用外框 `CardSettings.default_frame_texture`（目前所有角色都留空，暂时共用同一张）。
 @export var card_frame_texture: Texture2D
 
+## 这个角色的**卡组**（战斗开始时全部进抽牌堆，见 [`09_cards.md`] 规则 2）。
+## 放 `data/decks/<role_id>.tres`（[`DeckDefinition`]）。留空 = 这个角色还没有卡组。
+@export var deck: DeckDefinition
+
 
 ## 用于调试与测试的说明文字：当前还没有角色内容，所以允许全空。
 func is_placeholder() -> bool:
@@ -79,4 +83,5 @@ func is_placeholder() -> bool:
 		and intro_text.is_empty() and ability_text.is_empty() \
 		and poster_texture == null and silhouette_texture == null \
 		and ultimate_texture == null and energy_texture == null \
+		and deck == null \
 		and ingame_texture == null and card_frame_texture == null

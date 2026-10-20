@@ -7,7 +7,8 @@
 
 - **Godot 4.7.2**（GDScript）做的 2D **水墨风回合制卡牌**游戏，工程名「山海伏魔录」。
 - 玩法骨架：局外按「主界面 → 地图界面（选关卡）→ 角色选择界面 → 局内界面」依次推进；**一关固定 5 个阶段**（两次普通敌人战斗、一次精英敌人战斗、一次奇遇、一次领主敌人战斗）；战斗内按「玩家回合 5 阶段 + 敌人回合 3 阶段」循环。
-- **当前进度**：主界面 / 地图界面 / 角色选择界面 / 局内界面（**只有布局骨架**）都可运行，另有一个任何场景按 Esc 都能开的全局菜单；**回合循环与出牌尚未实现**。角色目前只有**云岚**一名（已接入界面），敌人只有 `enemies/example.gd` 一只示例。
+- **当前进度**：主界面 / 地图界面 / 角色选择界面 / 战斗场景（**布局完整，能抽牌、出牌、瞄准敌人、注入能量；敌人不掉血不行动、胜负不判定**）都可运行，另有一个任何场景按 Esc 都能开的全局菜单。角色目前只有**云岚**一名（已接入界面），敌人只有 `enemies/example.gd` 一只示例。
+- **具体还差什么、下一步做什么**：看 [`Priority_Backlog.md`](Priority_Backlog.md)（按优先级列全，标 `❓` 的是必须等项目所有者拍板的问题）。
 - **设计的权威全在 [`bible/`](bible/_index.md)**：动手前先读 [`docs/bible/_index.md`](bible/_index.md)，那里有不变量清单与「改什么该查哪个文件」的速查表。本文件不重复设计内容，只讲怎么上手。
 
 ## 2. 跑起来
@@ -32,11 +33,15 @@ godot --path <仓库根目录> --headless --script res://tests/main_menu_smoke.g
 | `scripts/` | 行为脚本 `.gd` 与配置资源类（含卡牌与牌堆：`card_definition.gd`、`card_pile.gd`、`card_piles.gd`） |
 | `enemies/` | **敌人本体**：一个敌人一个 `.gd`，**文件名即敌人名** |
 | `data/` | **可调数值与外观**（`.tres`），每个界面一份 |
-| `assets/textures/` | 贴图，按用途分子目录：`mainmenu/`、`map/`、`ui_hud/`（含战斗 HUD 占位图标）、`battle/`（地面带）、`roles/`、`levels/`、`enemies/`、`cards/`（里面再按角色分子目录） |
+| `assets/textures/` | 贴图，按用途分子目录：`mainmenu/`、`map/`、`ui_hud/`（含战斗 HUD 占位图标）、`battle/`（每关每阶段一张地面）、`roles/`、`levels/`、`enemies/`、`cards/`（里面再按角色分子目录） |
+| `assets/shaders/` | 着色器；目前只有 `circular_mask.gdshader`（把方形图案裁成圆形，战斗场景的能量 / 奥义用） |
 | `docs/bible/` | **设计权威**：分模块 + `_index.md`（入口）+ `99_decisions.md`（决策记录） |
+| `docs/Priority_Backlog.md` | **未完成事项总表**：优先级、现状、卡在哪个未定问题上。**动手前先看它** |
 | `docs/setting/` | 手写设定草稿（**需求输入**，不是权威定义） |
 | `docs/handoff.md` | 本文件 |
-| `tests/` | 冒烟测试（8 个），无窗口运行 |
+| `tests/` | 冒烟测试（10 个），无窗口运行 |
+| `data/decks/` | **卡组**：`<role_id>.tres`（`DeckDefinition` = 若干「卡 + 张数」） |
+| `data/roles/` | **角色定义**：`<role_id>.tres`（`RoleDefinition`），供角色选择界面与战斗场景共同引用 |
 | `tools/` | 开发期工具，**不参与游戏运行、不打包** |
 | `agents.md` | 给 AI 协作者的工作流前导（人可略过） |
 
@@ -81,7 +86,7 @@ godot --path <仓库根目录> --headless --script res://tests/main_menu_smoke.g
 
 ## 5. 改完怎么验证
 
-9 个无窗口冒烟测试，各自独立：
+10 个无窗口冒烟测试，各自独立：
 
 | 测试 | 覆盖什么 |
 |---|---|
@@ -89,24 +94,25 @@ godot --path <仓库根目录> --headless --script res://tests/main_menu_smoke.g
 | `tests/map_screen_smoke.gd` | 地图界面、拉伸设置、画布恒为 1920×1080 |
 | `tests/map_switch_smoke.gd` | 卷轴开合与地图切换 |
 | `tests/role_select_smoke.gd` | 角色选择界面、云岚的内容、占位角色的回落 |
-| `tests/in_game_smoke.gd` | **战斗场景静态布局**：16:9、地面与脚底贴地、玩家在左 / 敌群在右、多敌人（1/2/3/5/7 与 5 个实例）互不重叠不越界、中央战场无 HUD、HUD 位置与三态、手牌槽不压能量/奥义、污染值悬浮显示、以及"没接战斗逻辑" |
+| `tests/in_game_smoke.gd` | **战斗场景布局与手牌交互**：16:9、地面与脚底贴地、玩家在左 / 敌群在右、多敌人不重叠、中央战场无 HUD、HUD 位置与三态、手牌是真实卡面且与战斗状态一致、点击拿牌 → 注入 → 右键退回 → 释放 |
 | `tests/enemy_library_smoke.gd` | 敌人交付机制（文件放进 `enemies/` 就能用） |
 | `tests/esc_menu_smoke.gd` | ESC 菜单：开关、暂停、三个按钮 |
 | `tests/card_piles_smoke.gd` | **牌堆机制的四条规则**（四堆、开局入堆、随机抽牌与弃牌堆回收、消耗本场不回堆、战斗结束归还卡组） |
 | `tests/card_view_smoke.gd` | **卡面**：四层顺序、三区的位置与尺寸、名称与描述取卡的定义、按角色统一的外框与回退 |
+| `tests/battle_smoke.gd` | **战斗模块**：卡组进抽牌堆、8 个阶段的顺序、能量（开局 3 点、第 2 轮起 +1）、抽牌补到手牌数、出牌即时结算、**瞄准与注入**（注入 1 点 → 10 点伤害、取消退回）、牌堆守恒、胜负仍是占位 |
 
 一条命令跑全部：
 
 ```bash
 # bash / zsh
-for t in main_menu map_screen map_switch role_select in_game enemy_library esc_menu card_piles card_view; do
+for t in main_menu map_screen map_switch role_select in_game enemy_library esc_menu card_piles card_view battle; do
   godot --path . --headless --script "res://tests/${t}_smoke.gd" || break
 done
 ```
 
 ```powershell
 # PowerShell
-foreach ($t in 'main_menu','map_screen','map_switch','role_select','in_game','enemy_library','esc_menu','card_piles','card_view') {
+foreach ($t in 'main_menu','map_screen','map_switch','role_select','in_game','enemy_library','esc_menu','card_piles','card_view','battle') {
   godot --path . --headless --script "res://tests/${t}_smoke.gd"
 }
 ```
@@ -163,17 +169,20 @@ func _init() -> void:
 ### 加 / 改一张卡牌，或调整牌堆机制
 
 - **牌堆机制已经定死**（四个牌堆 + 四条流转规则，见 [`bible/09_cards.md`](bible/09_cards.md)）：战斗开始时卡组全部进**抽牌堆**、打出与弃掉进**弃牌堆**、抽牌堆空了用**整个弃牌堆**补、**消耗牌堆**不与这两堆交互（消耗只影响**本场战斗**，**战斗结束后被消耗的牌回到卡组**）。改动要连 `tests/card_piles_smoke.gd` 一起改。
-- 代码入口：`CardPiles`（跨堆规则：`start_battle` / `draw` / `draw_up_to` / `play_card` / `discard_card` / `exhaust_card` / `discard_hand` / `end_battle`）、`CardPile`（单个牌堆）、`CardDefinition`（卡牌身份 + 插画）。字段与方法名见 [`bible/08_naming.md`](bible/08_naming.md)。
-- 卡牌的**费用、类型、效果与数值都还没定**——动手前先看 [`bible/09_cards.md`](bible/09_cards.md) 的「待定」；定下来后按不变量 2 写进 [`bible/03_rules.md`](bible/03_rules.md) 与 `data/`。
-- **加一张卡**：在 `data/cards/` 新建 `<card_id>.tres`（`CardDefinition`：`card_id`、`display_name`、`description`、`illustration_texture`），插画放 `assets/textures/cards/<role_id>/<card_id>.png` 且**尺寸必须是 196×119**（画布尺寸 = 显示尺寸）。**不要在卡牌资源里写数值字段**：效果的结构化字段还没定，数字暂时写在卡面描述文字里。已有样例见 `data/cards/hand_thunder.tres`（掌心雷，云岚）。
+- 代码入口：`Battle`（阶段机 + 出牌，`play_card` / `end_turn`）、`CardPiles`（跨堆规则）、`CardPile`（单个牌堆）、`DeckDefinition`（卡组）、`CardEffectDefinition`（效果）。字段与方法名见 [`bible/08_naming.md`](bible/08_naming.md)。
+- **加一张卡**：在 `data/cards/` 新建 `<card_id>.tres`（`CardDefinition`：`card_id`、`display_name`、`description`、`illustration_texture`、**`effects`**、**`target`**），插画放 `assets/textures/cards/<role_id>/<card_id>.png` 且**尺寸必须是 196×119**（画布尺寸 = 显示尺寸）。**不要加费用字段**——费用体系未定。已有样例见 `data/cards/hand_thunder.tres`（掌心雷：`DAMAGE 6` + `inject_bonus 4`，`target = 1` = 需要敌人）。
+- **`target` 决定这张卡怎么出**：`NONE` = 点了直接结算；`ENEMY` = 先瞄准一个敌人再释放（`Battle.play_card()` 会拒绝这类卡）。**别按 `card_id` 写分支。**
+- **让某角色带这张卡**：改它的卡组 `data/decks/<role_id>.tres`（`DeckEntryDefinition` = 卡 + 张数）。**加牌只改配置，不写脚本。**
+- **加一种效果**：往 `CardEffectDefinition.Kind` **末尾**追加（枚举以整数存 `.tres`，插在中间会静默改坏已有卡牌），并在 `Battle._apply_effect()` 实现；**效果只能挂在阶段上**。
+- **牌堆持有的是卡资源的引用**：同名牌是同一个 `CardDefinition` 实例，判断张数用 `size()`，别比对引用。
 - 抽牌**是随机取**（不是"从顶上抽"），所以搬运弃牌堆时不需要真的打乱顺序。
 
 ### 加 / 改角色的数值（污染值上限、抽牌数、能量与进度）
 
 - 数值都在**角色条目**里（`data/role_select_settings.tres` 的 `roles` 数组），**改数值不用改脚本**：`pollution_max_text`（污染值**上限**的显示文案）、`draw_count`（抽牌数）、`energy_name` / `progress_name`（叫法，云岚 = 「炁」/「进度」）、`starting_energy`、`energy_per_turn`、`progress_per_damage`、`progress_per_energy`。全是 **0 / 空 = 尚未设置**。
-- 能量的**规则与挂点**见 [`bible/03_rules.md`](bible/03_rules.md) 与 [`bible/01_core_loop.md`](bible/01_core_loop.md)：开局给（战斗开始）、每回合回复（玩家回合的**回合开始阶段**）、伤害换进度（伤害结算时）。**别自己发明新时机**。
-- 能量**怎么花**、有没有**上限**都还没定；局内也还没有能量 HUD（见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md)）。
-- 云岚的卡牌机制是**注能 X**（见 [`bible/09_cards.md`](bible/09_cards.md)）；细节（是否消耗炁、判定挂在哪个阶段）仍未定。
+- 能量的**规则与挂点**见 [`bible/03_rules.md`](bible/03_rules.md) 与 [`bible/01_core_loop.md`](bible/01_core_loop.md)：开局给（战斗开始）、每回合回复（玩家回合的**回合开始阶段**，**从第 2 轮起**）、伤害换进度（伤害结算时）。**别自己发明新时机**。
+- 能量**怎么花**已定一条：瞄准时**注入**（每点扣 1 点炁、取消退回，决策 #52）。**上限、一张牌能注几次、进度换炁的溢出**都还没定。
+- 云岚的卡牌机制是**注能 X**（见 [`bible/09_cards.md`](bible/09_cards.md)）；注入已接进伤害计算（`amount + inject_bonus × 注入点数`）。
 
 ### 加 / 改卡面（一张卡的图像）
 
@@ -181,18 +190,29 @@ func _init() -> void:
 - **外框按角色统一**：一个角色的所有卡共用该角色的外框 `RoleDefinition.card_frame_texture`；留空时回落共用外框 `CardSettings.default_frame_texture`。**目前所有角色都留空、共用同一张**。
 - **贴图尺寸必须等于显示尺寸**：外框贴图 = 卡面尺寸 220×320，插画贴图 = `get_illustration_rect()` = 196×119。贴图放 `assets/textures/cards/<role_id>/`（外框叫 `card_frame.png`，卡插画用 `<card_id>.png`）；共用外框与插画占位块直接放在 `assets/textures/cards/` 下。
 - 外框贴图里画了**三样**：宣纸底、外框线、插画框线——插画因此填在框线**内侧**，换插画不用重画框。
-- 卡面**不自带交互**（四层都 `MOUSE_FILTER_IGNORE`）；手牌区还没做，想单看卡面跑 `godot --path . --script res://tools/card_preview.gd`（截图输出到用户数据目录）。完整约定见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md) 的「卡面约定」。
+- 卡面**不自带交互**（四层都 `MOUSE_FILTER_IGNORE`）；悬停与点击由手牌区实现（`InGame._on_hand_card_hover` / `_on_hand_card_input`）。想单看卡面跑 `godot --path . --script res://tools/card_preview.gd`（截图输出到用户数据目录）。完整约定见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md) 的「卡面约定」。
 
 ### 改战斗场景的布局 / HUD
 
-- 全部布局在 `data/in_game_settings.tres`（`InGameSettings`）：地面矩形、**玩家脚底中心点**（`character_foot`，注意是脚底不是左上角）、敌群区域与纵深参数、手牌区与占位卡槽、污染值面板、以及 HUD 元素数组 `hud_slots`。
+- 全部布局在 `data/in_game_settings.tres`（`InGameSettings`）：地面矩形、**玩家脚底中心点**（`character_foot`，注意是脚底不是左上角）、敌群区域与纵深参数、手牌区与卡面缩放 / 悬浮上浮量、准星与瞄准半径、污染值面板、以及 HUD 元素数组 `hud_slots`。
 - **要加一个 HUD 元素**：往 `hud_slots` 加一条 `HudSlotDefinition`（`slot_id` 即节点名、`group` 选 `HUDTopLeft` / `HUDTopRight` / `CardPiles` / `HandArea`、三态贴图、位置尺寸、`label_text` / `caption_text`）。**不用改脚本**。
 - **人物必须脚底贴地**：用 `StandingSprite`（`scripts/standing_sprite.gd`），它把贴图底边压到 `foot_center.y`。别改成 `STRETCH_KEEP_ASPECT_CENTERED` 居中放置——那样脚底会随画布留白上下飘。
 - **能量 / 奥义圆圈显示角色图案**：`RoleDefinition.energy_texture`（云岚 = `yunlan_energy.png`）/ `ultimate_texture`（`yunlan_ultimate.png`）。取图顺序是 **角色图案 → `InGameSettings.character_energy_texture` / `character_ultimate_texture`（暂定值）→ 元素自己的占位圆圈**。图案是单态贴图，状态靠 `modulate` 明暗；显示图案时会套 `assets/shaders/circular_mask.gdshader` 把白底方图裁成圆形。
 - **多个敌人**：`InGame.set_enemies(textures)` 是唯一入口；排布算法在 `InGameSettings.enemy_layout()`（等分 + 前后错位 + 列宽限制贴图宽度）。
 - **中央战场（400–1500 × 180–680）不放常驻 UI**，敌人身上**不放常驻血条**——两条都有断言。
 - 布局规则见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md) 的「战斗场景约定」；想直接看效果跑 `godot --path . --script res://tools/scene_preview.gd`（截图输出到用户数据目录）。
-- **现在只做了静态布局**：回合循环、出牌、结算、牌堆计数都没有；手牌是占位槽，能量/奥义/牌堆/回合结束只是按钮。别把这些占位当成已实现。
+
+### 改手牌交互 / 准星瞄准
+
+- **全部交互在 `scripts/in_game.gd`，规则在 `scripts/battle.gd`**——两边不要混：`Battle` 只管"能不能拿、注多少、伤害多少"，`InGame` 只管"鼠标怎么响应、准星画在哪"。
+- 参数在 `data/in_game_settings.tres`：`hand_card_scale`（卡面缩放，0.8 → 176×256）、`hand_hover_lift`（悬浮上浮 28）、`crosshair_texture` / `crosshair_snap_texture` / `crosshair_size`、`aim_snap_radius`（吸附 140）/ `aim_release_radius`（脱离 220）、`aim_preview_offset` / `aim_preview_font_size` / `aim_preview_color`。
+- **吸附半径必须小于脱离半径**，否则准星在边界处会疯狂吸附-脱离抖动。
+- **一张卡"需不需要目标"** 由 `CardDefinition.target`（枚举 `Target`：`NONE` / `ENEMY`）决定，**不要按 `card_id` 写分支**。有目标的卡 `Battle.play_card()` 会**拒绝**，必须 `begin_aim()` → `release_aim()`。
+- **瞄准中的卡仍属于手牌堆**（四堆守恒）。界面按**张数**少画一张，不要试图用引用比较筛掉"那一个"——同名牌是同一个资源实例。
+- **右键取消要退回注入的能量**（`cancel_aim()` 里退）；结束回合时也会自动取消，别把这段逻辑删掉，否则玩家的炁会被静默吞掉。
+- **给一种新目标类型**（例如友方）：`Target` 枚举**只能追加在末尾**，并在 `InGame._find_snap_target()` 里加一类候选对象。
+- 交互细则见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md) 的「手牌与瞄准」。
+- **敌人这一轮不参与**：可以被瞄准、被释放，但**不掉血、不行动**，伤害只写日志。别把占位当成已实现。
 
 ### 加一种效果（卡牌 / 状态 / 角色机制 / 敌人技能）
 
@@ -211,8 +231,10 @@ func _init() -> void:
 
 ## 8. 现在做到哪了（接手时心里有数）
 
-- **可运行**：主界面、地图界面（含地图切换）、角色选择界面、ESC 菜单；**战斗场景有完整的静态布局**（背景、地面、玩家、多敌人占位、手牌占位槽、全部 HUD 元素就位）。
-- **已定规则、有代码骨架**：牌堆机制（四个牌堆与流转规则，`scripts/card_piles.gd` 等三件 + `tests/card_piles_smoke.gd`）——**还没接进局内**。
-- **已可用、还没接进局内**：**卡面**（`Card.tscn` + `CardView` + `data/card_settings.tres`）与**首张卡牌「掌心雷」**（`data/cards/hand_thunder.tres`，插画是占位样例的复制）——战斗场景的手牌区**目前还是占位卡槽**。
-- **角色数值已齐、玩法还没实现**：云岚的污染值上限、抽牌数、能量（炁）与进度都进了角色条目，规则写在 [`bible/03_rules.md`](bible/03_rules.md)；**能量怎么花、上限多少仍未定**，局内也没有能量 HUD。- **已定规则、尚未实现**：局内的回合循环（8 个阶段）、出牌与结算、抽牌（**补到角色的「抽牌数」**）、污染值、敌人在局内上场。
-- **明确待定**：卡牌的费用/类型/效果与数值、各角色的起始牌组、手牌上限、一关各阶段放哪些敌人、奇遇的形式、数值基线、同一阶段内的结算顺序、多敌人排布……详见各模块末尾的「待定」小节，以及 [`bible/99_decisions.md`](bible/99_decisions.md)。
+**想知道"具体还差什么、下一步做什么"，看 [`Priority_Backlog.md`](Priority_Backlog.md)**——那里按优先级列全了，本节只给概览。
+
+- **可运行**：主界面、地图界面（含地图切换）、角色选择界面、战斗场景（布局完整，**能抽牌、能出牌、能瞄准敌人、能注入能量**）、ESC 菜单。
+- **已定规则、有代码骨架但没接进局内**：牌堆机制（四个牌堆与流转规则）已接；卡面组件与首张卡牌「掌心雷」已接进手牌。
+- **角色数值已齐、玩法还没实现**：云岚的污染值上限、抽牌数、能量（炁）与进度都进了角色条目；**能量能注入但上限、进度换炁仍未定**。
+- **已定规则、完全没实现**：污染值、胜负判定、敌人上场与行动、结算阶段、弃牌阶段。
+- **明确待定**：见 [`Priority_Backlog.md`](Priority_Backlog.md) 第 10 节"需要项目所有者拍板的问题"——**别自己决定**。

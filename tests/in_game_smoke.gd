@@ -28,6 +28,12 @@ func _rect_of(control: Control) -> Rect2:
 	return Rect2(control.global_position, control.size)
 
 
+## 控件**在屏幕上占的矩形**：把 `scale` 也算进去（手牌里的卡面是缩放显示的）。
+func _visual_rect(control: Control) -> Rect2:
+	var scale := control.get_global_transform().get_scale()
+	return Rect2(control.global_position, control.size * scale)
+
+
 func _assert_on_ground(rect: Rect2, ground: Rect2, label: String) -> void:
 	var foot_y := rect.position.y + rect.size.y
 	assert(foot_y >= FOOT_MIN_Y and foot_y <= FOOT_MAX_Y,
@@ -253,11 +259,12 @@ func _run_test() -> void:
 		assert((area as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE,
 			"%s 是纯显示区域，不该吃鼠标" % area.name)
 
-	# 绘制顺序：背景 → 地面 → 战场 → HUD（HUD 在最上面，按钮才点得到）
+	# 绘制顺序：背景 → 地面 → 战场 → HUD → 瞄准层（准星永远在最上面）
 	var order: Array[String] = []
 	for child in screen.get_children():
 		order.append(child.name)
-	assert(order == ["Background", "Ground", "Battlefield", "HUD"], "绘制顺序不对：%s" % [order])
+	assert(order == ["Background", "Ground", "Battlefield", "HUD", "AimLayer"],
+		"绘制顺序不对：%s" % [order])
 
 	# 玩家：脚底贴地、横向居中、在左半边
 	assert(player.texture == settings.character_texture)
@@ -364,6 +371,12 @@ func _run_test() -> void:
 		var handlers := button.pressed.get_connections()
 		if definition.opens_esc_menu:
 			assert(handlers.size() == 1, "%s 应只连着 ESC 菜单" % definition.slot_id)
+		elif definition.slot_id == "EndTurnButton":
+			# 「回合结束」驱动阶段机（见 `Battle.end_turn()`）
+			assert(handlers.size() == 1, "「回合结束」应连着战斗模块")
+		elif definition.slot_id == "EnergyButton":
+			# 瞄准时点能量圆圈 = 注入 1 点
+			assert(handlers.size() == 1, "能量圆圈应连着注入逻辑")
 		else:
 			assert(handlers.is_empty(),
 				"%s 还不该接任何战斗逻辑（占位阶段）" % definition.slot_id)
@@ -391,18 +404,75 @@ func _run_test() -> void:
 		assert(not paused, "关掉菜单后不该继续暂停")
 		assert(not esc_menu.is_open())
 
-	# ---- 手牌槽：占位、在手牌区内、没人抢鼠标 ----
+	# ---- 手牌：真实卡面（可以悬停 / 点击），张数跟手牌一致 ----
 	var hand_node := screen.get_node_or_null("HUD/HandArea")
 	assert(hand_node != null)
-	var slot_count := 0
+	var card_count := 0
 	for child in hand_node.get_children():
-		if child.name.begins_with("Slot"):
-			slot_count += 1
-			var slot := child as TextureRect
-			assert(slot.texture == settings.hand_slot_texture, "手牌槽应用占位贴图")
-			assert(slot.mouse_filter == Control.MOUSE_FILTER_IGNORE, "占位手牌槽不该吃鼠标")
-			assert(settings.hand_area_rect.encloses(_rect_of(slot)), "手牌槽应在手牌区内")
-	assert(slot_count == settings.hand_slot_count, "手牌槽数量应为 %d" % settings.hand_slot_count)
+		if not child.name.begins_with("HandCard"):
+			continue
+		card_count += 1
+		var card_view := child as CardView
+		assert(card_view != null, "手牌应是卡面（CardView），实际 %s" % child.name)
+		assert(card_view.mouse_filter != Control.MOUSE_FILTER_IGNORE,
+			"手牌要能接鼠标（悬停上浮、点击使用）")
+		var card_rect := _visual_rect(card_view)
+		assert(settings.hand_area_rect.encloses(card_rect),
+			"卡面应在手牌区内（%s）" % card_rect)
+		# 卡面 220×320 缩到 0.8 = 176×256，正好是 hand_slot_size
+		assert(card_rect.size.is_equal_approx(settings.hand_slot_size),
+			"手牌里的卡面显示尺寸应等于 hand_slot_size（实际 %s）" % card_rect.size)
+	assert(card_count == screen.battle().hand_size(),
+		"手牌卡面数量应等于手牌张数（实际 %d，手牌 %d）" % [card_count, screen.battle().hand_size()])
+	assert(screen.hand_card_count() == card_count)
+
+	# ---- 手牌交互：点击 → 瞄准 → 注入 → 右键退回 → 释放 ----
+	var battle: Battle = screen.battle()
+	assert(battle.is_playable(), "战斗应在出牌阶段")
+	var energy_before := battle.energy
+	var first_card := _first_hand_card(hand_node)
+	assert(first_card != null, "手牌里应有卡面")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	first_card.gui_input.emit(click)
+	assert(battle.aimed_card() != null, "点手牌应进入瞄准")
+	await process_frame
+	assert(screen.get_node("AimLayer").visible, "瞄准时应显示准星层")
+	assert(screen.hand_card_count() == card_count - 1, "瞄准中的卡不再显示（但仍留在手牌）")
+	assert(battle.pile_sizes()["hand"] == card_count, "瞄准不改变手牌张数")
+
+	# 点能量圆圈 = 注入 1 点
+	var energy_btn := screen.get_node_or_null("HUD/HandArea/EnergyButton") as TextureButton
+	energy_btn.pressed.emit()
+	assert(battle.energy == energy_before - 1, "注入应花掉 1 点能量")
+	assert(battle.injected_points() == 1)
+	assert(battle.aimed_damage() == 10, "注入 1 点后预计伤害 10（实际 %d）" % battle.aimed_damage())
+
+	# 右键取消 = 退回已注入的炁
+	var right := InputEventMouseButton.new()
+	right.button_index = MOUSE_BUTTON_RIGHT
+	right.pressed = true
+	screen._input(right)
+	assert(battle.aimed_card() == null, "右键应取消瞄准")
+	assert(battle.energy == energy_before, "取消应退回已注入的能量")
+	await process_frame
+	assert(not screen.get_node("AimLayer").visible, "取消后准星层应隐藏")
+
+	# 敌人可被吸附（可释放目标），再走一次完整的瞄准 → 注入 → 释放
+	var enemies_node := screen.get_node_or_null("Battlefield/Enemies")
+	var first_enemy := enemies_node.get_child(0) as Control
+	var center := first_enemy.get_global_rect().get_center()
+	assert(screen.enemy_at(center) == first_enemy, "敌人中心应能吸附准星")
+	assert(screen.enemy_at(center + Vector2(4000, 0)) == null, "远处不该吸附")
+	var second_card := _first_hand_card(hand_node)
+	second_card.gui_input.emit(click)
+	assert(battle.aimed_card() != null)
+	energy_btn.pressed.emit()
+	assert(screen.release_aim_on(first_enemy), "吸附到目标后应能释放")
+	assert(battle.aimed_card() == null, "释放后不再瞄准")
+	assert(battle.last_damage == 10, "注入 1 点应造成 10 点伤害（实际 %d）" % battle.last_damage)
+	assert(screen.hand_card_count() == card_count - 1, "释放后手牌少一张")
 
 	# ---- show_role()：给「角色选择结果传进局内」预留的接线口 ----
 	var role_settings := load(ROLE_SELECT_SETTINGS) as RoleSelectSettings
@@ -469,6 +539,14 @@ func _run_test() -> void:
 
 	print("In game smoke test passed.")
 	quit()
+
+
+## 手牌区里的第一张卡面（`HandArea` 里还混着能量 / 奥义 / 回合结束按钮）。
+func _first_hand_card(hand_node: Node) -> CardView:
+	for child in hand_node.get_children():
+		if child.name.begins_with("HandCard"):
+			return child as CardView
+	return null
 
 
 ## 与 `StandingSprite.displayed_size()` 同一套算法：贴图按比例缩进落位框。

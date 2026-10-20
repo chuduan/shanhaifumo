@@ -1,0 +1,182 @@
+extends SceneTree
+
+## 战斗模块冒烟测试：把 `Battle` 的行为钉在 [`01_core_loop.md`] 定死的规则上。
+## 运行：godot --headless --script res://tests/battle_smoke.gd
+##
+## 覆盖：卡组 → 抽牌堆、8 个阶段的顺序、能量回复挂点、抽牌"补到手牌数"、
+## 出牌即时结算（伤害只累计不施加）、牌堆守恒、以及"胜负仍是占位"。
+
+const ROLE_SELECT_SETTINGS := "res://data/role_select_settings.tres"
+const DECK := "res://data/decks/yunlan.tres"
+const CARD := "res://data/cards/hand_thunder.tres"
+
+
+func _initialize() -> void:
+	call_deferred("_run_test")
+
+
+func _yunlan() -> RoleDefinition:
+	var settings := load(ROLE_SELECT_SETTINGS) as RoleSelectSettings
+	assert(settings != null, "应有 data/role_select_settings.tres")
+	for role in settings.roles:
+		if role.role_id == "yunlan":
+			return role
+	assert(false, "角色列表里应有云岚")
+	return null
+
+
+func _run_test() -> void:
+	# ---- 卡组数据：云岚的卡组 = 掌心雷 × 10 ----
+	var deck := load(DECK) as DeckDefinition
+	assert(deck != null, "应有 data/decks/yunlan.tres")
+	assert(deck.deck_id == "yunlan", "卡组标识应与角色一致")
+	assert(deck.total_count() == 10, "云岚的卡组应有 10 张（实际 %d）" % deck.total_count())
+	var expanded := deck.expand()
+	assert(expanded.size() == 10, "展开后应有 10 张")
+	var card := load(CARD) as CardDefinition
+	for one in expanded:
+		assert(one == card, "10 张都应是掌心雷")
+
+	# ---- 卡牌效果：伤害 6，注能加成只记录不参与计算 ----
+	assert(card.effects.size() == 1, "掌心雷应有 1 条效果")
+	var effect: CardEffectDefinition = card.effects[0]
+	assert(effect.kind == CardEffectDefinition.Kind.DAMAGE, "效果种类应是伤害")
+	assert(effect.amount == 6, "基础伤害应是 6")
+	assert(effect.inject_bonus == 4, "每注入 1 点炁 +4")
+
+	var role := _yunlan()
+	assert(role != null)
+	assert(role.deck == deck, "云岚应引用这份卡组")
+
+	# ---- 战斗开始：卡组全部进抽牌堆，其余三堆清空 ----
+	var battle := Battle.new()
+	var phases: Array[int] = []
+	battle.phase_changed.connect(func(next_phase: int) -> void: phases.append(next_phase))
+	battle.start(role)
+
+	assert(battle.round_number == 1, "开局是第 1 轮")
+	assert(battle.total_damage == 0, "开局没有累计伤害")
+	var sizes := battle.pile_sizes()
+	assert(sizes["draw"] == 6, "10 张卡、抽牌数 4，抽牌堆应剩 6（实际 %d）" % sizes["draw"])
+	assert(sizes["hand"] == 4, "抽牌阶段应补到抽牌数 4（实际 %d）" % sizes["hand"])
+	assert(sizes["discard"] == 0, "开局弃牌堆应为空")
+	assert(sizes["exhaust"] == 0, "开局消耗牌堆应为空")
+	assert(battle.hand_size() == 4, "手牌应有 4 张")
+
+	# ---- 阶段顺序：回合开始 → 抽牌 → 出牌（停下等玩家） ----
+	assert(phases == [Battle.Phase.PLAYER_TURN_START, Battle.Phase.PLAYER_DRAW,
+		Battle.Phase.PLAYER_PLAY], "开局阶段顺序不对：%s" % [phases])
+	assert(battle.phase == Battle.Phase.PLAYER_PLAY, "抽完牌应停在出牌阶段")
+	assert(battle.is_playable(), "出牌阶段应可出牌")
+
+	# ---- 能量：开局 3 点，**第 1 轮不回复**，第 2 轮起每轮 +1 ----
+	assert(role.starting_energy == 3 and role.energy_per_turn == 1)
+	assert(battle.energy == 3, "第 1 轮只有开局的 3 点（实际 %d）" % battle.energy)
+
+	# ---- 出牌：掌心雷有目标，必须先瞄准再释放 ----
+	var hand_card: CardDefinition = battle.piles.hand.get_cards()[0]
+	assert(card.needs_target(), "掌心雷需要指定目标")
+	assert(not battle.play_card(hand_card), "有目标的卡不能直接 play_card")
+
+	phases.clear()
+	assert(battle.begin_aim(hand_card), "出牌阶段应能拿起身牌里的牌")
+	assert(battle.aimed_card() == hand_card, "正在瞄准这张卡")
+	assert(battle.pile_sizes()["hand"] == 4, "瞄准中的卡**仍在手牌里**（四堆守恒）")
+	assert(battle.aimed_damage() == 6, "没注入时应预计 6 点伤害")
+
+	# 注入：花 1 点能量，按 inject_bonus 增强
+	assert(battle.inject_point(), "应能注入 1 点")
+	assert(battle.energy == 2, "注入应花掉 1 点能量（实际 %d）" % battle.energy)
+	assert(battle.injected_points() == 1)
+	assert(battle.aimed_damage() == 10, "6 + 4 × 1 = 10（实际 %d）" % battle.aimed_damage())
+
+	# 取消：退回已注入的能量，卡牌留在手牌
+	assert(battle.begin_aim(hand_card))
+	assert(battle.inject_point() and battle.inject_point())
+	assert(battle.energy == 0, "注入了 2 点后能量应为 0（实际 %d）" % battle.energy)
+	assert(battle.aimed_damage() == 14, "6 + 4 × 2 = 14（实际 %d）" % battle.aimed_damage())
+	assert(not battle.inject_point(), "没有能量时不能再注入")
+	battle.cancel_aim()
+	assert(battle.energy == 2, "取消应退回 2 点能量（实际 %d）" % battle.energy)
+	assert(battle.aimed_card() == null, "取消后不再瞄准")
+	assert(battle.pile_sizes()["hand"] == 4, "取消后手牌张数不变")
+
+	# 释放：进弃牌堆、按注入点数结算
+	assert(battle.begin_aim(hand_card))
+	assert(battle.inject_point())
+	battle.release_aim()
+	assert(battle.aimed_card() == null, "释放后不再瞄准")
+	assert(battle.pile_sizes()["hand"] == 3, "释放后手牌应少一张")
+	assert(battle.pile_sizes()["discard"] == 1, "释放的牌应进弃牌堆")
+	assert(battle.last_damage == 10, "注入 1 点时造成 10 点（实际 %d）" % battle.last_damage)
+	assert(battle.total_damage == 10, "累计伤害应为 10")
+	assert(phases.is_empty(), "出牌不改变阶段（效果在出牌阶段即时结算）")
+
+	# 不在手牌里的牌不能出 / 不能瞄准
+	var stranger := CardDefinition.new()
+	stranger.card_id = "not_in_hand"
+	assert(not battle.begin_aim(stranger), "不在手牌里的牌不能瞄准")
+	assert(battle.total_damage == 10, "出牌失败不该产生伤害")
+	assert(battle.pile_sizes()["hand"] == 3, "出牌失败不该改变手牌")
+
+	# ---- 牌堆守恒：任何时刻四堆总数 = 卡组张数 ----
+	var total := 0
+	for key in ["draw", "discard", "hand", "exhaust"]:
+		total += battle.pile_sizes()[key]
+	assert(total == 10, "四堆总数应恒为 10（实际 %d）" % total)
+
+	# ---- 结束回合：走完玩家回合剩余阶段 + 敌人回合 3 阶段 → 下一轮 ----
+	phases.clear()
+	battle.end_turn()
+	assert(phases == [
+		Battle.Phase.PLAYER_RESOLVE, Battle.Phase.PLAYER_DISCARD,
+		Battle.Phase.ENEMY_TURN_START, Battle.Phase.ENEMY_ACT, Battle.Phase.ENEMY_TURN_END,
+		Battle.Phase.PLAYER_TURN_START, Battle.Phase.PLAYER_DRAW, Battle.Phase.PLAYER_PLAY,
+	], "结束回合后的阶段顺序不对：%s" % [phases])
+	assert(battle.round_number == 2, "敌人回合结束应进入第 2 轮")
+	assert(battle.phase == Battle.Phase.PLAYER_PLAY, "第 2 轮应停在出牌阶段")
+	assert(battle.energy == 2, "第 2 轮开始回复 1 点：1 + 1 = 2（实际 %d）" % battle.energy)
+	assert(battle.hand_size() == 4, "第 2 轮抽牌阶段应把手牌补回 4（实际 %d）" % battle.hand_size())
+	total = 0
+	for key in ["draw", "discard", "hand", "exhaust"]:
+		total += battle.pile_sizes()[key]
+	assert(total == 10, "跨轮之后四堆总数仍应是 10（实际 %d）" % total)
+
+	# ---- 消耗：进消耗牌堆的牌不再回来（规则 4） ----
+	# 同名卡是同一个资源实例，所以这里**按张数**核对，不比对引用（见上面那条注释）。
+	var hand_before := battle.hand_size()
+	var exhaust_before: int = battle.pile_sizes()["exhaust"]
+	var discard_before: int = battle.pile_sizes()["discard"]
+	var to_exhaust: CardDefinition = battle.piles.hand.get_cards()[0]
+	assert(battle.piles.exhaust_card(to_exhaust), "应能把一张手牌消耗掉")
+	assert(battle.pile_sizes()["exhaust"] == exhaust_before + 1, "消耗的牌应进消耗牌堆")
+	assert(battle.hand_size() == hand_before - 1, "消耗后手牌应少一张")
+	assert(battle.pile_sizes()["discard"] == discard_before, "消耗的牌不该进弃牌堆")
+	var after_exhaust := 0
+	for key in ["draw", "discard", "hand", "exhaust"]:
+		after_exhaust += battle.pile_sizes()[key]
+	assert(after_exhaust == 10, "消耗之后四堆总数仍应是 10（实际 %d）" % after_exhaust)
+
+	# ---- 胜负：仍是占位（敌人不参与、污染值未实现） ----
+	assert(not battle.is_victory(), "胜负判定还是占位，恒为 false")
+	assert(not battle.is_defeat(), "胜负判定还是占位，恒为 false")
+
+	# ---- 非出牌阶段不能出牌 / 结束回合 ----
+	var fresh := Battle.new()
+	assert(not fresh.is_playable(), "未开始时不是出牌阶段")
+	assert(not fresh.begin_aim(card), "未开始不能瞄准")
+	fresh.end_turn()
+	assert(fresh.phase == Battle.Phase.NOT_STARTED, "未开始时结束回合不该推进阶段")
+	fresh.cancel_aim()
+	assert(fresh.energy == 0, "没有在瞄准时取消不改变能量")
+
+	# ---- 空卡组：不崩、抽不到牌 ----
+	var empty_role := RoleDefinition.new()
+	var empty_battle := Battle.new()
+	empty_battle.start(empty_role)
+	assert(empty_battle.phase == Battle.Phase.PLAYER_PLAY, "空卡组也应走到出牌阶段")
+	assert(empty_battle.hand_size() == 0, "空卡组抽不到手牌")
+	assert(empty_battle.energy == 0, "没有角色数值时能量为 0")
+
+	print("Battle smoke test passed.")
+	quit()

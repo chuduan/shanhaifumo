@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="InGameSettings" load_steps=32 format=3]
+[gd_resource type="Resource" script_class="InGameSettings" load_steps=37 format=3]
 
 [ext_resource type="Script" path="res://scripts/in_game_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/hud_slot_definition.gd" id="2_hud_slot"]
@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ingame.png" id="5_character"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_energy.png" id="22_energy_icon"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ultimate.png" id="23_ultimate_icon"]
+[ext_resource type="Resource" path="res://data/roles/yunlan.tres" id="24_character_role"]
 [ext_resource type="Texture2D" path="res://assets/textures/enemies/enemy_placeholder.png" id="6_enemy"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_cut.png" id="7_silhouette"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/pollution_icon.png" id="8_pollution_icon"]
@@ -23,6 +24,9 @@
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_end_turn_hover.png" id="19_end_turn_hover"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_end_turn_pressed.png" id="20_end_turn_pressed"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hand_slot_placeholder.png" id="21_hand_slot"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/crosshair_placeholder.png" id="25_crosshair"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/crosshair_snap_placeholder.png" id="26_crosshair_snap"]
+[ext_resource type="PackedScene" path="res://scenes/Card.tscn" id="27_card_scene"]
 
 [sub_resource type="Resource" id="HudSlot_deck"]
 script = ExtResource("2_hud_slot")
@@ -161,6 +165,7 @@ character_foot = Vector2(250, 770)
 character_max_size = Vector2(300, 500)
 character_energy_texture = ExtResource("22_energy_icon")
 character_ultimate_texture = ExtResource("23_ultimate_icon")
+character_role = ExtResource("24_character_role")
 enemy_texture = ExtResource("6_enemy")
 enemy_area_rect = Rect2(1250, 440, 580, 330)
 enemy_max_size = Vector2(190, 330)
@@ -174,6 +179,16 @@ hand_slot_size = Vector2(176, 256)
 hand_slot_gap = 24.0
 hand_slot_bottom_margin = 16.0
 hand_slot_count = 5
+hand_card_scale = 0.8
+hand_hover_lift = 28.0
+crosshair_texture = ExtResource("25_crosshair")
+crosshair_snap_texture = ExtResource("26_crosshair_snap")
+crosshair_size = Vector2(64, 64)
+aim_snap_radius = 140.0
+aim_release_radius = 220.0
+aim_preview_offset = Vector2(40, 30)
+aim_preview_font_size = 26
+aim_preview_color = Color(0.184314, 0.168627, 0.14902, 1)
 pollution_badge_position = Vector2(24, 24)
 pollution_badge_size = Vector2(108, 56)
 pollution_silhouette_texture = ExtResource("7_silhouette")

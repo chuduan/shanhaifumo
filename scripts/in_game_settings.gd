@@ -40,6 +40,10 @@ class_name InGameSettings
 @export var character_energy_texture: Texture2D
 ## 奥义图案的**暂定值**，同上；真正的来源是 `RoleDefinition.ultimate_texture`。
 @export var character_ultimate_texture: Texture2D
+## 开局使用哪名角色（**暂定值**）：战斗进场时用它启动战斗（卡组、抽牌数、能量都取自它）。
+## 「角色选择界面的结果」传进局内后（`BATTLE-9`），改由 `InGame.show_role()` + `start_battle()` 决定；
+## 留空则战斗不启动，界面保持纯布局状态。
+@export var character_role: RoleDefinition
 
 @export_group("敌群（屏幕右侧，支持多个）")
 ## 敌人的默认贴图。**敌人美术尚未制作**（见 10_enemy.md），这里用占位剪影；
@@ -62,7 +66,7 @@ class_name InGameSettings
 @export_group("手牌区（屏幕底部中央）")
 ## 手牌区矩形。手牌槽在它内部**横向居中**、底边留 `hand_slot_bottom_margin`。
 @export var hand_area_rect: Rect2 = Rect2(350, 770, 1220, 310)
-## 手牌槽的占位贴图（**卡面还是占位**：手牌排列与卡牌交互属下一阶段，见 05_ui_hud.md）。
+## 占位卡槽的贴图（**只在战斗未启动时出现**；战斗中的手牌是真实卡面 `Card.tscn`，见 05_ui_hud.md）。
 @export var hand_slot_texture: Texture2D
 ## 单个手牌槽的尺寸。
 @export var hand_slot_size: Vector2 = Vector2(176, 256)
@@ -70,8 +74,28 @@ class_name InGameSettings
 @export var hand_slot_gap: float = 24.0
 ## 手牌槽底边距手牌区底边的像素。
 @export var hand_slot_bottom_margin: float = 16.0
-## 占位手牌的张数（真正的抽牌数来自角色的 `draw_count`，见 01_core_loop.md）。
+## 占位手牌的张数（战斗没启动时显示几张占位卡槽；启动后跟实际手牌张数走）。
 @export var hand_slot_count: int = 5
+## 手牌里**卡面**的缩放：卡面本身 220×320，缩到这个比例正好是 `hand_slot_size`（176×256）。
+@export var hand_card_scale: float = 0.8
+## 鼠标悬浮时卡牌**上浮**多少像素。
+@export var hand_hover_lift: float = 28.0
+
+@export_group("瞄准（有目标的卡）")
+## 准星贴图（未吸附到目标时）。
+@export var crosshair_texture: Texture2D
+## 准星贴图（已吸附到目标时，换一张更亮的）。
+@export var crosshair_snap_texture: Texture2D
+## 准星显示尺寸。
+@export var crosshair_size: Vector2 = Vector2(64, 64)
+## 鼠标进入这个距离就**吸附**到敌人身上。
+@export var aim_snap_radius: float = 140.0
+## 已吸附后，鼠标离开这个距离才**脱离**（比吸附半径大，避免在边界抖动）。
+@export var aim_release_radius: float = 220.0
+## 「预计伤害」文字相对准星的偏移。
+@export var aim_preview_offset: Vector2 = Vector2(40, 30)
+@export var aim_preview_font_size: int = 26
+@export var aim_preview_color: Color = Color("#2F2B26")
 
 @export_group("玩家污染值（左上角）")
 ## 污染值面板左上角坐标。面板含**角色剪影 + 污染值标识**，与人物分离（不贴在人物头顶）。

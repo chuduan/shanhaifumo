@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RoleSelectSettings" load_steps=33 format=3]
+[gd_resource type="Resource" script_class="RoleSelectSettings" load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scripts/role_select_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/role_definition.gd" id="2_role_definition"]
@@ -22,33 +22,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/start_battle_button_normal.png" id="20_start_battle_normal"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/start_battle_button_hover.png" id="21_start_battle_hover"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/start_battle_button_pressed.png" id="22_start_battle_pressed"]
-[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_poster.png" id="23_yunlan_poster"]
-[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_cut.png" id="24_yunlan_cut"]
-[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ultimate.png" id="25_yunlan_ultimate"]
-[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ingame.png" id="26_yunlan_ingame"]
-[ext_resource type="Texture2D" path="res://assets/textures/cards/yunlan/card_frame.png" id="27_yunlan_card_frame"]
-[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_energy.png" id="28_yunlan_energy"]
-
-[sub_resource type="Resource" id="RoleDefinition_0"]
-script = ExtResource("2_role_definition")
-role_id = "yunlan"
-display_name = "云岚"
-pollution_max_text = "100"
-draw_count = 4
-energy_name = "炁"
-progress_name = "进度"
-starting_energy = 3
-energy_per_turn = 1
-progress_per_damage = 1
-progress_per_energy = 10
-intro_text = "气功师"
-ability_text = "能量灌注：能将能量注入卡牌引发特殊效果"
-poster_texture = ExtResource("23_yunlan_poster")
-silhouette_texture = ExtResource("24_yunlan_cut")
-ultimate_texture = ExtResource("25_yunlan_ultimate")
-energy_texture = ExtResource("28_yunlan_energy")
-ingame_texture = ExtResource("26_yunlan_ingame")
-card_frame_texture = ExtResource("27_yunlan_card_frame")
+[ext_resource type="Resource" path="res://data/roles/yunlan.tres" id="29_yunlan_role"]
 
 [sub_resource type="Resource" id="RoleDefinition_1"]
 script = ExtResource("2_role_definition")
@@ -126,4 +100,4 @@ back_target_scene_path = "res://scenes/MapScreen.tscn"
 deck_edit_target_scene_path = ""
 ultimate_target_scene_path = ""
 start_battle_target_scene_path = "res://scenes/InGame.tscn"
-roles = Array[ExtResource("2_role_definition")]([SubResource("RoleDefinition_0"), SubResource("RoleDefinition_1"), SubResource("RoleDefinition_2"), SubResource("RoleDefinition_3")])
+roles = Array[ExtResource("2_role_definition")]([ExtResource("29_yunlan_role"), SubResource("RoleDefinition_1"), SubResource("RoleDefinition_2"), SubResource("RoleDefinition_3")])

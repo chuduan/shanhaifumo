@@ -449,3 +449,54 @@
   - **旧的 `battle_ground.png` 已删除**（含 `.png.import`），不留两份同一内容的地面，避免"改了其中一份却没生效"。
 - **影响：**`assets/textures/battle/`（删除 `battle_ground.png`，新增 `battle_ground_0_1…6_5.png` 共 35 张）；`data/in_game_settings.tres`（`ground_texture` 路径、三个牌堆坐标与标签位置、回合结束坐标）；`scripts/in_game_settings.gd`（`ground_texture` 注释补"每阶段一张 + 站立线必须同位置"）；`tests/in_game_smoke.gd`（牌堆贴底 / 贴边 / 相邻 / 不与回合结束和奥义相撞 / 标签在上方 / 回合结束让开标签、地面命名与 35 张齐备且画布一致）；文档 [`05_ui_hud.md`](05_ui_hud.md)（区域表与布局规则）、[`11_assets.md`](11_assets.md)、[`07_file_layout.md`](07_file_layout.md)。
   **验证**：`scene_preview.gd` 实测截图确认抽牌 / 弃牌贴住左下角、消耗牌堆在右下角且短标签可见、回合结束在它上方不相撞；九个冒烟测试全绿；全 `docs/` Markdown 链接 0 断链；决策日志 #1–#49 连续。
+
+## 决策 #50 — 2026-10-20
+
+- **决策内容：**新建 [`../Priority_Backlog.md`](../Priority_Backlog.md)（**未完成事项总表**），把散在 16 个 Bible 模块「待定」小节里的事项收成一份，**同时给人看和给 AI 协作者看**。结构：记号与优先级（`P0` / `P1` / `P2` / `❓`）→ **先看这里的下一步三件事** → 按系统分组的表格（回合与战斗循环、战斗界面、卡牌、角色、敌人、关卡与局外流程、骨架模块、**仍是占位实现的地方**、技术债）→ **需要项目所有者拍板的 10 个问题**（附建议默认）→ 怎么核对"真的做完了"。条目用全局唯一编号（`LOOP-1`、`BATTLE-1`、`CARD-1`…）互相引用。同时把它接进工作流：[`_index.md`](_index.md) 开头要求"动手前先读"，速查表新增一行，第 39 行从"`Priority_Backlog.md` 待创建"改为指向它。
+- **理由：**需求原文「将未完成的事项写进docs目录内（让ai协作者和人都能看懂）」。五点说明：
+  - **不再让"待定"散落**：这些内容原来分散在各模块末尾，人要读 16 个文件才能拼出"下一步做什么"，AI 也容易只读到其中一两个就以为没有约束。集中成一份总表，**每条仍指回权威模块**——本文件只做索引与优先级，不定义规则，避免出现"第二份真相"。
+  - **"让人和 AI 都看懂"体现在两处**：① 每条都写**现状 / 缺什么**，而不是只写一句"待定"；② 明确区分**能做的**（`P0`/`P1`）与**不能自己定的**（`P2` + `❓`），并把需要拍板的问题单独汇成一节、附上建议默认值——AI 不会替项目所有者做设计决定，人也不必自己去找问题在哪。
+  - **专设"仍是占位实现的地方"一节**：白盒阶段最大的风险是**把占位当成已实现**（牌堆数字恒为 0、污染值恒为 `100/100`、敌人是剪影）。这一节逐行列出"看到的是什么 / 真正该由什么提供"，比散落在各模块里的"尚未实现"更容易被看到。
+  - **技术债单独一节**：编辑器会删掉等于默认值的属性、关卡有两套编号、`pollution_max_text` 是字符串、手牌多时间距变负等——这些不是"没做的功能"，而是**会反复坑人的既有事实**，值得集中写一次。
+  - **顺带修掉两处已经过期的 Bible 陈述**（本文件如果不准，就没人会信它）：[`09_cards.md`](09_cards.md) 原写"按角色的子目录暂时还是空的"（现在已有云岚外框与卡插画）、[`10_enemy.md`](10_enemy.md) 原写"右侧敌人区还是空的 / 多敌人排布未定"（战斗场景已能摆放多个敌人占位）。这是我自己前几轮改动造成的过期，属于必须修的范畴。
+- **影响：**新增 `docs/Priority_Backlog.md`；[`_index.md`](_index.md)（开头使用说明 + 速查表一行 + 第 39 行）；[`09_cards.md`](09_cards.md)、[`10_enemy.md`](10_enemy.md)（过期陈述）；[`../handoff.md`](../handoff.md)（目录地图补 `docs/Priority_Backlog.md`、`assets/shaders/`，测试数 8 → 9，"当前进度"与第 8 节改为指向 backlog）。
+  **验证**：全 `docs/` Markdown 链接 **630 条 0 断链**（新增 21 个文件参与检查）；backlog 内 **55 个编号全部定义、无悬空引用**（脚本核对 `引用集合 - 定义集合 = ∅`）；文件无 BOM、合法 UTF-8；决策日志 #1–#50 连续。
+
+## 决策 #51 — 2026-10-20
+
+- **决策内容：**做出**战斗模块骨架**，并把「掌心雷 × 10」放进云岚的卡组。范围由用户逐项拍板（问过才动）：**骨架级**、**卡组独立成文件**、**通用 effects 列表**、**敌人不参与**、**用提出的数值**、**胜败都回角色选择界面**。落地为：
+  - **卡组**：新增 `DeckDefinition`（含 `DeckEntryDefinition` = 卡 + 张数），云岚的卡组 `data/decks/yunlan.tres` = **掌心雷 × 10**，由新增的 `RoleDefinition.deck` 引用。
+  - **卡牌效果**：新增 `CardEffectDefinition`（`Kind` / `amount` / `inject_bonus`），`CardDefinition.effects` 是一组效果。掌心雷 = `DAMAGE 6` + `inject_bonus 4`。
+  - **战斗模块** `scripts/battle.gd` / `Battle`：驱动 [`01_core_loop.md`](01_core_loop.md) 的 **8 个阶段**，持有四个牌堆与能量，**逻辑与界面完全分离**（信号 + 只读状态）。已实现：开局进堆、能量开局与每回合回复、抽牌补到手牌数、出牌即时结算、牌堆守恒。空实现：结算阶段、弃牌阶段。占位：敌人回合 3 阶段、胜负判定。
+  - **界面接线**（最小）：牌堆数字 / 能量数字 / 回合数 / 手牌槽数量跟着战斗状态走；**「回合结束」按钮驱动 `Battle.end_turn()`**。
+  - **角色定义独立成文件**：新增 `data/roles/yunlan.tres`，`role_select_settings.tres` 改为引用它（原来是内联子资源），`InGameSettings` 新增暂定值 `character_role` 指向同一份——这样"角色选择界面"与"战斗场景"用的是**同一份**云岚定义，而不是两份拷贝。
+- **理由：**需求原文「现将十张掌心雷加入云岚的卡组，制作战斗模块，不要私自决定，有任何疑问都问我」。七点说明：
+  - **六个问题都问过才动手**：范围内（骨架 / 骨架+UI / 只做数据）、卡组存放、效果表达方式、敌人处置、数值来源、胜负后去向。**没有一条是我自己定的**。
+  - **"注入 +4"按要求记录但不启用**：注入是否消耗炁属于未定项（`CARD-7`），所以 `inject_bonus` 只是数据 + 一句日志提示，**不参与伤害计算**。这是"记录已定数字、不实现未定机制"的处理，不是替用户做决定。
+  - **费用留空**：费用体系未定，所以**出牌不扣任何资源**，`CardDefinition` 也**没有** `cost` 字段——不提前猜一套字段。
+  - **敌人 30 血 / 8 点污染值、云岚污染值 0→100**：用户选了"用我提的数值"，但这轮敌人不参与、胜负占位，所以这些数字**写进 [`03_rules.md`](03_rules.md) 的「已定的数值」表并标注"未实现"**，不写成没人读的字段。
+  - **角色定义必须抽成独立文件**：要让战斗在游戏里真的跑起来，就必须有一份"云岚"可被 `InGameSettings` 引用；而云岚原本是 `role_select_settings.tres` 的内联子资源，**跨文件引用不到**。所以抽成 `data/roles/yunlan.tres`、两处引用同一份——顺带消掉了 `TECH-2`（角色贴图两处重复）造成的隐患。这是为完成需求所必需的结构调整，已记进 [`../Priority_Backlog.md`](../Priority_Backlog.md)。
+  - **一处规则读法的后果已按原文实现并标出**：`03_rules.md` 写"开局能量在**战斗开始**给、每回合回复在**玩家回合开始时**"，照字面执行则**第 1 回合就拿到 3+1=4 点**。这是按既有规则算出来的，不是我改的规则；若希望第 1 回合只给 3 点，需要改规则（改 `01_core_loop.md` / `03_rules.md` 并另记决策）。
+  - **同名卡是同一个资源实例**：卡组展开成 10 张后，10 张都是同一个 `CardDefinition` 的引用。所以 `CardPile.has_card()` 只能回答"在不在"，**张数必须用 `size()`**；"再打一次同一张资源"是打出另一张副本，属正确行为。这条已写进 [`09_cards.md`](09_cards.md) 与 [`08_naming.md`](08_naming.md)，测试也按张数而非引用断言。
+- **影响：**新增 `scripts/battle.gd`、`scripts/card_effect_definition.gd`、`scripts/deck_definition.gd`、`scripts/deck_entry_definition.gd`、`data/decks/yunlan.tres`、`data/roles/yunlan.tres`、`tests/battle_smoke.gd`；`scripts/card_definition.gd`（`effects`）、`scripts/role_definition.gd`（`deck`，计入 `is_placeholder`）、`scripts/in_game_settings.gd`（`character_role`）、`scripts/in_game.gd`（`_setup_battle` / `start_battle` / `finish_battle` / `_refresh_battle_hud` / `_refresh_hand_area` / `_on_end_turn_pressed`）；`data/cards/hand_thunder.tres`（效果）、`data/role_select_settings.tres`（云岚改为引用独立文件）、`data/in_game_settings.tres`（`character_role`）；`tests/in_game_smoke.gd`（手牌槽跟手牌数、「回合结束」已接逻辑）；文档 [`01_core_loop.md`](01_core_loop.md)（新增「实现状态」表）、[`03_rules.md`](03_rules.md)（**新增「已定的数值」表**）、[`05_ui_hud.md`](05_ui_hud.md)、[`07_file_layout.md`](07_file_layout.md)、[`08_naming.md`](08_naming.md)、[`09_cards.md`](09_cards.md)、[`11_assets.md`](11_assets.md)、[`14_roles.md`](14_roles.md)、[`_index.md`](_index.md)、[`../handoff.md`](../handoff.md)（测试 9 → 10 + 卡牌/卡组一节）、[`../Priority_Backlog.md`](../Priority_Backlog.md)（勾掉 `LOOP-1/3`、`BATTLE-3/4/5`、`CARD-2/3`，新增 `LOOP-10`，更新"先看这里"与拍板表）。
+  **验证**：十个冒烟测试全绿（新增 `battle_smoke`：卡组 10 张、8 阶段顺序、能量 3+1、抽牌补到 4、出牌即时结算 6 点、牌堆跨轮守恒、消耗不回堆、胜负恒 false、空卡组不崩）；`scene_preview.gd` 实测截图确认界面上抽牌堆 6 / 弃牌 0 / 消耗 0、能量 4、4 个手牌槽、「第 1 回合结束」；全 `docs/` Markdown 链接 0 断链；决策日志 #1–#51 连续。
+
+## 决策 #52 — 2026-10-20
+
+- **决策内容：**接上**手牌交互与瞄准**，并按用户拍板改掉三处规则读法。范围由用户逐项拍板（问过才动）：
+  **掌心雷的目标是敌人**、**右侧三个占位敌人升级为"可吸附的敌人"但不掉血不行动**、**注入这轮就做**、**右键取消退回已注入的炁**。落地为：
+  - **第 1 回合只有 3 点能量**（不回复）：玩家回合 · 回合开始阶段的能量回复**从第 2 轮起**生效（`round_number > 1`）。这条推翻了决策 #51 里"按字面执行会拿到 3+1=4 点"的读法——用户明确否掉了那个结果。
+  - **卡牌没有费用，只有"注入"能增添效果**：`CardDefinition` 仍**没有** `cost`；注入是唯一的主动投入方式。
+  - **手牌交互**：悬浮上浮 `hand_hover_lift`；左键点不需要目标的卡直接结算；左键点**需要目标**的卡进入瞄准；右键取消。
+  - **准星瞄准**：`CardDefinition.Target`（`NONE` / `ENEMY`）+ `needs_target()`；瞄准中的卡**仍在手牌堆**（四堆守恒不破），界面按张数少画一张；准星跟随鼠标，靠近敌人（`aim_snap_radius` 140）**吸附**、离开（`aim_release_radius` 220）**脱离**；吸附时左键释放，未吸附时左键**什么也不做**。
+  - **注入**：瞄准时点能量圆圈注入 1 点（扣 1 点能量、可连续），伤害按 `amount + inject_bonus × 注入点数`；准星旁显示「预计伤害 N（注入 K 点）」；**取消（右键 / 结束回合）退回已注入的炁**。
+  - **敌人仍然不参与**：可被瞄准、可被释放，但**不掉血、不行动**——伤害只记进日志与 `Battle.total_damage`。
+- **理由：**需求原文「1、第一回合 3 点 / 2、卡牌没有费用，只有消耗费用为卡牌增添效果 / 3、鼠标悬浮在手牌后卡牌上浮，可以点击鼠标左键使用卡牌，点击右键取消使用，有目标的卡牌使用后会变成准星（贴图）样式跟随鼠标，鼠标移动到可释放目标（根据卡牌变化）身边后会吸附到该目标身上，鼠标离开一定距离后重新跟随鼠标，吸附到身上时点击鼠标左键可以释放卡牌效果」。六个要点：
+  - **三个问题都问过才动手**：掌心雷的目标是什么、敌人是"能吸但不掉血"还是别的、注入这轮做不做。**没有一条是我自己定的**（取消退回炁也是用户在同一次回答里定的）。
+  - **"卡牌没有费用，只有消耗费用为卡牌增添效果"** 读作：**出牌不付任何资源**，投入资源的唯一方式是**注入**（消耗能量换更强效果）。所以没有加 `cost` 字段，注入也不占用"费用"这个概念。
+  - **瞄准中的卡不离开手牌**：`09_cards.md` 规则 1（四堆守恒）不允许把牌挪到"瞄准区"这种第五个地方。所以 `Battle` 里这张卡**仍属于手牌堆**，界面少画一张；取消时它自然还在。这条同时解释了为什么不能用"引用比较"筛掉某一张——10 张掌心雷是**同一个资源实例**，只能按张数少画。
+  - **吸附用两个半径**（140 吸附 / 220 脱离）：单一半径会在边界反复吸附-脱离抖动，滞后环才稳。
+  - **未吸附时左键不取消**：用户只说了"右键取消"，所以左键在没吸附时**不做事**（既不误放也不取消），避免一次误点同时达到两个效果。
+  - **结束回合时自动取消瞄准**：否则注入的炁会被静默吞掉（`end_turn()` 里先 `cancel_aim()`，同样退回）。
+- **影响：**`scripts/card_definition.gd`（`Target` 枚举、`target`、`needs_target`）、`scripts/battle.gd`（第 1 轮不回复；`begin_aim` / `inject_point` / `cancel_aim` / `release_aim` / `aimed_card` / `injected_points` / `aimed_damage` / `damage_of`；`play_card` 拒绝需要目标的卡）、`scripts/in_game.gd`（手牌接真实卡面 `HandCard0…N`、悬浮上浮、点击、`AimLayer` + 准星 + 预计伤害、逐帧吸附、`_input` 处理右键/左键、能量圆圈接注入、`enemy_at` / `release_aim_on` / `hand_card_count`）、`scripts/in_game_settings.gd` + `data/in_game_settings.tres`（`hand_card_scale` / `hand_hover_lift` / `crosshair_*` / `aim_*`）、`data/cards/hand_thunder.tres`（`target = 1`）、`assets/textures/ui_hud/crosshair_placeholder.png` / `crosshair_snap_placeholder.png`（新增占位贴图）、`tests/battle_smoke.gd`（重写：能量 3、注入 10 点伤害、取消退回、释放）、`tests/in_game_smoke.gd`（新增手牌交互段）；文档 [`01_core_loop.md`](01_core_loop.md)、[`03_rules.md`](03_rules.md)、[`05_ui_hud.md`](05_ui_hud.md)（新增「手牌与瞄准」）、[`08_naming.md`](08_naming.md)、[`09_cards.md`](09_cards.md)、[`../Priority_Backlog.md`](../Priority_Backlog.md)（勾掉 `BATTLE-1/2`、`CARD-7` 部分）。
+  **验证**：十个冒烟测试全绿；`scene_preview.gd` 实测截图确认 4 张真实卡面（掌心雷）、能量 3、牌堆 6/0/0、「第 1 回合结束」。

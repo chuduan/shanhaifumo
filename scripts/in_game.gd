@@ -21,17 +21,41 @@ extends Control
 const PLAYER_NODE := "Battlefield/Player"
 const ENEMIES_NODE := "Battlefield/Enemies"
 const HUD_NODE := "HUD"
+## 「回合结束」按钮的 `slot_id`（驱动阶段机）。
+const END_TURN_SLOT_ID := "EndTurnButton"
+## 能量圆圈的 `slot_id`（瞄准时点它注入 1 点）。
+const ENERGY_SLOT_ID := "EnergyButton"
+## 战斗结束后回到的场景（用户定的：胜、败都回角色选择界面）。
+const RETURN_SCENE := "res://scenes/RoleSelect.tscn"
 ## 把方形图案裁成圆形的遮罩（见 `assets/shaders/circular_mask.gdshader`）。
 const CIRCULAR_MASK_SHADER := "res://assets/shaders/circular_mask.gdshader"
+## 卡面场景（提前放到手牌里的那张卡）。
+const CARD_SCENE := "res://scenes/Card.tscn"
 
 var _player: StandingSprite
 var _enemies: Control
 var _badge: Control
 var _badge_value: Label
-## 按 `slot_id` 索引的 HUD 按钮，用于按角色换图案（能量 / 奥义）。
+## 按 `slot_id` 索引的 HUD 按钮，用于按角色换图案（能量 / 奥义）与刷新数字。
 var _hud_buttons: Dictionary = {}
 ## 圆形遮罩材质（能量 / 奥义显示方形图案时用），两个按钮共用一份。
 var _icon_mask_material: ShaderMaterial
+## 手牌区的容器（卡面按手牌张数重建）。
+var _hand_area: Control
+## 显示中的手牌：[{card, node, home}]，`home` 是未上浮时的原位。
+var _hand_cards: Array[Dictionary] = []
+## 战斗模块（逻辑与界面分离，见 `scripts/battle.gd`）。
+var _battle: Battle
+## 战斗是否已经启动（没启动时界面保持纯布局状态）。
+var _battle_started: bool = false
+## 当前角色（卡面外框等按角色统一的东西取自它）。
+var _current_role: RoleDefinition
+## 瞄准覆盖层：准星 + 预计伤害文字。
+var _aim_layer: Control
+var _crosshair: TextureRect
+var _aim_preview: Label
+## 准星当前吸附到的敌人（没有则为 null）。
+var _snapped_enemy: Control
 
 
 func _ready() -> void:
@@ -44,17 +68,44 @@ func _ready() -> void:
 	_build_battlefield()
 	_build_hud()
 	_show_default_enemies()
+	_setup_aim_layer()
+	_setup_battle()
 
 
 ## 显示指定角色的局内形象：取该角色的 `ingame_texture`（见 14_roles.md）。
 ## 这是**预留的接线口**——「角色选择界面的结果」传入局内后就调用它；
 ## 角色为 null 或该角色还没有局内贴图时，角色区域留空。
 ## 同时把能量 / 奥义按钮换成**该角色自己的图案**（见 05_ui_hud.md 的「战斗场景约定」）。
+## **它不启动战斗**——战斗由 `start_battle()` 开始，两者分开，免得只是换图就重开一局。
 func show_role(role: RoleDefinition) -> void:
 	if _player == null:
 		return
+	_current_role = role
 	_player.set_sprite(role.ingame_texture if role != null else null)
 	_apply_role_icons(role)
+	_refresh_hand_area()
+
+
+## **开始一局战斗**：卡组进抽牌堆、取开局能量、进入第一轮玩家回合（逻辑见 `scripts/battle.gd`）。
+## 重复调用会用新角色重新开一局。
+func start_battle(role: RoleDefinition) -> void:
+	if _battle == null:
+		return
+	_battle_started = true
+	_battle.start(role)
+	_refresh_battle_hud()
+
+
+## 战斗模块（只读用途：测试与以后的结果面板取状态）。未启动时也存在，但阶段是"未开始"。
+func battle() -> Battle:
+	return _battle
+
+
+## 玩家回合结束后回哪个场景（用户定的：**胜、败都回角色选择界面**，见 `Priority_Backlog.md`）。
+## **目前没有任何地方调用它**——胜负判定还是占位（`Battle.is_victory()` 恒为 false）。
+func finish_battle() -> void:
+	_battle_started = false
+	get_tree().change_scene_to_file(RETURN_SCENE)
 
 
 ## 放置敌群：按传入的贴图数量自动排布（见 `InGameSettings.enemy_layout()`）。
@@ -152,6 +203,36 @@ func _build_hud() -> void:
 		parent.add_child(button)
 	# 还没传入角色时，能量 / 奥义用配置里的占位圆圈（见 `_apply_role_icons`）
 	_apply_role_icons(null)
+	_connect_end_turn_button()
+	_connect_energy_button()
+
+
+## 能量圆圈：瞄准时点它 = 注入 1 点（见 `05_ui_hud.md` 的「手牌与瞄准」）。
+func _connect_energy_button() -> void:
+	var button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
+	if button == null:
+		push_warning("战斗场景缺少能量圆圈（slot_id = %s）。" % ENERGY_SLOT_ID)
+		return
+	button.pressed.connect(_on_energy_pressed)
+
+
+## 「回合结束」是这一轮唯一接战斗逻辑的按钮（它要驱动阶段机，见 `Battle.end_turn()`）。
+## 按 `slot_id` 认它是实现细节：以后 HUD 上要接逻辑的按钮变多时，改为在 `HudSlotDefinition`
+## 上加一个动作枚举，而不是在脚本里按名字写分支。
+func _connect_end_turn_button() -> void:
+	var button := _hud_buttons.get(END_TURN_SLOT_ID) as TextureButton
+	if button == null:
+		push_warning("战斗场景缺少「回合结束」按钮（slot_id = %s）。" % END_TURN_SLOT_ID)
+		return
+	button.pressed.connect(_on_end_turn_pressed)
+
+
+func _on_end_turn_pressed() -> void:
+	if _battle == null or not _battle.is_playable():
+		push_warning("现在不是出牌阶段，「回合结束」不生效。")
+		return
+	_battle.end_turn()
+	_refresh_battle_hud()
 
 
 ## 左上角的污染值面板：角色剪影 + 污染值标识，**鼠标悬浮才显示具体数值**。
@@ -200,10 +281,62 @@ func _on_badge_hover(hovered: bool) -> void:
 		_badge_value.visible = hovered
 
 
-## 手牌区：现在只摆**占位卡槽**。真正的卡面（`Card.tscn` / `CardView`）与手牌排列
-## 属下一阶段（见 05_ui_hud.md），这里不接任何出牌逻辑。
+## 手牌区：摆**真实卡面**（`Card.tscn`）——鼠标悬浮上浮、左键使用、右键取消，
+## 有目标的卡会进入准星瞄准（见 [`05_ui_hud.md`] 的「手牌与瞄准」）。
+## 战斗没启动时退回占位卡槽，纯粹用于看布局。
 func _build_hand_slots(parent: Node) -> void:
-	var positions := in_game_settings.hand_slot_positions(in_game_settings.hand_slot_count)
+	_hand_area = parent
+	_refresh_hand_area()
+
+
+## 重建手牌：每张手牌一个 `Card.tscn` 实例。
+##
+## 瞄准中的那张卡**不显示**——但它**仍在手牌里**（四堆守恒不破）。因为同名牌是同一个资源实例
+## （见 [`09_cards.md`]），这里按"张数"少画一张，而不是按引用筛掉某一张。
+func _refresh_hand_area() -> void:
+	if _hand_area == null or in_game_settings == null:
+		return
+	for child in _hand_area.get_children():
+		if child.name.begins_with("Slot") or child.name.begins_with("HandCard"):
+			_hand_area.remove_child(child)
+			child.queue_free()
+	_hand_cards.clear()
+	if not _battle_started or _battle == null:
+		_build_placeholder_slots(in_game_settings.hand_slot_count)
+		return
+	var count := _battle.hand_size()
+	if _battle.aimed_card() != null:
+		count = maxi(0, count - 1)
+	if count <= 0:
+		return
+	var cards := _battle.piles.hand.get_cards()
+	var positions := in_game_settings.hand_slot_positions(count)
+	var scene := load(CARD_SCENE) as PackedScene
+	if scene == null:
+		push_error("找不到卡面场景 %s，手牌退回占位卡槽。" % CARD_SCENE)
+		_build_placeholder_slots(count)
+		return
+	for index in mini(count, positions.size()):
+		var card := scene.instantiate() as CardView
+		if card == null:
+			continue
+		card.name = "HandCard%d" % index
+		# 卡面 220×320，缩到 hand_slot_size（176×256）正好放进手牌区
+		card.scale = Vector2.ONE * in_game_settings.hand_card_scale
+		card.position = positions[index]
+		_hand_area.add_child(card)
+		var definition: CardDefinition = cards[index % cards.size()]
+		card.show_card(definition, _frame_for_definition(definition))
+		var entry := {"card": definition, "node": card, "home": card.position}
+		_hand_cards.append(entry)
+		card.mouse_entered.connect(_on_hand_card_hover.bind(entry, true))
+		card.mouse_exited.connect(_on_hand_card_hover.bind(entry, false))
+		card.gui_input.connect(_on_hand_card_input.bind(entry))
+
+
+## 战斗没启动时的占位卡槽。
+func _build_placeholder_slots(count: int) -> void:
+	var positions := in_game_settings.hand_slot_positions(count)
 	for index in positions.size():
 		var slot := TextureRect.new()
 		slot.name = "Slot%d" % index
@@ -213,11 +346,94 @@ func _build_hand_slots(parent: Node) -> void:
 		slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		slot.position = positions[index]
 		slot.size = in_game_settings.hand_slot_size
-		parent.add_child(slot)
+		_hand_area.add_child(slot)
+
+
+## 卡面外框：按角色统一（见 [`14_roles.md`]）。角色没配时返回 null，由卡面自己回落共用外框。
+func _frame_for_definition(_definition: CardDefinition) -> Texture2D:
+	if _current_role != null:
+		return _current_role.card_frame_texture
+	return null
+
+
+## 鼠标悬浮：卡牌**上浮**；移出：落回原位。
+func _on_hand_card_hover(entry: Dictionary, hovered: bool) -> void:
+	var node := entry.get("node") as CardView
+	if node == null:
+		return
+	var home: Vector2 = entry.get("home", Vector2.ZERO)
+	node.position = home - Vector2(0, in_game_settings.hand_hover_lift) if hovered else home
+
+
+## 手牌被点击：无目标的卡直接结算；有目标的卡进入瞄准（左键），右键取消瞄准。
+func _on_hand_card_input(event: InputEvent, entry: Dictionary) -> void:
+	if _battle == null:
+		return
+	var button := event as InputEventMouseButton
+	if button == null or not button.pressed:
+		return
+	if button.button_index == MOUSE_BUTTON_RIGHT:
+		_cancel_aim()
+		return
+	if button.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var card := entry.get("card") as CardDefinition
+	if card == null:
+		return
+	if not _battle.is_playable():
+		push_warning("现在不是出牌阶段。")
+		return
+	if card.needs_target():
+		# 已经在瞄准别的卡：先取消（会退回能量），再瞄准这一张
+		_cancel_aim()
+		_battle.begin_aim(card)
+	else:
+		_battle.play_card(card)
+	_refresh_battle_hud()
+
+
+## 当前显示的卡面张数（测试与调试用；瞄准中的卡不算）。
+func hand_card_count() -> int:
+	return _hand_cards.size()
+
+
+## 把战斗模块的状态显示到 HUD 上：三个牌堆的张数、能量、回合数、手牌张数。
+## **只读**——界面从不改战斗状态，按钮触发 `Battle` 的方法，再由信号回灌到这里。
+func _refresh_battle_hud() -> void:
+	_refresh_hand_area()
+	if _battle == null:
+		return
+	var sizes := _battle.pile_sizes()
+	_set_slot_label("DrawPile", str(sizes["draw"]))
+	_set_slot_label("DiscardPile", str(sizes["discard"]))
+	_set_slot_label("ExhaustPile", str(sizes["exhaust"]))
+	_set_slot_caption("EnergyButton", str(_battle.energy))
+	_set_slot_label(END_TURN_SLOT_ID, "第 %d 回合结束" % _battle.round_number)
+
+
+## 改某个 HUD 元素**内部**的文字（`Label`）。
+func _set_slot_label(slot_id: String, text: String) -> void:
+	var button := _hud_buttons.get(slot_id) as TextureButton
+	if button == null:
+		return
+	var label := button.get_node_or_null("Label") as Label
+	if label != null:
+		label.text = text
+
+
+## 改某个 HUD 元素**下方短标签**的文字（`Caption`）。
+func _set_slot_caption(slot_id: String, text: String) -> void:
+	var button := _hud_buttons.get(slot_id) as TextureButton
+	if button == null:
+		return
+	var label := button.get_node_or_null("Caption") as Label
+	if label != null:
+		label.text = text
 
 
 ## HUD 元素：三态贴图 + 内部文字 + 下方短标签。**不接战斗逻辑**，
-## 唯一例外是 `opens_esc_menu`（复用已有的 ESC 菜单，不新造暂停系统）。
+## 例外有三个：`opens_esc_menu`（复用已有的 ESC 菜单）、「回合结束」（驱动阶段机）、
+## 「能量」（瞄准时注入 1 点，见 `_on_energy_pressed`）。
 func _create_hud_button(definition: HudSlotDefinition) -> TextureButton:
 	var button := TextureButton.new()
 	button.name = definition.slot_id
@@ -335,6 +551,181 @@ func _refresh_icon_modulate(button: TextureButton) -> void:
 			button.modulate = in_game_settings.hud_icon_pressed_modulate
 		_:
 			button.modulate = Color.WHITE
+
+
+## 建立战斗模块并（配置里有暂定角色时）立刻开一局。
+## 逻辑与界面分离：`Battle` 只管规则，界面靠信号与只读状态刷新。
+func _setup_battle() -> void:
+	_battle = Battle.new()
+	_battle.hand_changed.connect(_refresh_battle_hud)
+	_battle.phase_changed.connect(_on_phase_changed)
+	if in_game_settings.character_role != null:
+		show_role(in_game_settings.character_role)
+		start_battle(in_game_settings.character_role)
+	else:
+		_refresh_battle_hud()
+
+
+## 阶段变化只用来刷新 HUD（手牌可点性、回合结束按钮等都由 `Battle` 的当前阶段决定）。
+func _on_phase_changed(_phase: int) -> void:
+	_refresh_battle_hud()
+
+
+## 瞄准覆盖层：准星 + 预计伤害。放在最上层（HUD 之后创建），只在瞄准时可见。
+## 全部 `MOUSE_FILTER_IGNORE`——准星不该挡住鼠标。
+func _setup_aim_layer() -> void:
+	_aim_layer = Control.new()
+	_aim_layer.name = "AimLayer"
+	_aim_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_aim_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_aim_layer.visible = false
+	add_child(_aim_layer)
+
+	_crosshair = TextureRect.new()
+	_crosshair.name = "Crosshair"
+	_crosshair.texture = in_game_settings.crosshair_texture
+	_crosshair.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_crosshair.stretch_mode = TextureRect.STRETCH_SCALE
+	_crosshair.size = in_game_settings.crosshair_size
+	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_aim_layer.add_child(_crosshair)
+
+	_aim_preview = Label.new()
+	_aim_preview.name = "DamagePreview"
+	_aim_preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_aim_preview.add_theme_font_size_override("font_size", in_game_settings.aim_preview_font_size)
+	_aim_preview.add_theme_color_override("font_color", in_game_settings.aim_preview_color)
+	_aim_layer.add_child(_aim_preview)
+
+
+## 每帧刷新准星位置、吸附状态与预计伤害（只在瞄准时）。
+func _process(_delta: float) -> void:
+	if _battle == null:
+		return
+	var aiming := _battle.aimed_card() != null
+	if _aim_layer.visible != aiming:
+		_aim_layer.visible = aiming
+		if not aiming:
+			_snapped_enemy = null
+		else:
+			# 刚进入瞄准：卡牌要从手牌里消失一张
+			_refresh_hand_area()
+	if not aiming:
+		return
+	_update_aim()
+
+
+## 准星跟随鼠标；接近可释放目标时**吸附**，离开一定距离后重新跟随。
+## 吸附/脱离用两个不同半径（`aim_snap_radius` < `aim_release_radius`），避免在边界处抖动。
+func _update_aim() -> void:
+	var mouse := get_global_mouse_position()
+	if _snapped_enemy != null and not is_instance_valid(_snapped_enemy):
+		_snapped_enemy = null
+	if _snapped_enemy != null:
+		var center := _enemy_center(_snapped_enemy)
+		if mouse.distance_to(center) > in_game_settings.aim_release_radius:
+			_snapped_enemy = null
+	if _snapped_enemy == null:
+		_snapped_enemy = _find_snap_target(mouse)
+
+	var half := in_game_settings.crosshair_size / 2.0
+	if _snapped_enemy != null:
+		_crosshair.texture = in_game_settings.crosshair_snap_texture
+		_crosshair.position = (_enemy_center(_snapped_enemy) - half).round()
+	else:
+		_crosshair.texture = in_game_settings.crosshair_texture
+		_crosshair.position = (mouse - half).round()
+
+	var damage := _battle.aimed_damage()
+	var injected := _battle.injected_points()
+	var text := "预计伤害 %d" % damage
+	if injected > 0:
+		text += "（注入 %d 点）" % injected
+	if _snapped_enemy == null:
+		text += "\n右键取消"
+	_aim_preview.text = text
+	_aim_preview.position = _crosshair.position + in_game_settings.aim_preview_offset
+	_aim_preview.reset_size()
+
+
+## 找出离给定位置最近、且在吸附半径内的敌人（可释放目标 = 右侧敌群里的任意一个）。
+## 公开是为了可测试：无窗口测试没法真的移动鼠标。
+func enemy_at(position: Vector2) -> Control:
+	return _find_snap_target(position)
+
+
+func _find_snap_target(mouse: Vector2) -> Control:
+	if _enemies == null:
+		return null
+	var best: Control = null
+	var best_distance := in_game_settings.aim_snap_radius
+	for child in _enemies.get_children():
+		var enemy := child as Control
+		if enemy == null:
+			continue
+		var distance := mouse.distance_to(_enemy_center(enemy))
+		if distance <= best_distance:
+			best_distance = distance
+			best = enemy
+	return best
+
+
+func _enemy_center(enemy: Control) -> Vector2:
+	return enemy.get_global_rect().get_center()
+
+
+## 右键取消：退回已注入的能量（用户明确要求），卡牌留在手牌。
+func _cancel_aim() -> void:
+	if _battle == null or _battle.aimed_card() == null:
+		return
+	_battle.cancel_aim()
+	_snapped_enemy = null
+	_refresh_battle_hud()
+
+
+## 瞄准状态下按鼠标：右键取消；左键只有在**吸附到目标**时才释放。
+func _input(event: InputEvent) -> void:
+	if _battle == null or _battle.aimed_card() == null:
+		return
+	var button := event as InputEventMouseButton
+	if button == null or not button.pressed:
+		return
+	if button.button_index == MOUSE_BUTTON_RIGHT:
+		_cancel_aim()
+		get_viewport().set_input_as_handled()
+	elif button.button_index == MOUSE_BUTTON_LEFT:
+		if _snapped_enemy == null:
+			# 没吸附到目标：不释放、也不取消（只有右键能取消）
+			return
+		release_aim_on(_snapped_enemy)
+		get_viewport().set_input_as_handled()
+
+
+## 对某个目标释放正在瞄准的卡（准星吸附到目标后左键走这里）。
+## 敌人这一轮**不掉血、不行动**——只把伤害记进日志与 `Battle.total_damage`。
+func release_aim_on(target: Control) -> bool:
+	if _battle == null or not _battle.release_aim(target):
+		return false
+	_snapped_enemy = null
+	_refresh_battle_hud()
+	return true
+
+
+## 点能量圆圈：瞄准时**注入 1 点**（花掉 1 点能量，按卡牌的 `inject_bonus` 增强效果）。
+func _on_energy_pressed() -> void:
+	if _battle == null:
+		return
+	if _battle.aimed_card() == null:
+		push_warning("先选一张有目标的卡再注入%s。" % _energy_label())
+		return
+	_battle.inject_point()
+	_refresh_battle_hud()
+
+
+func _energy_label() -> String:
+	if _current_role != null and not _current_role.energy_name.is_empty():
+		return _current_role.energy_name
+	return "能量"
 
 
 ## 组织用的整屏容器：自身忽略鼠标，不影响子控件的点击。

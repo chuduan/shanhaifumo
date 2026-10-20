@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="RoleDefinition" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/role_definition.gd" id="1_role_definition"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_poster.png" id="2_poster"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_cut.png" id="3_silhouette"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ultimate.png" id="4_ultimate"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_energy.png" id="5_energy"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ingame.png" id="6_ingame"]
+[ext_resource type="Texture2D" path="res://assets/textures/cards/yunlan/card_frame.png" id="7_card_frame"]
+[ext_resource type="Resource" path="res://data/decks/yunlan.tres" id="8_deck"]
+
+[resource]
+script = ExtResource("1_role_definition")
+role_id = "yunlan"
+display_name = "云岚"
+pollution_max_text = "100"
+draw_count = 4
+energy_name = "炁"
+progress_name = "进度"
+starting_energy = 3
+energy_per_turn = 1
+progress_per_damage = 1
+progress_per_energy = 10
+intro_text = "气功师"
+ability_text = "能量灌注：能将能量注入卡牌引发特殊效果"
+poster_texture = ExtResource("2_poster")
+silhouette_texture = ExtResource("3_silhouette")
+ultimate_texture = ExtResource("4_ultimate")
+energy_texture = ExtResource("5_energy")
+ingame_texture = ExtResource("6_ingame")
+card_frame_texture = ExtResource("7_card_frame")
+deck = ExtResource("8_deck")
