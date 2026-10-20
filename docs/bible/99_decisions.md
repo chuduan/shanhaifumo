@@ -541,3 +541,21 @@
   - **`main` 上没标识时按分支处理**（只写 98）：宁可多绕一步（过后由 main 操作者合并），也不要让一个来路不明的工作区直接往权威日志 99 里追加。
 - **影响：**`.gitignore`（新增 `.main_operator`）、`.main_operator`（**新建，本机私有、不提交**）；`docs/bible/98_branch_decisions.md`（重写为「规则 1 分工 / 2 编号 / 3 标识 / 4 清空时机 + 记录格式 + 合并记录 + 待确认」，原两条「待确认」已解决并注明）、`docs/prompt/update_bible.md`（第 3 步换成三分支判断 + 编号规则）、`agents.md`（文档位置表新增 `.main_operator`、末尾「任务结束后」改成三步判断）、[`_index.md`](_index.md)（开头提示补标识说明、速查表该行改写）、[`07_file_layout.md`](07_file_layout.md)（目录职责表新增 `.main_operator`、`.gitignore` 一行补充、98 一行补编号规则）、[`../handoff.md`](../handoff.md)（4.4 提交的规矩改成三分支判断）。
   **验证**：`git check-ignore -v .main_operator` 命中 `.gitignore:10`，`git status` 里**看不到**该文件（确认不上传）；`docs/` 全量相对链接 0 断链；决策编号 #1–#55 连续无重复；**本轮不动任何代码**，冒烟测试不受影响。
+
+## 决策 #56 — 2026-10-20
+
+- **决策内容：**采纳用户提供的猾褢（青丘密林·小怪）设计，登记「见则兴役」、劳役、斲木、穴伏与繇兆；新增 `enemies/huaihuai.gd` 作为意图循环骨架，实际战斗效果留待战斗系统支持后实现。
+- **理由：**用户提供原典依据、技能效果、破盾 / 未破盾分支与预设循环；当前 `EnemyBehavior` 只有战斗阶段意图钩子，无法读取玩家劳役状态或护盾破盾结果。具体效果数值与劳役计时未提供，因此不写入猜测值。
+- **影响：**敌人设定见 [`10_enemy.md`](10_enemy.md)「猾褢」；文件目录见 [`07_file_layout.md`](07_file_layout.md)；工程摘要见 [`_index.md`](_index.md)；新增 `enemies/huaihuai.gd`。Godot 4.7.2 的 `res://tools/list_enemies.gd` 自检识别猾褢并输出其意图循环。
+
+## 决策 #57 — 2026-10-20
+
+- **决策内容：**采纳用户提供的长右（弱怪）设计，登记「悲鸣」「四耳兴浪」「蛰水」及循环「悲鸣 → 四耳兴浪 → 蛰水 → 悲鸣」；新增 `enemies/changyou.gd` 作为意图循环骨架，实际战斗效果留待战斗系统支持后实现。
+- **理由：**用户提供原典依据、敌人定位、技能前摇与效果、预设循环；当前 `EnemyBehavior` 只按固定序列轮转意图，不能结算多段攻击、虚弱或护甲。具体数值未提供，因此不猜填参数。
+- **影响：**敌人设定见 [`10_enemy.md`](10_enemy.md)「长右」；文件目录见 [`07_file_layout.md`](07_file_layout.md)；工程摘要见 [`_index.md`](_index.md)；新增 `enemies/changyou.gd`。Godot 4.7.2 的 `res://tools/list_enemies.gd` 自检识别长右并输出预期循环。
+
+## 决策 #58 — 2026-10-20
+
+- **决策内容：**采纳用户提供的蛊雕（精英怪）设计，登记「泣音」「雕袭」「血食」「盘旋」及常规循环「泣音 → 雕袭 → 盘旋 → 泣音」；新增 `enemies/gudiao.gd` 作为意图循环骨架，条件技「血食」不放入无条件循环。
+- **理由：**用户提供原典依据、技能条件与常规循环；当前 `EnemyBehavior` 不能读取护盾抵挡结果、生命损失或流血层数，也不能按这些状态打断循环。相关数值未提供，因此不扩展引擎或自行补值。
+- **影响：**敌人设定见 [`10_enemy.md`](10_enemy.md)「蛊雕」；文件目录见 [`07_file_layout.md`](07_file_layout.md)；工程摘要见 [`_index.md`](_index.md)；新增 `enemies/gudiao.gd`。Godot 4.7.2 的 `res://tools/list_enemies.gd` 自检识别蛊雕并输出预期常规循环。
