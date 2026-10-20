@@ -179,8 +179,8 @@ func _apply_open_layout() -> void:
 	_left_scroll.position = Vector2(-map_settings.get_scroll_slide_distance(), 0.0)
 	_right_scroll.position = Vector2(
 		map_settings.get_scroll_size().x + map_settings.get_scroll_slide_distance(), 0.0)
-	_dark_fish.position = _fish_open_position(map_settings.dark_fish_texture_normal, true)
-	_light_fish.position = _fish_open_position(map_settings.light_fish_texture_normal, false)
+	_dark_fish.position = _fish_open_position(map_settings.dark_fish_texture_normal, false)
+	_light_fish.position = _fish_open_position(map_settings.light_fish_texture_normal, true)
 	_state = MapState.OPEN
 
 
@@ -193,9 +193,9 @@ func _animate_scrolls_and_fish(to_open: bool) -> void:
 		tween.tween_property(_left_scroll, "position:x", -slide, duration)
 		tween.tween_property(_right_scroll, "position:x", scroll_width + slide, duration)
 		tween.tween_property(_dark_fish, "position",
-			_fish_open_position(map_settings.dark_fish_texture_normal, true), duration)
+			_fish_open_position(map_settings.dark_fish_texture_normal, false), duration)
 		tween.tween_property(_light_fish, "position",
-			_fish_open_position(map_settings.light_fish_texture_normal, false), duration)
+			_fish_open_position(map_settings.light_fish_texture_normal, true), duration)
 	else:
 		tween.tween_property(_left_scroll, "position:x", 0.0, duration)
 		tween.tween_property(_right_scroll, "position:x", scroll_width, duration)
@@ -284,8 +284,8 @@ func _find_map_index(entry_fish: MapDefinition.EntryFish) -> int:
 
 
 func _should_rotate(target: int) -> bool:
-	# 除「首次从闭卷状态经阴鱼进入默认地图」外，每次进入地图都让阴阳鱼整体转 180°。
-	if _current_map_index < 0 and map_settings.maps[target].entry_fish == MapDefinition.EntryFish.DARK:
+	# 首次进入默认地图不旋转；其余地图切换都让阴阳鱼整体转 180°。
+	if _current_map_index < 0 and target == 0:
 		return false
 	return true
 

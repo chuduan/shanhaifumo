@@ -29,7 +29,7 @@ func _visual_rect(node: Control, rotated: bool) -> Rect2:
 
 
 ## 像素级比较，容差 0.5px。
-## 经父节点旋转的控件其全局坐标带浮点累积误差（实测阳鱼左沿 0.000183、尺寸 241.9998），
+## 经父节点旋转的控件其全局坐标带浮点累积误差，
 ## 不能用 is_equal_approx —— 它在 0 附近的绝对容差只有 1e-5，会误判。
 func _near(value: float, expected: float) -> bool:
 	return absf(value - expected) <= 0.5
@@ -60,8 +60,8 @@ func _run_test() -> void:
 	assert(map.get_current_map_index() == -1)
 	assert(is_equal_approx(fish_group.rotation, 0.0))
 
-	# ---- 点阴鱼进入山经：不旋转，直接开卷 ----
-	dark_fish.pressed.emit()
+	# ---- 点阳鱼进入山经：首次进入默认地图不旋转，直接开卷 ----
+	light_fish.pressed.emit()
 	await _wait_until_idle(map)
 	assert(not map.is_animating())
 	assert(map.is_open())
@@ -79,23 +79,23 @@ func _run_test() -> void:
 	assert(is_equal_approx(left_scroll.position.x + scroll_width, rod_width))
 	assert(is_equal_approx(right_scroll.position.x + rod_width, scroll_width * 2.0))
 
-	# 开卷：两条鱼分开停在左右两侧，且不压住关卡按钮行。
-	assert(dark_fish.global_position.x < settings.symbol_center.x)
-	assert(light_fish.global_position.x > settings.symbol_center.x)
-	# 两条鱼的外沿正好贴住屏幕左右边缘（阴鱼左沿=0、阳鱼右沿=1920）。
-	assert(_near(_visual_rect(dark_fish, false).position.x, settings.fish_open_edge_margin))
-	assert(_near(_visual_rect(light_fish, false).end.x, settings.symbol_center.x * 2.0))
+	# 开卷：阳鱼所在的左半部向左、阴鱼所在的右半部向右，不能交叉穿过彼此。
+	assert(light_fish.global_position.x < settings.symbol_center.x)
+	assert(dark_fish.global_position.x > settings.symbol_center.x)
+	# 两条鱼的外沿正好贴住屏幕左右边缘（阳鱼左沿=0、阴鱼右沿=1920）。
+	assert(_near(_visual_rect(light_fish, false).position.x, settings.fish_open_edge_margin))
+	assert(_near(_visual_rect(dark_fish, false).end.x, settings.symbol_center.x * 2.0))
 	# 槽位按各自宽度算：不能用「距中心固定距离」，两条鱼宽度不同。
-	assert(_near(dark_fish.position.x, -settings.symbol_center.x + settings.fish_open_edge_margin))
-	assert(_near(light_fish.position.x,
-		settings.symbol_center.x - settings.light_fish_texture_normal.get_size().x - settings.fish_open_edge_margin))
+	assert(_near(light_fish.position.x, -settings.symbol_center.x + settings.fish_open_edge_margin))
+	assert(_near(dark_fish.position.x,
+		settings.symbol_center.x - settings.dark_fish_texture_normal.get_size().x - settings.fish_open_edge_margin))
 	var lowest_button_edge := 0.0
 	for child in buttons.get_children():
 		lowest_button_edge = maxf(lowest_button_edge, child.position.y + child.size.y)
 	assert(lowest_button_edge < settings.symbol_center.y - settings.dark_fish_texture_normal.get_size().y * 0.5)
 
-	# ---- 点阳鱼切到海经：卷轴并拢 → 整体旋转 180° 并换图 → 再开卷 ----
-	light_fish.pressed.emit()
+	# ---- 点阴鱼切到海经：卷轴并拢 → 整体旋转 180° 并换图 → 再开卷 ----
+	dark_fish.pressed.emit()
 	await _wait_until_idle(map)
 	assert(not map.is_animating())
 	assert(map.is_open())
@@ -106,26 +106,26 @@ func _run_test() -> void:
 	assert(sea_button != null)
 	assert((sea_button.position + sea_button.size * 0.5).is_equal_approx(sea.level_buttons[0].button_position))
 
-	# 旋转 180° 后两条鱼的左右位置互换：阴鱼到右侧、阳鱼到左侧。
+	# 旋转 180° 后两条鱼的左右位置互换：阴鱼到左侧、阳鱼到右侧。
 	# 鱼在组内的本地坐标不变，互换体现在「组的旋转」上，所以要看屏幕坐标。
-	assert(dark_fish.global_position.x > settings.symbol_center.x)
-	assert(light_fish.global_position.x < settings.symbol_center.x)
-	# 换边之后仍然贴边：阴鱼右沿=1920、阳鱼左沿=0。
-	assert(_near(_visual_rect(dark_fish, true).end.x, settings.symbol_center.x * 2.0))
-	assert(_near(_visual_rect(light_fish, true).position.x, settings.fish_open_edge_margin))
+	assert(dark_fish.global_position.x < settings.symbol_center.x)
+	assert(light_fish.global_position.x > settings.symbol_center.x)
+	# 换边之后仍然贴边：阴鱼左沿=0、阳鱼右沿=1920。
+	assert(_near(_visual_rect(dark_fish, true).position.x, settings.fish_open_edge_margin))
+	assert(_near(_visual_rect(light_fish, true).end.x, settings.symbol_center.x * 2.0))
 
-	# ---- 再点阴鱼切回山经：又转 180° ----
-	dark_fish.pressed.emit()
+	# ---- 再点阳鱼切回山经：又转 180° ----
+	light_fish.pressed.emit()
 	await _wait_until_idle(map)
 	assert(not map.is_animating())
 	assert(map.get_current_map_index() == 0)
 	assert(is_equal_approx(fish_group.rotation, TAU))
 	assert(buttons.get_child_count() == mountain.level_buttons.size())
 
-	# ---- 点当前地图对应的鱼：不做任何切换 ----
+	# ---- 再点当前山经对应的阳鱼：不做任何切换 ----
 	var rotation_before := fish_group.rotation
 	var index_before: int = map.get_current_map_index()
-	dark_fish.pressed.emit()
+	light_fish.pressed.emit()
 	await _wait_until_idle(map)
 	assert(map.get_current_map_index() == index_before)
 	assert(is_equal_approx(fish_group.rotation, rotation_before))

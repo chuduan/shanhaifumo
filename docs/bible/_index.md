@@ -67,6 +67,7 @@
 | 给角色配专属卡牌外框或加卡插画 | [`05_ui_hud.md`](05_ui_hud.md)、[`11_assets.md`](11_assets.md) 与 [`14_roles.md`](14_roles.md) | 贴图放 `assets/textures/cards/<role_id>/`（`card_frame.png` 是该角色的外框，卡插画用 `<card_id>.png`）；外框挂到角色的 `card_frame_texture`。 |
 | 调整战斗场景的地面、人物落位或敌群排布 | [`05_ui_hud.md`](05_ui_hud.md) 与 `data/in_game_settings.tres` | 全部坐标/尺寸/纵深参数都在配置里；**人物脚底由 `character_foot`（脚底中心点）贴地**，敌群数量走 `set_enemies()`、排布走 `enemy_layout()`；敌人不带常驻血条，中央战场（400–1500 × 180–680）不放常驻 UI。 |
 | 增删战斗场景的 HUD 元素（按钮 / 牌堆 / 圆圈） | [`05_ui_hud.md`](05_ui_hud.md) 与 `data/in_game_settings.tres` 的 `hud_slots` | 加一个元素只加一条 `HudSlotDefinition`（`slot_id` 即节点名、`group` 决定挂在哪个 HUD 分区）；三态贴图必须齐；`dimmed` 表示不可用；坐标是设计空间绝对值。 |
+| 调整战斗手牌的选中、瞄准或取消反馈 | [`05_ui_hud.md`](05_ui_hud.md)、[`09_cards.md`](09_cards.md) 与 `data/in_game_settings.tres` | 有目标的卡瞄准时浮在屏幕中央、以 `aimed_card_opacity` 透明度显示；取消回原位，成功释放后进入弃牌堆。 |
 | 调整关卡内的阶段构成、顺序或阶段背景 | [`12_levels.md`](12_levels.md) 与 [`11_assets.md`](11_assets.md) | 一关固定 5 个阶段（两次普通、一次精英、一次奇遇、一次领主），顺序不可调换；背景是 `level{关卡号}_{阶段号}_background.png`。 |
 | 调整某个角色各自的出牌机制 | [`14_roles.md`](14_roles.md)、[`01_core_loop.md`](01_core_loop.md) 与 [`09_cards.md`](09_cards.md) | 角色机制归角色自身定义，不要用分支塞进公共流程；可选角色由角色选择界面决定。 |
 | 加卡组、改某角色的起手牌 | [`09_cards.md`](09_cards.md) 与 [`14_roles.md`](14_roles.md) | 卡组是 `data/decks/<role_id>.tres`（`DeckDefinition` = 若干「卡 + 张数」），由 `RoleDefinition.deck` 引用；**加牌只改配置**，不要写脚本。 |
@@ -78,7 +79,7 @@
 | 调整一次战斗的胜负判定或规则边界 | [`03_rules.md`](03_rules.md) | 可调核心数值集中维护，不散落到脚本硬编码。 |
 | 调整局外流程的步骤、顺序或返回路径 | [`13_outer_flow.md`](13_outer_flow.md) | 该流程被不变量 6 锁定；删步骤或改顺序必须先改不变量。 |
 | 调整地图界面的关卡按钮、坐标或配色 | [`05_ui_hud.md`](05_ui_hud.md)、[`11_assets.md`](11_assets.md) 与 `data/map_settings.tres` | 关卡按钮与坐标都在配置里增删；`button_position` 是圆心坐标，不要在脚本里写死位置。 |
-| 调整地图切换、卷轴开合或阴阳鱼 | [`05_ui_hud.md`](05_ui_hud.md)、[`13_outer_flow.md`](13_outer_flow.md) 与 `data/map_settings.tres` | 闭卷/开卷、旋转与间距全部在配置里；旋转是整体 180° 并保持，除首次经阴鱼进入默认地图外每次都转；阴阳鱼是三态贴图（悬停/按下换色），**换色要改 PNG、不是改代码**。 |
+| 调整地图切换、卷轴开合或阴阳鱼 | [`05_ui_hud.md`](05_ui_hud.md)、[`11_assets.md`](11_assets.md)、[`13_outer_flow.md`](13_outer_flow.md) 与 `data/map_settings.tres` | 闭卷/开卷、旋转与间距全部在配置里；旋转是整体 180° 并保持，首次进入默认地图（山经）不旋转，其余每次都转；阳鱼进入山经、阴鱼进入海经；阴阳鱼按切割示意拆为三态贴图，**换色要改 PNG、不是改代码**。 |
 | 新增一张地图或调整地图切换 | [`05_ui_hud.md`](05_ui_hud.md)、[`13_outer_flow.md`](13_outer_flow.md) 与 [`11_assets.md`](11_assets.md) | 一个 `MapScreen` 场景承载多张地图；每张地图有自己的背景、关卡按钮与 `entry_fish`，在 `map_settings.tres` 的 `maps` 里增删。 |
 | 调整角色选择界面的布局、按钮或奥义明暗 | [`05_ui_hud.md`](05_ui_hud.md) 与 `data/role_select_settings.tres` | 全部坐标、贴图与奥义明暗参数都在配置里；奥义**不用三态贴图**、靠 `modulate` 明暗变化，别给它加三态；奥义排在描述面板右上角、坐标是**面板内偏移**；「开始战斗」是流程第四步的入口，目标路径留空表示尚未接通。 |
 | 调整玩家角色名单、起始牌组或角色选择所需信息 | [`14_roles.md`](14_roles.md) 与 [`13_outer_flow.md`](13_outer_flow.md) | 加角色只需往 `role_select_settings.tres` 的 `roles` 数组加条目，不必改脚本；角色贴图以 `role_id` 为前缀放 `assets/textures/roles/`；共用实体约定在 [`02_entities.md`](02_entities.md)，不要给某个角色在公共流程里开分支。 |

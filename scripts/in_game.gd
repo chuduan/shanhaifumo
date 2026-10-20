@@ -44,6 +44,11 @@ var _icon_mask_material: ShaderMaterial
 var _hand_area: Control
 ## 显示中的手牌：[{card, node, home}]，`home` 是未上浮时的原位。
 var _hand_cards: Array[Dictionary] = []
+## 瞄准时置于屏幕中央的卡牌层。
+var _selected_card_layer: Control
+## 当前瞄准的卡面节点及其在手牌中的原始索引。
+var _aimed_card_view: CardView
+var _aimed_card_index: int = -1
 ## 战斗模块（逻辑与界面分离，见 `scripts/battle.gd`）。
 var _battle: Battle
 ## 战斗是否已经启动（没启动时界面保持纯布局状态）。
@@ -291,11 +296,12 @@ func _build_hand_slots(parent: Node) -> void:
 
 ## 重建手牌：每张手牌一个 `Card.tscn` 实例。
 ##
-## 瞄准中的那张卡**不显示**——但它**仍在手牌里**（四堆守恒不破）。因为同名牌是同一个资源实例
-## （见 [`09_cards.md`]），这里按"张数"少画一张，而不是按引用筛掉某一张。
+## 瞄准中的卡从手牌区移到屏幕中央；规则上仍属于手牌，四堆守恒不变。
 func _refresh_hand_area() -> void:
 	if _hand_area == null or in_game_settings == null:
 		return
+	if _battle != null and _battle.aimed_card() == null and _aimed_card_view != null:
+		_remove_aimed_card_view()
 	for child in _hand_area.get_children():
 		if child.name.begins_with("Slot") or child.name.begins_with("HandCard"):
 			_hand_area.remove_child(child)
@@ -304,34 +310,41 @@ func _refresh_hand_area() -> void:
 	if not _battle_started or _battle == null:
 		_build_placeholder_slots(in_game_settings.hand_slot_count)
 		return
-	var count := _battle.hand_size()
-	if _battle.aimed_card() != null:
-		count = maxi(0, count - 1)
+	var cards := _battle.piles.hand.get_cards()
+	var aimed_card_index := _aimed_card_index if _battle.aimed_card() != null else -1
+	var count := cards.size()
+	if aimed_card_index >= 0 and aimed_card_index < cards.size():
+		count -= 1
 	if count <= 0:
 		return
-	var cards := _battle.piles.hand.get_cards()
 	var positions := in_game_settings.hand_slot_positions(count)
 	var scene := load(CARD_SCENE) as PackedScene
 	if scene == null:
 		push_error("找不到卡面场景 %s，手牌退回占位卡槽。" % CARD_SCENE)
 		_build_placeholder_slots(count)
 		return
-	for index in mini(count, positions.size()):
+	var display_index := 0
+	for card_index in cards.size():
+		if card_index == aimed_card_index:
+			continue
+		if display_index >= positions.size():
+			break
 		var card := scene.instantiate() as CardView
 		if card == null:
 			continue
-		card.name = "HandCard%d" % index
+		card.name = "HandCard%d" % display_index
 		# 卡面 220×320，缩到 hand_slot_size（176×256）正好放进手牌区
 		card.scale = Vector2.ONE * in_game_settings.hand_card_scale
-		card.position = positions[index]
+		card.position = positions[display_index]
 		_hand_area.add_child(card)
-		var definition: CardDefinition = cards[index % cards.size()]
+		var definition: CardDefinition = cards[card_index]
 		card.show_card(definition, _frame_for_definition(definition))
 		var entry := {"card": definition, "node": card, "home": card.position}
 		_hand_cards.append(entry)
 		card.mouse_entered.connect(_on_hand_card_hover.bind(entry, true))
 		card.mouse_exited.connect(_on_hand_card_hover.bind(entry, false))
 		card.gui_input.connect(_on_hand_card_input.bind(entry))
+		display_index += 1
 
 
 ## 战斗没启动时的占位卡槽。
@@ -384,12 +397,52 @@ func _on_hand_card_input(event: InputEvent, entry: Dictionary) -> void:
 		push_warning("现在不是出牌阶段。")
 		return
 	if card.needs_target():
-		# 已经在瞄准别的卡：先取消（会退回能量），再瞄准这一张
-		_cancel_aim()
-		_battle.begin_aim(card)
+		if _battle.aimed_card() != null:
+			_cancel_aim()
+			return
+		if not _move_card_to_selected_layer(entry):
+			return
+		if not _battle.begin_aim(card):
+			_remove_aimed_card_view()
 	else:
 		_battle.play_card(card)
 	_refresh_battle_hud()
+
+
+## 把被选中的手牌移到屏幕正中央，等待玩家瞄准并释放或取消。
+func _move_card_to_selected_layer(entry: Dictionary) -> bool:
+	var card_view := entry.get("node") as CardView
+	if card_view == null or _selected_card_layer == null:
+		push_error("无法显示选中的卡牌：手牌节点或 SelectedCardLayer 不存在。")
+		return false
+	_aimed_card_index = -1
+	for index in _hand_cards.size():
+		if _hand_cards[index].get("node") == card_view:
+			_aimed_card_index = index
+			break
+	if _aimed_card_index < 0:
+		push_error("无法显示选中的卡牌：该卡不在当前手牌视图中。")
+		return false
+
+	_aimed_card_view = card_view
+	_hand_area.remove_child(card_view)
+	_selected_card_layer.add_child(card_view)
+	card_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_view.modulate = Color(1.0, 1.0, 1.0, in_game_settings.aimed_card_opacity)
+	var displayed_size := card_view.size * card_view.scale
+	card_view.position = (get_viewport_rect().size - displayed_size) / 2.0
+	return true
+
+
+## 瞄准结束后移除中央卡面；手牌刷新会按牌堆状态重新创建剩余卡面。
+func _remove_aimed_card_view() -> void:
+	if _aimed_card_view != null and is_instance_valid(_aimed_card_view):
+		var parent := _aimed_card_view.get_parent()
+		if parent != null:
+			parent.remove_child(_aimed_card_view)
+		_aimed_card_view.queue_free()
+	_aimed_card_view = null
+	_aimed_card_index = -1
 
 
 ## 当前显示的卡面张数（测试与调试用；瞄准中的卡不算）。
@@ -580,6 +633,7 @@ func _setup_aim_layer() -> void:
 	_aim_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_aim_layer.visible = false
 	add_child(_aim_layer)
+	_selected_card_layer = _create_group(_aim_layer, "SelectedCardLayer")
 
 	_crosshair = TextureRect.new()
 	_crosshair.name = "Crosshair"

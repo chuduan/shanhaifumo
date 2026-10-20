@@ -26,7 +26,7 @@ func _run_test() -> void:
 
 	var mountain := settings.maps[0]
 	assert(mountain.map_id == "mountain")
-	assert(mountain.entry_fish == MapDefinition.EntryFish.DARK)
+	assert(mountain.entry_fish == MapDefinition.EntryFish.LIGHT)
 	assert(mountain.background_texture != null)
 	assert(mountain.level_buttons.size() == 6)
 	for index in mountain.level_buttons.size():
@@ -39,7 +39,7 @@ func _run_test() -> void:
 
 	var sea := settings.maps[1]
 	assert(sea.map_id == "sea")
-	assert(sea.entry_fish == MapDefinition.EntryFish.LIGHT)
+	assert(sea.entry_fish == MapDefinition.EntryFish.DARK)
 	assert(sea.background_texture != null)
 	assert(sea.background_texture != mountain.background_texture)
 	assert(sea.level_buttons.size() == 1)
@@ -58,10 +58,10 @@ func _run_test() -> void:
 	assert(settings.get_scroll_slide_distance() == 760.0)
 
 	# 阴阳鱼：拼合尺寸与两条鱼在拼合中的相对位置。
-	# 两张贴图已按「补缝」重做（源图两半面积差 16%、不全等），这组数值把它们拼成完整圆。
-	assert(settings.symbol_size == Vector2(396, 397))
-	assert(settings.dark_fish_offset_in_symbol == Vector2(0, 0))
-	assert(settings.light_fish_offset_in_symbol == Vector2(154, 0))
+	# 按切割示意中的上圆右半弧与下圆左半弧拆分，偏移用于复原完整图案。
+	assert(settings.symbol_size == Vector2(400, 395))
+	assert(settings.dark_fish_offset_in_symbol == Vector2(112, 0))
+	assert(settings.light_fish_offset_in_symbol == Vector2(0, 0))
 	assert(settings.symbol_center == Vector2(960, 540))
 	assert(settings.dark_fish_texture_normal != settings.light_fish_texture_normal)
 
@@ -140,6 +140,7 @@ func _run_test() -> void:
 		[settings.light_fish_texture_normal, settings.light_fish_texture_hover,
 			settings.light_fish_texture_pressed],
 	]
+	var fish_opaque_areas: Array[int] = []
 	for group in fish_states:
 		# 三态必须共用同一画布尺寸，否则切换状态时鱼会跳大小；
 		# 几何尺寸（拼合偏移、贴边槽位）统一按普通态算，尺寸不一致就会整体错位。
@@ -153,6 +154,7 @@ func _run_test() -> void:
 		for index in range(3, alpha_reference.size(), 4):
 			if alpha_reference[index] > 127:
 				opaque_count += 1
+		fish_opaque_areas.append(opaque_count)
 		for texture in group:
 			var data: PackedByteArray = texture.get_image().get_data()
 			mismatch = 0
@@ -164,7 +166,7 @@ func _run_test() -> void:
 		assert(_rgb_differs(group[1], group[2]), "阴阳鱼按下态与悬停态颜色相同")
 
 		# 命中区必须跟随鱼身形状，不能是整个矩形：
-		# 鱼身只占画布约六成（阴鱼矩形内有 18189 px 是透明死区），
+		# 鱼贴图带透明边角，
 		# 不给掩码时鼠标落在透明处也会变色，闭卷时两条鱼的矩形还会互相抢悬停。
 		var fish: TextureButton = dark_fish if group == fish_states[0] else light_fish
 		var mask: BitMap = fish.texture_click_mask
@@ -172,9 +174,13 @@ func _run_test() -> void:
 		var mask_size := mask.get_size()
 		var texture_size: Vector2 = group[0].get_size()
 		assert(mask_size.x == int(texture_size.x) and mask_size.y == int(texture_size.y))
-		# 掩码置位数应约等于贴图的不透明像素数（容差 1%）；若掩码退化成整块矩形，这里会差 60% 以上。
+		# 掩码置位数应约等于贴图的不透明像素数（容差 1%）；若退化成整块矩形，比例会明显偏高。
 		assert(absf(mask.get_true_bit_count() - opaque_count) / float(opaque_count) < 0.01,
 			"阴阳鱼命中掩码与鱼身形状不符")
+
+	assert(float(maxi(fish_opaque_areas[0], fish_opaque_areas[1])) /
+		float(mini(fish_opaque_areas[0], fish_opaque_areas[1])) < 1.05,
+		"阴阳鱼可见面积应接近")
 
 	# 闭卷时两条鱼拼合成完整图案并居中：拼合整体中心应落在屏幕正中心。
 	var symbol_left := minf(dark_fish.position.x, light_fish.position.x)
@@ -183,8 +189,7 @@ func _run_test() -> void:
 	var symbol_bottom := maxf(dark_fish.position.y + dark_fish.size.y, light_fish.position.y + light_fish.size.y)
 	var symbol_center := Vector2((symbol_left + symbol_right) * 0.5, (symbol_top + symbol_bottom) * 0.5) + settings.symbol_center
 	assert(symbol_center.is_equal_approx(settings.symbol_center))
-	# 拼合整体尺寸必须与配置一致：这保证两条鱼拼成一枚完整太极、中间不留缝。
-	# 源图的两半面积差 16%、形状不全等，若偏移或贴图被改回未补缝的版本，这里会立刻失败。
+	# 拼合整体尺寸必须与配置一致：这保证按示意圆弧切开的两半回到原图位置。
 	assert(is_equal_approx(symbol_right - symbol_left, settings.symbol_size.x))
 	assert(is_equal_approx(symbol_bottom - symbol_top, settings.symbol_size.y))
 
@@ -195,7 +200,7 @@ func _run_test() -> void:
 		for index in range(3, data.size(), 4):
 			if data[index] > 127:
 				opaque_total += 1
-	var circle_area := PI * pow(settings.symbol_size.x * 0.5, 2.0)
+	var circle_area := PI * settings.symbol_size.x * settings.symbol_size.y * 0.25
 	assert(absf(opaque_total - circle_area) / circle_area < 0.02)
 
 	# 闭卷时下层已经铺好默认地图（山经）的关卡按钮，开卷时露出的就是它。

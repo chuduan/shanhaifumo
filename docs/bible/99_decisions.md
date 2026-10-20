@@ -619,3 +619,44 @@
   - 测试：`tests/map_screen_smoke.gd`（改为校验轴体/桌面尺寸、两块的位置/尺寸/`flip_h`、鼠标过滤）、`tests/map_switch_smoke.gd`（改用推算值）。
   - 文档：[`11_assets.md`](11_assets.md)（`map/` 文件清单、两张贴图的画布与引用者、卷轴说明三条）、[`07_file_layout.md`](07_file_layout.md)（目录树）、[`08_naming.md`](08_naming.md)（字段 / 函数 / 节点 / 贴图名单）、[`05_ui_hud.md`](05_ui_hud.md)（闭卷 / 开卷两处改称「轴体 / 桌面」）。
   **验证**：`map_screen_smoke`、`map_switch_smoke` 通过；`scene_preview.gd` 截 `MapScreen` 实测闭卷配色与边界位置如上；`docs/` 链接 0 断链。
+## 决策 #65 — 2026-10-21
+
+- **决策内容：**按用户切割示意，以上方红圈右半圆弧和下方红圈左半圆弧作为分界，重新从原图提取阴阳鱼。
+- **理由：**前次切割未遵循用户给出的具体圆弧示意；按指定分界重切后，两块贴图的可见面积和尺寸接近。
+- **影响：**六张地图鱼贴图、`data/map_settings.tres`、`scripts/map_settings.gd`、`scripts/click_mask.gd`、`tests/map_screen_smoke.gd`、`docs/bible/05_ui_hud.md` 与 `docs/bible/11_assets.md`。验证：重新导入后运行地图界面与地图切换冒烟测试。
+
+## 决策 #66 — 2026-10-21
+
+- **决策内容：**开卷时按闭卷图案的两半位置向外移动：浅色阳鱼向左、深色阴鱼向右；旋转后保持同一组本地目标位置，由整体旋转决定屏幕方向。
+- **理由：**鱼片原先的开卷目标方向与闭卷时的半边位置相反，导致两鱼相向穿插，而不是向外打开。
+- **影响：**`scripts/map_screen.gd`（开卷目标）、`tests/map_switch_smoke.gd`（方向、贴边及旋转断言）、`docs/bible/05_ui_hud.md`（开卷方向约定）。验证：`map_screen_smoke.gd`、`map_switch_smoke.gd` 通过。
+
+## 决策 #67 — 2026-10-21
+
+- **决策内容：**点击阳鱼进入山经、点击阴鱼进入海经；首次进入默认地图山经时不旋转阴阳鱼。
+- **理由：**明确两条鱼与地图的入口对应关系，并让首次进入默认地图保持初始朝向。
+- **影响：**`data/map_settings.tres`（入口鱼配置）、`scripts/map_screen.gd`（默认地图首次进入的旋转判断）、`tests/map_screen_smoke.gd`、`tests/map_switch_smoke.gd`、`docs/bible/05_ui_hud.md` 与 `docs/bible/_index.md`。
+
+## 决策 #68 — 2026-10-20
+
+- **决策内容：**完成猾褢战斗规则与状态设计，确认其行动数值、劳役与虚弱结算、穴伏分支及繇兆规则。
+- **理由：**明确猾褢的完整战斗循环和相关状态时序，消除其技能伤害、护盾、状态阈值与分支行动的待定口径。
+- **影响：**更新 `docs/bible/02_entities.md`、`03_rules.md`、`10_enemy.md`、`_index.md`、`docs/setting/enemies.md`、`states.md` 与 `docs/Priority_Backlog.md`；确认虚弱减伤 25%、每层持续 1 个玩家回合并在减伤后四舍五入，护盾 1:1 抵伤，猾褢生命值每场均匀随机取 45–49。仅更新文档，未新增运行时数据或代码；`git diff --check` 通过。
+
+## 决策 #69 — 2026-10-20
+
+- **决策内容：**完成长右战斗规则与数值设计，确认其生命值范围、行动循环、攻击、虚弱及蛰水护盾规则。
+- **理由：**明确长右的完整战斗循环、技能数值与护盾持续时点，消除其意图效果与状态施加的待定口径。
+- **影响：**更新 `docs/bible/03_rules.md`、`10_enemy.md`、`_index.md`、`docs/setting/enemies.md` 与 `docs/Priority_Backlog.md`；确认长右生命值每场均匀随机取 33–39，悲鸣造成 8 点伤害，四耳兴浪造成 9 段、每段 1 点并在整招后施加 1 层虚弱，蛰水获得 16 点护盾并持续至后续玩家弃牌阶段结束。仅更新文档，未新增运行时数据或代码；`git diff --check` 通过。
+
+## 决策 #70 — 2026-10-21
+
+- **决策内容：**瞄准中的选中卡以 0.3 透明度浮在屏幕中央，成功使用后移除，取消时返回原手牌位置。
+- **理由：**让玩家在瞄准与选择是否使用期间持续看见所选卡牌，并明确取消和成功使用后的视觉反馈。
+- **影响：**`scripts/in_game.gd`、`scripts/in_game_settings.gd`、`data/in_game_settings.tres`、`tests/in_game_smoke.gd`、`docs/bible/05_ui_hud.md`、`docs/bible/08_naming.md`、`docs/bible/09_cards.md`、`docs/bible/_index.md` 与 `docs/Priority_Backlog.md`。验证：`in_game_smoke.gd`、`battle_smoke.gd`、`card_piles_smoke.gd` 通过。
+
+## 决策 #71 — 2026-10-21
+
+- **决策内容：**取消瞄准时直接移除中央临时卡面，再依据当前手牌堆重建手牌区卡面，不再先将中央卡面重挂回手牌区。
+- **理由：**重挂后立即销毁旧卡面并重建手牌视图，会让节点在同一次刷新中经历重复挂载与移除；按牌堆状态重建可避免取消后出现多余卡面贴图。
+- **影响：**`scripts/in_game.gd`、`tests/in_game_smoke.gd`、`docs/bible/05_ui_hud.md` 与 `docs/bible/09_cards.md`。验证：`in_game_smoke.gd`、`battle_smoke.gd`、`card_piles_smoke.gd` 通过，`git diff --check` 通过。

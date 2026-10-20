@@ -432,6 +432,7 @@ func _run_test() -> void:
 	var energy_before := battle.energy
 	var first_card := _first_hand_card(hand_node)
 	assert(first_card != null, "手牌里应有卡面")
+	var first_card_home := first_card.position
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
@@ -439,7 +440,15 @@ func _run_test() -> void:
 	assert(battle.aimed_card() != null, "点手牌应进入瞄准")
 	await process_frame
 	assert(screen.get_node("AimLayer").visible, "瞄准时应显示准星层")
-	assert(screen.hand_card_count() == card_count - 1, "瞄准中的卡不再显示（但仍留在手牌）")
+	assert(screen.hand_card_count() == card_count - 1, "瞄准中的卡应从手牌区移出")
+	var selected_card_layer := screen.get_node("AimLayer/SelectedCardLayer") as Control
+	assert(selected_card_layer.get_child_count() == 1, "瞄准中的卡应浮在选中卡牌层")
+	var selected_card := selected_card_layer.get_child(0) as CardView
+	assert(selected_card != null, "浮动卡牌仍应是 CardView")
+	assert(is_equal_approx(selected_card.modulate.a, settings.aimed_card_opacity),
+		"选中卡牌透明度应采用配置值 %.2f" % settings.aimed_card_opacity)
+	assert(_visual_rect(selected_card).get_center().is_equal_approx(VIEWPORT / 2.0),
+		"瞄准中的卡牌应位于屏幕正中央")
 	assert(battle.pile_sizes()["hand"] == card_count, "瞄准不改变手牌张数")
 
 	# 点能量圆圈 = 注入 1 点
@@ -458,6 +467,12 @@ func _run_test() -> void:
 	assert(battle.energy == energy_before, "取消应退回已注入的能量")
 	await process_frame
 	assert(not screen.get_node("AimLayer").visible, "取消后准星层应隐藏")
+	assert(selected_card_layer.get_child_count() == 0, "取消后中央选中卡面应移除")
+	assert(_first_hand_card(hand_node).position.is_equal_approx(first_card_home),
+		"取消后卡牌应回到原来的手牌位置")
+	await process_frame
+	assert(_hand_card_view_count(hand_node) == card_count,
+		"取消后手牌区只能有原来的卡面数量，不能残留重复贴图")
 
 	# 敌人可被吸附（可释放目标），再走一次完整的瞄准 → 注入 → 释放
 	var enemies_node := screen.get_node_or_null("Battlefield/Enemies")
@@ -478,6 +493,7 @@ func _run_test() -> void:
 	energy_btn.pressed.emit()
 	assert(screen.release_aim_on(first_enemy), "吸附到目标后应能释放")
 	assert(battle.aimed_card() == null, "释放后不再瞄准")
+	assert(selected_card_layer.get_child_count() == 0, "使用后浮动卡牌应消失")
 	assert(battle.last_damage == 10, "注入 1 点应造成 10 点伤害（实际 %d）" % battle.last_damage)
 	assert(screen.hand_card_count() == card_count - 1, "释放后手牌少一张")
 
@@ -554,6 +570,14 @@ func _first_hand_card(hand_node: Node) -> CardView:
 		if child.name.begins_with("HandCard"):
 			return child as CardView
 	return null
+
+
+func _hand_card_view_count(hand_node: Node) -> int:
+	var count := 0
+	for child in hand_node.get_children():
+		if child.name.begins_with("HandCard"):
+			count += 1
+	return count
 
 
 ## 与 `StandingSprite.displayed_size()` 同一套算法：贴图按比例缩进落位框。

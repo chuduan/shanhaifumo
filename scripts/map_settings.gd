@@ -28,13 +28,13 @@ class_name MapSettings
 ## 阳鱼按下态贴图。
 @export var light_fish_texture_pressed: Texture2D
 ## 两条鱼拼成完整阴阳鱼时的整体尺寸，单位：像素。
-@export var symbol_size: Vector2 = Vector2(396, 397)
+@export var symbol_size: Vector2 = Vector2(400, 395)
 ## 阴鱼相对「拼合整体左上角」的位置，单位：像素。
-@export var dark_fish_offset_in_symbol: Vector2 = Vector2(0, 0)
+@export var dark_fish_offset_in_symbol: Vector2 = Vector2(112, 0)
 ## 阳鱼相对「拼合整体左上角」的位置，单位：像素。
 ## 源图两半面积差 16%、形状不全等，纯平移无法拼合；两张贴图已按「补缝」重做（见 11_assets.md），
 ## 这两个偏移是把补好缝的两张图拼成完整圆的位置，改动前请先跑 tests/map_screen_smoke.gd。
-@export var light_fish_offset_in_symbol: Vector2 = Vector2(154, 0)
+@export var light_fish_offset_in_symbol: Vector2 = Vector2(0, 0)
 ## 闭卷时阴阳鱼拼合的中心，默认为屏幕正中心。
 @export var symbol_center: Vector2 = Vector2(960, 540)
 ## 开卷时两条鱼的外沿与屏幕边缘的间距，单位：像素。0 表示外沿正好贴住屏幕边缘。

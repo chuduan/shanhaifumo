@@ -181,6 +181,7 @@ hand_slot_bottom_margin = 16.0
 hand_slot_count = 5
 hand_card_scale = 0.8
 hand_hover_lift = 28.0
+aimed_card_opacity = 0.3
 crosshair_texture = ExtResource("25_crosshair")
 crosshair_snap_texture = ExtResource("26_crosshair_snap")
 crosshair_size = Vector2(64, 64)

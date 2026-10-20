@@ -70,14 +70,14 @@ target_scene_path = "res://scenes/RoleSelect.tscn"
 script = ExtResource("2_map_definition")
 map_id = "mountain"
 background_texture = ExtResource("8_mountain_background")
-entry_fish = 0
+entry_fish = 1
 level_buttons = Array[ExtResource("3_level_button_definition")]([SubResource("LevelButtonDefinition_mountain_0"), SubResource("LevelButtonDefinition_mountain_1"), SubResource("LevelButtonDefinition_mountain_2"), SubResource("LevelButtonDefinition_mountain_3"), SubResource("LevelButtonDefinition_mountain_4"), SubResource("LevelButtonDefinition_mountain_5")])
 
 [sub_resource type="Resource" id="MapDefinition_sea"]
 script = ExtResource("2_map_definition")
 map_id = "sea"
 background_texture = ExtResource("9_sea_background")
-entry_fish = 1
+entry_fish = 0
 level_buttons = Array[ExtResource("3_level_button_definition")]([SubResource("LevelButtonDefinition_sea_0")])
 
 [resource]
@@ -91,9 +91,9 @@ dark_fish_texture_pressed = ExtResource("15_dark_fish_pressed")
 light_fish_texture_normal = ExtResource("16_light_fish_normal")
 light_fish_texture_hover = ExtResource("17_light_fish_hover")
 light_fish_texture_pressed = ExtResource("18_light_fish_pressed")
-symbol_size = Vector2(396, 397)
-dark_fish_offset_in_symbol = Vector2(0, 0)
-light_fish_offset_in_symbol = Vector2(154, 0)
+symbol_size = Vector2(400, 395)
+dark_fish_offset_in_symbol = Vector2(112, 0)
+light_fish_offset_in_symbol = Vector2(0, 0)
 symbol_center = Vector2(960, 540)
 fish_open_edge_margin = 0.0
 fish_rotation_duration = 0.5

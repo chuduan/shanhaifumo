@@ -50,7 +50,7 @@
 | 编号 | 事项 | 优先级 | 现状 / 缺什么 | 权威 |
 |---|---|---|---|---|
 | `BATTLE-1` | 手牌区接**真实卡面**（`Card.tscn` / `CardView`） | `P0` | **已完成（决策 #52）**：手牌是真实卡面 `HandCard0…N`（缩放 0.8 = 176×256）；占位卡槽只在战斗未启动时出现 | [`bible/05_ui_hud.md`](bible/05_ui_hud.md)、[`bible/09_cards.md`](bible/09_cards.md) |
-| `BATTLE-2` | 手牌**点击出牌**、悬停抬起、选中 | `P0` | **已完成（决策 #52）**：悬停上浮、左键拿牌/直接打出、右键取消、准星瞄准与吸附；**未做**：拖拽出牌、选中高亮、出牌动画 | [`bible/05_ui_hud.md`](bible/05_ui_hud.md) |
+| `BATTLE-2` | 手牌**点击出牌**、悬停抬起、选中 | `P0` | **已完成（决策 #52、#70）**：悬停上浮、左键拿牌/直接打出、右键取消、准星瞄准与吸附、选中卡牌以 0.3 透明度浮在屏幕中央并可取消归位；**未做**：拖拽出牌、出牌动画 | [`bible/05_ui_hud.md`](bible/05_ui_hud.md) |
 | `BATTLE-3` | 三个牌堆的**数量**接 `CardPiles.get_sizes()` | `P0` | **已完成（决策 #51）**：数字跟着牌堆实时变 | [`bible/09_cards.md`](bible/09_cards.md) |
 | `BATTLE-4` | **回合结束按钮**接逻辑 | `P1` | **已完成（决策 #51）**：点击 → `Battle.end_turn()`，文字显示当前回合数 | [`bible/01_core_loop.md`](bible/01_core_loop.md) |
 | `BATTLE-5` | 能量数字接角色的 `starting_energy` / `energy_per_turn` | `P1` | **已完成（决策 #51）**：圆圈下方数字 = `Battle.energy` | [`bible/03_rules.md`](bible/03_rules.md)、[`bible/14_roles.md`](bible/14_roles.md) |

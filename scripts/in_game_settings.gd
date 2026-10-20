@@ -81,6 +81,10 @@ class_name InGameSettings
 ## 鼠标悬浮时卡牌**上浮**多少像素。
 @export var hand_hover_lift: float = 28.0
 
+@export_group("选中卡牌")
+## 瞄准中的卡牌透明度（0 为全透明，1 为不透明）。
+@export_range(0.0, 1.0, 0.01) var aimed_card_opacity: float = 0.3
+
 @export_group("瞄准（有目标的卡）")
 ## 准星贴图（未吸附到目标时）。
 @export var crosshair_texture: Texture2D

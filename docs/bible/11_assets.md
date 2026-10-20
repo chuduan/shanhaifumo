@@ -64,23 +64,19 @@
 | `ui_hud/crosshair_placeholder.png` | **准星占位图**（瞄准时**没吸到目标**，跟随鼠标） | 64×64 | 墨 `#2F2B26` 圆环 + 十字，中心留空 | `InGameSettings.crosshair_texture` → `AimLayer/Crosshair` |
 | `ui_hud/crosshair_snap_placeholder.png` | **准星占位图**（瞄准时**已吸附到目标**） | 64×64 | 宣纸色 `#E9E1D2` 圆环 + 墨色十字（与上一张刻意可区分） | `InGameSettings.crosshair_snap_texture` → `AimLayer/Crosshair` |
 | `levels/level{关卡号}_{阶段号}_background.png` | 关卡内**阶段背景**：每个关卡 5 个阶段各一张（1–2 普通敌人、3 精英敌人、4 奇遇、5 领主敌人，见 [`12_levels.md`](12_levels.md)） | 1920×1080 | 纯色 `#E9E1D2`（宣纸米白，画在图片内） | `InGameSettings.background_texture` → `InGame/Background`；**当前固定用 `level0_1`**，关卡与阶段接上传递后改为按当前关卡/阶段取图 |
-| `map/dark_fish_normal.png`、`map/dark_fish_hover.png`、`map/dark_fish_pressed.png` | 阴鱼三态（黑色逗点形，内含白色鱼眼） | 277×397（三张同画布） | 纯色画在图片内：身体普通/悬停/按下 = `#000000` / `#423C34` / `#6F6759`，鱼眼恒为 `#FFFFFF` | `MapSettings.dark_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/DarkFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
-| `map/light_fish_normal.png`、`map/light_fish_hover.png`、`map/light_fish_pressed.png` | 阳鱼三态（白色逗点形，内含黑色鱼眼） | 242×392（三张同画布） | 纯色画在图片内：身体普通/悬停/按下 = `#FFFFFF` / `#CFC7B4` / `#A79E8B`，鱼眼恒为 `#000000` | `MapSettings.light_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/LightFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
+| `map/dark_fish_normal.png`、`map/dark_fish_hover.png`、`map/dark_fish_pressed.png` | 深色龙纹阴鱼三态 | 288×395（三张同画布） | 按切割示意下方红圈左半圆弧分割；普通、暖金悬停、加深按下状态烘焙在图内 | `MapSettings.dark_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/DarkFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
+| `map/light_fish_normal.png`、`map/light_fish_hover.png`、`map/light_fish_pressed.png` | 浅色龙纹阳鱼三态 | 291×395（三张同画布） | 按切割示意上方红圈右半圆弧分割；普通、暖金悬停、加深按下状态烘焙在图内 | `MapSettings.light_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/LightFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
 
 每个 PNG 旁有 Godot 生成的 `.png.import` 旁文件；两者都要保留，导入产物本身在 `.godot/` 内、不手工编辑。
 
 ## 贴图约定
 
-- **颜色一律烘焙进 PNG，没有颜色配置字段——改色要改图**。悬停/按下用**三态贴图**而不是运行时 `modulate` 换色（决策 #3）：`modulate` 只做乘法，纯黑的阴鱼乘任何值仍是纯黑，做不出悬停变化。
-- **占位说明**：当前所有贴图（**含阴阳鱼**）都是**临时纯色块**，用于在白盒阶段验证界面结构与状态反馈。换成正式水墨素材时只需替换 PNG 并保持画布尺寸与状态数量，**不需要改代码或配置**。
-- **两张鱼贴图是「纯色占位 + 三态」**：阴鱼、阳鱼各有 `_normal` / `_hover` / `_pressed` 三张，每张只有两种颜色——身体一端（阴鱼纯黑 `#000000`、阳鱼纯白 `#FFFFFF`，悬停/按下换成相邻墨色）与鱼眼一端（恒为对比色：阴鱼白点、阳鱼黑点）。**三态只改颜色、不改形状**：alpha 通道三张逐字节相同，`tests/map_screen_smoke.gd` 对此有断言。
-- **形状来自源图切割**：由一张 `阴阳鱼.png` 切成两半得到——按 alpha 轮廓的两个连通域（阴鱼、阳鱼）分开，各自裁到自身包围盒，切割时丢弃了 164 个孤立噪点（共 395 px）；源文件 `阴阳鱼.png` 不在工程内。**拍平成纯色的做法**：取实心区亮度分布的两个端点（身体端、鱼眼端），按亮度在两端之间做线性映射，于是身体与鱼眼各自落在**一个纯色**上、中间约 120px 的过渡像素获得抗锯齿；**alpha 完全不动**，所以形状、补缝与拼合尺寸都不受影响。
-- **尺寸按「拼成 400px 直径的完整阴阳鱼」标定**：源图拼合轮廓为 1036×818，取**拼合轮廓的高度**为圆的正向直径，等比系数 = 400 ÷ 818 = **0.488998**，两张图用同一系数等比缩放。缩放后阴鱼 277×399、阳鱼 236×386，**拼合整体 507×400**，竖向直径恰为 400 px。缩放采用**预乘 alpha** 重采样，避免透明区的黑色渗入浅色鱼的边缘。
-- **两张图画布尺寸不同、相对位置不在画布里**：各自贴合自身轮廓（贴边裁切、四周无透明边距），因此拼合时需要按偏移摆放。**偏移以拼合整体包围盒的左上角为原点**：阴鱼是 **(0,0)**、阳鱼是 **(154,0)**（对应配置字段 `dark_fish_offset_in_symbol` 与 `light_fish_offset_in_symbol`），拼合整体为 **396×397**。
-- **贴图已按「补缝」重做，使两半能拼成一枚完整圆**：源图 `阴阳鱼.png` 的两半**面积差 16%**（阴鱼 64343 : 阳鱼 53992）、形状**不全等**，且横向拉开，所以纯平移无法拼合——最好的一档（阳鱼偏移 159）仍留下一条**沿 S 缝的月牙缝**（圆内未覆盖 6593px）。因此改为程序补缝：以两半**最小外接圆**为理想太极圆，把「圆内未被覆盖」的 6545px 按**就近原则**分给两条鱼（阴鱼 3819px、阳鱼 2726px），补入像素的颜色取自**各自鱼体内部**（先腐蚀掉边缘的灰色渐变，避免复制出灰带），alpha 统一乘以圆的覆盖率（既给新增像素定边，也清掉原本伸出圆外的半透明软边）。补后 **圆内未覆盖像素 = 0**、最大半径 = 外接圆半径（正圆）。
-- **当前版本的 alpha 经过一次手工清理**：鱼体（含补缝新增的部分）被拍成**完全不透明**，只有边缘抗锯齿保留渐变。所以鱼体不再带 98% 的半透明（那会显得发虚）。**改 alpha 必须三态一起改**，否则状态切换会改变形状——`tests/map_screen_smoke.gd` 的「三态 alpha 逐字节一致」断言会拦住漏改；改完 PNG 还要让 Godot **重新导入**（跑一次 `godot --headless --editor --quit`），否则运行时仍在用 `.godot/imported/` 里的旧图。
-- **命中掩码不单独存文件**：阴阳鱼、关卡按钮与奥义按钮的 `texture_click_mask` 都在运行时由**贴图的 alpha** 生成（`ClickMask.from_texture`，阈值 0.5 取在抗锯齿边缘中点），所以不需要额外的 `*_mask.png`；换素材后掩码自动跟着新形状走。前提是多态贴图的三态 alpha 一致（见上一条）。需要掩码的是**可见图形远小于画布**或**控件互相重叠**的情况——鱼身只占矩形约六成、关卡按钮与奥义是内切圆（占正方形约 78.5%）；而图标按钮的透明边距**有意**保留为点击余量，不加掩码（见 [`05_ui_hud.md`](05_ui_hud.md) 角色选择界面的「命中区的区别对待」）。
-- **判据**：两条鱼面积之和换算成等面积圆、直径 805.7px，与源图拼合高度 818px 几乎相等，说明它们本就是同一枚太极的两半。
+- **颜色与状态**：地图阴阳鱼保留原图龙纹细节；普通、暖金悬停、加深按下三个状态分别烘焙为 PNG，不用运行时 `modulate` 覆盖图案。三态 alpha 逐字节一致，`tests/map_screen_smoke.gd` 会校验。
+- **占位说明**：地图阴阳鱼已替换为用户提供的龙纹原图；其它贴图仍以白盒占位素材为主。更换状态图时保持三态尺寸及 alpha 一致。
+- **阴阳鱼按切割示意拆分**：用上方红圈右半圆弧与下方红圈左半圆弧组成 S 形边界，从原图拆出浅色阳鱼与深色阴鱼。两张透明贴图的画布为 291×395 和 288×395，可见面积差约 0.2%；三态颜色不同但 alpha 一致。
+- **拼合尺寸与位置**：配置 `symbol_size = Vector2(400, 395)`；浅色阳鱼偏移 `(0, 0)`，深色阴鱼偏移 `(112, 0)`（对应 `light_fish_offset_in_symbol` 与 `dark_fish_offset_in_symbol`），两块按原分界边缘拼回整图。点击掩码从普通态贴图 alpha 生成，因此透明区域不响应点击。
+- **改图后的导入与验证**：替换 PNG 后运行 `godot --headless --editor --quit` 重新导入；地图冒烟测试校验三态 alpha、点击掩码、拼合尺寸与覆盖面积。
+- **命中掩码不单独存文件**：阴阳鱼、关卡按钮与奥义按钮的 `texture_click_mask` 都在运行时由**贴图的 alpha** 生成（`ClickMask.from_texture`，阈值 0.5 取在抗锯齿边缘中点），所以不需要额外的 `*_mask.png`；换素材后掩码自动跟着新形状走。前提是多态贴图的三态 alpha 一致（见上一条）。需要掩码的是**可见图形远小于画布**或**控件互相重叠**的情况——鱼贴图有透明边角，关卡按钮与奥义是内切圆（占正方形约 78.5%）；而图标按钮的透明边距**有意**保留为点击余量，不加掩码（见 [`05_ui_hud.md`](05_ui_hud.md) 角色选择界面的「命中区的区别对待」）。
 - **卷轴拆成「轴体 + 桌面」两块贴图**：`scroll_axle.png`（200×1080，含内侧 4px 描边）与 `scroll_desk.png`（760×1080）横向拼成一条 960×1080 的卷轴。左右两条卷轴**共用这两张图**，左侧整条水平镜像（两块都 `flip_h`，位置对调）。闭卷时两条卷轴的轴体在屏幕中心相接，合成正中 400px 宽的浅色竖带。
 - **卷轴尺寸全部由贴图推出来**（`MapSettings.get_axle_size()` / `get_desk_size()` / `get_scroll_size()` / `get_scroll_slide_distance()`）：卷轴宽度 = 轴体 + 桌面，开卷滑动距离 = 桌面宽度，轴体因此正好停在屏幕边缘。换素材只需按原尺寸换 PNG，不必改配置；若改了轴体宽度，滑动距离随贴图自动跟着变。
 - **拆开是为了单独改**：轴体与桌面各是一张 PNG、各是一个节点（`Axle` / `Desk`），替换其中一张不会影响另一张；两者装在同一个卷轴 `Control` 里，开合时一起移动。
