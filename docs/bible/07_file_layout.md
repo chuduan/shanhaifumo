@@ -7,6 +7,7 @@ project/
 ├── project.godot
 ├── .gitignore
 ├── agents.md
+├── readme.md
 ├── scenes/
 │   ├── Card.tscn
 │   ├── EscMenu.tscn
@@ -196,6 +197,7 @@ Godot 可能为脚本生成 `.uid` 文件，并会为每张贴图生成 `.png.im
 | `.gitignore` | 忽略引擎生成物（`.godot/` 等）与**本机私有标识**（`.main_operator`）。**不要把 `.godot/` 提交进仓库**——它是各机器各自生成的导入/编辑器缓存；**`.main_operator` 同理，它是身份标识、不是工程内容**。 |
 | `.main_operator` | **本机私有、不上传**（已进 `.gitignore`，各机器各自一份、**目录树里没有它**）：文件存在即表示**当前工作区属于 main 分支操作者**。存在 → 决策写 `99_decisions.md`；不存在、或当前不在 `main` → 决策只写 [`98_branch_decisions.md`](98_branch_decisions.md)。换人 / 换机器时删掉即可，下次会重新询问。**判断结果不写进任何上传的文件。** |
 | `agents.md` | 仓库根的**工作流前导**：约束「AI 协作者怎么做事」（先读 Bible、跨模块先确认范围、命名与数值规矩等），不写设计内容。面向**人**的接手说明是 [`../handoff.md`](../handoff.md)。 |
+| `readme.md` | 仓库根的**版本时间戳**：整份文件只有一行 `版本：yyyy年mm月dd日 hh:mm`。**只在推送（上传）时改成推送那一刻的时间**，日常改动与合并都不动它。 |
 | `.godot/` | Godot 自动生成的缓存/导入数据；不手动编辑或提交生成内容，除非项目另有约定。 |
 
 ## 文件组织规则
