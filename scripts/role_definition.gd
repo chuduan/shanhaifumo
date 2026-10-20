@@ -55,6 +55,10 @@ class_name RoleDefinition
 ## 奥义按钮上的图案。留空时按钮上没有图案。
 @export var ultimate_texture: Texture2D
 
+## 能量的图标（战斗场景手牌区左下角那个圆圈里显示它，见 [`05_ui_hud.md`] 的「战斗场景约定」）。
+## 留空时按钮回落到配置里的占位圆圈。
+@export var energy_texture: Texture2D
+
 ## 角色在**局内界面**的形象（屏幕左侧那一个，见 05_ui_hud.md）。
 ## 留空时局内角色区域为空；局内目前仍先用配置里的暂定贴图（见 InGameSettings.character_texture）。
 @export var ingame_texture: Texture2D
@@ -74,5 +78,5 @@ func is_placeholder() -> bool:
 		and progress_per_damage == 0 and progress_per_energy == 0 \
 		and intro_text.is_empty() and ability_text.is_empty() \
 		and poster_texture == null and silhouette_texture == null \
-		and ultimate_texture == null and ingame_texture == null \
-		and card_frame_texture == null
+		and ultimate_texture == null and energy_texture == null \
+		and ingame_texture == null and card_frame_texture == null

@@ -35,6 +35,7 @@
 | `silhouette_texture` | 角色剪影，显示在下方方框里 | `yunlan_cut.png` | 空（方框内为空） |
 | `ingame_texture` | 角色在**局内界面**的形象（屏幕左侧那一个） | `yunlan_ingame.png` | 空（局内角色区留空） |
 | `ultimate_texture` | 奥义按钮上的图案；留空则用圆形底衬 | `yunlan_ultimate.png` | 空（回落圆形底衬） |
+| `energy_texture` | **能量图标**：战斗场景手牌区左下角圆圈里的图案；留空则回落到配置里的占位圆圈 | `yunlan_energy.png` | 空（回落占位圆圈） |
 | `card_frame_texture` | 该角色的**卡牌外框**——**按角色统一**：这个角色的所有卡共用它（见 [`05_ui_hud.md`](05_ui_hud.md) 的「卡面约定」）。留空时用共用外框 `CardSettings.default_frame_texture` | `cards/yunlan/card_frame.png`（**目前与共用外框是同一张**） | 空（回落到共用外框） |
 
 - **出牌机制归角色自定义**：云岚的机制是**注能 X**——往卡里注入 ≥ X 点炁后触发额外效果（见 [`09_cards.md`](09_cards.md) 的「云岚的卡牌机制：注能」）。各角色的**能量**用同名规则、各自的叫法与数值（见 [`03_rules.md`](03_rules.md)）。
@@ -57,6 +58,6 @@
 - **能量与进度的上限、消耗方式**：规则已定（[`03_rules.md`](03_rules.md)），但能量怎么花、有没有上限、进度换过之后怎么算都还没定；局内也还没有能量 HUD。
 - 角色名单与人数：第 2–4 位仍是占位，正式名单未定。
 - 每个角色的**起始牌组**见 [`09_cards.md`](09_cards.md)。
-- 角色贴图里 `yunlan_energy.png`（与奥义图案不同的另一个螺旋）**目前没有对应界面位置**：它看起来是「能量灌注」的能量图标；要用它得先定下界面元素（见 [`05_ui_hud.md`](05_ui_hud.md)）。`yunlan_ingame.png` 已作为**局内形象**接入（`ingame_texture`）。
+- 角色贴图里 `yunlan_energy.png`（与奥义图案不同的另一个螺旋）**已作为「能量」图标接入**——战斗场景手牌区左下角的圆圈显示它（`energy_texture`）。`yunlan_ingame.png` 已作为**局内形象**接入（`ingame_texture`），`yunlan_ultimate.png` 同时用于角色选择界面的奥义按钮与战斗场景的奥义圆圈。
 - 角色选择界面尚未实现的入口（卡组编辑、奥义、开始战斗的目标场景）见 [`05_ui_hud.md`](05_ui_hud.md) 的「尚未实现的 UI」。
 - **角色专属卡牌外框**：机制与接线都已就绪（`card_frame_texture` + 共用外框兜底）；云岚目前与共用外框**指向同一张** PNG，其余角色留空回落共用外框。等各角色出自己的外框时替换即可。

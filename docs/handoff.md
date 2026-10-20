@@ -32,7 +32,7 @@ godot --path <仓库根目录> --headless --script res://tests/main_menu_smoke.g
 | `scripts/` | 行为脚本 `.gd` 与配置资源类（含卡牌与牌堆：`card_definition.gd`、`card_pile.gd`、`card_piles.gd`） |
 | `enemies/` | **敌人本体**：一个敌人一个 `.gd`，**文件名即敌人名** |
 | `data/` | **可调数值与外观**（`.tres`），每个界面一份 |
-| `assets/textures/` | 贴图，按用途分子目录：`mainmenu/`、`map/`、`ui_hud/`、`roles/`、`levels/`、`enemies/`、`cards/`（里面再按角色分子目录） |
+| `assets/textures/` | 贴图，按用途分子目录：`mainmenu/`、`map/`、`ui_hud/`（含战斗 HUD 占位图标）、`battle/`（地面带）、`roles/`、`levels/`、`enemies/`、`cards/`（里面再按角色分子目录） |
 | `docs/bible/` | **设计权威**：分模块 + `_index.md`（入口）+ `99_decisions.md`（决策记录） |
 | `docs/setting/` | 手写设定草稿（**需求输入**，不是权威定义） |
 | `docs/handoff.md` | 本文件 |
@@ -89,7 +89,7 @@ godot --path <仓库根目录> --headless --script res://tests/main_menu_smoke.g
 | `tests/map_screen_smoke.gd` | 地图界面、拉伸设置、画布恒为 1920×1080 |
 | `tests/map_switch_smoke.gd` | 卷轴开合与地图切换 |
 | `tests/role_select_smoke.gd` | 角色选择界面、云岚的内容、占位角色的回落 |
-| `tests/in_game_smoke.gd` | 局内布局骨架（角色在左、敌人位在右） |
+| `tests/in_game_smoke.gd` | **战斗场景静态布局**：16:9、地面与脚底贴地、玩家在左 / 敌群在右、多敌人（1/2/3/5/7 与 5 个实例）互不重叠不越界、中央战场无 HUD、HUD 位置与三态、手牌槽不压能量/奥义、污染值悬浮显示、以及"没接战斗逻辑" |
 | `tests/enemy_library_smoke.gd` | 敌人交付机制（文件放进 `enemies/` 就能用） |
 | `tests/esc_menu_smoke.gd` | ESC 菜单：开关、暂停、三个按钮 |
 | `tests/card_piles_smoke.gd` | **牌堆机制的四条规则**（四堆、开局入堆、随机抽牌与弃牌堆回收、消耗本场不回堆、战斗结束归还卡组） |
@@ -183,6 +183,17 @@ func _init() -> void:
 - 外框贴图里画了**三样**：宣纸底、外框线、插画框线——插画因此填在框线**内侧**，换插画不用重画框。
 - 卡面**不自带交互**（四层都 `MOUSE_FILTER_IGNORE`）；手牌区还没做，想单看卡面跑 `godot --path . --script res://tools/card_preview.gd`（截图输出到用户数据目录）。完整约定见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md) 的「卡面约定」。
 
+### 改战斗场景的布局 / HUD
+
+- 全部布局在 `data/in_game_settings.tres`（`InGameSettings`）：地面矩形、**玩家脚底中心点**（`character_foot`，注意是脚底不是左上角）、敌群区域与纵深参数、手牌区与占位卡槽、污染值面板、以及 HUD 元素数组 `hud_slots`。
+- **要加一个 HUD 元素**：往 `hud_slots` 加一条 `HudSlotDefinition`（`slot_id` 即节点名、`group` 选 `HUDTopLeft` / `HUDTopRight` / `CardPiles` / `HandArea`、三态贴图、位置尺寸、`label_text` / `caption_text`）。**不用改脚本**。
+- **人物必须脚底贴地**：用 `StandingSprite`（`scripts/standing_sprite.gd`），它把贴图底边压到 `foot_center.y`。别改成 `STRETCH_KEEP_ASPECT_CENTERED` 居中放置——那样脚底会随画布留白上下飘。
+- **能量 / 奥义圆圈显示角色图案**：`RoleDefinition.energy_texture`（云岚 = `yunlan_energy.png`）/ `ultimate_texture`（`yunlan_ultimate.png`）。取图顺序是 **角色图案 → `InGameSettings.character_energy_texture` / `character_ultimate_texture`（暂定值）→ 元素自己的占位圆圈**。图案是单态贴图，状态靠 `modulate` 明暗；显示图案时会套 `assets/shaders/circular_mask.gdshader` 把白底方图裁成圆形。
+- **多个敌人**：`InGame.set_enemies(textures)` 是唯一入口；排布算法在 `InGameSettings.enemy_layout()`（等分 + 前后错位 + 列宽限制贴图宽度）。
+- **中央战场（400–1500 × 180–680）不放常驻 UI**，敌人身上**不放常驻血条**——两条都有断言。
+- 布局规则见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md) 的「战斗场景约定」；想直接看效果跑 `godot --path . --script res://tools/scene_preview.gd`（截图输出到用户数据目录）。
+- **现在只做了静态布局**：回合循环、出牌、结算、牌堆计数都没有；手牌是占位槽，能量/奥义/牌堆/回合结束只是按钮。别把这些占位当成已实现。
+
 ### 加一种效果（卡牌 / 状态 / 角色机制 / 敌人技能）
 
 先按 4.3 找到挂点、必要时先改 [`bible/01_core_loop.md`](bible/01_core_loop.md)，再动手；同一阶段内多个效果同时触发时的**结算顺序尚未定**（见 [`bible/04_combat.md`](bible/04_combat.md)），定下来之前不要自行决定。
@@ -200,9 +211,8 @@ func _init() -> void:
 
 ## 8. 现在做到哪了（接手时心里有数）
 
-- **可运行**：主界面、地图界面（含地图切换）、角色选择界面、ESC 菜单；局内界面**只有布局骨架**（阶段背景 + 左侧角色 + 右侧敌人位）。
+- **可运行**：主界面、地图界面（含地图切换）、角色选择界面、ESC 菜单；**战斗场景有完整的静态布局**（背景、地面、玩家、多敌人占位、手牌占位槽、全部 HUD 元素就位）。
 - **已定规则、有代码骨架**：牌堆机制（四个牌堆与流转规则，`scripts/card_piles.gd` 等三件 + `tests/card_piles_smoke.gd`）——**还没接进局内**。
-- **已可用、还没接进局内**：**卡面**（`Card.tscn` + `CardView` + `data/card_settings.tres`）与**首张卡牌「掌心雷」**（`data/cards/hand_thunder.tres`，插画是占位样例的复制）——**手牌区与牌堆区都还没做**，局内底部是空的。
-- **角色数值已齐、玩法还没实现**：云岚的污染值上限、抽牌数、能量（炁）与进度都进了角色条目，规则写在 [`bible/03_rules.md`](bible/03_rules.md)；**能量怎么花、上限多少仍未定**，局内也没有能量 HUD。
-- **已定规则、尚未实现**：局内的回合循环（8 个阶段）、出牌与结算、抽牌（**补到角色的「抽牌数」**）、污染值、敌人在局内上场。
+- **已可用、还没接进局内**：**卡面**（`Card.tscn` + `CardView` + `data/card_settings.tres`）与**首张卡牌「掌心雷」**（`data/cards/hand_thunder.tres`，插画是占位样例的复制）——战斗场景的手牌区**目前还是占位卡槽**。
+- **角色数值已齐、玩法还没实现**：云岚的污染值上限、抽牌数、能量（炁）与进度都进了角色条目，规则写在 [`bible/03_rules.md`](bible/03_rules.md)；**能量怎么花、上限多少仍未定**，局内也没有能量 HUD。- **已定规则、尚未实现**：局内的回合循环（8 个阶段）、出牌与结算、抽牌（**补到角色的「抽牌数」**）、污染值、敌人在局内上场。
 - **明确待定**：卡牌的费用/类型/效果与数值、各角色的起始牌组、手牌上限、一关各阶段放哪些敌人、奇遇的形式、数值基线、同一阶段内的结算顺序、多敌人排布……详见各模块末尾的「待定」小节，以及 [`bible/99_decisions.md`](bible/99_decisions.md)。

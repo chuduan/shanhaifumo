@@ -379,3 +379,73 @@
   - **顺手修掉预览工具的一个尺度问题**：原来会改窗口尺寸，而画布是固定 1920×1080（`stretch/mode="canvas_items"`），缩窗口会把画布整体缩放，截出来的卡面不是 1:1。现在不改窗口、只按内容区域裁图。
 - **影响：**`scripts/role_definition.gd`（新增 6 个能量字段，计入 `is_placeholder()`）、`data/role_select_settings.tres`（云岚的 6 个字段 + `card_frame_texture`，新增 1 个 ext_resource）、`data/card_settings.tres`（两张贴图改到新路径）、`data/cards/hand_thunder.tres`（新）、`assets/textures/cards/yunlan/hand_thunder.png`（新，样例复制）；`tools/card_preview.gd`（中间那张改成**真实卡牌资源** + 角色外框）、`tests/card_view_smoke.gd`（新增首张卡牌与云岚数据两段断言，含两条"贴图尺寸必须等于显示尺寸"）；文档 [`03_rules.md`](03_rules.md)、[`01_core_loop.md`](01_core_loop.md)、[`09_cards.md`](09_cards.md)（新增「已有卡牌」与「云岚的卡牌机制：注能」两节）、[`14_roles.md`](14_roles.md)、[`11_assets.md`](11_assets.md)、[`05_ui_hud.md`](05_ui_hud.md)、[`07_file_layout.md`](07_file_layout.md)、[`08_naming.md`](08_naming.md)、[`_index.md`](_index.md)、[`../handoff.md`](../handoff.md)（新增「加一张卡」「改角色数值」两节 + 第 8 节进度）。
   **验证**：`tests/card_view_smoke.gd` 实测通过（`hand_thunder.tres` 的字段与插画尺寸、云岚的 6 个数值、外框与卡面尺寸一致、真实卡 + 角色外框渲染不回落到占位）；九个冒烟测试全绿；重扫工程后 `.png.import` 的 `source_file` 已被引擎改到新路径；**预览工具实测截图**确认中间那张是真实卡牌「掌心雷」（云岚外框 + 它自己的插画）；全 `docs/` Markdown 链接 0 断链；决策日志 #1–#46 连续。
+
+## 决策 #47 — 2026-10-20
+
+- **决策内容：**按《战斗场景 UI / HUD 布局说明》搭出**战斗场景的静态布局与占位元素**（文档「阶段一」范围）。范围由用户确认：**扩展现有 `InGame.tscn`**（不新建 Battle 场景，保留 `show_role()` 等既有接口）、默认 **3 个敌人前后错位**。落地为：
+  - **布局全部进 `InGameSettings`**：地面矩形、玩家**脚底中心点**与落位框、敌群区域 / 间距 / 纵深参数 / 默认数量、手牌区与占位卡槽、污染值面板，以及 **HUD 元素数组 `hud_slots`**（新资源类 `HudSlotDefinition`：三态贴图 + 位置尺寸 + 内部文字 + 下方短标签 + `dimmed` + `opens_esc_menu`）。
+  - **`StandingSprite`**（新）：战斗单位贴图按比例缩进落位框，**底边压到脚底线上**、横向居中，用来保证「人物站在地面上」。
+  - **节点结构固定**：`Background` / `Ground` / `Battlefield/Player` / `Battlefield/Enemies/Enemy0…N` / `HUD/HUDTopLeft|HUDTopRight|CardPiles|HandArea`，绘制顺序 背景 → 地面 → 战场 → HUD。
+  - **多敌人布局算法**（`enemy_layout()`）：横向等分 + 偶数位前排 / 奇数位后退一层（脚底抬高、整体缩小），**列宽同时作为该列贴图的宽度上限**；`InGame.set_enemies(textures)` 是唯一入口。
+  - **新增占位贴图 15 张**：`battle/battle_ground.png`、`enemies/enemy_placeholder.png`、`ui_hud/` 下方形按钮 / 圆圈 / 牌堆 / 回合结束各三态共 12 张、`ui_hud/hand_slot_placeholder.png`；另加 **场景截图工具** `tools/scene_preview.gd`。
+- **理由：**需求原文「根据文档在现有项目中搭建战斗场景。第一阶段只实现静态布局和占位元素，不要擅自扩展战斗逻辑。优先保证 16:9 比例、角色站在地面上、中央战场留白、HUD 位置正确，以及多个敌人同时出现时的布局可用性」。七点说明：
+  - **复用而不是另起炉灶**：`InGame.tscn` 本来就是局外流程第四步（不变量 6），另建一个 Battle 场景会让流程里出现两个"局内"。所以扩展现有场景、保留 `show_role()`，只把原来的"一个敌人区域"换成"敌群 + 完整 HUD"。原 `character_position/character_size/enemy_position/enemy_size` 四个字段被**脚底 + 落位框**取代（居中放置会让脚底随画布留白飘，见下一条），`in_game_smoke.gd` 同步重写。
+  - **"站在地面上"必须用专门组件**：`STRETCH_KEEP_ASPECT_CENTERED` 是**居中**放置，脚底位置取决于贴图内部留白——换一张立绘就浮起来。所以写了 `StandingSprite`：按比例算显示尺寸 → 底边对齐 `foot_center.y` → 横向居中。测试直接断言"显示矩形底边恰等于配置的脚底 y"，换任何画布都成立。
+  - **16:9 沿用项目既有做法**：设计文档要求"锚点/容器适配"，但本项目的既定约定是**画布恒为 1920×1080 + 绝对坐标 + `canvas_items`/`keep`**（见 [`05_ui_hud.md`](05_ui_hud.md) 的「设计空间与拉伸策略」）。两者等价且更稳（非 16:9 时加黑边而不是让元素错位），所以**不引入第二套坐标体系**；容器只用于组织层级。这条差异写进了 [`05_ui_hud.md`](05_ui_hud.md)，避免以后有人按"比例布局"重写。
+  - **多敌人布局踩到一个真问题并修掉**：第一版只"压缩列宽"不缩贴图，5 个敌人时第 1、2 个直接横向重叠（测试当场抓到）。改为**列宽同时是贴图宽度上限**，人越多逐个变小，于是 1/2/3/5/7 个都不重叠、不越界（有断言）。
+  - **中央战场留白按"UI 不进、敌人本体可进"**：设计文档同时给了"敌人群 x=1250–1840"与"中央战场 x=400–1500"，两者本身重叠 250px。处理办法：**常驻 UI 一律不得与中央战场相交**（断言），敌人作为玩法对象允许探进去。
+  - **手牌压在敌人脚部之上**：设计文档的层级写成"人物与敌人 > 当前手牌 > …"，若按渲染顺序会让手牌被敌人挡住、点不到。这里按**视觉优先级**理解，渲染顺序保持 HUD 在最上，并写进文档说明。
+  - **只做布局，不碰战斗逻辑**：手牌是占位卡槽（不接 `Card` 组件）、三个牌堆数字固定 `0`（不接 `CardPiles`）、能量 / 奥义 / 回合结束按钮**没有任何信号连接**（测试断言"除了设置按钮，其余按钮的连接数为 0"）、敌人是占位剪影（不接 `enemy_behavior`）。唯一接上的交互都复用已有功能：**设置按钮打开已有的 ESC 菜单**（不新造暂停系统）、污染值面板悬浮显示数值（设计文档 §3.1 明确要求）。
+  - **两处视觉问题在截图核对时发现并修掉**：地面带原来只铺到 y=900，在地面与手牌之间留下一条色带接缝 → 改为**铺到屏幕底部**；地面是一条纯色带、脚底没有参照 → 贴图里加**站立线**（世界坐标 y=770）并把线以下压深，人物脚底正好压在线上。
+- **影响：**新增 `scripts/standing_sprite.gd`、`scripts/hud_slot_definition.gd`、`tools/scene_preview.gd`、`assets/textures/battle/battle_ground.png`、`assets/textures/enemies/enemy_placeholder.png`、`assets/textures/ui_hud/` 下 13 张占位贴图（`hud_square_button_*`、`hud_circle_*`、`hud_pile_*`、`hud_end_turn_*`、`hand_slot_placeholder`）；重写 `scripts/in_game_settings.gd`、`scripts/in_game.gd`、`data/in_game_settings.tres`、`tests/in_game_smoke.gd`；文档 [`05_ui_hud.md`](05_ui_hud.md)（「局内界面约定」→「战斗场景约定」整节重写 + 已有 UI 表 + 尚未实现的 UI）、[`07_file_layout.md`](07_file_layout.md)、[`08_naming.md`](08_naming.md)、[`11_assets.md`](11_assets.md)（新增 `battle/` 子目录与 15 张贴图条目）、[`_index.md`](_index.md)（模块状态 + 项目定位段 + 2 行速查表）、[`../handoff.md`](../handoff.md)（第 3 / 5 / 6 / 8 节）。
+  **验证**：九个冒烟测试全绿；`scene_preview.gd` 实测截图（1920×1080，1:1）逐一核对——玩家脚底压在站立线上、3 个敌人前后错位都站在地面上、中央 400–1500 无 UI、能量与奥义分居手牌左右下角、回合结束在右下、卡组 / 设置在右上且同尺寸、三个牌堆紧凑排列、手牌 5 个占位槽不压人物与圆圈；`in_game_smoke` 新增断言含 16:9、脚底 y、多敌人 1/2/3/5/7 不重叠不越界、`set_enemies(5)` / `set_enemies([])`、HUD 与中央战场不相交、敌人无子节点（没有血条）、设置按钮打开 ESC 菜单并恢复暂停、"其余按钮未接逻辑"；全 `docs/` Markdown 链接 0 断链；决策日志 #1–#47 连续。
+
+## 决策 #48 — 2026-10-20
+
+- **决策内容：**战斗场景的能量 / 奥义两个圆圈改成**显示角色自己的图案**，并把它们**靠向中间**：
+  - 奥义用 `RoleDefinition.ultimate_texture`（云岚 = `assets/textures/roles/yunlan_ultimate.png`），
+    能量用**新增的** `RoleDefinition.energy_texture`（云岚 = `assets/textures/roles/yunlan_energy.png`）。
+    由 `HudSlotDefinition.role_icon`（新枚举 `RoleIcon`：`NONE` / `ULTIMATE` / `ENERGY`）声明哪个元素显示哪个图案，
+    `InGame.show_role()` 时替换；取图顺序 **角色图案 → `InGameSettings.character_energy_texture` /
+    `character_ultimate_texture`（暂定值）→ 该元素自己的三态占位圆圈**。
+  - 两个圆圈从 `(258, 888)` / `(1578, 888)` 移到 **`(370, 888)` / `(1466, 888)`**：都进到手牌区**内侧**、
+    紧贴手牌块两端（各 18px）、关于屏幕中线**对称**。
+  - 图案是**白底方图**，所以显示图案时套一层**圆形遮罩** `assets/shaders/circular_mask.gdshader`；回落占位圆圈时不套。
+    图案是**单态贴图**，悬停 / 按下的反馈改用 `modulate` 明暗（`hud_icon_hover_modulate` 1.7 / `hud_icon_pressed_modulate` 0.6，
+    与角色选择界面的奥义按钮同一套做法）。
+  - 顺带取消奥义的 `dimmed`：占位阶段没有任何"使用条件"，常驻压暗会让人以为图案没生效。
+- **理由：**需求原文「奥义采用roles里的ultimate，能量采用energy，两个向中间紧凑一点」。六点说明：
+  - **`ultimate` 有两个候选文件，问过用户**：`roles/ultimate_button.png` 是 112×112 的深色实心圆盘（按钮底衬），
+    `roles/yunlan_ultimate.png` 是 100×100 的白底黑螺旋（角色选择界面里奥义按钮显示的就是它）。
+    用户明确选**后者**，所以走"角色图案"这条线，而不是换成底衬贴图。
+  - **`energy` 只有一个候选**：`roles/yunlan_energy.png`。它此前的文档状态是「尚无引用者，看起来是能量灌注的能力图标」——
+    这次正好把它接上，[`14_roles.md`](14_roles.md) 的对应待定项一并划掉。
+  - **新增 `energy_texture` 而不是塞进现有字段**：奥义与能量是两种图案，一个字段装不下；
+    与 `ultimate_texture` 并列、同样计入 `is_placeholder()`。
+  - **"靠向中间"的具体量不是一个随手数字**：两个圆圈贴到手牌块两端各留 18px（这样既"紧凑"又不压卡牌），
+    并且**必须对称**——手牌区本身关于屏幕中线对称，所以 18px 的两侧间距天然相等（有断言）。
+  - **白底方图会盖出白方块，这是我做的时候发现的真问题**：图案 100×100 完全不透明，直接贴进圆形按钮会变成白色方形，
+    与 [`05_ui_hud.md`](05_ui_hud.md) 要求的"小圆圈"冲突。**没有改用户的素材**，而是加一个十行的
+    canvas_item 着色器在运行时裁圆——这样以后每个角色的图案都自动生效，不用逐张修图。
+    角色选择界面的奥义按钮**仍显示方图**（那是既有表现，本次不动），两处风格差异已记在文档里。
+  - **奥义不再常驻禁用观感**：设计文档要求"未满足使用条件时显示暗色禁用状态"，但占位阶段根本没有条件逻辑，
+    常驻 45% 不透明度只会让人以为图案没显示出来。`disabled_modulate` 与 `dimmed` 机制都保留，
+    等奥义的真规则定下来再接。
+- **影响：**新增 `assets/shaders/circular_mask.gdshader`、`assets/shaders/` 目录；`scripts/role_definition.gd`（新增 `energy_texture`，计入 `is_placeholder()`）、`scripts/hud_slot_definition.gd`（新增 `RoleIcon` 枚举与 `role_icon` 字段）、`scripts/in_game_settings.gd`（新增 `character_energy_texture` / `character_ultimate_texture` / `hud_icon_hover_modulate` / `hud_icon_pressed_modulate`）、`scripts/in_game.gd`（`_hud_buttons` 索引、`_apply_role_icons` / `_role_icon_texture` / `_placeholder_icon_texture` / `_icon_mask` / `_refresh_icon_modulate`）、`data/in_game_settings.tres`（两处坐标、`role_icon`、两个暂定图案、两个明暗参数、去掉 `dimmed`）、`data/role_select_settings.tres`（云岚 `energy_texture`）、`tests/in_game_smoke.gd`（对称与 18px 间距、图案取图链、单态三态、遮罩有无、悬停表态连接数）；文档 [`05_ui_hud.md`](05_ui_hud.md)（HUD 表与布局规则、占位说明）、[`14_roles.md`](14_roles.md)（`energy_texture` 字段行 + 划掉"能量图案没有位置"）、[`11_assets.md`](11_assets.md)（`roles/` 行 + 小圆圈改为回落用 + **新增「着色器」一节**）、[`07_file_layout.md`](07_file_layout.md)（`assets/shaders/`）、[`08_naming.md`](08_naming.md)（新字段与枚举）、[`../handoff.md`](../handoff.md)。
+  **验证**：`scene_preview.gd` 实测截图确认两个螺旋已成为**圆形**、位于手牌块两端内侧、位置对称；九个冒烟测试全绿（`in_game_smoke` 新增：两侧间距相等且 ≤32px、关于中线对称、`role_icon` 取值、`character_*_texture` 暂定值与角色的图案、占位角色回落、清空角色回落、去掉暂定图案后回落占位圆圈、显示图案时 `material` 是 `ShaderMaterial` 而回落时为空、悬停 / 按下连接数）；全 `docs/` Markdown 链接 0 断链；决策日志 #1–#48 连续。
+
+## 决策 #49 — 2026-10-20
+
+- **决策内容：**三处调整：
+  - **牌堆移到底部**：抽牌 / 弃牌从 `(20, 820)` / `(104, 820)` 移到 **`(20, 964)` / `(104, 964)`**（贴住屏幕左下角，底边留 16px，彼此间距仍是 12px）；**消耗牌堆从左侧一组里拆出来，单独放到屏幕右下角 `(1828, 964)`**。三个牌堆的**短标签改成画在图标上方**（`caption_rect.y` 从 `+104` 改成 `-26`）。
+  - **回合结束按钮上移 40px**：`(1690, 900)` → **`(1690, 860)`**，让开右下角的消耗牌堆及其短标签。
+  - **地面贴图改名 + 按关卡复制**：`assets/textures/battle/battle_ground.png` → **`battle_ground_{关卡号}_{阶段号}.png`**，**7 关 × 5 阶段 = 35 张**（与 `levels/` 的阶段背景一一对应，内容目前都是同一张）；`InGameSettings.ground_texture` 现在指向 `battle_ground_0_1`。
+- **理由：**需求原文「牌堆位置太过靠上了，给他们放到左下角，消耗牌堆放在右下角，给 battle_ground 命名为 battle_ground_0_1 并像 levels 一样复制好多份」。六点说明：
+  - **"太靠上"的成因是没跟着手牌块走**：手牌槽从 y=808 一直到 1064，而牌堆停在 820–920，看着像浮在中间。所以这次直接把三个牌堆的**底边对齐到 1064**（与手牌槽同一条底线），而不是随手再挪几十像素。
+  - **短标签必须翻到上方**：牌堆贴底后，下面只剩 16px，22px 高的标签会被屏幕裁掉。标签是"可选"的，但既然设计了就该看得见，所以统一画在图标上方——两侧都是这样，视觉上也对称。
+  - **消耗牌堆拆到右下角带来一个连锁冲突**：右下角已经被回合结束按钮（1690–1890 × 900–972）占着，消耗牌堆放进去会与它重叠 8px，还会压住它的短标签。**只让 40px 就够**：回合结束上移到 860–932，与短标签（938–960）留 6px。这条冲突写进了测试（两个断言：不重叠、让开标签），以后再挪任何一个元素都会被抓住。
+  - **地面按关卡分文件，是为了和背景对齐**：阶段背景已经是 `level{关卡号}_{阶段号}_background.png` 35 张，地面跟着用 `battle_ground_{关卡号}_{阶段号}.png`，以后"关卡/阶段传进局内"时两张图能按同一套编号取，不用再改命名。
+  - **35 张地面目前内容相同，但有一条硬约束**：贴图里烘了**站立线**（世界坐标 y=770），所以**每个阶段的地面都必须把站立线画在同一个纵向位置、画布尺寸一致**，否则人物会飘。测试逐个 `load` 了 35 张并断言画布尺寸一致；这条也写进了 `InGameSettings.ground_texture` 的注释与 [`11_assets.md`](11_assets.md)。
+  - **旧的 `battle_ground.png` 已删除**（含 `.png.import`），不留两份同一内容的地面，避免"改了其中一份却没生效"。
+- **影响：**`assets/textures/battle/`（删除 `battle_ground.png`，新增 `battle_ground_0_1…6_5.png` 共 35 张）；`data/in_game_settings.tres`（`ground_texture` 路径、三个牌堆坐标与标签位置、回合结束坐标）；`scripts/in_game_settings.gd`（`ground_texture` 注释补"每阶段一张 + 站立线必须同位置"）；`tests/in_game_smoke.gd`（牌堆贴底 / 贴边 / 相邻 / 不与回合结束和奥义相撞 / 标签在上方 / 回合结束让开标签、地面命名与 35 张齐备且画布一致）；文档 [`05_ui_hud.md`](05_ui_hud.md)（区域表与布局规则）、[`11_assets.md`](11_assets.md)、[`07_file_layout.md`](07_file_layout.md)。
+  **验证**：`scene_preview.gd` 实测截图确认抽牌 / 弃牌贴住左下角、消耗牌堆在右下角且短标签可见、回合结束在它上方不相撞；九个冒烟测试全绿；全 `docs/` Markdown 链接 0 断链；决策日志 #1–#49 连续。

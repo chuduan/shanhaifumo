@@ -1,14 +1,191 @@
-[gd_resource type="Resource" script_class="InGameSettings" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="InGameSettings" load_steps=32 format=3]
 
 [ext_resource type="Script" path="res://scripts/in_game_settings.gd" id="1_settings"]
-[ext_resource type="Texture2D" path="res://assets/textures/levels/level0_1_background.png" id="2_stage_background"]
-[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ingame.png" id="3_character"]
+[ext_resource type="Script" path="res://scripts/hud_slot_definition.gd" id="2_hud_slot"]
+[ext_resource type="Texture2D" path="res://assets/textures/levels/level0_1_background.png" id="3_stage_background"]
+[ext_resource type="Texture2D" path="res://assets/textures/battle/battle_ground_0_1.png" id="4_ground"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ingame.png" id="5_character"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_energy.png" id="22_energy_icon"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ultimate.png" id="23_ultimate_icon"]
+[ext_resource type="Texture2D" path="res://assets/textures/enemies/enemy_placeholder.png" id="6_enemy"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_cut.png" id="7_silhouette"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/pollution_icon.png" id="8_pollution_icon"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_square_button_normal.png" id="9_square_normal"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_square_button_hover.png" id="10_square_hover"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_square_button_pressed.png" id="11_square_pressed"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_circle_normal.png" id="12_circle_normal"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_circle_hover.png" id="13_circle_hover"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_circle_pressed.png" id="14_circle_pressed"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_pile_normal.png" id="15_pile_normal"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_pile_hover.png" id="16_pile_hover"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_pile_pressed.png" id="17_pile_pressed"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_end_turn_normal.png" id="18_end_turn_normal"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_end_turn_hover.png" id="19_end_turn_hover"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_end_turn_pressed.png" id="20_end_turn_pressed"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hand_slot_placeholder.png" id="21_hand_slot"]
+
+[sub_resource type="Resource" id="HudSlot_deck"]
+script = ExtResource("2_hud_slot")
+slot_id = "DeckButton"
+group = "HUDTopRight"
+texture_normal = ExtResource("9_square_normal")
+texture_hover = ExtResource("10_square_hover")
+texture_pressed = ExtResource("11_square_pressed")
+position = Vector2(1680, 20)
+size = Vector2(64, 64)
+caption_text = "卡组"
+caption_rect = Rect2(0, 68, 64, 22)
+caption_font_size = 18
+caption_color = Color(0.184314, 0.168627, 0.14902, 1)
+
+[sub_resource type="Resource" id="HudSlot_settings"]
+script = ExtResource("2_hud_slot")
+slot_id = "SettingsButton"
+group = "HUDTopRight"
+texture_normal = ExtResource("9_square_normal")
+texture_hover = ExtResource("10_square_hover")
+texture_pressed = ExtResource("11_square_pressed")
+position = Vector2(1760, 20)
+size = Vector2(64, 64)
+caption_text = "设置"
+caption_rect = Rect2(0, 68, 64, 22)
+caption_font_size = 18
+caption_color = Color(0.184314, 0.168627, 0.14902, 1)
+opens_esc_menu = true
+
+[sub_resource type="Resource" id="HudSlot_draw_pile"]
+script = ExtResource("2_hud_slot")
+slot_id = "DrawPile"
+group = "CardPiles"
+texture_normal = ExtResource("15_pile_normal")
+texture_hover = ExtResource("16_pile_hover")
+texture_pressed = ExtResource("17_pile_pressed")
+position = Vector2(20, 964)
+size = Vector2(72, 100)
+label_text = "0"
+label_rect = Rect2(0, 4, 72, 34)
+label_font_size = 26
+label_color = Color(0.913725, 0.882353, 0.823529, 1)
+caption_text = "抽牌"
+caption_rect = Rect2(0, -26, 72, 22)
+caption_font_size = 18
+caption_color = Color(0.184314, 0.168627, 0.14902, 1)
+
+[sub_resource type="Resource" id="HudSlot_discard_pile"]
+script = ExtResource("2_hud_slot")
+slot_id = "DiscardPile"
+group = "CardPiles"
+texture_normal = ExtResource("15_pile_normal")
+texture_hover = ExtResource("16_pile_hover")
+texture_pressed = ExtResource("17_pile_pressed")
+position = Vector2(104, 964)
+size = Vector2(72, 100)
+label_text = "0"
+label_rect = Rect2(0, 4, 72, 34)
+label_font_size = 26
+label_color = Color(0.913725, 0.882353, 0.823529, 1)
+caption_text = "弃牌"
+caption_rect = Rect2(0, -26, 72, 22)
+caption_font_size = 18
+caption_color = Color(0.184314, 0.168627, 0.14902, 1)
+
+[sub_resource type="Resource" id="HudSlot_exhaust_pile"]
+script = ExtResource("2_hud_slot")
+slot_id = "ExhaustPile"
+group = "CardPiles"
+texture_normal = ExtResource("15_pile_normal")
+texture_hover = ExtResource("16_pile_hover")
+texture_pressed = ExtResource("17_pile_pressed")
+position = Vector2(1828, 964)
+size = Vector2(72, 100)
+label_text = "0"
+label_rect = Rect2(0, 4, 72, 34)
+label_font_size = 26
+label_color = Color(0.913725, 0.882353, 0.823529, 1)
+caption_text = "消耗"
+caption_rect = Rect2(0, -26, 72, 22)
+caption_font_size = 18
+caption_color = Color(0.184314, 0.168627, 0.14902, 1)
+
+[sub_resource type="Resource" id="HudSlot_energy"]
+script = ExtResource("2_hud_slot")
+slot_id = "EnergyButton"
+group = "HandArea"
+texture_normal = ExtResource("12_circle_normal")
+texture_hover = ExtResource("13_circle_hover")
+texture_pressed = ExtResource("14_circle_pressed")
+position = Vector2(370, 888)
+size = Vector2(84, 84)
+caption_text = "3"
+caption_rect = Rect2(0, 88, 84, 28)
+caption_font_size = 24
+caption_color = Color(0.184314, 0.168627, 0.14902, 1)
+role_icon = 2
+
+[sub_resource type="Resource" id="HudSlot_ultimate"]
+script = ExtResource("2_hud_slot")
+slot_id = "UltimateButton"
+group = "HandArea"
+texture_normal = ExtResource("12_circle_normal")
+texture_hover = ExtResource("13_circle_hover")
+texture_pressed = ExtResource("14_circle_pressed")
+position = Vector2(1466, 888)
+size = Vector2(84, 84)
+caption_text = "奥义"
+caption_rect = Rect2(0, 88, 84, 28)
+caption_font_size = 18
+caption_color = Color(0.184314, 0.168627, 0.14902, 1)
+role_icon = 1
+
+[sub_resource type="Resource" id="HudSlot_end_turn"]
+script = ExtResource("2_hud_slot")
+slot_id = "EndTurnButton"
+group = "HandArea"
+texture_normal = ExtResource("18_end_turn_normal")
+texture_hover = ExtResource("19_end_turn_hover")
+texture_pressed = ExtResource("20_end_turn_pressed")
+position = Vector2(1690, 860)
+size = Vector2(200, 72)
+label_text = "第 1 回合结束"
+label_rect = Rect2(0, 0, 200, 72)
+label_font_size = 26
+label_color = Color(0.913725, 0.882353, 0.823529, 1)
 
 [resource]
 script = ExtResource("1_settings")
-background_texture = ExtResource("2_stage_background")
-character_texture = ExtResource("3_character")
-character_position = Vector2(120, 220)
-character_size = Vector2(400, 600)
-enemy_position = Vector2(1400, 220)
-enemy_size = Vector2(400, 600)
+background_texture = ExtResource("3_stage_background")
+ground_texture = ExtResource("4_ground")
+ground_rect = Rect2(0, 560, 1920, 520)
+character_texture = ExtResource("5_character")
+character_foot = Vector2(250, 770)
+character_max_size = Vector2(300, 500)
+character_energy_texture = ExtResource("22_energy_icon")
+character_ultimate_texture = ExtResource("23_ultimate_icon")
+enemy_texture = ExtResource("6_enemy")
+enemy_area_rect = Rect2(1250, 440, 580, 330)
+enemy_max_size = Vector2(190, 330)
+enemy_spacing = 16.0
+enemy_depth_scale = 0.86
+enemy_depth_rise = 46.0
+enemy_default_count = 3
+hand_area_rect = Rect2(350, 770, 1220, 310)
+hand_slot_texture = ExtResource("21_hand_slot")
+hand_slot_size = Vector2(176, 256)
+hand_slot_gap = 24.0
+hand_slot_bottom_margin = 16.0
+hand_slot_count = 5
+pollution_badge_position = Vector2(24, 24)
+pollution_badge_size = Vector2(108, 56)
+pollution_silhouette_texture = ExtResource("7_silhouette")
+pollution_silhouette_size = Vector2(56, 56)
+pollution_icon_texture = ExtResource("8_pollution_icon")
+pollution_icon_offset = Vector2(64, 6)
+pollution_icon_size = Vector2(44, 44)
+pollution_value_text = "100/100"
+pollution_value_offset = Vector2(116, 12)
+pollution_value_font_size = 24
+pollution_value_color = Color(0.184314, 0.168627, 0.14902, 1)
+hud_slots = Array[ExtResource("2_hud_slot")]([SubResource("HudSlot_deck"), SubResource("HudSlot_settings"), SubResource("HudSlot_draw_pile"), SubResource("HudSlot_discard_pile"), SubResource("HudSlot_exhaust_pile"), SubResource("HudSlot_energy"), SubResource("HudSlot_ultimate"), SubResource("HudSlot_end_turn")])
+disabled_modulate = Color(1, 1, 1, 0.45)
+hud_icon_hover_modulate = Color(1.7, 1.7, 1.7, 1)
+hud_icon_pressed_modulate = Color(0.6, 0.6, 0.6, 1)

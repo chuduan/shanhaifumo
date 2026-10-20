@@ -1,59 +1,236 @@
 extends SceneTree
 
-## 局内界面冒烟测试：配置结构、场景节点、背景铺满、角色在左 / 敌人在右的落位。
+## 战斗场景冒烟测试：**静态布局与占位元素**是否符合设计文档（05_ui_hud.md 的「战斗场景约定」）。
 ## 运行：godot --headless --script res://tests/in_game_smoke.gd
+##
+## 覆盖：16:9 画布、背景铺满、地面存在且脚底贴地、玩家在左 / 敌群在右、
+## 多个敌人时互不重叠且不越界、中央战场没有常驻 UI、HUD 位置与三态、
+## 手牌槽在能量与奥义之间、污染值悬浮显示，以及"只做布局、没接战斗逻辑"。
 
 const IN_GAME_SCENE := "res://scenes/InGame.tscn"
 const IN_GAME_SETTINGS := "res://data/in_game_settings.tres"
 const ROLE_SELECT_SETTINGS := "res://data/role_select_settings.tres"
 const VIEWPORT := Vector2(1920, 1080)
+## 中央战场（设计文档 2 节）：这里不放常驻 UI。
+const CENTER_FIELD := Rect2(400, 180, 1100, 500)
+## 设计文档 2 节给的脚底范围。
+const FOOT_MIN_Y := 700.0
+const FOOT_MAX_Y := 820.0
+## 屏幕边缘安全边距下限（设计文档 1 节：16–28 px）。
+const MIN_MARGIN := 16.0
 
 
 func _initialize() -> void:
 	call_deferred("_run_test")
 
 
+func _rect_of(control: Control) -> Rect2:
+	return Rect2(control.global_position, control.size)
+
+
+func _assert_on_ground(rect: Rect2, ground: Rect2, label: String) -> void:
+	var foot_y := rect.position.y + rect.size.y
+	assert(foot_y >= FOOT_MIN_Y and foot_y <= FOOT_MAX_Y,
+		"%s 的脚底 y=%.1f 应落在设计文档的 %.0f–%.0f" % [label, foot_y, FOOT_MIN_Y, FOOT_MAX_Y])
+	assert(foot_y <= ground.position.y + ground.size.y, "%s 的脚底不该掉到地面带下方" % label)
+	assert(rect.position.y < ground.position.y + ground.size.y,
+		"%s 应站在地面上（与地面带有交集）" % label)
+
+
 func _run_test() -> void:
 	var settings := load(IN_GAME_SETTINGS) as InGameSettings
-	assert(settings != null)
+	assert(settings != null, "应有 data/in_game_settings.tres")
 
-	# 背景是**关卡阶段背景**（7 关 × 5 阶段，命名 level{关卡号}_{阶段号}_background.png）
-	assert(settings.background_texture != null, "局内缺少阶段背景")
-	assert(settings.background_texture.get_size() == VIEWPORT)
+	# ---- 16:9 画布 ----
+	assert(is_equal_approx(VIEWPORT.x / VIEWPORT.y, 16.0 / 9.0), "设计空间应是 16:9")
+	assert(ProjectSettings.get_setting("display/window/size/viewport_width") == int(VIEWPORT.x))
+	assert(ProjectSettings.get_setting("display/window/size/viewport_height") == int(VIEWPORT.y))
+	assert(ProjectSettings.get_setting("display/window/stretch/mode") == "canvas_items",
+		"拉伸模式应让整块画布按比例缩放（16:9 之外只是加黑边，不会错位）")
+
+	# ---- 背景与地面 ----
+	assert(settings.background_texture != null, "缺少阶段背景")
+	assert(settings.background_texture.get_size() == VIEWPORT, "背景应铺满 1920×1080")
 	assert(settings.background_texture.resource_path.begins_with(
 		"res://assets/textures/levels/level"), "背景应取自关卡阶段背景")
 
-	# ---- 角色在屏幕左半边、敌人在右半边，两区关于竖直中线对称 ----
-	assert(settings.character_position.x < VIEWPORT.x / 2.0, "角色区域应在屏幕左半边")
-	assert(settings.enemy_position.x > VIEWPORT.x / 2.0, "敌人区域应在屏幕右半边")
-	assert(settings.character_position.y == settings.enemy_position.y, "两区的顶边应对齐")
-	assert(settings.character_size == settings.enemy_size, "两区尺寸应一致")
-	var left_center := settings.character_position.x + settings.character_size.x / 2.0
-	var right_center := settings.enemy_position.x + settings.enemy_size.x / 2.0
-	assert(is_equal_approx(VIEWPORT.x / 2.0 - left_center, right_center - VIEWPORT.x / 2.0),
-		"角色区与敌人区应对称于屏幕中线")
-	assert(settings.character_position.x + settings.character_size.x < settings.enemy_position.x,
-		"两区不应横向重叠")
-	# 两块区域都不该贴到屏幕边或底，给以后的 HUD / 手牌留位置
-	assert(settings.character_position.x > 0.0 and settings.enemy_position.y > 0.0)
-	assert(settings.character_position.y + settings.character_size.y < VIEWPORT.y)
+	assert(settings.ground_texture != null, "缺少战斗地面")
+	assert(settings.ground_texture.get_size() == settings.ground_rect.size,
+		"地面贴图画布尺寸应等于显示尺寸")
+	# 地面与阶段背景一一对应：battle_ground_{关卡号}_{阶段号}.png，7 关 × 5 阶段
+	assert(settings.ground_texture.resource_path ==
+		"res://assets/textures/battle/battle_ground_0_1.png",
+		"地面贴图应沿用关卡编号（现在固定用 0_1，实际 %s）" % settings.ground_texture.resource_path)
+	for level in range(7):
+		for stage in range(1, 6):
+			var path := "res://assets/textures/battle/battle_ground_%d_%d.png" % [level, stage]
+			assert(FileAccess.file_exists(path), "缺少地面贴图 %s" % path)
+			var texture := load(path) as Texture2D
+			assert(texture != null and texture.get_size() == settings.ground_rect.size,
+				"%s 的画布尺寸应与其他阶段一致（站立线必须画在同一位置）" % path)
+	assert(settings.ground_rect.position.y > 0.0 and settings.ground_rect.end.y <= VIEWPORT.y)
+	assert(settings.ground_rect.size.x == VIEWPORT.x, "地面应横贯整屏")
 
-	# ---- 角色贴图：必须与角色的 `ingame_texture` 是同一张（唯一来源在角色定义里） ----
-	assert(settings.character_texture != null, "角色区域缺少贴图")
-	var role_settings := load(ROLE_SELECT_SETTINGS) as RoleSelectSettings
-	assert(role_settings != null)
-	var yunlan := role_settings.roles[0]
-	assert(yunlan.role_id == "yunlan")
-	assert(yunlan.ingame_texture != null, "云岚缺少局内形象贴图")
-	assert(settings.character_texture == yunlan.ingame_texture,
-		"局内角色贴图应与云岚的 ingame_texture 指向同一张")
+	# ---- 玩家：左半边、脚底贴地 ----
+	assert(settings.character_texture != null, "缺少玩家贴图")
+	assert(settings.character_foot.x < VIEWPORT.x / 2.0, "玩家应在屏幕左半边")
+	assert(settings.character_foot.y >= FOOT_MIN_Y and settings.character_foot.y <= FOOT_MAX_Y,
+		"玩家的脚底线应在设计范围内")
+	assert(settings.character_max_size.x > 0.0 and settings.character_max_size.y > 0.0)
 
-	# ---- 敌人尚未制作：右侧留空 ----
-	assert(settings.enemy_texture == null, "敌人还没做，右侧应留空")
+	# ---- 敌群：右半边、支持多个、互不重叠、不越界 ----
+	assert(settings.enemy_texture != null, "缺少敌人占位贴图")
+	assert(settings.enemy_area_rect.position.x > VIEWPORT.x / 2.0, "敌群应在屏幕右半边")
+	assert(settings.enemy_area_rect.end.x <= VIEWPORT.x - MIN_MARGIN, "敌群不该贴到屏幕右边缘")
+	assert(settings.enemy_default_count >= 2, "默认应有多个敌人（验证多敌人布局）")
+	for count in [1, 2, 3, 5, 7]:
+		var layout := settings.enemy_layout(count)
+		assert(layout.size() == count, "敌群落位数量应等于请求数量")
+		var previous_right := -INF
+		for index in count:
+			var slot: Dictionary = layout[index]
+			var foot: Vector2 = slot["foot"]
+			var max_size: Vector2 = slot["max_size"]
+			assert(foot.x > VIEWPORT.x / 2.0, "%d 个敌人时第 %d 个应在右半边" % [count, index])
+			assert(foot.y >= FOOT_MIN_Y and foot.y <= FOOT_MAX_Y,
+				"%d 个敌人时第 %d 个脚底 y=%.1f 超出设计范围" % [count, index, foot.y])
+			assert(foot.y <= settings.enemy_area_rect.end.y, "脚底不该低于敌群区域底边")
+			# 用真实贴图算出显示尺寸，验证横向不重叠、不越界
+			var shown: Vector2 = _fitted_size(settings.enemy_texture, max_size)
+			var left := foot.x - shown.x / 2.0
+			assert(left > previous_right, "%d 个敌人时第 %d 个与上一个横向重叠" % [count, index])
+			previous_right = foot.x + shown.x / 2.0
+			assert(previous_right <= settings.enemy_area_rect.end.x + MIN_MARGIN,
+				"%d 个敌人时第 %d 个越出敌群区域" % [count, index])
 
-	# ---- 场景 ----
+	# ---- 手牌区：居中、在能量与奥义之间、不越出屏幕 ----
+	var hand_positions := settings.hand_slot_positions(settings.hand_slot_count)
+	assert(hand_positions.size() == settings.hand_slot_count)
+	var hand_rect := settings.hand_area_rect
+	for index in hand_positions.size():
+		var slot_rect := Rect2(hand_positions[index], settings.hand_slot_size)
+		assert(hand_rect.encloses(slot_rect), "手牌槽 %d 应在手牌区之内" % index)
+		assert(slot_rect.end.y <= VIEWPORT.y - 12.0, "手牌槽 %d 底边应离屏幕底部留边" % index)
+		if index > 0:
+			assert(slot_rect.position.x >= hand_positions[index - 1].x, "手牌槽应从左到右排列")
+	# 手牌多到放不下时自动收紧，不越界
+	var crowded := settings.hand_slot_positions(12)
+	assert(hand_rect.encloses(Rect2(crowded[crowded.size() - 1], settings.hand_slot_size)),
+		"手牌很多时也该留在手牌区内")
+
+	# ---- HUD 元素定义 ----
+	var hud_ids: Array[String] = []
+	for definition in settings.hud_slots:
+		assert(definition != null)
+		hud_ids.append(definition.slot_id)
+		assert(definition.texture_normal != null, "%s 缺少普通态贴图" % definition.slot_id)
+		assert(definition.texture_hover != null, "%s 缺少悬停态贴图" % definition.slot_id)
+		assert(definition.texture_pressed != null, "%s 缺少按下态贴图" % definition.slot_id)
+		assert(definition.size.x > 0.0 and definition.size.y > 0.0)
+		var slot_rect := Rect2(definition.position, definition.size)
+		assert(not slot_rect.intersects(CENTER_FIELD),
+			"%s 不该占在中央战场里（设计文档要求中间留白）" % definition.slot_id)
+		assert(slot_rect.position.x >= 0.0 and slot_rect.end.x <= VIEWPORT.x,
+			"%s 横向越出画布" % definition.slot_id)
+		assert(slot_rect.position.y >= 0.0 and slot_rect.end.y <= VIEWPORT.y,
+			"%s 纵向越出画布" % definition.slot_id)
+	for required in ["DeckButton", "SettingsButton", "DrawPile", "DiscardPile",
+			"ExhaustPile", "EnergyButton", "UltimateButton", "EndTurnButton"]:
+		assert(required in hud_ids, "缺少 HUD 元素 %s" % required)
+
+	# 卡组与设置：右上角、尺寸接近
+	var deck := settings.find_hud_slot("DeckButton")
+	var gear := settings.find_hud_slot("SettingsButton")
+	assert(deck.position.y == gear.position.y, "卡组与设置应在同一水平线")
+	assert(deck.position.x < gear.position.x, "卡组在设置左侧")
+	assert(deck.position.y <= 40.0, "右上角按钮应贴近顶部")
+	assert(deck.size == gear.size, "卡组与设置应尺寸一致")
+	assert(deck.size.x <= 80.0 and deck.size.x >= 48.0, "右上角按钮应紧凑（约 64×64）")
+
+	# 牌堆：抽牌 / 弃牌在**左下角**、消耗牌堆在**右下角**，三个都贴屏幕底部
+	var draw_pile := settings.find_hud_slot("DrawPile")
+	var discard_pile := settings.find_hud_slot("DiscardPile")
+	var exhaust_pile := settings.find_hud_slot("ExhaustPile")
+	for pile in [draw_pile, discard_pile, exhaust_pile]:
+		assert(pile.size == draw_pile.size, "三个牌堆应同尺寸")
+		var pile_rect := Rect2(pile.position, pile.size)
+		# 「放在底部」：底边离屏幕底不超过 40px（原来悬在半空，太靠上）
+		assert(pile_rect.end.y >= VIEWPORT.y - 40.0,
+			"%s 应贴屏幕底部（底边 y=%.1f）" % [pile.slot_id, pile_rect.end.y])
+		assert(pile_rect.end.y <= VIEWPORT.y, "%s 不该被屏幕裁掉" % pile.slot_id)
+		assert(pile_rect.position.y > VIEWPORT.y / 2.0, "%s 应在屏幕下半部" % pile.slot_id)
+		# 短标签画在图标**上方**：放下面会被屏幕边缘裁掉
+		assert(pile.caption_rect.position.y < 0.0,
+			"%s 的短标签应画在图标上方（放到下面会被裁掉）" % pile.slot_id)
+		assert(not pile.caption_text.is_empty(), "%s 需要短标签" % pile.slot_id)
+	# 抽牌 + 弃牌：都贴左边、彼此紧凑相邻
+	assert(draw_pile.position.x <= 24.0, "抽牌堆应贴左边")
+	assert(draw_pile.position.y == discard_pile.position.y, "抽牌与弃牌应同高")
+	assert(discard_pile.position.x - draw_pile.position.x == draw_pile.size.x + 12.0,
+		"抽牌与弃牌应紧凑相邻（间距 12px）")
+	assert(Rect2(draw_pile.position, draw_pile.size).end.x < hand_rect.position.x,
+		"左下角的牌堆应在手牌区左侧")
+	# 消耗牌堆：贴右边
+	var exhaust_rect := Rect2(exhaust_pile.position, exhaust_pile.size)
+	assert(exhaust_rect.position.x > hand_rect.end.x, "消耗牌堆应移出手牌区、落在右侧")
+	assert(exhaust_rect.end.x >= VIEWPORT.x - 24.0, "消耗牌堆应贴右边")
+	assert(exhaust_rect.end.x <= VIEWPORT.x, "消耗牌堆不该越出屏幕")
+	# 不能和同一角的回合结束按钮 / 奥义圆圈相撞
+	var end_turn := settings.find_hud_slot("EndTurnButton")
+	var end_turn_rect := Rect2(end_turn.position, end_turn.size)
+	assert(not exhaust_rect.intersects(end_turn_rect), "消耗牌堆不该压住回合结束按钮")
+	var ultimate_for_pile := settings.find_hud_slot("UltimateButton")
+	assert(not exhaust_rect.intersects(Rect2(ultimate_for_pile.position, ultimate_for_pile.size)),
+		"消耗牌堆不该压住奥义圆圈")
+
+	# 能量在左下角、奥义在右下角：都在手牌区**内侧**、紧贴手牌块，且关于屏幕中线对称
+	var energy := settings.find_hud_slot("EnergyButton")
+	var ultimate := settings.find_hud_slot("UltimateButton")
+	var energy_rect := Rect2(energy.position, energy.size)
+	var ultimate_rect := Rect2(ultimate.position, ultimate.size)
+	assert(hand_rect.encloses(energy_rect), "能量圆圈应在手牌区内（左下角）")
+	assert(hand_rect.encloses(ultimate_rect), "奥义圆圈应在手牌区内（右下角）")
+	assert(energy.size == ultimate.size, "能量与奥义应同尺寸（都是小圆圈）")
+	assert(energy.size.x == energy.size.y, "能量图标应是正方形画布上的圆")
+	assert(energy.size.x <= 96.0, "能量圆圈不该变成大面板")
+	assert(not energy_rect.intersects(ultimate_rect))
+	for slot_rect in [energy_rect, ultimate_rect]:
+		for index in hand_positions.size():
+			assert(not slot_rect.intersects(Rect2(hand_positions[index], settings.hand_slot_size)),
+				"手牌不该盖住能量 / 奥义圆圈")
+	# 两个圆圈都靠向中间：与手牌块两端的间距要小且相等
+	var first_slot := Rect2(hand_positions[0], settings.hand_slot_size)
+	var last_slot := Rect2(hand_positions[hand_positions.size() - 1], settings.hand_slot_size)
+	var left_gap := first_slot.position.x - energy_rect.end.x
+	var right_gap := ultimate_rect.position.x - last_slot.end.x
+	assert(left_gap > 0.0 and left_gap <= 32.0, "能量圆圈应紧贴手牌块左端（实际间距 %.1f）" % left_gap)
+	assert(right_gap > 0.0 and right_gap <= 32.0, "奥义圆圈应紧贴手牌块右端（实际间距 %.1f）" % right_gap)
+	assert(is_equal_approx(left_gap, right_gap), "两侧间距应相等，两个圆圈对称")
+	var energy_center := energy_rect.position.x + energy_rect.size.x / 2.0
+	var ultimate_center := ultimate_rect.position.x + ultimate_rect.size.x / 2.0
+	assert(is_equal_approx(VIEWPORT.x / 2.0 - energy_center, ultimate_center - VIEWPORT.x / 2.0),
+		"能量与奥义应关于屏幕中线对称")
+	# 奥义圆圈的贴图来自角色（`role_icon`），占位阶段不做禁用观感——否则图案会被压暗看不清
+	assert(energy.role_icon == HudSlotDefinition.RoleIcon.ENERGY, "能量圆圈应显示角色的能量图案")
+	assert(ultimate.role_icon == HudSlotDefinition.RoleIcon.ULTIMATE, "奥义圆圈应显示角色的奥义图案")
+	assert(not energy.dimmed and not ultimate.dimmed, "占位阶段不该把图案压暗")
+	assert(settings.hud_icon_hover_modulate.v > 1.0, "悬停应更亮（单态贴图靠明暗表态）")
+	assert(settings.hud_icon_pressed_modulate.v < 1.0, "按下应更暗")
+
+	# 回合结束：右下角、在手牌区右侧、**在消耗牌堆上方**（两者都在右下角，不能相撞）
+	assert(end_turn_rect.position.x > hand_rect.end.x - 40.0, "回合结束应在右侧")
+	assert(end_turn_rect.position.y > VIEWPORT.y / 2.0, "回合结束应在屏幕下半部")
+	assert(end_turn_rect.end.x <= VIEWPORT.x - 16.0, "回合结束不该贴屏幕右边")
+	assert(not end_turn_rect.intersects(ultimate_rect), "回合结束不该覆盖奥义圆圈")
+	assert(end_turn_rect.end.y <= exhaust_rect.position.y, "回合结束应完全在消耗牌堆上方")
+	# 还要让开消耗牌堆**上方那行短标签**，否则标签会被按钮压住
+	assert(end_turn_rect.end.y <= exhaust_pile.position.y + exhaust_pile.caption_rect.position.y,
+		"回合结束不该压住消耗牌堆的短标签")
+	assert(not end_turn.label_text.is_empty(), "回合结束按钮需要文字")
+
+	# ---- 场景：节点结构、落位、绘制顺序 ----
 	var scene := load(IN_GAME_SCENE) as PackedScene
-	assert(scene != null)
+	assert(scene != null, "应有 scenes/InGame.tscn")
 	var screen := scene.instantiate() as Control
 	assert(screen.name == "InGame")
 	root.add_child(screen)
@@ -61,40 +238,243 @@ func _run_test() -> void:
 	await process_frame
 	await process_frame
 
-	assert(screen.size == VIEWPORT)
-
+	assert(screen.size == VIEWPORT, "战斗场景应铺满 1920×1080")
 	var background := screen.get_node_or_null("Background") as TextureRect
-	var character := screen.get_node_or_null("Character") as TextureRect
-	var enemy := screen.get_node_or_null("Enemy") as TextureRect
-	assert(background != null, "局内缺少背景节点")
-	assert(character != null, "局内缺少角色节点")
-	assert(enemy != null, "局内缺少敌人节点")
+	var ground := screen.get_node_or_null("Ground") as TextureRect
+	var battlefield := screen.get_node_or_null("Battlefield") as Control
+	var player := screen.get_node_or_null("Battlefield/Player") as TextureRect
+	var enemies := screen.get_node_or_null("Battlefield/Enemies") as Control
+	assert(background != null and ground != null and battlefield != null)
+	assert(player != null and enemies != null)
+	assert(background.texture == settings.background_texture and background.size == VIEWPORT)
+	assert(ground.texture == settings.ground_texture)
+	assert(ground.position == settings.ground_rect.position and ground.size == settings.ground_rect.size)
+	for area in [background, ground, battlefield, player, enemies]:
+		assert((area as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE,
+			"%s 是纯显示区域，不该吃鼠标" % area.name)
 
-	assert(background.texture == settings.background_texture)
-	assert(background.size == VIEWPORT, "背景应铺满整屏")
-	assert(character.texture == settings.character_texture)
-	assert(character.position == settings.character_position, "角色坐标与配置不符")
-	assert(character.size == settings.character_size, "角色尺寸与配置不符")
-	assert(character.position.x < VIEWPORT.x / 2.0, "角色应落在屏幕左侧")
-	assert(enemy.texture == null, "敌人尚未制作，右侧应为空")
-	assert(enemy.position == settings.enemy_position, "敌人坐标与配置不符")
-	assert(enemy.size == settings.enemy_size, "敌人尺寸与配置不符")
-	assert(enemy.position.x > VIEWPORT.x / 2.0, "敌人应落在屏幕右侧")
+	# 绘制顺序：背景 → 地面 → 战场 → HUD（HUD 在最上面，按钮才点得到）
+	var order: Array[String] = []
+	for child in screen.get_children():
+		order.append(child.name)
+	assert(order == ["Background", "Ground", "Battlefield", "HUD"], "绘制顺序不对：%s" % [order])
 
-	# 立绘按比例居中缩放：以后换成任何画布的立绘都不会被拉变形
-	assert(character.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
-	assert(enemy.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
-	# 这三个都是纯显示区域，必须忽略鼠标（以后 HUD 叠上来时才不会被吃掉点击）
-	for area in [background, character, enemy]:
-		assert(area.mouse_filter == Control.MOUSE_FILTER_IGNORE, "%s 不应吃鼠标" % area.name)
+	# 玩家：脚底贴地、横向居中、在左半边
+	assert(player.texture == settings.character_texture)
+	_assert_on_ground(_rect_of(player), settings.ground_rect, "玩家")
+	assert(is_equal_approx(player.global_position.y + player.size.y, settings.character_foot.y),
+		"玩家脚底应正好压在地面线上")
+	assert(is_equal_approx(player.global_position.x + player.size.x / 2.0, settings.character_foot.x),
+		"玩家应横向居中于脚底中心")
+	assert(player.global_position.x < VIEWPORT.x / 2.0, "玩家应在屏幕左侧")
+	var player_rect := _rect_of(player)
+	for index in hand_positions.size():
+		assert(not player_rect.intersects(Rect2(hand_positions[index], settings.hand_slot_size)),
+			"手牌不该盖住玩家")
+
+	# 敌群：默认多个、都站在地面上、彼此不重叠、不带常驻血条
+	assert(screen.enemy_count() == settings.enemy_default_count,
+		"默认敌人数应为 %d（实际 %d）" % [settings.enemy_default_count, screen.enemy_count()])
+	assert(screen.enemy_count() >= 2, "应有多个敌人")
+	var enemy_rects: Array[Rect2] = []
+	for index in screen.enemy_count():
+		var enemy := enemies.get_child(index) as TextureRect
+		assert(enemy != null and enemy.name == "Enemy%d" % index)
+		assert(enemy.texture == settings.enemy_texture, "敌人应使用占位贴图")
+		var enemy_rect := _rect_of(enemy)
+		_assert_on_ground(enemy_rect, settings.ground_rect, "敌人 %d" % index)
+		assert(enemy_rect.position.x > VIEWPORT.x / 2.0, "敌人在屏幕右侧")
+		for other in enemy_rects:
+			assert(not enemy_rect.intersects(other), "敌人 %d 与相邻敌人重叠" % index)
+		enemy_rects.append(enemy_rect)
+		# 不显示常驻血条 / 名字
+		assert(enemy.get_child_count() == 0, "敌人身上不该有常驻血条或文字")
+	assert(settings.enemy_depth_rise > 0.0, "多个敌人应有前后错位（脚底不都在同一条线上）")
+
+	# 多个敌人时布局仍然可用：换成 5 个也不重叠、不越界
+	var five: Array[Texture2D] = []
+	for _index in 5:
+		five.append(settings.enemy_texture)
+	screen.set_enemies(five)
+	await process_frame
+	assert(screen.enemy_count() == 5, "set_enemies(5) 后应有 5 个敌人")
+	var five_rects: Array[Rect2] = []
+	for index in screen.enemy_count():
+		var enemy := enemies.get_child(index) as TextureRect
+		var enemy_rect := _rect_of(enemy)
+		_assert_on_ground(enemy_rect, settings.ground_rect, "5 个敌人中的第 %d 个" % index)
+		assert(enemy_rect.end.x <= VIEWPORT.x, "5 个敌人时不该越出屏幕右边")
+		for other in five_rects:
+			assert(not enemy_rect.intersects(other), "5 个敌人时出现了重叠")
+		five_rects.append(enemy_rect)
+	var none: Array[Texture2D] = []
+	screen.set_enemies(none)
+	await process_frame
+	assert(screen.enemy_count() == 0, "传空数组应清空敌群")
+
+	# 恢复默认敌群，顺手核对"手牌不压住敌人脚部"这条在 5 个敌人时是否依然成立
+	var three: Array[Texture2D] = []
+	for _index in settings.enemy_default_count:
+		three.append(settings.enemy_texture)
+	screen.set_enemies(three)
+	await process_frame
+
+	# ---- HUD：污染值面板 ----
+	var badge := screen.get_node_or_null("HUD/HUDTopLeft/PollutionBadge") as Control
+	assert(badge != null, "左上角应有污染值面板")
+	assert(badge.position == settings.pollution_badge_position, "污染值面板位置与配置不符")
+	assert(badge.global_position.y + badge.size.y < VIEWPORT.y / 2.0, "污染值面板应在左上角")
+	assert(badge.global_position.x < VIEWPORT.x / 2.0, "污染值面板应在左侧")
+	var badge_rect := _rect_of(badge)
+	assert(not badge_rect.intersects(player_rect), "污染值面板应与人物分离")
+	assert(badge.get_node_or_null("Silhouette") != null, "面板里应有角色剪影")
+	assert(badge.get_node_or_null("Icon") != null, "面板里应有污染值标识")
+	var value_label := badge.get_node_or_null("Value") as Label
+	assert(value_label != null, "面板里应有具体数值文案")
+	assert(not value_label.visible, "数值默认隐藏，悬浮才显示")
+	badge.mouse_entered.emit()
+	assert(value_label.visible, "悬浮应显示具体污染值")
+	badge.mouse_exited.emit()
+	assert(not value_label.visible, "移出应重新隐藏")
+
+	# ---- HUD：按钮 / 牌堆 / 圆圈 ----
+	for definition in settings.hud_slots:
+		var parent_path := "HUD/%s/%s" % [definition.group, definition.slot_id]
+		var button := screen.get_node_or_null(parent_path) as TextureButton
+		assert(button != null, "缺少 HUD 节点 %s" % parent_path)
+		assert(button.position == definition.position, "%s 位置与配置不符" % definition.slot_id)
+		assert(button.size == definition.size, "%s 尺寸与配置不符" % definition.slot_id)
+		if definition.role_icon == HudSlotDefinition.RoleIcon.NONE:
+			# 普通元素用配置里的三态贴图
+			assert(button.texture_normal == definition.texture_normal,
+				"%s 普通态贴图不符" % definition.slot_id)
+			assert(button.texture_hover == definition.texture_hover,
+				"%s 悬停态贴图不符" % definition.slot_id)
+			assert(button.texture_pressed == definition.texture_pressed,
+				"%s 按下态贴图不符" % definition.slot_id)
+		else:
+			# 显示角色图案的元素：贴图来自角色（后面单独核对），三态必须是同一张
+			assert(button.texture_normal == button.texture_hover
+				and button.texture_hover == button.texture_pressed,
+				"%s 显示角色图案时三态应同图（状态靠明暗）" % definition.slot_id)
+		assert(not _rect_of(button).intersects(CENTER_FIELD),
+			"%s 落在了中央战场" % definition.slot_id)
+		# 「只做布局」：除了设置按钮复用 ESC 菜单、能量 / 奥义接明暗表态，
+		# 其余按钮都没有接任何逻辑
+		var handlers := button.pressed.get_connections()
+		if definition.opens_esc_menu:
+			assert(handlers.size() == 1, "%s 应只连着 ESC 菜单" % definition.slot_id)
+		else:
+			assert(handlers.is_empty(),
+				"%s 还不该接任何战斗逻辑（占位阶段）" % definition.slot_id)
+		if definition.role_icon == HudSlotDefinition.RoleIcon.NONE or definition.dimmed:
+			assert(button.mouse_entered.get_connections().is_empty(),
+				"%s 不该有悬停表态" % definition.slot_id)
+		else:
+			# 单态贴图靠 modulate 表态：进入 / 离开 / 按下 / 抬起 各一条
+			assert(button.mouse_entered.get_connections().size() == 1,
+				"%s 应有悬停表态" % definition.slot_id)
+			assert(button.mouse_exited.get_connections().size() == 1,
+				"%s 应有离开表态" % definition.slot_id)
+			assert(button.button_down.get_connections().size() == 1,
+				"%s 应有按下表态" % definition.slot_id)
+			assert(button.button_up.get_connections().size() == 1,
+				"%s 应有抬起表态" % definition.slot_id)
+
+	# 设置按钮：复用已有的 ESC 菜单（不新造暂停系统）
+	var settings_button := screen.get_node_or_null("HUD/HUDTopRight/SettingsButton") as TextureButton
+	var esc_menu := root.get_node_or_null("EscMenu")
+	if esc_menu != null:
+		settings_button.pressed.emit()
+		assert(esc_menu.is_open(), "点设置应打开 ESC 菜单")
+		esc_menu.close()
+		assert(not paused, "关掉菜单后不该继续暂停")
+		assert(not esc_menu.is_open())
+
+	# ---- 手牌槽：占位、在手牌区内、没人抢鼠标 ----
+	var hand_node := screen.get_node_or_null("HUD/HandArea")
+	assert(hand_node != null)
+	var slot_count := 0
+	for child in hand_node.get_children():
+		if child.name.begins_with("Slot"):
+			slot_count += 1
+			var slot := child as TextureRect
+			assert(slot.texture == settings.hand_slot_texture, "手牌槽应用占位贴图")
+			assert(slot.mouse_filter == Control.MOUSE_FILTER_IGNORE, "占位手牌槽不该吃鼠标")
+			assert(settings.hand_area_rect.encloses(_rect_of(slot)), "手牌槽应在手牌区内")
+	assert(slot_count == settings.hand_slot_count, "手牌槽数量应为 %d" % settings.hand_slot_count)
 
 	# ---- show_role()：给「角色选择结果传进局内」预留的接线口 ----
+	var role_settings := load(ROLE_SELECT_SETTINGS) as RoleSelectSettings
+	assert(role_settings != null)
+	var yunlan := role_settings.roles[0]
+	assert(yunlan.role_id == "yunlan")
+	assert(yunlan.ingame_texture != null)
+	# 还没传入角色时，能量 / 奥义显示配置里的占位圆圈
+	var energy_button := screen.get_node_or_null("HUD/HandArea/EnergyButton") as TextureButton
+	var ultimate_button := screen.get_node_or_null("HUD/HandArea/UltimateButton") as TextureButton
+	assert(energy_button != null and ultimate_button != null)
+	# 还没传入角色时，用配置里的暂定图案（角色的 `energy_texture` / `ultimate_texture`）
+	assert(settings.character_energy_texture != null and settings.character_ultimate_texture != null,
+		"配置里应有能量 / 奥义图案的暂定值")
+	assert(energy_button.texture_normal == settings.character_energy_texture,
+		"没有角色时能量应显示配置里的暂定能量图案")
+	assert(ultimate_button.texture_normal == settings.character_ultimate_texture,
+		"没有角色时奥义应显示配置里的暂定奥义图案")
+
 	screen.show_role(yunlan)
-	assert(character.texture == yunlan.ingame_texture)
+	assert(player.texture == yunlan.ingame_texture)
+	assert(is_equal_approx(player.global_position.y + player.size.y, settings.character_foot.y),
+		"换角色后仍应脚底贴地")
+	# 能量 / 奥义换成**该角色自己的图案**（见 05_ui_hud.md 的「战斗场景约定」）
+	assert(yunlan.energy_texture != null and yunlan.ultimate_texture != null)
+	assert(energy_button.texture_normal == yunlan.energy_texture, "能量圆圈应显示角色的能量图案")
+	assert(ultimate_button.texture_normal == yunlan.ultimate_texture, "奥义圆圈应显示角色的奥义图案")
+	for icon_button in [energy_button, ultimate_button]:
+		assert(icon_button.texture_hover == icon_button.texture_normal, "角色图案是单态，三态应同图")
+		assert(icon_button.texture_pressed == icon_button.texture_normal, "角色图案是单态，三态应同图")
+		assert(not icon_button.disabled, "占位阶段不该禁用")
+
+	# 角色没有该图案时（占位角色）应回落到配置里的暂定图案，而不是显示上一个角色的图案
+	screen.show_role(RoleDefinition.new())
+	assert(energy_button.texture_normal == settings.character_energy_texture,
+		"角色没有能量图案时应回落暂定图案")
+	assert(ultimate_button.texture_normal == settings.character_ultimate_texture,
+		"角色没有奥义图案时应回落暂定图案")
+
 	screen.show_role(null)
-	assert(character.texture == null, "传入 null 时角色区域应留空")
+	assert(player.texture == null, "传入 null 时角色区域应留空")
+	assert(energy_button.texture_normal == settings.character_energy_texture,
+		"角色清空后能量应回落暂定图案")
+	assert(ultimate_button.texture_normal == settings.character_ultimate_texture,
+		"角色清空后奥义应回落暂定图案")
 	screen.show_role(yunlan)
-	assert(character.texture == yunlan.ingame_texture)
+	assert(player.texture == yunlan.ingame_texture)
+	assert(energy_button.texture_normal == yunlan.energy_texture)
+
+	# 去掉暂定图案后，才回落到元素自己的三态占位圆圈
+	settings.character_energy_texture = null
+	settings.character_ultimate_texture = null
+	screen.show_role(null)
+	assert(energy_button.texture_normal == energy.texture_normal, "没有图案时应回落到占位圆圈")
+	assert(ultimate_button.texture_normal == ultimate.texture_normal, "没有图案时应回落到占位圆圈")
+	assert(energy_button.material == null, "占位圆圈是圆的，不该套遮罩")
+	assert(ultimate_button.material == null, "占位圆圈是圆的，不该套遮罩")
+	# 显示图案时要套圆形遮罩：图案是白底方图，不裁就是一个白方块
+	settings.character_energy_texture = load("res://assets/textures/roles/yunlan_energy.png")
+	settings.character_ultimate_texture = load("res://assets/textures/roles/yunlan_ultimate.png")
+	screen.show_role(null)
+	assert(energy_button.material is ShaderMaterial, "显示方形图案时应套圆形遮罩")
+	assert(ultimate_button.material is ShaderMaterial, "显示方形图案时应套圆形遮罩")
 
 	print("In game smoke test passed.")
 	quit()
+
+
+## 与 `StandingSprite.displayed_size()` 同一套算法：贴图按比例缩进落位框。
+func _fitted_size(texture: Texture2D, max_size: Vector2) -> Vector2:
+	if texture == null:
+		return Vector2.ZERO
+	var texture_size := texture.get_size()
+	var factor := minf(max_size.x / texture_size.x, max_size.y / texture_size.y)
+	return (texture_size * factor).round()

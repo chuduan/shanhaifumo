@@ -24,6 +24,7 @@ project/
 │   ├── enemy_behavior.gd
 │   ├── esc_menu.gd
 │   ├── esc_menu_settings.gd
+│   ├── hud_slot_definition.gd
 │   ├── in_game.gd
 │   ├── in_game_settings.gd
 │   ├── level_button_definition.gd
@@ -35,7 +36,8 @@ project/
 │   ├── menu_settings.gd
 │   ├── role_definition.gd
 │   ├── role_select.gd
-│   └── role_select_settings.gd
+│   ├── role_select_settings.gd
+│   └── standing_sprite.gd
 ├── enemies/
 │   └── example.gd
 ├── data/
@@ -48,13 +50,19 @@ project/
 │   ├── menu_settings.tres
 │   └── role_select_settings.tres
 ├── assets/
+│   ├── shaders/
+│   │   └── circular_mask.gdshader
 │   └── textures/
+│       ├── battle/
+│       │   └── battle_ground_0_1.png … battle_ground_6_5.png
+│       │       （7 关 × 5 阶段 = 35 张，命名 battle_ground_{关卡号}_{阶段号}.png）
 │       ├── cards/
 │       │   └── yunlan/
 │       │       ├── card_frame.png
 │       │       ├── hand_thunder.png
 │       │       └── illustration_placeholder.png
 │       ├── enemies/
+│       │   └── enemy_placeholder.png
 │       ├── levels/
 │       │   ├── level0_1_background.png … level6_5_background.png
 │       │   └── （7 关 × 5 阶段 = 35 张，命名 level{关卡号}_{阶段号}_background.png）
@@ -89,6 +97,19 @@ project/
 │       │   ├── back_button_hover.png
 │       │   ├── back_button_normal.png
 │       │   ├── back_button_pressed.png
+│       │   ├── hand_slot_placeholder.png
+│       │   ├── hud_circle_hover.png
+│       │   ├── hud_circle_normal.png
+│       │   ├── hud_circle_pressed.png
+│       │   ├── hud_end_turn_hover.png
+│       │   ├── hud_end_turn_normal.png
+│       │   ├── hud_end_turn_pressed.png
+│       │   ├── hud_pile_hover.png
+│       │   ├── hud_pile_normal.png
+│       │   ├── hud_pile_pressed.png
+│       │   ├── hud_square_button_hover.png
+│       │   ├── hud_square_button_normal.png
+│       │   ├── hud_square_button_pressed.png
 │       │   ├── pollution_icon.png
 │       │   ├── deck_edit_button_hover.png
 │       │   ├── deck_edit_button_normal.png
@@ -129,7 +150,8 @@ project/
 ├── tools/
 │   ├── card_preview.gd
 │   ├── hit_region_debug.gd
-│   └── list_enemies.gd
+│   ├── list_enemies.gd
+│   └── scene_preview.gd
 └── .vscode/
     └── mcp.json
 ```
@@ -142,13 +164,14 @@ Godot 可能为脚本生成 `.uid` 文件，并会为每张贴图生成 `.png.im
 |---|---|
 | `scenes/` | 可复用或可运行的 `.tscn` 场景；当前启动场景为 `MainMenu.tscn`，局外流程第二至四步依次为 `MapScreen.tscn`、`RoleSelect.tscn`、`InGame.tscn`；`EscMenu.tscn` 是注册成 **Autoload** 的全局覆盖层（任何场景下都能开）；`Card.tscn` 是**可复用的卡面**（一张卡的图像，见 [`05_ui_hud.md`](05_ui_hud.md) 的「卡面约定」）。 |
 | `scripts/` | GDScript 行为脚本；脚本职责保持单一，场景实例通过明确引用挂载。 |
-| `assets/textures/` | 游戏内贴图（PNG），**按用途分子目录**：`mainmenu/` 主界面、`map/` 地图界面、`ui_hud/` 通用 UI（按钮、面板底、方框外框）、`roles/` 角色（剪影、海报、奥义图案）、`cards/` 卡牌（共用外框、插画占位块；该目录下**按角色再分子目录**放角色外框与卡插画）、`enemies/` 敌人、`levels/` 关卡内场景。由 `data/` 下的配置资源以 `Texture2D` 引用，**不在代码里生成**；逐个文件的用途、画布、颜色来源与引用者见 [`11_assets.md`](11_assets.md)。 |
+| `assets/textures/` | 游戏内贴图（PNG），**按用途分子目录**：`mainmenu/` 主界面、`map/` 地图界面、`ui_hud/` 通用 UI（按钮、面板底、方框外框、**战斗 HUD 占位图标与手牌占位槽**）、`battle/` 战斗场景专用（**每关每个阶段一张地面**）、`cards/` 卡牌（按角色再分子目录）、`enemies/` 敌人（含占位剪影）、`levels/` 关卡内场景、`roles/` 角色。由 `data/` 下的配置资源以 `Texture2D` 引用，**不在代码里生成**；逐个文件的用途、画布、颜色来源与引用者见 [`11_assets.md`](11_assets.md)。 |
+| `assets/shaders/` | 着色器（`.gdshader`）。当前只有 `circular_mask.gdshader`（把方形贴图裁成圆形，战斗场景的能量 / 奥义圆圈用）。逐项说明见 [`11_assets.md`](11_assets.md)。 |
 | `audio/` | 后续新增的音乐与音效源资源；当前目录尚不存在。 |
 | `enemies/` | **敌人交付目录**：一个敌人一个 `.gd`，**文件名即敌人名**，文件放进来自动生效（见 [`10_enemy.md`](10_enemy.md)）。基线在 [`../../scripts/enemy_behavior.gd`](../../scripts/enemy_behavior.gd)（行为引擎 + 基类 `EnemyBehavior`）。**这里只放敌人本体**，引擎代码仍归 `scripts/`，因此不违反「按职责分目录」。 |
 | `data/` | 集中存放可调数值与外观配置资源；当前包含主界面配置 `menu_settings.tres`、地图界面配置 `map_settings.tres`（卷轴与阴阳鱼的开合/旋转参数、关卡按钮外观、地图列表）、角色选择界面配置 `role_select_settings.tres`（贴图、奥义明暗参数、布局坐标、角色列表）、局内界面配置 `in_game_settings.tres`（阶段背景、角色与敌人两区的坐标/尺寸/贴图）、ESC 菜单配置 `esc_menu_settings.tres`（面板贴图与尺寸、遮罩色、按钮外观与按钮列表）、**卡面配置 `card_settings.tres`**（卡面尺寸、共用外框与插画占位贴图、名称/插画/描述三区的坐标与尺寸、字号与颜色），以及**卡牌资源目录 `data/cards/`**（一张卡一个 `.tres`，文件名 = `card_id`；目前有 `hand_thunder.tres`，见 [`09_cards.md`](09_cards.md) 的「已有卡牌」）。 |
 | `docs/` | 文档根目录。`bible/` 是长期有效的设计约束、领域定义、数值基线与决策记录（模块清单见 [`_index.md`](_index.md)，资源文件清单见 [`11_assets.md`](11_assets.md)）；`prompt/` 存放协作流程提示，不与运行时代码混放；`setting/` 是**手写的设定草稿**（角色、卡牌；敌人那一份已删除，改见 `docs/handoff.md`），按各自的条目模板记录、作为需求输入交由 AI 读取——**它是草稿而不是权威定义**，其中定下的数值仍须同步进 [`03_rules.md`](03_rules.md) 与 `data/`（不变量 2）；根目录的 `handoff.md` 是**给人看的协作者交接单**（怎么上手、规矩、改完怎么验证）。 |
 | `tests/` | 无窗口冒烟测试（`*_smoke.gd`）；以 `godot --headless --script res://tests/<name>.gd` 运行。当前包含主界面、地图界面、地图切换、角色选择、局内界面、敌人交付机制、ESC 菜单、牌堆机制与**卡面**九个冒烟测试。 |
-| `tools/` | **只给开发期用的调试工具，不参与游戏运行、不被打包**。`hit_region_debug.gd`：把每个可交互控件的**命中区**描边画在屏幕上（绿=真命中区、品红=节点矩形、黄十字=引擎鼠标），用来核对「可点击区域」与「可见图形」是否一致；`list_enemies.gd`：列出 `enemies/` 里识别到的敌人并跑 4 个回合，供交付方自检；`card_preview.gd`：把三张示例卡面画在窗口里并截图（输出到用户数据目录），用来核对卡面布局。以 `godot --path <工程> --headless --script res://tools/<name>.gd` 运行（截图那个要开窗口）；不需要时整个目录删掉即可，游戏不受影响。 |
+| `tools/` | **只给开发期用的调试工具，不参与游戏运行、不被打包**。`hit_region_debug.gd`：把每个可交互控件的**命中区**描边画在屏幕上（绿=真命中区、品红=节点矩形、黄十字=引擎鼠标），用来核对「可点击区域」与「可见图形」是否一致；`list_enemies.gd`：列出 `enemies/` 里识别到的敌人并跑 4 个回合，供交付方自检；`card_preview.gd`：把三张示例卡面画在窗口里并截图；`scene_preview.gd`：把整个场景按 **1:1 设计分辨率**截图（默认截战斗场景），用来核对静态布局。以 `godot --path <工程> --headless --script res://tools/<name>.gd` 运行（两个截图工具要开窗口）；不需要时整个目录删掉即可，游戏不受影响。 |
 | `.vscode/` | VS Code 工作区配置，包括项目级 MCP 配置。 |
 | `.gitignore` | 忽略引擎生成物（`.godot/` 等）。**不要把 `.godot/` 提交进仓库**——它是各机器各自生成的导入/编辑器缓存。 |
 | `agents.md` | 仓库根的**工作流前导**：约束「AI 协作者怎么做事」（先读 Bible、跨模块先确认范围、命名与数值规矩等），不写设计内容。面向**人**的接手说明是 [`../handoff.md`](../handoff.md)。 |

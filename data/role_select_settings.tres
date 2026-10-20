@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RoleSelectSettings" load_steps=32 format=3]
+[gd_resource type="Resource" script_class="RoleSelectSettings" load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://scripts/role_select_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/role_definition.gd" id="2_role_definition"]
@@ -27,6 +27,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ultimate.png" id="25_yunlan_ultimate"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ingame.png" id="26_yunlan_ingame"]
 [ext_resource type="Texture2D" path="res://assets/textures/cards/yunlan/card_frame.png" id="27_yunlan_card_frame"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_energy.png" id="28_yunlan_energy"]
 
 [sub_resource type="Resource" id="RoleDefinition_0"]
 script = ExtResource("2_role_definition")
@@ -45,6 +46,7 @@ ability_text = "能量灌注：能将能量注入卡牌引发特殊效果"
 poster_texture = ExtResource("23_yunlan_poster")
 silhouette_texture = ExtResource("24_yunlan_cut")
 ultimate_texture = ExtResource("25_yunlan_ultimate")
+energy_texture = ExtResource("28_yunlan_energy")
 ingame_texture = ExtResource("26_yunlan_ingame")
 card_frame_texture = ExtResource("27_yunlan_card_frame")
 

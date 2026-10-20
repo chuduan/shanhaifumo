@@ -1,13 +1,14 @@
 extends Resource
 class_name InGameSettings
 
-## 局内界面：阶段背景、角色区域与敌人区域的位置与贴图。
-## 仅供项目配置/Inspector 调整，不提供游戏内玩家设置。
+## 战斗场景（局内界面）的**全部布局参数**：背景、地面、玩家与敌群落位、手牌区、HUD。
+## 仅供项目配置 / Inspector 调整，不提供游戏内玩家设置。
 ##
-## 坐标口径与其他界面一致：**设计分辨率 1920×1080 的左上角为原点**（见 05_ui_hud.md），
-## 位置一律指节点的左上角。全部数值都在这里，脚本里不写死。
+## 坐标口径与其他界面一致：**设计空间 1920×1080 的左上角为原点**（见 05_ui_hud.md），
+## 位置一律指节点的左上角；例外会在字段注释里说明（如 `*_foot` 是脚底中心点）。
+## 全部数值都在这里，脚本里不写死（不变量 2）。
 ##
-## **当前只搭布局骨架**：回合的阶段循环（见 01_core_loop.md）与出牌尚未实现。
+## **只做静态布局**：回合阶段循环（01_core_loop.md）与出牌、结算、牌堆计数都还没接。
 
 @export_group("背景")
 ## 阶段背景。每个关卡阶段都有自己的背景（见 12_levels.md、11_assets.md）。
@@ -15,20 +16,150 @@ class_name InGameSettings
 ## 等关卡与阶段能传进局内后，改为按当前关卡/阶段取图（7 关 × 5 阶段共 35 张）。
 @export var background_texture: Texture2D
 
-@export_group("角色（屏幕左侧）")
-## 角色在局内的贴图。**这是暂定值**：角色的正式局内形象由该角色的
-## `RoleDefinition.ingame_texture` 决定（见 14_roles.md），
-## 等「角色选择界面的结果」传进局内后，改用 `show_role()` 按所选角色取图。
-@export var character_texture: Texture2D
-## 角色贴图区域左上角坐标。
-@export var character_position: Vector2 = Vector2(120, 220)
-## 角色贴图区域尺寸。贴图按比例居中缩放，换任何画布的立绘都不会被拉变形。
-@export var character_size: Vector2 = Vector2(400, 600)
+@export_group("地面（前景）")
+## 战斗地面。人物脚底要落在它上面（见下方落位字段）。
+## **每个关卡阶段一张**（`battle_ground_{关卡号}_{阶段号}.png`，7 关 × 5 阶段共 35 张），
+## 与阶段背景一一对应；现在固定用第 0 关第 1 阶段那张（关卡/阶段还没在界面之间传递）。
+## 贴图里烘了**站立线**：所有阶段的地面都必须把它画在同一个纵向位置，否则人物会"飘"。
+@export var ground_texture: Texture2D
+## 地面带在设计空间里的矩形。人物脚底线应落在它的上下边之间。
+## 地面**一直铺到屏幕底部**：只铺到站立线会让地面与手牌之间出现一条色带接缝。
+@export var ground_rect: Rect2 = Rect2(0, 560, 1920, 520)
 
-@export_group("敌人（屏幕右侧）")
-## 敌人贴图。**敌人尚未制作**（见 10_enemy.md），留空表示右侧暂时空着。
+@export_group("玩家（屏幕左侧）")
+## 角色在局内的贴图。**这是暂定值**：角色的正式局内形象由该角色的
+## `RoleDefinition.ingame_texture` 决定（见 14_roles.md）；角色选择结果传进局内后，
+## 改用 `InGame.show_role()` 按所选角色取图。
+@export var character_texture: Texture2D
+## **脚底中心点**（不是左上角）：贴图底边对齐这条线、横向以它为中点。
+@export var character_foot: Vector2 = Vector2(250, 770)
+## 角色的落位框最大尺寸：贴图按比例缩进它，不会被拉变形。
+@export var character_max_size: Vector2 = Vector2(300, 500)
+## 能量图标的**暂定值**：角色还没有传入时，能量圆圈显示它。
+## 与 `character_texture` 同一套做法——真正的来源是 `RoleDefinition.energy_texture`（见 [`14_roles.md`]）。
+@export var character_energy_texture: Texture2D
+## 奥义图案的**暂定值**，同上；真正的来源是 `RoleDefinition.ultimate_texture`。
+@export var character_ultimate_texture: Texture2D
+
+@export_group("敌群（屏幕右侧，支持多个）")
+## 敌人的默认贴图。**敌人美术尚未制作**（见 10_enemy.md），这里用占位剪影；
+## 各敌人将来有自己的贴图时，由 `InGame.set_enemies()` 逐个传入。
 @export var enemy_texture: Texture2D
-## 敌人贴图区域左上角坐标。与角色区域关于屏幕竖直中线对称。
-@export var enemy_position: Vector2 = Vector2(1400, 220)
-## 敌人贴图区域尺寸。
-@export var enemy_size: Vector2 = Vector2(400, 600)
+## 敌群可占的矩形：脚底线 = 它的底边，横向按数量等分。
+## 它整块落在屏幕右半边，且**不把常驻 UI 放进中央战场**（400–1500 × 180–680）。
+@export var enemy_area_rect: Rect2 = Rect2(1250, 440, 580, 330)
+## 单个敌人的落位框最大尺寸（**前排**；后排按 `enemy_depth_scale` 缩小）。
+@export var enemy_max_size: Vector2 = Vector2(190, 330)
+## 相邻两个敌人之间的横向间距。数量多时列宽自动压缩，间距保持这个值。
+@export var enemy_spacing: float = 16.0
+## 后排相对前排的缩小比例（1.0 = 不缩小）。
+@export var enemy_depth_scale: float = 0.86
+## 后排相对前排的脚底上移像素：越往后越靠画面上方，形成纵深错位。
+@export var enemy_depth_rise: float = 46.0
+## 战斗开始时的默认敌人数量（占位）。真正的敌人配置见 12_levels.md 的待定项。
+@export var enemy_default_count: int = 3
+
+@export_group("手牌区（屏幕底部中央）")
+## 手牌区矩形。手牌槽在它内部**横向居中**、底边留 `hand_slot_bottom_margin`。
+@export var hand_area_rect: Rect2 = Rect2(350, 770, 1220, 310)
+## 手牌槽的占位贴图（**卡面还是占位**：手牌排列与卡牌交互属下一阶段，见 05_ui_hud.md）。
+@export var hand_slot_texture: Texture2D
+## 单个手牌槽的尺寸。
+@export var hand_slot_size: Vector2 = Vector2(176, 256)
+## 相邻手牌槽的间距。手牌多到放不下时（超出 `hand_area_rect`）自动收紧，不会越界。
+@export var hand_slot_gap: float = 24.0
+## 手牌槽底边距手牌区底边的像素。
+@export var hand_slot_bottom_margin: float = 16.0
+## 占位手牌的张数（真正的抽牌数来自角色的 `draw_count`，见 01_core_loop.md）。
+@export var hand_slot_count: int = 5
+
+@export_group("玩家污染值（左上角）")
+## 污染值面板左上角坐标。面板含**角色剪影 + 污染值标识**，与人物分离（不贴在人物头顶）。
+@export var pollution_badge_position: Vector2 = Vector2(24, 24)
+## 面板的悬停判定区尺寸：鼠标落在它里面才显示具体数值。
+@export var pollution_badge_size: Vector2 = Vector2(108, 56)
+## 角色剪影（面板左侧）。留空时面板只有污染值标识。
+@export var pollution_silhouette_texture: Texture2D
+## 剪影的显示尺寸。
+@export var pollution_silhouette_size: Vector2 = Vector2(56, 56)
+## 污染值标识（复用角色选择界面的 `pollution_icon.png`）。
+@export var pollution_icon_texture: Texture2D
+## 标识相对面板左上角的偏移与尺寸。
+@export var pollution_icon_offset: Vector2 = Vector2(64, 6)
+@export var pollution_icon_size: Vector2 = Vector2(44, 44)
+## 悬浮时显示的具体数值文案。**当前是占位**：局内还没有污染值状态（见 03_rules.md）。
+@export var pollution_value_text: String = "100/100"
+@export var pollution_value_offset: Vector2 = Vector2(116, 12)
+@export var pollution_value_font_size: int = 24
+@export var pollution_value_color: Color = Color("#2F2B26")
+
+@export_group("HUD 元素")
+## HUD 里的按钮 / 牌堆 / 圆圈，按数组顺序创建（`slot_id` 即节点名）。
+## 加一个元素只需在这里加一条，不必改脚本。
+@export var hud_slots: Array[HudSlotDefinition]
+
+@export_group("HUD 状态外观")
+## 占位/不可用状态的变暗程度（`HudSlotDefinition.dimmed` 为真时使用）。
+@export var disabled_modulate: Color = Color(1, 1, 1, 0.45)
+## 显示**角色图案**的 HUD 元素（能量 / 奥义）在悬停时的明暗。角色图案是单态贴图，
+## 状态反馈靠 `modulate` 明暗而不是三态（与角色选择界面的奥义按钮同一套做法）。
+@export var hud_icon_hover_modulate: Color = Color(1.7, 1.7, 1.7, 1)
+## 同上，按下时。
+@export var hud_icon_pressed_modulate: Color = Color(0.6, 0.6, 0.6, 1)
+
+
+## 敌群在给定数量下的落位：每项 `{"foot": Vector2, "max_size": Vector2}`。
+##
+## 排布规则（多个敌人同时出现时仍然可用）：横向在 `enemy_area_rect` 里等分并排，
+## 编号为**偶数**的站**前排**（脚底 = 区域底边），**奇数**的后退一层
+## （脚底上移 `enemy_depth_rise`、整体缩 `enemy_depth_scale`），形成纵深错位。
+## 单列的宽度同时是**宽度上限**——敌人变多时逐个缩小，绝不会横向重叠或越界
+## （不能只压缩列宽而不缩贴图：那样贴图会互相压住）。
+func enemy_layout(count: int) -> Array[Dictionary]:
+	var slots: Array[Dictionary] = []
+	if count <= 0:
+		return slots
+	var column := (enemy_area_rect.size.x - enemy_spacing * float(count - 1)) / float(count)
+	# 贴图宽度不得超过所在列，否则相邻敌人会重叠
+	var column_scale := minf(1.0, column / enemy_max_size.x)
+	for index in count:
+		var depth := index % 2
+		var depth_scale := pow(enemy_depth_scale, depth)
+		var column_center := enemy_area_rect.position.x + enemy_spacing * float(index) \
+			+ column * (float(index) + 0.5)
+		var foot := Vector2(
+			column_center,
+			enemy_area_rect.position.y + enemy_area_rect.size.y - enemy_depth_rise * float(depth))
+		slots.append({
+			"foot": foot.round(),
+			"max_size": (enemy_max_size * depth_scale * column_scale).round(),
+		})
+	return slots
+
+
+## 手牌槽在给定数量下的左上角坐标（设计空间绝对值）：
+## 在 `hand_area_rect` 内**横向居中**、底边距区域底边 `hand_slot_bottom_margin`。
+## 放不下时先收紧间距（最小 0），所以永远不会越出手牌区。
+func hand_slot_positions(count: int) -> Array[Vector2]:
+	var positions: Array[Vector2] = []
+	if count <= 0:
+		return positions
+	var gap := hand_slot_gap
+	if count > 1:
+		var max_gap := (hand_area_rect.size.x - hand_slot_size.x * float(count)) / float(count - 1)
+		gap = minf(hand_slot_gap, max_gap)
+	var total := hand_slot_size.x * float(count) + gap * float(count - 1)
+	var left := hand_area_rect.position.x + (hand_area_rect.size.x - total) / 2.0
+	var bottom := hand_area_rect.position.y + hand_area_rect.size.y - hand_slot_bottom_margin
+	for index in count:
+		positions.append((Vector2(left + (hand_slot_size.x + gap) * float(index),
+			bottom - hand_slot_size.y)).round())
+	return positions
+
+
+## 按 `slot_id` 取一条 HUD 元素定义；没有时返回 null。
+func find_hud_slot(slot_id: String) -> HudSlotDefinition:
+	for definition in hud_slots:
+		if definition != null and definition.slot_id == slot_id:
+			return definition
+	return null
