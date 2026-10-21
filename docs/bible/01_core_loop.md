@@ -52,7 +52,9 @@
 - **出牌即时生效**：牌打出的瞬间结算，结算阶段不重复结算。
 - **带目标的牌要先"拿起"再"释放"**：需要指定目标的牌（`CardDefinition.needs_target()`）不能点了就结算，
   必须先进入瞄准状态（`begin_aim()`），选中合法目标后才释放（`release_aim()`）；
-  瞄准期间**这张牌仍然在手里**，取消（`cancel_aim()`）则回到原样、并把已注入的能量退回。
+  瞄准期间**这张牌仍然在手里**。炁在点卡前逐点提取（`extract_point()`），开始瞄准时保留待注入炁；
+  成功释放时才将全部已提取炁注入并消耗。瞄准中不能继续提取；取消瞄准（`cancel_aim()`）保留炁，
+  未瞄准时每次取消提取（`cancel_extraction()`）只退还 1 点，结束回合则退还全部剩余未使用的炁。
   交互细则见 [`05_ui_hud.md`](05_ui_hud.md) 的「手牌与瞄准」。
 - **第 1 轮回合开始不回能量**：开局已经给过 `starting_energy`，第 1 轮再回复会变成"开局就 4 点"。
   所以「回合开始阶段回复能量」的挂点从**第 2 轮**起生效（数值见 [`03_rules.md`](03_rules.md)）。
@@ -77,7 +79,9 @@
   - `play_card(card)`：不需要目标的卡，点了就结算；
   - `begin_aim(card)` + `release_aim(target)`：需要目标的卡（`CardDefinition.needs_target()`）；
     `play_card()` 会**拒绝**这类卡，避免"没有目标的瞄准"被当成普通牌打出去。
-  - `inject_point()` / `cancel_aim()`：注入与取消（取消**退回**已注入的能量）。
+  - `extract_point()`：提取 1 点炁；`begin_aim()`：保留已提取的待注入炁；
+    `release_aim()`：成功使用时注入并消耗全部待注入炁；`cancel_aim()`：取消瞄准但保留炁；
+    `cancel_extraction()`：未瞄准时逐次取消 1 点提取并退款。
 - **瞄准中的卡仍留在手牌堆里**：四堆守恒不破（[`09_cards.md`](09_cards.md)），界面只是少画一张。
 - **胜负不判定**：`Battle.is_victory()` / `is_defeat()` 是占位，恒为 `false`。
 

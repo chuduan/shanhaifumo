@@ -73,8 +73,8 @@ var last_damage: int = 0
 ## 正在瞄准的卡（`begin_aim()` 之后、`release_aim()` / `cancel_aim()` 之前）。
 ## 它**仍然属于手牌**，所以四个牌堆的张数守恒不会被破坏。
 var _aimed_card: CardDefinition
-## 已经注入的点数（取消时按这个数退回能量）。
-var _injected_points: int = 0
+## 已提取、尚未因卡牌使用而消耗的炁。
+var _extracted_points: int = 0
 
 
 ## **战斗开始**（[`04_combat.md`] 生命周期第 1 步）：
@@ -85,7 +85,7 @@ func start(new_role: RoleDefinition) -> void:
 	total_damage = 0
 	last_damage = 0
 	_aimed_card = null
-	_injected_points = 0
+	_extracted_points = 0
 	var deck: Array[CardDefinition] = []
 	if role != null and role.deck != null:
 		deck = role.deck.expand()
@@ -113,7 +113,6 @@ func play_card(card: CardDefinition) -> bool:
 	if not piles.play_card(card):
 		return false
 	last_damage = 0
-	_injected_points = 0
 	_log("打出「%s」。" % card.display_name)
 	_apply_effects(card, 0)
 	hand_changed.emit()
@@ -121,7 +120,7 @@ func play_card(card: CardDefinition) -> bool:
 
 
 ## **开始瞄准**一张带目标的卡：它**留在手牌里**（四堆守恒不破），只是界面不再显示它。
-## 之后用 `inject_point()` 注能、`release_aim()` 释放、`cancel_aim()` 取消。
+## 已提取的能量保留为待注入状态；使用卡牌时注入，取消瞄准后仍可继续携带。
 func begin_aim(card: CardDefinition) -> bool:
 	if phase != Phase.PLAYER_PLAY:
 		_log("现在不是出牌阶段，不能出牌。")
@@ -133,38 +132,46 @@ func begin_aim(card: CardDefinition) -> bool:
 		_log("「%s」不需要目标，点击即结算。" % card.display_name)
 		return false
 	_aimed_card = card
-	_injected_points = 0
-	_log("拿起「%s」：移动到目标上释放。" % card.display_name)
+	_log("拿起「%s」（待注入 %d 点%s，预计伤害 %d）：移动到目标上释放。" % [
+		card.display_name, _extracted_points, _energy_name(), aimed_damage()])
 	return true
 
 
-## **注入 1 点能量**到正在瞄准的卡上：花掉 1 点能量，效果按卡牌的 `inject_bonus` 增强
-## （见 [`03_rules.md`] 的「能量与进度」）。**取消时会被退回**。
-func inject_point() -> bool:
-	if _aimed_card == null:
+## 从当前能量中提取 1 点，等待注入下一张瞄准的卡。
+func extract_point() -> bool:
+	if phase != Phase.PLAYER_PLAY or _aimed_card != null:
 		return false
 	if energy <= 0:
-		_log("没有%s可注入了。" % _energy_name())
+		_log("没有%s可提取了。" % _energy_name())
 		return false
 	energy -= 1
-	_injected_points += 1
-	_log("注入 1 点%s（已注入 %d 点），预计伤害 %d。" % [
-		_energy_name(), _injected_points, aimed_damage()])
+	_extracted_points += 1
+	_log("提取 1 点%s（待注入 %d 点）。" % [_energy_name(), _extracted_points])
 	return true
 
 
-## **取消瞄准**：把已注入的能量**退回**（用户明确要求），卡牌留在手牌。
+## 退还 1 点已提取、尚未注入卡牌的能量。
+func cancel_extraction() -> bool:
+	if _aimed_card != null or _extracted_points <= 0:
+		return false
+	energy += 1
+	_extracted_points -= 1
+	_log("取消提取，退回 1 点%s（剩余待注入 %d 点）。" % [
+		_energy_name(), _extracted_points])
+	return true
+
+
+## **取消瞄准**：卡牌留在手牌，已提取的炁保留并可继续携带。
 func cancel_aim() -> void:
 	if _aimed_card == null:
 		return
 	var card := _aimed_card
 	_aimed_card = null
-	energy += _injected_points
-	_log("取消使用「%s」，退回 %d 点%s。" % [card.display_name, _injected_points, _energy_name()])
-	_injected_points = 0
+	_log("取消使用「%s」，保留待注入的 %d 点%s。" % [
+		card.display_name, _extracted_points, _energy_name()])
 
 
-## **释放瞄准的卡**：进弃牌堆、效果按已注入的点数结算。
+## **使用瞄准的卡**：进弃牌堆、使用时注入全部已提取的炁并结算效果。
 ## `target` 目前只用于日志——敌人这一轮不参与，不掉血、不行动。
 func release_aim(target: Node = null) -> bool:
 	if _aimed_card == null:
@@ -172,12 +179,13 @@ func release_aim(target: Node = null) -> bool:
 	var card := _aimed_card
 	if not piles.play_card(card):
 		return false
+	var injected := _extracted_points
 	_aimed_card = null
 	last_damage = 0
 	_log("对%s释放「%s」（注入 %d 点）。" % [
-		_target_label(target), card.display_name, _injected_points])
-	_apply_effects(card, _injected_points)
-	_injected_points = 0
+		_target_label(target), card.display_name, injected])
+	_apply_effects(card, injected)
+	_extracted_points = 0
 	hand_changed.emit()
 	return true
 
@@ -187,17 +195,17 @@ func aimed_card() -> CardDefinition:
 	return _aimed_card
 
 
-## 已经注入的点数。
-func injected_points() -> int:
-	return _injected_points
+## 已提取、尚未注入卡牌的点数。
+func extracted_points() -> int:
+	return _extracted_points
 
 
 ## 如果现在释放，会打出多少伤害（准星上显示的就是这个数）。
-## 只统计 `DAMAGE` 类效果：`amount + inject_bonus × 已注入点数`。
+## 只统计 `DAMAGE` 类效果：`amount + inject_bonus × 待注入点数`。
 func aimed_damage() -> int:
 	if _aimed_card == null:
 		return 0
-	return damage_of(_aimed_card, _injected_points)
+	return damage_of(_aimed_card, _extracted_points)
 
 
 ## 一张卡在给定注入点数下的伤害合计。
@@ -220,8 +228,10 @@ func end_turn() -> void:
 		_log("当前阶段不能结束回合。")
 		return
 	if _aimed_card != null:
-		# 结束回合时还在瞄准：按"取消"处理，把注入的能量退回（不静默吞掉玩家的资源）
+		# 结束回合时还在瞄准：按取消使用处理，保留炁，随后统一退还未使用的提取点数。
 		cancel_aim()
+	while cancel_extraction():
+		pass
 	_enter_phase(Phase.PLAYER_RESOLVE)
 
 

@@ -259,11 +259,13 @@ func _run_test() -> void:
 		assert((area as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE,
 			"%s 是纯显示区域，不该吃鼠标" % area.name)
 
-	# 绘制顺序：背景 → 地面 → 战场 → HUD → 瞄准层（准星永远在最上面）
+	# 绘制顺序：背景 → 地面 → 战场 → HUD → 瞄准层 → 提取炁图标层
 	var order: Array[String] = []
 	for child in screen.get_children():
 		order.append(child.name)
-	assert(order == ["Background", "Ground", "Battlefield", "HUD", "AimLayer"],
+	assert(order == [
+		"Background", "Ground", "Battlefield", "HUD", "AimLayer", "ExtractedEnergyLayer",
+	],
 		"绘制顺序不对：%s" % [order])
 
 	# 玩家：脚底贴地、横向居中、在左半边
@@ -426,18 +428,75 @@ func _run_test() -> void:
 		"手牌卡面数量应等于手牌张数（实际 %d，手牌 %d）" % [card_count, screen.battle().hand_size()])
 	assert(screen.hand_card_count() == card_count)
 
-	# ---- 手牌交互：点击 → 瞄准 → 注入 → 右键退回 → 释放 ----
+	# ---- 手牌交互：提取、悬浮吸附、卡牌往返动画与逐点退款 ----
 	var battle: Battle = screen.battle()
 	assert(battle.is_playable(), "战斗应在出牌阶段")
 	var energy_before := battle.energy
+	var energy_btn := screen.get_node_or_null("HUD/HandArea/EnergyButton") as TextureButton
+	var energy_button_center := energy_btn.get_global_rect().get_center()
+	energy_btn.pressed.emit()
+	energy_btn.pressed.emit()
+	assert(battle.energy == energy_before - 2, "每次点击能量圆圈应提取 1 点")
+	assert(battle.extracted_points() == 2, "两次点击应累计两点待注入炁")
+	var extracted_layer := screen.get_node("ExtractedEnergyLayer") as Control
+	await process_frame
+	assert(extracted_layer.visible and extracted_layer.get_child_count() == 2,
+		"每点已提取的炁都应显示一个环绕图标")
+	var first_energy_icon := extracted_layer.get_child(0) as TextureRect
+	assert(first_energy_icon.texture == energy_btn.texture_normal,
+		"炁动画应复制能量按钮当前图标")
+	assert(first_energy_icon.size == settings.extracted_energy_icon_size,
+		"炁图标应采用配置的缩小尺寸")
+	var extraction_target := screen.get_global_mouse_position()
+	var initial_energy_distance := (
+		first_energy_icon.global_position + first_energy_icon.size / 2.0
+	).distance_to(extraction_target)
+	await create_timer(settings.extracted_energy_transition_duration * 0.5).timeout
+	await process_frame
+	var moving_energy_distance := (
+		first_energy_icon.global_position + first_energy_icon.size / 2.0
+	).distance_to(extraction_target)
+	assert(moving_energy_distance < initial_energy_distance,
+		"提取炁后图标应从能量按钮飞向鼠标轨道")
+	await create_timer(settings.extracted_energy_transition_duration).timeout
+	await process_frame
+	var mouse_center := screen.get_global_mouse_position()
+	var mouse_orbit_distance := (first_energy_icon.global_position
+		+ first_energy_icon.size / 2.0).distance_to(mouse_center)
+	assert(absf(mouse_orbit_distance - settings.extracted_energy_orbit_radius) < 1.0,
+		"提取的炁应以配置半径围绕鼠标旋转")
 	var first_card := _first_hand_card(hand_node)
 	assert(first_card != null, "手牌里应有卡面")
 	var first_card_home := first_card.position
+	var first_card_center := (
+		first_card.get_global_transform() * (first_card.size / 2.0)
+	)
+	var initial_hover_distance := (
+		first_energy_icon.global_position + first_energy_icon.size / 2.0
+	).distance_to(first_card_center)
+	first_card.mouse_entered.emit()
+	await create_timer(settings.extracted_energy_transition_duration * 0.5).timeout
+	await process_frame
+	var moving_hover_distance := (
+		first_energy_icon.global_position + first_energy_icon.size / 2.0
+	).distance_to(first_card_center)
+	assert(moving_hover_distance < initial_hover_distance,
+		"鼠标悬停卡牌后，炁图标应飞向并吸附卡牌")
+	await create_timer(settings.extracted_energy_transition_duration).timeout
+	await process_frame
+	first_card_center = first_card.get_global_transform() * (first_card.size / 2.0)
+	var attached_orbit_distance := (
+		first_energy_icon.global_position + first_energy_icon.size / 2.0
+	).distance_to(first_card_center)
+	assert(absf(attached_orbit_distance - settings.extracted_energy_orbit_radius) < 1.0,
+		"悬停时炁图标应围绕卡牌旋转")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	first_card.gui_input.emit(click)
 	assert(battle.aimed_card() != null, "点手牌应进入瞄准")
+	assert(battle.extracted_points() == 2,
+		"点击卡牌不应立即注入或消耗已提取的炁")
 	await process_frame
 	assert(screen.get_node("AimLayer").visible, "瞄准时应显示准星层")
 	assert(screen.hand_card_count() == card_count - 1, "瞄准中的卡应从手牌区移出")
@@ -447,32 +506,109 @@ func _run_test() -> void:
 	assert(selected_card != null, "浮动卡牌仍应是 CardView")
 	assert(is_equal_approx(selected_card.modulate.a, settings.aimed_card_opacity),
 		"选中卡牌透明度应采用配置值 %.2f" % settings.aimed_card_opacity)
-	assert(_visual_rect(selected_card).get_center().is_equal_approx(VIEWPORT / 2.0),
-		"瞄准中的卡牌应位于屏幕正中央")
 	assert(battle.pile_sizes()["hand"] == card_count, "瞄准不改变手牌张数")
+	var card_center_before_flight := selected_card.get_global_transform() * (
+		selected_card.size / 2.0
+	)
+	assert(not card_center_before_flight.is_equal_approx(VIEWPORT / 2.0),
+		"选中卡牌应从手牌原位开始飞向屏幕中心")
+	await create_timer(settings.aimed_card_transition_duration * 0.5).timeout
+	await process_frame
+	var card_center_during_flight := selected_card.get_global_transform() * (
+		selected_card.size / 2.0
+	)
+	assert(card_center_during_flight.distance_to(VIEWPORT / 2.0)
+		< card_center_before_flight.distance_to(VIEWPORT / 2.0),
+		"左键点击卡牌后卡面应飞向屏幕中心")
+	await create_timer(settings.aimed_card_transition_duration).timeout
+	await process_frame
+	assert(_visual_rect(selected_card).get_center().is_equal_approx(VIEWPORT / 2.0),
+		"瞄准中的卡牌应飞抵屏幕正中央")
+	var center_orbit_distance := (
+		first_energy_icon.global_position + first_energy_icon.size / 2.0
+	).distance_to(selected_card.get_global_transform() * (selected_card.size / 2.0))
+	assert(absf(center_orbit_distance - settings.extracted_energy_orbit_radius) < 1.0,
+		"选中卡牌后炁应附着在卡牌上并随卡牌飞到屏幕中心")
 
-	# 点能量圆圈 = 注入 1 点
-	var energy_btn := screen.get_node_or_null("HUD/HandArea/EnergyButton") as TextureButton
+	# 瞄准中点能量圆圈不再提取
 	energy_btn.pressed.emit()
-	assert(battle.energy == energy_before - 1, "注入应花掉 1 点能量")
-	assert(battle.injected_points() == 1)
-	assert(battle.aimed_damage() == 10, "注入 1 点后预计伤害 10（实际 %d）" % battle.aimed_damage())
+	assert(battle.energy == energy_before - 2, "瞄准中点能量圆圈不应提取")
+	assert(battle.extracted_points() == 2)
+	assert(battle.aimed_damage() == 14, "使用时注入 2 点后预计伤害 14（实际 %d）" % battle.aimed_damage())
 
-	# 右键取消 = 退回已注入的炁
+	# 右键取消使用：卡牌飞回手牌，炁飞回鼠标轨道
+	var card_home_global: Vector2 = hand_node.get_global_transform() * first_card_home
+	card_home_global += selected_card.size * selected_card.scale / 2.0
+	var card_center_before_return := selected_card.get_global_transform() * (
+		selected_card.size / 2.0
+	)
 	var right := InputEventMouseButton.new()
 	right.button_index = MOUSE_BUTTON_RIGHT
 	right.pressed = true
 	screen._input(right)
 	assert(battle.aimed_card() == null, "右键应取消瞄准")
-	assert(battle.energy == energy_before, "取消应退回已注入的能量")
+	assert(battle.energy == energy_before - 2 and battle.extracted_points() == 2,
+		"取消使用应保留已提取炁且不退还")
 	await process_frame
 	assert(not screen.get_node("AimLayer").visible, "取消后准星层应隐藏")
-	assert(selected_card_layer.get_child_count() == 0, "取消后中央选中卡面应移除")
-	assert(_first_hand_card(hand_node).position.is_equal_approx(first_card_home),
-		"取消后卡牌应回到原来的手牌位置")
+	assert(selected_card_layer.get_child_count() == 1, "取消后卡牌应保留并飞回手牌")
+	assert(extracted_layer.visible and extracted_layer.get_child_count() == 2,
+		"取消使用后炁图标应继续存在")
+	var energy_center_before_return := (
+		first_energy_icon.global_position + first_energy_icon.size / 2.0
+	)
+	await create_timer(settings.aimed_card_transition_duration * 0.5).timeout
 	await process_frame
+	var card_center_during_return := selected_card.get_global_transform() * (
+		selected_card.size / 2.0
+	)
+	assert(card_center_during_return.distance_to(card_home_global)
+		< card_center_before_return.distance_to(card_home_global),
+		"右键取消后卡牌应朝手牌原位飞回")
+	var energy_center_during_return := (
+		first_energy_icon.global_position + first_energy_icon.size / 2.0
+	)
+	assert(energy_center_during_return.distance_to(screen.get_global_mouse_position())
+		< energy_center_before_return.distance_to(screen.get_global_mouse_position()),
+		"右键取消后卡牌上的炁应飞回鼠标轨道")
+	await create_timer(settings.aimed_card_transition_duration).timeout
+	await process_frame
+	assert(selected_card_layer.get_child_count() == 0, "卡牌飞回后中央选中卡面应移除")
 	assert(_hand_card_view_count(hand_node) == card_count,
 		"取消后手牌区只能有原来的卡面数量，不能残留重复贴图")
+	assert(_first_hand_card(hand_node).position.is_equal_approx(first_card_home),
+		"取消后卡牌应回到原来的手牌位置")
+	var cancelled_orbit_distance := (
+		first_energy_icon.global_position + first_energy_icon.size / 2.0
+	).distance_to(screen.get_global_mouse_position())
+	assert(absf(cancelled_orbit_distance - settings.extracted_energy_orbit_radius) < 1.0,
+		"取消使用后炁图标应回到鼠标轨道")
+
+	# 未瞄准时右键每次只返还 1 点，并让该图标飞回能量按钮。
+	var active_energy_icons: Array = screen.get("_extracted_energy_views")
+	var refund_icon := active_energy_icons.back() as TextureRect
+	var refund_start_distance := (
+		refund_icon.global_position + refund_icon.size / 2.0
+	).distance_to(energy_button_center)
+	screen._input(right)
+	assert(battle.energy == energy_before - 1 and battle.extracted_points() == 1,
+		"未瞄准时单次右键只能返还 1 点炁")
+	await create_timer(settings.extracted_energy_transition_duration * 0.5).timeout
+	await process_frame
+	assert((refund_icon.global_position + refund_icon.size / 2.0).distance_to(energy_button_center)
+		< refund_start_distance, "退款图标应飞回能量按钮")
+	await create_timer(settings.extracted_energy_transition_duration).timeout
+	await process_frame
+	assert(extracted_layer.get_child_count() == 1,
+		"返还 1 点后应只剩下 1 个炁图标")
+	screen._input(right)
+	assert(battle.energy == energy_before and battle.extracted_points() == 0,
+		"第二次右键才返还剩余 1 点炁")
+	await create_timer(settings.extracted_energy_transition_duration).timeout
+	await process_frame
+	await process_frame
+	assert(not extracted_layer.visible and extracted_layer.get_child_count() == 0,
+		"逐点取消提取后应清除所有环绕与返还图标")
 
 	# 敌人可被吸附（可释放目标），再走一次完整的瞄准 → 注入 → 释放
 	var enemies_node := screen.get_node_or_null("Battlefield/Enemies")
@@ -488,14 +624,40 @@ func _run_test() -> void:
 		"人物方框外 8px 不该吸附（吸附范围已经缩到方框）")
 	assert(screen.enemy_at(center + Vector2(4000, 0)) == null, "远处不该吸附")
 	var second_card := _first_hand_card(hand_node)
-	second_card.gui_input.emit(click)
-	assert(battle.aimed_card() != null)
 	energy_btn.pressed.emit()
+	second_card.mouse_entered.emit()
+	await create_timer(settings.extracted_energy_transition_duration).timeout
+	second_card.gui_input.emit(click)
+	assert(battle.aimed_card() != null and battle.extracted_points() == 1)
+	await create_timer(settings.aimed_card_transition_duration).timeout
+	await process_frame
 	assert(screen.release_aim_on(first_enemy), "吸附到目标后应能释放")
 	assert(battle.aimed_card() == null, "释放后不再瞄准")
 	assert(selected_card_layer.get_child_count() == 0, "使用后浮动卡牌应消失")
 	assert(battle.last_damage == 10, "注入 1 点应造成 10 点伤害（实际 %d）" % battle.last_damage)
 	assert(screen.hand_card_count() == card_count - 1, "释放后手牌少一张")
+	assert(extracted_layer.get_child_count() == 1,
+		"使用卡牌时中心炁应开始同时飞向目标")
+	var flying_icon := extracted_layer.get_child(0) as TextureRect
+	var flight_origin_distance := (
+		flying_icon.global_position + flying_icon.size / 2.0
+	).distance_to(VIEWPORT / 2.0)
+	assert(absf(flight_origin_distance - settings.extracted_energy_orbit_radius) < 1.0,
+		"炁图标应从屏幕中心轨道开始飞行")
+	var initial_target_distance := (
+		flying_icon.global_position + flying_icon.size / 2.0
+	).distance_to(center)
+	await create_timer(settings.extracted_energy_flight_duration * 0.5).timeout
+	await process_frame
+	var moving_target_distance := (
+		flying_icon.global_position + flying_icon.size / 2.0
+	).distance_to(center)
+	assert(moving_target_distance < initial_target_distance,
+		"使用卡牌后炁图标应朝目标飞行")
+	await create_timer(settings.extracted_energy_flight_duration).timeout
+	await process_frame
+	assert(extracted_layer.get_child_count() == 0,
+		"炁飞抵目标后应清除飞行图标")
 
 	# ---- show_role()：给「角色选择结果传进局内」预留的接线口 ----
 	var role_settings := load(ROLE_SELECT_SETTINGS) as RoleSelectSettings

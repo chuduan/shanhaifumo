@@ -67,7 +67,7 @@
 | 给角色配专属卡牌外框或加卡插画 | [`05_ui_hud.md`](05_ui_hud.md)、[`11_assets.md`](11_assets.md) 与 [`14_roles.md`](14_roles.md) | 贴图放 `assets/textures/cards/<role_id>/`（`card_frame.png` 是该角色的外框，卡插画用 `<card_id>.png`）；外框挂到角色的 `card_frame_texture`。 |
 | 调整战斗场景的地面、人物落位或敌群排布 | [`05_ui_hud.md`](05_ui_hud.md) 与 `data/in_game_settings.tres` | 全部坐标/尺寸/纵深参数都在配置里；**人物脚底由 `character_foot`（脚底中心点）贴地**，敌群数量走 `set_enemies()`、排布走 `enemy_layout()`；敌人不带常驻血条，中央战场（400–1500 × 180–680）不放常驻 UI。 |
 | 增删战斗场景的 HUD 元素（按钮 / 牌堆 / 圆圈） | [`05_ui_hud.md`](05_ui_hud.md) 与 `data/in_game_settings.tres` 的 `hud_slots` | 加一个元素只加一条 `HudSlotDefinition`（`slot_id` 即节点名、`group` 决定挂在哪个 HUD 分区）；三态贴图必须齐；`dimmed` 表示不可用；坐标是设计空间绝对值。 |
-| 调整战斗手牌的选中、瞄准或取消反馈 | [`05_ui_hud.md`](05_ui_hud.md)、[`09_cards.md`](09_cards.md) 与 `data/in_game_settings.tres` | 有目标的卡瞄准时浮在屏幕中央、以 `aimed_card_opacity` 透明度显示；取消回原位，成功释放后进入弃牌堆。 |
+| 调整战斗手牌、瞄准或炁注入流程 | [`01_core_loop.md`](01_core_loop.md)、[`03_rules.md`](03_rules.md)、[`05_ui_hud.md`](05_ui_hud.md) 与 [`09_cards.md`](09_cards.md) | 逐点提取/退款；悬停时炁吸附卡牌，选卡时卡与炁飞向屏幕中心，取消时各自飞回；成功释放才注入并消耗。 |
 | 调整关卡内的阶段构成、顺序或阶段背景 | [`12_levels.md`](12_levels.md) 与 [`11_assets.md`](11_assets.md) | 一关固定 5 个阶段（两次普通、一次精英、一次奇遇、一次领主），顺序不可调换；背景是 `level{关卡号}_{阶段号}_background.png`。 |
 | 调整某个角色各自的出牌机制 | [`14_roles.md`](14_roles.md)、[`01_core_loop.md`](01_core_loop.md) 与 [`09_cards.md`](09_cards.md) | 角色机制归角色自身定义，不要用分支塞进公共流程；可选角色由角色选择界面决定。 |
 | 加卡组、改某角色的起手牌 | [`09_cards.md`](09_cards.md) 与 [`14_roles.md`](14_roles.md) | 卡组是 `data/decks/<role_id>.tres`（`DeckDefinition` = 若干「卡 + 张数」），由 `RoleDefinition.deck` 引用；**加牌只改配置**，不要写脚本。 |

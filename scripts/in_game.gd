@@ -2,8 +2,7 @@ extends Control
 
 ## 战斗场景（局内界面）：背景 + 地面 + 左侧玩家 + 右侧敌群 + 底部手牌区 + HUD。
 ##
-## **只搭静态布局与占位元素**：回合的阶段循环（01_core_loop.md）、出牌、结算、牌堆计数
-## 都还没有接——手牌是占位卡槽，能量 / 奥义 / 回合结束只是按钮。
+## 场景负责布局、卡牌交互与动画；回合规则由 Battle 维护，布局和动画参数来自配置资源。
 ## 布局规则见 05_ui_hud.md 的「战斗场景约定」，坐标、尺寸、贴图全部来自
 ## `data/in_game_settings.tres`，脚本里不写死（不变量 2）。
 ##
@@ -13,8 +12,8 @@ extends Control
 ##   HUD/HUDTopLeft/PollutionBadge、HUD/HUDTopRight/<按钮>
 ##   HUD/CardPiles/<牌堆>、HUD/HandArea/<手牌槽与能量 / 奥义 / 回合结束>
 ##
-## 绘制顺序自下而上：背景 → 地面 → 战场（人物）→ HUD。手牌压在敌人脚部之上，
-## 是为了保证卡牌可读、可点（设计文档的层级说明按"视觉优先级"理解，见 05_ui_hud.md）。
+## 绘制顺序自下而上：背景 → 地面 → 战场（人物）→ HUD → 瞄准层 → 炁图标层。
+## 手牌压在敌人脚部之上，是为了保证卡牌可读、可点（见 05_ui_hud.md）。
 
 @export var in_game_settings: InGameSettings
 
@@ -23,7 +22,7 @@ const ENEMIES_NODE := "Battlefield/Enemies"
 const HUD_NODE := "HUD"
 ## 「回合结束」按钮的 `slot_id`（驱动阶段机）。
 const END_TURN_SLOT_ID := "EndTurnButton"
-## 能量圆圈的 `slot_id`（瞄准时点它注入 1 点）。
+## 能量圆圈的 `slot_id`（每次点击提取 1 点炁）。
 const ENERGY_SLOT_ID := "EnergyButton"
 ## 战斗结束后回到的场景（用户定的：胜、败都回角色选择界面）。
 const RETURN_SCENE := "res://scenes/RoleSelect.tscn"
@@ -46,9 +45,29 @@ var _hand_area: Control
 var _hand_cards: Array[Dictionary] = []
 ## 瞄准时置于屏幕中央的卡牌层。
 var _selected_card_layer: Control
+## 提取炁的图标覆盖层；显示在准星与选中卡牌之上。
+var _extracted_energy_layer: Control
+## 当前绕鼠标或屏幕中心旋转的炁图标。
+var _extracted_energy_views: Array[TextureRect] = []
+## 正飞向已使用卡牌目标的炁图标。
+var _flying_energy_views: Array[TextureRect] = []
+## 正在移动的炁图标，避免轨道刷新覆盖补间动画。
+var _energy_icon_tweens: Dictionary = {}
+## 炁图标的动态节点名序号。
+var _energy_icon_serial: int = 0
+## 炁图标的当前轨道角度。
+var _energy_orbit_angle: float = 0.0
+## 释放卡牌时避免 `hand_changed` 刷新提前销毁飞行动画图标。
+var _preserve_energy_views_during_release: bool = false
 ## 当前瞄准的卡面节点及其在手牌中的原始索引。
 var _aimed_card_view: CardView
 var _aimed_card_index: int = -1
+## 卡牌取消瞄准后正在飞回手牌。
+var _returning_aimed_card: bool = false
+## 当前鼠标悬浮的手牌。
+var _hovered_card_view: CardView
+## 选中卡牌与手牌间的移动补间。
+var _aimed_card_tween: Tween
 ## 战斗模块（逻辑与界面分离，见 `scripts/battle.gd`）。
 var _battle: Battle
 ## 战斗是否已经启动（没启动时界面保持纯布局状态）。
@@ -96,6 +115,7 @@ func show_role(role: RoleDefinition) -> void:
 func start_battle(role: RoleDefinition) -> void:
 	if _battle == null:
 		return
+	_clear_extracted_energy_views()
 	_battle_started = true
 	_battle.start(role)
 	_refresh_battle_hud()
@@ -212,7 +232,7 @@ func _build_hud() -> void:
 	_connect_energy_button()
 
 
-## 能量圆圈：瞄准时点它 = 注入 1 点（见 `05_ui_hud.md` 的「手牌与瞄准」）。
+## 能量圆圈：点一次提取 1 点，之后点有目标的卡时全部注入（见 `05_ui_hud.md` 的「手牌与瞄准」）。
 func _connect_energy_button() -> void:
 	var button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
 	if button == null:
@@ -300,6 +320,8 @@ func _build_hand_slots(parent: Node) -> void:
 func _refresh_hand_area() -> void:
 	if _hand_area == null or in_game_settings == null:
 		return
+	if _returning_aimed_card:
+		return
 	if _battle != null and _battle.aimed_card() == null and _aimed_card_view != null:
 		_remove_aimed_card_view()
 	for child in _hand_area.get_children():
@@ -369,18 +391,26 @@ func _frame_for_definition(_definition: CardDefinition) -> Texture2D:
 	return null
 
 
-## 鼠标悬浮：卡牌**上浮**；移出：落回原位。
+## 鼠标悬浮：卡牌上浮并吸附已提取的炁；移出后卡牌与炁回到原位轨道。
 func _on_hand_card_hover(entry: Dictionary, hovered: bool) -> void:
 	var node := entry.get("node") as CardView
 	if node == null:
 		return
+	if node == _aimed_card_view or (_battle != null and _battle.aimed_card() != null):
+		return
 	var home: Vector2 = entry.get("home", Vector2.ZERO)
 	node.position = home - Vector2(0, in_game_settings.hand_hover_lift) if hovered else home
+	if hovered:
+		_hovered_card_view = node
+	else:
+		if _hovered_card_view == node:
+			_hovered_card_view = null
+	_animate_extracted_energy_views_to_orbit()
 
 
-## 手牌被点击：无目标的卡直接结算；有目标的卡进入瞄准（左键），右键取消瞄准。
+## 手牌被点击：无目标的卡直接结算；有目标的卡进入瞄准（左键）。
 func _on_hand_card_input(event: InputEvent, entry: Dictionary) -> void:
-	if _battle == null:
+	if _battle == null or _returning_aimed_card:
 		return
 	var button := event as InputEventMouseButton
 	if button == null or not button.pressed:
@@ -400,6 +430,7 @@ func _on_hand_card_input(event: InputEvent, entry: Dictionary) -> void:
 		if _battle.aimed_card() != null:
 			_cancel_aim()
 			return
+		_hovered_card_view = entry.get("node") as CardView
 		if not _move_card_to_selected_layer(entry):
 			return
 		if not _battle.begin_aim(card):
@@ -425,17 +456,80 @@ func _move_card_to_selected_layer(entry: Dictionary) -> bool:
 		return false
 
 	_aimed_card_view = card_view
+	if _aimed_card_tween != null and _aimed_card_tween.is_running():
+		_aimed_card_tween.kill()
+	_aimed_card_tween = null
+	var global_origin := card_view.get_global_transform() * Vector2.ZERO
 	_hand_area.remove_child(card_view)
 	_selected_card_layer.add_child(card_view)
 	card_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hovered_card_view = card_view
 	card_view.modulate = Color(1.0, 1.0, 1.0, in_game_settings.aimed_card_opacity)
 	var displayed_size := card_view.size * card_view.scale
-	card_view.position = (get_viewport_rect().size - displayed_size) / 2.0
+	card_view.position = _selected_card_layer.get_global_transform().affine_inverse() * global_origin
+	var target_global := get_global_rect().get_center() - displayed_size / 2.0
+	var target_local := (
+		_selected_card_layer.get_global_transform().affine_inverse() * target_global
+	)
+	_aimed_card_tween = card_view.create_tween()
+	_aimed_card_tween.set_parallel(true)
+	_aimed_card_tween.tween_property(
+		card_view, "position", target_local, in_game_settings.aimed_card_transition_duration
+	).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_aimed_card_tween.finished.connect(_on_aimed_card_transition_finished.bind(_aimed_card_tween))
+	_stop_energy_icon_tweens()
+	_update_extracted_energy_orbit()
 	return true
+
+
+func _on_aimed_card_transition_finished(tween: Tween) -> void:
+	if _aimed_card_tween == tween:
+		_aimed_card_tween = null
+
+
+## 取消瞄准后让卡牌回到它在手牌中的槽位。
+func _return_aimed_card_to_hand() -> void:
+	if _aimed_card_view == null or not is_instance_valid(_aimed_card_view):
+		_refresh_battle_hud()
+		return
+	var positions := in_game_settings.hand_slot_positions(_battle.piles.hand.size())
+	if _aimed_card_index < 0 or _aimed_card_index >= positions.size():
+		push_error("无法将选中卡牌放回手牌：原手牌位置无效。")
+		_remove_aimed_card_view()
+		_refresh_battle_hud()
+		return
+	_returning_aimed_card = true
+	if _aimed_card_tween != null and _aimed_card_tween.is_running():
+		_aimed_card_tween.kill()
+	var target_global := _hand_area.get_global_transform() * positions[_aimed_card_index]
+	var target_local := (
+		_selected_card_layer.get_global_transform().affine_inverse() * target_global
+	)
+	_aimed_card_tween = _aimed_card_view.create_tween()
+	_aimed_card_tween.set_parallel(true)
+	_aimed_card_tween.tween_property(
+		_aimed_card_view, "position", target_local,
+		in_game_settings.aimed_card_transition_duration
+	).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_aimed_card_tween.tween_property(
+		_aimed_card_view, "modulate:a", 1.0,
+		in_game_settings.aimed_card_transition_duration
+	)
+	_aimed_card_tween.finished.connect(_on_aimed_card_return_finished)
+
+
+func _on_aimed_card_return_finished() -> void:
+	_aimed_card_tween = null
+	_returning_aimed_card = false
+	_remove_aimed_card_view()
+	_refresh_battle_hud()
 
 
 ## 瞄准结束后移除中央卡面；手牌刷新会按牌堆状态重新创建剩余卡面。
 func _remove_aimed_card_view() -> void:
+	if _aimed_card_tween != null and _aimed_card_tween.is_running():
+		_aimed_card_tween.kill()
+	_aimed_card_tween = null
 	if _aimed_card_view != null and is_instance_valid(_aimed_card_view):
 		var parent := _aimed_card_view.get_parent()
 		if parent != null:
@@ -456,6 +550,7 @@ func _refresh_battle_hud() -> void:
 	_refresh_hand_area()
 	if _battle == null:
 		return
+	_sync_extracted_energy_views()
 	var sizes := _battle.pile_sizes()
 	_set_slot_label("DrawPile", str(sizes["draw"]))
 	_set_slot_label("DiscardPile", str(sizes["discard"]))
@@ -486,7 +581,7 @@ func _set_slot_caption(slot_id: String, text: String) -> void:
 
 ## HUD 元素：三态贴图 + 内部文字 + 下方短标签。**不接战斗逻辑**，
 ## 例外有三个：`opens_esc_menu`（复用已有的 ESC 菜单）、「回合结束」（驱动阶段机）、
-## 「能量」（瞄准时注入 1 点，见 `_on_energy_pressed`）。
+## 「能量」（每次点击提取 1 点炁，见 `_on_energy_pressed`）。
 func _create_hud_button(definition: HudSlotDefinition) -> TextureButton:
 	var button := TextureButton.new()
 	button.name = definition.slot_id
@@ -624,8 +719,8 @@ func _on_phase_changed(_phase: int) -> void:
 	_refresh_battle_hud()
 
 
-## 瞄准覆盖层：准星 + 预计伤害。放在最上层（HUD 之后创建），只在瞄准时可见。
-## 全部 `MOUSE_FILTER_IGNORE`——准星不该挡住鼠标。
+## 瞄准覆盖层：准星 + 预计伤害。放在 HUD 之上，只在瞄准时可见。
+## 炁图标层置于最上层，图标全部忽略鼠标输入。
 func _setup_aim_layer() -> void:
 	_aim_layer = Control.new()
 	_aim_layer.name = "AimLayer"
@@ -651,9 +746,11 @@ func _setup_aim_layer() -> void:
 	_aim_preview.add_theme_color_override("font_color", in_game_settings.aim_preview_color)
 	_aim_layer.add_child(_aim_preview)
 
+	_extracted_energy_layer = _create_layer("ExtractedEnergyLayer")
 
-## 每帧刷新准星位置、吸附状态与预计伤害（只在瞄准时）。
-func _process(_delta: float) -> void:
+
+## 每帧刷新准星、吸附状态、伤害预览与炁图标轨道。
+func _process(delta: float) -> void:
 	if _battle == null:
 		return
 	var aiming := _battle.aimed_card() != null
@@ -664,9 +761,181 @@ func _process(_delta: float) -> void:
 		else:
 			# 刚进入瞄准：卡牌要从手牌里消失一张
 			_refresh_hand_area()
+	if not _extracted_energy_views.is_empty():
+		_energy_orbit_angle = fposmod(
+			_energy_orbit_angle + delta * in_game_settings.extracted_energy_orbit_speed,
+			TAU
+		)
+		_update_extracted_energy_orbit()
+	_update_extracted_energy_layer_visibility()
 	if not aiming:
 		return
 	_update_aim()
+
+
+## 让每点已提取的炁各自显示一个能量图标。
+func _sync_extracted_energy_views() -> void:
+	if _battle == null or _extracted_energy_layer == null or _preserve_energy_views_during_release:
+		return
+	var point_count := _battle.extracted_points()
+	var changed := false
+	while _extracted_energy_views.size() < point_count:
+		var icon := _create_extracted_energy_view()
+		if icon == null:
+			return
+		_extracted_energy_views.append(icon)
+		changed = true
+	while _extracted_energy_views.size() > point_count:
+		var icon: TextureRect = _extracted_energy_views.pop_back()
+		_flying_energy_views.append(icon)
+		_tween_energy_icon_to(
+			icon, _energy_button_center_global(),
+			in_game_settings.extracted_energy_transition_duration
+		)
+		changed = true
+	if changed:
+		_animate_extracted_energy_views_to_orbit()
+	_update_extracted_energy_layer_visibility()
+
+
+func _create_extracted_energy_view() -> TextureRect:
+	var energy_button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
+	if energy_button == null or energy_button.texture_normal == null:
+		push_warning("无法显示提取的炁：能量按钮或其图标不存在。")
+		return null
+	var icon := TextureRect.new()
+	icon.name = "ExtractedEnergyIcon%d" % _energy_icon_serial
+	_energy_icon_serial += 1
+	icon.texture = energy_button.texture_normal
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_SCALE
+	icon.size = in_game_settings.extracted_energy_icon_size
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.material = _icon_mask()
+	_extracted_energy_layer.add_child(icon)
+	icon.position = _energy_layer_position(_energy_button_center_global()) - icon.size / 2.0
+	return icon
+
+
+## 炁图标吸附到悬浮卡或选中卡；没有卡牌锚点时围绕鼠标。
+func _energy_orbit_center_global() -> Vector2:
+	if _battle != null and _battle.aimed_card() != null and is_instance_valid(_aimed_card_view):
+		return _aimed_card_view.get_global_transform() * (_aimed_card_view.size / 2.0)
+	if is_instance_valid(_hovered_card_view):
+		return _hovered_card_view.get_global_transform() * (_hovered_card_view.size / 2.0)
+	return get_global_mouse_position()
+
+
+func _energy_orbit_position_global(index: int, point_count: int, center: Vector2) -> Vector2:
+	var angle := _energy_orbit_angle + TAU * float(index) / point_count
+	var offset := Vector2(cos(angle), sin(angle)) * in_game_settings.extracted_energy_orbit_radius
+	return center + offset
+
+
+func _energy_layer_position(global_position: Vector2) -> Vector2:
+	return _extracted_energy_layer.get_global_transform().affine_inverse() * global_position
+
+
+func _energy_button_center_global() -> Vector2:
+	var button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
+	return button.get_global_rect().get_center()
+
+
+## 炁图标切换卡牌或鼠标锚点时飞向新的轨道位置。
+func _animate_extracted_energy_views_to_orbit() -> void:
+	var point_count := _extracted_energy_views.size()
+	if point_count == 0:
+		return
+	var center := _energy_orbit_center_global()
+	for index in point_count:
+		var icon := _extracted_energy_views[index]
+		var target := _energy_orbit_position_global(index, point_count, center)
+		_tween_energy_icon_to(
+			icon, target, in_game_settings.extracted_energy_transition_duration
+		)
+
+
+func _tween_energy_icon_to(icon: TextureRect, target_global: Vector2, duration: float) -> void:
+	if not is_instance_valid(icon):
+		return
+	var previous := _energy_icon_tweens.get(icon) as Tween
+	if previous != null and previous.is_running():
+		previous.kill()
+	_energy_icon_tweens.erase(icon)
+	var tween := icon.create_tween()
+	_energy_icon_tweens[icon] = tween
+	tween.tween_property(
+		icon, "position", _energy_layer_position(target_global) - icon.size / 2.0, duration
+	).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.finished.connect(_on_energy_icon_transition_finished.bind(icon, tween))
+
+
+func _on_energy_icon_transition_finished(icon: TextureRect, tween: Tween) -> void:
+	if _energy_icon_tweens.get(icon) != tween:
+		return
+	_energy_icon_tweens.erase(icon)
+	if _flying_energy_views.has(icon):
+		_flying_energy_views.erase(icon)
+		if is_instance_valid(icon):
+			icon.queue_free()
+		_update_extracted_energy_layer_visibility()
+
+
+## 围绕鼠标或卡牌布置炁图标；所有锚点共用同一轨道半径。
+func _update_extracted_energy_orbit() -> void:
+	var point_count := _extracted_energy_views.size()
+	if point_count == 0:
+		return
+	var center := _energy_orbit_center_global()
+	for index in point_count:
+		var icon := _extracted_energy_views[index]
+		if _energy_icon_tweens.has(icon):
+			continue
+		icon.position = _energy_layer_position(
+			_energy_orbit_position_global(index, point_count, center)
+		) - icon.size / 2.0
+
+
+## 使用卡牌时，所有代表已提取炁的图标同时飞向目标。
+func _start_extracted_energy_flight(target: Control) -> void:
+	if _extracted_energy_views.is_empty():
+		return
+	var icons := _extracted_energy_views.duplicate()
+	_extracted_energy_views.clear()
+	for icon in icons:
+		_flying_energy_views.append(icon)
+		_tween_energy_icon_to(
+			icon, _enemy_center(target), in_game_settings.extracted_energy_flight_duration
+		)
+	_update_extracted_energy_layer_visibility()
+
+
+func _update_extracted_energy_layer_visibility() -> void:
+	if _extracted_energy_layer != null:
+		_extracted_energy_layer.visible = (
+			not _extracted_energy_views.is_empty() or not _flying_energy_views.is_empty()
+		)
+
+
+func _clear_extracted_energy_views() -> void:
+	_stop_energy_icon_tweens()
+	for icon in _extracted_energy_views:
+		if is_instance_valid(icon):
+			icon.queue_free()
+	for icon in _flying_energy_views:
+		if is_instance_valid(icon):
+			icon.queue_free()
+	_extracted_energy_views.clear()
+	_flying_energy_views.clear()
+	_update_extracted_energy_layer_visibility()
+
+
+func _stop_energy_icon_tweens() -> void:
+	for tween in _energy_icon_tweens.values():
+		var energy_tween := tween as Tween
+		if energy_tween != null and energy_tween.is_running():
+			energy_tween.kill()
+	_energy_icon_tweens.clear()
 
 
 ## 准星跟随鼠标；鼠标**在敌人的人物方框内**就**吸附**，出框立刻重新跟随。
@@ -692,10 +961,10 @@ func _update_aim() -> void:
 		_crosshair.position = (mouse - half).round()
 
 	var damage := _battle.aimed_damage()
-	var injected := _battle.injected_points()
+	var injected := _battle.extracted_points()
 	var text := "预计伤害 %d" % damage
 	if injected > 0:
-		text += "（注入 %d 点）" % injected
+		text += "（使用时注入 %d 点）" % injected
 	if _snapped_enemy == null:
 		text += "\n右键取消"
 	_aim_preview.text = text
@@ -744,26 +1013,37 @@ func _enemy_center(enemy: Control) -> Vector2:
 	return _enemy_rect(enemy).get_center()
 
 
-## 右键取消：退回已注入的能量（用户明确要求），卡牌留在手牌。
+## 右键取消瞄准时卡牌飞回手牌、炁飞回鼠标；未瞄准时只退还 1 点炁。
 func _cancel_aim() -> void:
-	if _battle == null or _battle.aimed_card() == null:
+	if _battle == null:
 		return
-	_battle.cancel_aim()
+	if _battle.aimed_card() != null:
+		_battle.cancel_aim()
+		_hovered_card_view = null
+		_return_aimed_card_to_hand()
+		_animate_extracted_energy_views_to_orbit()
+	else:
+		if not _battle.cancel_extraction():
+			return
+		_sync_extracted_energy_views()
 	_snapped_enemy = null
 	_refresh_battle_hud()
 
 
 ## 瞄准状态下按鼠标：右键取消；左键只有在**吸附到目标**时才释放。
 func _input(event: InputEvent) -> void:
-	if _battle == null or _battle.aimed_card() == null:
+	if _battle == null:
 		return
 	var button := event as InputEventMouseButton
 	if button == null or not button.pressed:
 		return
 	if button.button_index == MOUSE_BUTTON_RIGHT:
-		_cancel_aim()
-		get_viewport().set_input_as_handled()
+		if _battle.aimed_card() != null or _battle.extracted_points() > 0:
+			_cancel_aim()
+			get_viewport().set_input_as_handled()
 	elif button.button_index == MOUSE_BUTTON_LEFT:
+		if _battle.aimed_card() == null:
+			return
 		if _snapped_enemy == null:
 			# 没吸附到目标：不释放、也不取消（只有右键能取消）
 			return
@@ -774,28 +1054,33 @@ func _input(event: InputEvent) -> void:
 ## 对某个目标释放正在瞄准的卡（准星吸附到目标后左键走这里）。
 ## 敌人这一轮**不掉血、不行动**——只把伤害记进日志与 `Battle.total_damage`。
 func release_aim_on(target: Control) -> bool:
-	if _battle == null or not _battle.release_aim(target):
+	if _battle == null:
+		return false
+	var extracted_points := _battle.extracted_points()
+	_preserve_energy_views_during_release = true
+	var released := _battle.release_aim(target)
+	_preserve_energy_views_during_release = false
+	if not released:
+		_sync_extracted_energy_views()
 		return false
 	_snapped_enemy = null
+	if extracted_points > 0:
+		_start_extracted_energy_flight(target)
+	else:
+		_sync_extracted_energy_views()
 	_refresh_battle_hud()
 	return true
 
 
-## 点能量圆圈：瞄准时**注入 1 点**（花掉 1 点能量，按卡牌的 `inject_bonus` 增强效果）。
+## 点能量圆圈：每次提取 1 点炁，成功使用有目标的卡时一次性注入。
 func _on_energy_pressed() -> void:
 	if _battle == null:
 		return
-	if _battle.aimed_card() == null:
-		push_warning("先选一张有目标的卡再注入%s。" % _energy_label())
+	if _battle.aimed_card() != null:
 		return
-	_battle.inject_point()
-	_refresh_battle_hud()
-
-
-func _energy_label() -> String:
-	if _current_role != null and not _current_role.energy_name.is_empty():
-		return _current_role.energy_name
-	return "能量"
+	if _battle.extract_point():
+		_sync_extracted_energy_views()
+	_set_slot_caption(ENERGY_SLOT_ID, str(_battle.energy))
 
 
 ## 组织用的整屏容器：自身忽略鼠标，不影响子控件的点击。

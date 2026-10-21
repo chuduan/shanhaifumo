@@ -50,7 +50,7 @@
 | 编号 | 事项 | 优先级 | 现状 / 缺什么 | 权威 |
 |---|---|---|---|---|
 | `BATTLE-1` | 手牌区接**真实卡面**（`Card.tscn` / `CardView`） | `P0` | **已完成（决策 #52）**：手牌是真实卡面 `HandCard0…N`（缩放 0.8 = 176×256）；占位卡槽只在战斗未启动时出现 | [`bible/05_ui_hud.md`](bible/05_ui_hud.md)、[`bible/09_cards.md`](bible/09_cards.md) |
-| `BATTLE-2` | 手牌**点击出牌**、悬停抬起、选中 | `P0` | **已完成（决策 #52、#70）**：悬停上浮、左键拿牌/直接打出、右键取消、准星瞄准与吸附、选中卡牌以 0.3 透明度浮在屏幕中央并可取消归位；**未做**：拖拽出牌、出牌动画 | [`bible/05_ui_hud.md`](bible/05_ui_hud.md) |
+| `BATTLE-2` | 手牌**点击出牌**、悬停抬起、选中 | `P0` | **已完成（决策 #52、#70、#74）**：悬停上浮并吸附炁图标；选卡时卡与炁一起飞向屏幕中央，取消时卡牌飞回手牌、炁飞回鼠标；逐点退款；**未做**：拖拽出牌 | [`bible/05_ui_hud.md`](bible/05_ui_hud.md) |
 | `BATTLE-3` | 三个牌堆的**数量**接 `CardPiles.get_sizes()` | `P0` | **已完成（决策 #51）**：数字跟着牌堆实时变 | [`bible/09_cards.md`](bible/09_cards.md) |
 | `BATTLE-4` | **回合结束按钮**接逻辑 | `P1` | **已完成（决策 #51）**：点击 → `Battle.end_turn()`，文字显示当前回合数 | [`bible/01_core_loop.md`](bible/01_core_loop.md) |
 | `BATTLE-5` | 能量数字接角色的 `starting_energy` / `energy_per_turn` | `P1` | **已完成（决策 #51）**：圆圈下方数字 = `Battle.energy` | [`bible/03_rules.md`](bible/03_rules.md)、[`bible/14_roles.md`](bible/14_roles.md) |
@@ -70,7 +70,7 @@
 | `CARD-4` | 卡牌内容量 | `P2` | `data/cards/` 只有 1 张（掌心雷） | — |
 | `CARD-5` | **牌堆查看界面**（点击看牌堆内容） | `P2` `❓` | 三个牌堆图标现在点了没反应；「能不能查看、看的时候显示什么」未定 | [`bible/09_cards.md`](bible/09_cards.md) |
 | `CARD-6` | **卡组编辑界面** | `P2` | 角色选择界面的「卡组编辑」按钮目标场景为空（点了只输出警告） | [`bible/13_outer_flow.md`](bible/13_outer_flow.md) |
-| `CARD-7` | **注能 X** 的细节 | `P2` `❓` | **已实现（决策 #52）**：瞄准时点能量圆圈注入 1 点、可连续注入；每积累 1 点炁，攻击 `inject_bonus` 加一次（掌心雷 = +4）；取消耗炁、右键取消退回。**仍待定**：一张卡能注几次、能量上限、进度换炁的溢出 | [`bible/09_cards.md`](bible/09_cards.md) |
+| `CARD-7` | **注能 X** 的细节 | `P2` `❓` | **已实现**：点卡前逐次提取 1 点；成功释放有目标的卡时全部注入，每积累 1 点炁，攻击 `inject_bonus` 加一次（掌心雷 = +4）；瞄准中不能提取，右键逐点退款，结束回合退还剩余炁。炁图标随悬停/选中卡吸附、飞行。**仍待定**：一张卡能注几次、能量上限、进度换炁的溢出 | [`bible/09_cards.md`](bible/09_cards.md) |
 | `CARD-8` | 掌心的插画是**占位样例的复制** | `P2` | `cards/yunlan/hand_thunder.png` 与 `illustration_placeholder.png` 逐字节相同 | [`bible/11_assets.md`](bible/11_assets.md) |
 
 ## 4. 角色

@@ -79,44 +79,47 @@ func _run_test() -> void:
 	assert(not battle.play_card(hand_card), "有目标的卡不能直接 play_card")
 
 	phases.clear()
-	assert(battle.begin_aim(hand_card), "出牌阶段应能拿起身牌里的牌")
+	assert(battle.extract_point() and battle.extract_point(), "应能在点卡前提取两点炁")
+	assert(battle.energy == 1 and battle.extracted_points() == 2,
+		"提取两点后应扣除当前能量并累计待注入点数")
+	assert(battle.cancel_extraction(), "点卡前应能返还 1 点提取的炁")
+	assert(battle.energy == 2 and battle.extracted_points() == 1,
+		"单次取消提取只应返还 1 点炁")
+	assert(battle.cancel_extraction(), "重复取消提取应逐点返还")
+	assert(battle.energy == 3 and battle.extracted_points() == 0,
+		"两次取消提取后应逐点返还全部能量")
+	assert(battle.extract_point() and battle.extract_point(), "应能重新提取两点炁")
+	assert(battle.begin_aim(hand_card), "出牌阶段应能拿起手牌里的牌")
 	assert(battle.aimed_card() == hand_card, "正在瞄准这张卡")
 	assert(battle.pile_sizes()["hand"] == 4, "瞄准中的卡**仍在手牌里**（四堆守恒）")
-	assert(battle.aimed_damage() == 6, "没注入时应预计 6 点伤害")
+	assert(battle.extracted_points() == 2,
+		"点卡后提取的炁仍应保持待注入状态")
+	assert(not battle.extract_point(), "瞄准中不能再提取炁")
+	assert(battle.energy == 1, "瞄准时提取应失败且不扣能量")
+	assert(battle.aimed_damage() == 14, "使用卡牌时注入两点应预计 14 点伤害")
 
-	# 注入：花 1 点能量，按 inject_bonus 增强
-	assert(battle.inject_point(), "应能注入 1 点")
-	assert(battle.energy == 2, "注入应花掉 1 点能量（实际 %d）" % battle.energy)
-	assert(battle.injected_points() == 1)
-	assert(battle.aimed_damage() == 10, "6 + 4 × 1 = 10（实际 %d）" % battle.aimed_damage())
-
-	# 取消：退回已注入的能量，卡牌留在手牌
-	assert(battle.begin_aim(hand_card))
-	assert(battle.inject_point() and battle.inject_point())
-	assert(battle.energy == 0, "注入了 2 点后能量应为 0（实际 %d）" % battle.energy)
-	assert(battle.aimed_damage() == 14, "6 + 4 × 2 = 14（实际 %d）" % battle.aimed_damage())
-	assert(not battle.inject_point(), "没有能量时不能再注入")
+	# 取消使用：提取的炁不退回，仍可围绕鼠标等待下一张卡
 	battle.cancel_aim()
-	assert(battle.energy == 2, "取消应退回 2 点能量（实际 %d）" % battle.energy)
-	assert(battle.aimed_card() == null, "取消后不再瞄准")
+	assert(battle.aimed_card() == null and battle.energy == 1 and battle.extracted_points() == 2,
+		"取消瞄准应保留已提取的炁且不退还")
 	assert(battle.pile_sizes()["hand"] == 4, "取消后手牌张数不变")
 
-	# 释放：进弃牌堆、按注入点数结算
+	# 使用卡牌时才注入并消耗所有提取点数。
 	assert(battle.begin_aim(hand_card))
-	assert(battle.inject_point())
 	battle.release_aim()
 	assert(battle.aimed_card() == null, "释放后不再瞄准")
+	assert(battle.extracted_points() == 0, "使用卡牌后已提取的炁应全部消耗")
 	assert(battle.pile_sizes()["hand"] == 3, "释放后手牌应少一张")
 	assert(battle.pile_sizes()["discard"] == 1, "释放的牌应进弃牌堆")
-	assert(battle.last_damage == 10, "注入 1 点时造成 10 点（实际 %d）" % battle.last_damage)
-	assert(battle.total_damage == 10, "累计伤害应为 10")
+	assert(battle.last_damage == 14, "注入 2 点时造成 14 点（实际 %d）" % battle.last_damage)
+	assert(battle.total_damage == 14, "累计伤害应为 14")
 	assert(phases.is_empty(), "出牌不改变阶段（效果在出牌阶段即时结算）")
 
 	# 不在手牌里的牌不能出 / 不能瞄准
 	var stranger := CardDefinition.new()
 	stranger.card_id = "not_in_hand"
 	assert(not battle.begin_aim(stranger), "不在手牌里的牌不能瞄准")
-	assert(battle.total_damage == 10, "出牌失败不该产生伤害")
+	assert(battle.total_damage == 14, "出牌失败不该产生伤害")
 	assert(battle.pile_sizes()["hand"] == 3, "出牌失败不该改变手牌")
 
 	# ---- 牌堆守恒：任何时刻四堆总数 = 卡组张数 ----
@@ -126,8 +129,10 @@ func _run_test() -> void:
 	assert(total == 10, "四堆总数应恒为 10（实际 %d）" % total)
 
 	# ---- 结束回合：走完玩家回合剩余阶段 + 敌人回合 3 阶段 → 下一轮 ----
+	assert(battle.extract_point(), "结束回合前可以存在待注入炁")
 	phases.clear()
 	battle.end_turn()
+	assert(battle.extracted_points() == 0, "结束回合应退回未注入的炁")
 	assert(phases == [
 		Battle.Phase.PLAYER_RESOLVE, Battle.Phase.PLAYER_DISCARD,
 		Battle.Phase.ENEMY_TURN_START, Battle.Phase.ENEMY_ACT, Battle.Phase.ENEMY_TURN_END,
@@ -135,7 +140,7 @@ func _run_test() -> void:
 	], "结束回合后的阶段顺序不对：%s" % [phases])
 	assert(battle.round_number == 2, "敌人回合结束应进入第 2 轮")
 	assert(battle.phase == Battle.Phase.PLAYER_PLAY, "第 2 轮应停在出牌阶段")
-	assert(battle.energy == 2, "第 2 轮开始回复 1 点：1 + 1 = 2（实际 %d）" % battle.energy)
+	assert(battle.energy == 2, "结束回合退还 1 点后，第 2 轮回复 1 点（实际 %d）" % battle.energy)
 	assert(battle.hand_size() == 4, "第 2 轮抽牌阶段应把手牌补回 4（实际 %d）" % battle.hand_size())
 	total = 0
 	for key in ["draw", "discard", "hand", "exhaust"]:

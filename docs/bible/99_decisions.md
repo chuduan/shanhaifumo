@@ -660,3 +660,21 @@
 - **决策内容：**取消瞄准时直接移除中央临时卡面，再依据当前手牌堆重建手牌区卡面，不再先将中央卡面重挂回手牌区。
 - **理由：**重挂后立即销毁旧卡面并重建手牌视图，会让节点在同一次刷新中经历重复挂载与移除；按牌堆状态重建可避免取消后出现多余卡面贴图。
 - **影响：**`scripts/in_game.gd`、`tests/in_game_smoke.gd`、`docs/bible/05_ui_hud.md` 与 `docs/bible/09_cards.md`。验证：`in_game_smoke.gd`、`battle_smoke.gd`、`card_piles_smoke.gd` 通过，`git diff --check` 通过。
+
+## 决策 #72 — 2026-10-21
+
+- **决策内容：**炁改为点卡前逐点提取，点击有目标卡时全部注入；瞄准中不能继续提取，取消或结束回合会退还未结算的炁。
+- **理由：**将资源准备与卡牌瞄准分开，并允许整批注入或取消退款。
+- **影响：**`scripts/battle.gd`、`scripts/in_game.gd`、`tests/battle_smoke.gd`、`tests/in_game_smoke.gd`、`docs/bible/01_core_loop.md`、`03_rules.md`、`05_ui_hud.md`、`08_naming.md`、`09_cards.md`、`_index.md` 与 `docs/Priority_Backlog.md`。验证：`in_game_smoke.gd`、`battle_smoke.gd`、`card_piles_smoke.gd` 通过，`git diff --check` 通过。
+
+## 决策 #73 — 2026-10-21
+
+- **决策内容：**已提取的炁在成功释放有目标卡时才全部注入并消耗；取消瞄准保留炁，未分配的提取可取消退款，结束回合退还未使用炁。
+- **理由：**让资源消耗与卡牌实际使用时机一致，并让取消瞄准后的炁能继续使用。
+- **影响：**更新 `scripts/battle.gd`、`scripts/in_game.gd`、`scripts/in_game_settings.gd`、`data/in_game_settings.tres`、相关测试、01 / 03 / 05 / 08 / 09 模块、索引与待办；验证 `in_game_smoke.gd`、`battle_smoke.gd` 与 `git diff --check` 通过。
+
+## 决策 #74 — 2026-10-21
+
+- **决策内容：**未瞄准时每次右键仅返还 1 点炁；炁图标吸附悬停卡牌并随选中卡飞至屏幕中心，取消时卡牌与炁分别飞回手牌和鼠标轨道。
+- **理由：**让逐点资源退款与卡牌选择 / 取消过程获得清晰、连续的视觉反馈。
+- **影响：**更新战斗资源逻辑、局内动画配置及回归测试，并同步 01 / 03 / 05 / 08 / 09、索引与待办。验证：`in_game_smoke.gd`、`battle_smoke.gd`、`card_piles_smoke.gd`、`git diff --check` 通过。

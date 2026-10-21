@@ -1,14 +1,14 @@
 extends Resource
 class_name InGameSettings
 
-## 战斗场景（局内界面）的**全部布局参数**：背景、地面、玩家与敌群落位、手牌区、HUD。
+## 战斗场景（局内界面）的布局与表现参数：背景、角色落位、手牌区、HUD、瞄准和提取炁动画。
 ## 仅供项目配置 / Inspector 调整，不提供游戏内玩家设置。
 ##
 ## 坐标口径与其他界面一致：**设计空间 1920×1080 的左上角为原点**（见 05_ui_hud.md），
 ## 位置一律指节点的左上角；例外会在字段注释里说明（如 `*_foot` 是脚底中心点）。
 ## 全部数值都在这里，脚本里不写死（不变量 2）。
 ##
-## **只做静态布局**：回合阶段循环（01_core_loop.md）与出牌、结算、牌堆计数都还没接。
+## 战斗规则由 Battle 维护，场景交互与表现由 InGame 维护；可调布局和动画数值集中在此资源。
 
 @export_group("背景")
 ## 阶段背景。每个关卡阶段都有自己的背景（见 12_levels.md、11_assets.md）。
@@ -84,6 +84,20 @@ class_name InGameSettings
 @export_group("选中卡牌")
 ## 瞄准中的卡牌透明度（0 为全透明，1 为不透明）。
 @export_range(0.0, 1.0, 0.01) var aimed_card_opacity: float = 0.3
+
+@export_group("提取的炁")
+## 每点炁图标的显示尺寸。
+@export var extracted_energy_icon_size: Vector2 = Vector2(32, 32)
+## 炁图标环绕鼠标或屏幕中心时的半径。
+@export_range(0.0, 400.0, 1.0) var extracted_energy_orbit_radius: float = 64.0
+## 炁图标绕轨道旋转的角速度（弧度 / 秒）。
+@export_range(0.0, 12.0, 0.1) var extracted_energy_orbit_speed: float = 2.4
+## 炁图标切换吸附目标或退还时的移动时长。
+@export_range(0.05, 2.0, 0.05) var extracted_energy_transition_duration: float = 0.25
+## 使用卡牌时，炁图标飞向目标所需时间。
+@export_range(0.05, 2.0, 0.05) var extracted_energy_flight_duration: float = 0.3
+## 拿起或取消卡牌时，卡面在手牌位置与屏幕中心间移动的时长。
+@export_range(0.05, 2.0, 0.05) var aimed_card_transition_duration: float = 0.25
 
 @export_group("瞄准（有目标的卡）")
 ## 准星贴图（未吸附到目标时）。
