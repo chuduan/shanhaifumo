@@ -142,7 +142,17 @@ project/
 ├── docs/
 │   ├── bible/
 │   │   ├── 00_world.md、01_core_loop.md、02_entities.md、03_rules.md、04_combat.md
-│   │   ├── 05_ui_hud.md、06_audio.md、07_file_layout.md、08_naming.md、09_cards.md
+│   │   ├── 05_ui_hud.md
+│   │   ├── 05_ui_hud/
+│   │   │   ├── index.md
+│   │   │   ├── main_menu.md
+│   │   │   ├── map.md
+│   │   │   ├── role_select.md
+│   │   │   ├── battle.md
+│   │   │   ├── esc_menu.md
+│   │   │   ├── card.md
+│   │   │   └── status.md
+│   │   ├── 06_audio.md、07_file_layout.md、08_naming.md、09_cards.md
 │   │   ├── 10_enemy.md、11_assets.md、12_levels.md、13_outer_flow.md、14_roles.md
 │   │   ├── 98_branch_decisions.md
 │   │   ├── 99_decisions.md

@@ -678,3 +678,9 @@
 - **决策内容：**未瞄准时每次右键仅返还 1 点炁；炁图标吸附悬停卡牌并随选中卡飞至屏幕中心，取消时卡牌与炁分别飞回手牌和鼠标轨道。
 - **理由：**让逐点资源退款与卡牌选择 / 取消过程获得清晰、连续的视觉反馈。
 - **影响：**更新战斗资源逻辑、局内动画配置及回归测试，并同步 01 / 03 / 05 / 08 / 09、索引与待办。验证：`in_game_smoke.gd`、`battle_smoke.gd`、`card_piles_smoke.gd`、`git diff --check` 通过。
+
+## 决策 #75 — 2026-10-26
+
+- **决策内容：**将 `docs/bible/05_ui_hud.md` 拆成 `docs/bible/05_ui_hud/` 目录下的多个精简子文档，保留根文件为兼容入口，并同步精简 `docs/bible/_index.md`、整理 `08_naming.md` 的命名清单、更新目录结构说明。
+- **理由：**减少每次阅读时的上下文负担，便于新增或删除界面子项时只改受影响的小节；维护路径与查阅入口更稳定，旧链接仍可从根入口跳转。
+- **影响：**`docs/bible/_index.md`、`docs/bible/05_ui_hud.md`、`docs/bible/05_ui_hud/*.md`、`docs/bible/07_file_layout.md`、`docs/bible/08_naming.md`。验证：`git diff --check` 通过，关键文件存在性与引用检查通过。
