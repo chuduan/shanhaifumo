@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="InGameSettings" load_steps=37 format=3]
+[gd_resource type="Resource" script_class="InGameSettings" load_steps=55 format=3]
 
 [ext_resource type="Script" path="res://scripts/in_game_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/hud_slot_definition.gd" id="2_hud_slot"]
@@ -27,6 +27,15 @@
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/crosshair_placeholder.png" id="25_crosshair"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/crosshair_snap_placeholder.png" id="26_crosshair_snap"]
 [ext_resource type="PackedScene" path="res://scenes/Card.tscn" id="27_card_scene"]
+[ext_resource type="Script" path="res://scripts/combat_indicator_definition.gd" id="28_indicator"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/labor.png" id="29_state_labor"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/weak.png" id="30_state_weak"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/shield.png" id="31_state_shield"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/stun.png" id="32_state_stun"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/intent_attack.png" id="33_intent_attack"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/intent_defense.png" id="34_intent_defense"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/intent_buff.png" id="35_intent_buff"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/intent_debuff.png" id="36_intent_debuff"]
 
 [sub_resource type="Resource" id="HudSlot_deck"]
 script = ExtResource("2_hud_slot")
@@ -56,6 +65,20 @@ caption_rect = Rect2(0, 68, 64, 22)
 caption_font_size = 18
 caption_color = Color(0.184314, 0.168627, 0.14902, 1)
 opens_esc_menu = true
+
+[sub_resource type="Resource" id="HudSlot_enemy_health_bar"]
+script = ExtResource("2_hud_slot")
+slot_id = "EnemyHealthBarButton"
+group = "HUDTopRight"
+texture_normal = ExtResource("9_square_normal")
+texture_hover = ExtResource("10_square_hover")
+texture_pressed = ExtResource("11_square_pressed")
+position = Vector2(1840, 20)
+size = Vector2(64, 64)
+caption_text = "血条"
+caption_rect = Rect2(0, 68, 64, 22)
+caption_font_size = 18
+caption_color = Color(0.184314, 0.168627, 0.14902, 1)
 
 [sub_resource type="Resource" id="HudSlot_draw_pile"]
 script = ExtResource("2_hud_slot")
@@ -155,6 +178,62 @@ label_rect = Rect2(0, 0, 200, 72)
 label_font_size = 26
 label_color = Color(0.913725, 0.882353, 0.823529, 1)
 
+[sub_resource type="Resource" id="StateIcon_labor"]
+script = ExtResource("28_indicator")
+indicator_id = "labor"
+display_name = "劳役"
+description = " "
+icon_texture = ExtResource("29_state_labor")
+
+[sub_resource type="Resource" id="StateIcon_weak"]
+script = ExtResource("28_indicator")
+indicator_id = "weak"
+display_name = "虚弱"
+description = " "
+icon_texture = ExtResource("30_state_weak")
+
+[sub_resource type="Resource" id="StateIcon_shield"]
+script = ExtResource("28_indicator")
+indicator_id = "shield"
+display_name = "护盾"
+description = " "
+icon_texture = ExtResource("31_state_shield")
+
+[sub_resource type="Resource" id="StateIcon_stun"]
+script = ExtResource("28_indicator")
+indicator_id = "stun"
+display_name = "眩晕"
+description = " "
+icon_texture = ExtResource("32_state_stun")
+
+[sub_resource type="Resource" id="IntentIcon_attack"]
+script = ExtResource("28_indicator")
+indicator_id = "attack"
+display_name = "攻击"
+description = " "
+icon_texture = ExtResource("33_intent_attack")
+
+[sub_resource type="Resource" id="IntentIcon_defense"]
+script = ExtResource("28_indicator")
+indicator_id = "defense"
+display_name = "防御"
+description = " "
+icon_texture = ExtResource("34_intent_defense")
+
+[sub_resource type="Resource" id="IntentIcon_buff"]
+script = ExtResource("28_indicator")
+indicator_id = "buff"
+display_name = "施加 buff"
+description = " "
+icon_texture = ExtResource("35_intent_buff")
+
+[sub_resource type="Resource" id="IntentIcon_debuff"]
+script = ExtResource("28_indicator")
+indicator_id = "debuff"
+display_name = "施加 debuff"
+description = " "
+icon_texture = ExtResource("36_intent_debuff")
+
 [resource]
 script = ExtResource("1_settings")
 background_texture = ExtResource("3_stage_background")
@@ -173,6 +252,28 @@ enemy_spacing = 16.0
 enemy_depth_scale = 0.86
 enemy_depth_rise = 46.0
 enemy_default_count = 3
+enemy_health_bar_size = Vector2(150, 28)
+enemy_health_bar_gap = 6.0
+enemy_health_bar_inset = Vector2(3, 3)
+enemy_health_bar_background_color = Color(0.141176, 0.109804, 0.101961, 1)
+enemy_health_bar_border_color = Color(0.913725, 0.882353, 0.823529, 1)
+enemy_health_bar_fill_color = Color(0.701961, 0.14902, 0.12549, 1)
+enemy_health_bar_text_color = Color(0.968627, 0.945098, 0.909804, 1)
+enemy_health_bar_border_width = 1
+enemy_health_bar_font_size = 16
+status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun")])
+intent_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("IntentIcon_attack"), SubResource("IntentIcon_defense"), SubResource("IntentIcon_buff"), SubResource("IntentIcon_debuff")])
+status_icon_size = Vector2(32, 32)
+status_icon_gap = 8.0
+player_status_vertical_gap = 8.0
+enemy_status_vertical_gap = 4.0
+intent_icon_size = Vector2(64, 64)
+intent_vertical_gap = 8.0
+status_count_font_size = 16
+intent_count_font_size = 22
+indicator_count_color = Color(0.968627, 0.945098, 0.909804, 1)
+indicator_count_outline_color = Color(0.141176, 0.109804, 0.101961, 1)
+indicator_count_outline_size = 2
 hand_area_rect = Rect2(350, 770, 1220, 310)
 hand_slot_texture = ExtResource("21_hand_slot")
 hand_slot_size = Vector2(176, 256)
@@ -207,7 +308,13 @@ pollution_value_text = "100/100"
 pollution_value_offset = Vector2(116, 12)
 pollution_value_font_size = 24
 pollution_value_color = Color(0.184314, 0.168627, 0.14902, 1)
-hud_slots = Array[ExtResource("2_hud_slot")]([SubResource("HudSlot_deck"), SubResource("HudSlot_settings"), SubResource("HudSlot_draw_pile"), SubResource("HudSlot_discard_pile"), SubResource("HudSlot_exhaust_pile"), SubResource("HudSlot_energy"), SubResource("HudSlot_ultimate"), SubResource("HudSlot_end_turn")])
+turn_end_label_template = "第 %d 回合结束"
+victory_continue_text = "胜利 · 继续"
+victory_return_text = "胜利 · 返回地图"
+defeat_return_text = "失败 · 返回地图"
+unconfigured_stage_text_template = "第 %d 阶段尚未配置"
+unconfigured_stage_tooltip_text = "后续阶段尚未配置，暂时无法继续。"
+hud_slots = Array[ExtResource("2_hud_slot")]([SubResource("HudSlot_deck"), SubResource("HudSlot_settings"), SubResource("HudSlot_enemy_health_bar"), SubResource("HudSlot_draw_pile"), SubResource("HudSlot_discard_pile"), SubResource("HudSlot_exhaust_pile"), SubResource("HudSlot_energy"), SubResource("HudSlot_ultimate"), SubResource("HudSlot_end_turn")])
 disabled_modulate = Color(1, 1, 1, 0.45)
 hud_icon_hover_modulate = Color(1.7, 1.7, 1.7, 1)
 hud_icon_pressed_modulate = Color(0.6, 0.6, 0.6, 1)

@@ -11,3 +11,5 @@ class_name LevelButtonDefinition
 @export var button_position: Vector2 = Vector2.ZERO
 ## 点击后跳转的目标场景路径；留空表示暂不跳转。
 @export var target_scene_path: String = ""
+## 已配置阶段的敌人编号；未配置的阶段保持空缺，不推断敌人阵容。
+@export var encounters: Array[LevelEncounterDefinition] = []

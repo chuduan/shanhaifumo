@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_chop_heavy"]
+script = ExtResource("2_action")
+intent_name = "chop_heavy"
+display_name = "斲木·重击"
+description = " "
+intent_type = 0
+damage_per_hit = 16
+labor_gain = 1
+
+[sub_resource type="Resource" id="Action_chop_combo"]
+script = ExtResource("2_action")
+intent_name = "chop_combo"
+display_name = "斲木·连击"
+description = " "
+intent_type = 0
+damage_per_hit = 8
+hit_count = 2
+labor_gain = 1
+
+[sub_resource type="Resource" id="Action_burrow"]
+script = ExtResource("2_action")
+intent_name = "burrow"
+display_name = "穴伏"
+description = " "
+intent_type = 1
+labor_gain = 1
+shield_gain = 20
+shield_expiry = 1
+
+[sub_resource type="Resource" id="Action_emerge"]
+script = ExtResource("2_action")
+intent_name = "emerge"
+display_name = "钻出"
+description = " "
+intent_type = 3
+intent_value = 2
+labor_gain = 2
+
+[sub_resource type="Resource" id="Action_omen"]
+script = ExtResource("2_action")
+intent_name = "omen"
+display_name = "繇兆"
+description = " "
+intent_type = 0
+damage_per_hit = 10
+required_labor = 4
+bonus_damage_per_labor = 2
+clear_labor_after_attack = true
+
+[sub_resource type="Resource" id="Action_stunned"]
+script = ExtResource("2_action")
+intent_name = "stunned"
+display_name = "眩晕"
+description = " "
+intent_type = 3
+skip_action = true
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "huaihuai"
+max_health = 30
+starting_labor_gain = 1
+actions = Array[ExtResource("2_action")]([SubResource("Action_chop_heavy"), SubResource("Action_chop_combo"), SubResource("Action_burrow"), SubResource("Action_emerge"), SubResource("Action_omen"), SubResource("Action_stunned")])

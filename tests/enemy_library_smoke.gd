@@ -58,7 +58,7 @@ func _run_test() -> void:
 	var names := example.intent_names
 	for step in 2 * names.size() + 1:
 		var turn := step + 1
-		example.on_enemy_turn_start(turn)
+		example.prepare_enemy_intent(turn)
 		assert(example.get_intent() == names[step % names.size()],
 			"第 %d 回合的意图应是循环序列里对应的那一个" % turn)
 		assert(example.on_enemy_act().contains(names[step % names.size()]),
@@ -70,7 +70,7 @@ func _run_test() -> void:
 	var second := EnemyBehavior.load_enemy("example")
 	first.on_combat_start()
 	second.on_combat_start()
-	first.on_enemy_turn_start(1)
+	first.prepare_enemy_intent(1)
 	assert(first.get_intent() == names[0])
 	assert(second.get_intent().is_empty(), "新实例在回合开始前不该带着别的实例的意图")
 
@@ -95,7 +95,7 @@ func _run_test() -> void:
 	assert(probe.get_display_name() == "探针敌人")
 	# 重写的钩子确实生效
 	probe.on_combat_start()
-	probe.on_enemy_turn_start(1)
+	probe.prepare_enemy_intent(1)
 	probe.on_enemy_act()
 	probe.on_enemy_act()
 	assert(probe.act_count == 2, "重写的钩子应被真的调用")

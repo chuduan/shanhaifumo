@@ -20,6 +20,7 @@
 | `enemies/` | 敌人贴图，**命名与敌人名一致**最省事 | `enemy_placeholder.png`（**占位剪影**，敌人美术尚未制作，战斗场景临时用它）。敌人**本体**见 [`10_enemy.md`](10_enemy.md)；`texture_path` 留空不影响敌人使用 |
 | `levels/` | 关卡内场景贴图：**每个关卡 5 张阶段背景** | `level0_1…level6_5_background.png`，共 7 关 × 5 阶段 = 35 张，全部是同一张纯色底（见下方逐项表与 [`12_levels.md`](12_levels.md)） |
 | `roles/` | **角色贴图**：剪影、海报、奥义图案、**能量图标**、局内形象，以及角色还没有美术时的占位；命名以 `role_id` 为前缀 | 云岚：`yunlan_poster.png`（海报）、`yunlan_cut.png`（剪影）、`yunlan_ultimate.png`（奥义图案，角色选择界面 + 战斗场景奥义圆圈）、`yunlan_energy.png`（**能量图标**，战斗场景能量圆圈）、`yunlan_ingame.png`（局内形象）；占位：`ultimate_button.png`（奥义按钮圆形底衬）、`role_poster_placeholder.png`（海报兜底） |
+| `state/` | 战斗状态与敌人意图图标；当前为纯色占位圆形图标，之后可替换贴图并在 `in_game_settings.tres` 更新对应 `Texture2D` | 状态：`labor.png`、`weak.png`、`shield.png`、`stun.png`；意图：`intent_attack.png`、`intent_defense.png`、`intent_buff.png`、`intent_debuff.png` |
 
 | 文件 | 用途 | 画布 | 颜色来源 | 引用者 / 节点 |
 |---|---|---|---|---|
@@ -99,16 +100,19 @@
 | 文件 | 类型 | 管什么 | 界面说明 |
 |---|---|---|---|
 | `menu_settings.tres` | `MenuSettings` | 主界面背景贴图、按钮三态贴图、按钮尺寸/字号/文字色/间距，以及按钮列表（`MenuButtonDefinition` 的 `button_id`、`text`、`action`、`target_scene_path`） | [`05_ui_hud.md`](05_ui_hud.md) |
-| `map_settings.tres` | `MapSettings` | 卷轴的**轴体 / 桌面两张贴图**与开合时长（尺寸由贴图推得）、阴阳鱼**三态贴图（6 张）**与拼合布局/开卷间距/旋转时长、关卡按钮三态贴图与尺寸/字号/颜色，以及**地图列表**（`MapDefinition`：`map_id`、`background_texture`、`entry_fish`，以及它自己的 `level_buttons`） | [`05_ui_hud.md`](05_ui_hud.md) |
+| `map_settings.tres` | `MapSettings` | 卷轴的**轴体 / 桌面两张贴图**与开合时长（尺寸由贴图推得）、阴阳鱼**三态贴图（6 张）**与拼合布局/开卷间距/旋转时长、关卡按钮三态贴图与尺寸/字号/颜色，以及**地图列表**（`MapDefinition`：`map_id`、`background_texture`、`entry_fish`、关卡按钮列表；每个 `LevelButtonDefinition.encounters` 配置阶段号与敌人 ID） | [`05_ui_hud.md`](05_ui_hud.md)、[`12_levels.md`](12_levels.md) |
 | `role_select_settings.tres` | `RoleSelectSettings` | 角色选择界面的全部贴图（四类三态按钮、描述面板底、方框外框、数字小圆、奥义底衬与海报兜底）、**奥义按钮的明暗参数**、全部布局坐标与尺寸、描述面板文字的字号/颜色/偏移，以及**角色列表**（`RoleDefinition`：`role_id` 与四段文案、海报/剪影/奥义图案） | [`05_ui_hud.md`](05_ui_hud.md)、[`14_roles.md`](14_roles.md) |
 | `card_settings.tres` | `CardSettings` | **卡面**尺寸（220×320）、共用外框贴图与插画占位贴图、名称/插画/描述三区的坐标与尺寸、名称与描述的字号与颜色、描述的水平对齐 | [`05_ui_hud.md`](05_ui_hud.md)（「卡面约定」）、[`09_cards.md`](09_cards.md) |
 | `cards/hand_thunder.tres` | `CardDefinition` | **首张卡牌「掌心雷」**：`card_id`、卡名、卡面描述（伤害写在文字里）、插画贴图 | [`09_cards.md`](09_cards.md)（「已有卡牌」） |
-| `in_game_settings.tres` | `InGameSettings` | **战斗场景**的全部布局：背景与地面贴图、玩家脚底中心与落位框、敌群区域 / 间距 / 纵深参数 / 默认数量、手牌区与占位卡槽、污染值面板、**HUD 元素数组**（`HudSlotDefinition`：三态贴图、位置尺寸、文字、禁用观感），以及不可用状态的变暗程度 | [`05_ui_hud.md`](05_ui_hud.md)（「战斗场景约定」） |
-| `roles/yunlan.tres` | `RoleDefinition` | 云岚的**完整定义**（文案、数值、六张贴图、卡组引用）。**独立成文件**，这样 `role_select_settings.tres` 与 `in_game_settings.tres`（`character_role`）引用的是同一份 | [`14_roles.md`](14_roles.md) |
+| `in_game_settings.tres` | `InGameSettings` | **战斗场景**的全部布局：背景与地面贴图、玩家脚底中心与落位框、敌群区域 / 间距 / 纵深参数 / 默认数量、手牌区与占位卡槽、污染值面板、状态 / 意图图标定义与尺寸、**HUD 元素数组**（`HudSlotDefinition`：三态贴图、位置尺寸、文字、禁用观感），战斗结束文案与未配置阶段提示 | [`05_ui_hud.md`](05_ui_hud.md)（「战斗场景约定」） |
+| `combat_rules.tres` | `CombatRules` | 玩家劳役触发虚弱的阈值与持续时间、虚弱期间的伤害倍率 | [`03_rules.md`](03_rules.md) |
+| `enemies/huaihuai.tres` | `EnemyCombatDefinition` | 猾褢生命值、开战施加的劳役，以及各意图对应的伤害 / 多段数 / 护盾 / 条件字段 | [`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) |
+| `enemies/changyou.tres` | `EnemyCombatDefinition` | 长右生命值与各意图对应的伤害 / 多段数 / 虚弱 / 护盾数值 | [`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) |
+| `roles/yunlan.tres` | `RoleDefinition` | 云岚的**完整定义**（文案、污染值数值上限、其他玩法数值、六张贴图、卡组引用）。**独立成文件**，这样 `role_select_settings.tres` 与 `in_game_settings.tres`（`character_role`）引用的是同一份 | [`14_roles.md`](14_roles.md) |
 | `decks/yunlan.tres` | `DeckDefinition` | 云岚的**卡组**：掌心雷 × 10（`DeckEntryDefinition` = 卡 + 张数） | [`09_cards.md`](09_cards.md) |
 | `cards/hand_thunder.tres` | `CardDefinition` | **掌心雷**：卡名、卡面文字、插画、**效果**（`DAMAGE 6` + `inject_bonus 4`） | [`09_cards.md`](09_cards.md) |
 
-配置资源由场景或节点的 Inspector 属性引用（如 `MainMenu.menu_settings`），不通过硬编码路径加载。
+界面配置资源由场景或节点的 Inspector 属性引用（如 `MainMenu.menu_settings`）；共用战斗规则由 `Battle` 预加载，敌人战斗数据按 `enemy_id` 从 `data/enemies/` 加载。数值本身仍保存在配置资源中，不写在脚本里。
 
 ## 尚未存在的资源目录
 

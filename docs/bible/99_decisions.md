@@ -684,3 +684,27 @@
 - **决策内容：**将 `docs/bible/05_ui_hud.md` 拆成 `docs/bible/05_ui_hud/` 目录下的多个精简子文档，保留根文件为兼容入口，并同步精简 `docs/bible/_index.md`、整理 `08_naming.md` 的命名清单、更新目录结构说明。
 - **理由：**减少每次阅读时的上下文负担，便于新增或删除界面子项时只改受影响的小节；维护路径与查阅入口更稳定，旧链接仍可从根入口跳转。
 - **影响：**`docs/bible/_index.md`、`docs/bible/05_ui_hud.md`、`docs/bible/05_ui_hud/*.md`、`docs/bible/07_file_layout.md`、`docs/bible/08_naming.md`。验证：`git diff --check` 通过，关键文件存在性与引用检查通过。
+
+## 决策 #76 — 2026-11-01
+
+- **决策内容：**将猾褢与长右的战斗数据、敌人行动、污染值与战斗胜负接入局内，并按 Bible 流程在局内推进已配置遭遇，缺少后续阶段时明确阻断。
+- **理由：**使已确认的敌人 / 关卡设定能够实际运行，并避免把配置列表耗尽误判为整关完成；战斗数值与行为脚本分离，继续遵守可调数值集中于资源的约定。
+- **影响：**战斗与遭遇代码、`data/combat_rules.tres`、`data/enemies/*.tres`、关卡 / 角色配置、战斗冒烟测试；同步 `01_core_loop.md`、`03_rules.md`、`04_combat.md`、`05_ui_hud/battle.md`、`05_ui_hud/role_select.md`、`05_ui_hud/status.md`、`07_file_layout.md`、`08_naming.md`、`10_enemy.md`、`11_assets.md`、`12_levels.md`、`13_outer_flow.md`、`14_roles.md`、`_index.md`、`docs/handoff.md` 与 `docs/Priority_Backlog.md`。验证：Godot headless 项目解析及 `battle_smoke.gd`、`enemy_combat_smoke.gd`、`encounter_integration_smoke.gd`、`in_game_smoke.gd` 通过；`git diff --check` 通过。
+
+## 决策 #77 — 2026-11-01
+
+- **决策内容：**敌人生命条默认隐藏，鼠标悬停时显示对应敌人血条，并由右上角开关切换全体敌人血条。
+- **理由：**按需查看生命值，减少战场常驻 UI 遮挡，同时提供战斗中快速查看全体状态的入口。
+- **影响：**`scripts/in_game.gd`、`scripts/in_game_settings.gd`、`data/in_game_settings.tres`、敌人血条冒烟测试；同步 `05_ui_hud/battle.md`、`07_file_layout.md`、`08_naming.md`、`_index.md` 与 `docs/handoff.md`。验证：Godot headless 项目解析、`enemy_health_bar_smoke.gd`、`battle_smoke.gd` 与 `git diff --check` 通过。
+
+## 决策 #78 — 2026-11-01
+
+- **决策内容：**敌人名称与血条共享显隐规则；云岚奥义按当前未消耗的非临时炁生成临时炁（包括已提取但未注入的常规炁），临时炁优先消耗；每个玩家回合最多使用一次，并于玩家回合结束时清除。
+- **理由：**血条显示时同步提供敌人身份；按确认后的使用限制落地角色新设定，避免临时炁递归计入或同回合连续翻倍，并优先消耗即将到期的临时炁以保留常规炁。
+- **影响：**更新 `scripts/in_game.gd`、`scripts/battle.gd`、`scripts/role_definition.gd`、`scripts/role_select.gd`、`data/roles/yunlan.tres` 与血条 / 奥义冒烟测试；同步 `01_core_loop.md`、`03_rules.md`、`04_combat.md`、`05_ui_hud/battle.md`、`05_ui_hud/role_select.md`、`07_file_layout.md`、`08_naming.md`、`14_roles.md`、`_index.md` 与 `docs/handoff.md`。验证：Godot headless 项目解析以及 `battle_smoke.gd`、`enemy_health_bar_smoke.gd`、`role_select_smoke.gd`、`ultimate_smoke.gd` 通过；`in_game_smoke.gd` 未到达最终成功标记，不计为通过。
+
+## 决策 #79 — 2026-11-02
+
+- **决策内容：**在玩家回合开始时预告敌人下一次行动，并用图标与数值显示当前已实现的玩家 / 敌人状态及四类敌人意图。
+- **理由：**让玩家在出牌阶段提前了解敌人行动，并能直接辨认战斗中已有状态、层数与意图数值。
+- **影响：**更新敌人行动预选、战斗 HUD 配置与状态 / 意图占位图标，并新增对应冒烟测试；同步 `01_core_loop.md`、`04_combat.md`、`05_ui_hud/battle.md`、`07_file_layout.md`、`08_naming.md`、`10_enemy.md`、`11_assets.md`、`_index.md` 与 `docs/handoff.md`。同时更新 `tools/list_enemies.gd` 使用新的预告钩子。验证：Godot headless 导入成功，`combat_indicators_smoke.gd`、`battle_smoke.gd`、`enemy_combat_smoke.gd`、`enemy_library_smoke.gd`、`enemy_health_bar_smoke.gd`、`encounter_integration_smoke.gd`、`tools/list_enemies.gd` 通过；`git diff --check` 通过；`in_game_smoke.gd` 未到达最终成功标记，不计为通过。

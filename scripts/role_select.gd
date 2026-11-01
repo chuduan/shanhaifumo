@@ -45,7 +45,18 @@ func _ready() -> void:
 	_build_slots()
 	_build_description_panel()
 	_build_buttons()
+	_restore_selected_role()
 	_refresh()
+
+
+func _restore_selected_role() -> void:
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if session == null or session.selected_role == null:
+		return
+	for index in role_select_settings.roles.size():
+		if role_select_settings.roles[index].role_id == session.selected_role.role_id:
+			_current_index = index
+			return
 
 
 ## 当前选中的角色下标。
@@ -267,6 +278,24 @@ func _refresh() -> void:
 	_update_slots()
 	_update_description(role)
 	_update_ultimate_texture(role)
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if _start_battle_button != null:
+		var encounter_unconfigured := session != null and session.has_selected_level() \
+			and not session.has_current_encounter()
+		var role_ready := role != null and role.pollution_max > 0 and role.deck != null \
+			and role.deck.total_count() > 0
+		var role_unconfigured := session != null and session.has_current_encounter() \
+			and not role_ready
+		_start_battle_button.disabled = encounter_unconfigured or role_unconfigured
+		if encounter_unconfigured:
+			_start_battle_button.tooltip_text = "当前关卡阶段尚未配置遭遇。"
+		elif role_unconfigured:
+			_start_battle_button.tooltip_text = "当前角色的生命上限或卡组尚未配置。"
+		elif session != null and session.has_current_encounter():
+			_start_battle_button.tooltip_text = \
+				"进入第 %d 阶段。" % session.current_stage_number()
+		else:
+			_start_battle_button.tooltip_text = ""
 
 
 ## 三个方框固定表示「上一个 / 目前 / 下一个」，切换是循环的。
@@ -295,11 +324,22 @@ func _update_ultimate_texture(role: RoleDefinition) -> void:
 	if role != null and role.ultimate_texture != null:
 		texture = role.ultimate_texture
 	_ultimate_button.texture_normal = texture
+	_ultimate_button.tooltip_text = _ultimate_tooltip(role)
 	# 奥义是「圆画在正方形里」，不跟掩码的话四角空白处也会响应（见 ClickMask）。
 	# 图案随角色变化，所以掩码也要跟着重建；角色的图案画布未必等于按钮尺寸，
 	# 因此把掩码缩放到按钮尺寸，让命中区与按钮矩形严格对应。
 	_ultimate_button.texture_click_mask = ClickMask.from_texture(
 		texture, role_select_settings.ultimate_button_size)
+
+
+func _ultimate_tooltip(role: RoleDefinition) -> String:
+	if role == null:
+		return ""
+	if role.ultimate_name.is_empty():
+		return role.ultimate_description
+	if role.ultimate_description.is_empty():
+		return role.ultimate_name
+	return "%s\n%s" % [role.ultimate_name, role.ultimate_description]
 
 
 func _update_ultimate_modulate() -> void:
@@ -330,6 +370,10 @@ func _on_ultimate_pressed() -> void:
 
 
 func _on_start_battle_pressed() -> void:
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	var role := get_current_role()
+	if session != null and role != null:
+		session.select_role(role)
 	_change_to_target(role_select_settings.start_battle_target_scene_path, "开始战斗")
 
 

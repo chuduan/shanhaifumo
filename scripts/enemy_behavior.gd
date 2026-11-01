@@ -20,6 +20,7 @@ class_name EnemyBehavior
 
 ## 敌人行为文件的目录。**文件名即敌人名**，不要建子目录。
 const ENEMY_DIR := "res://enemies/"
+const COMBAT_DATA_DIR := "res://data/enemies/"
 
 ## 界面上或日志里显示的名字。留空时用敌人名兜底。
 @export var display_name: String = ""
@@ -34,15 +35,13 @@ const ENEMY_DIR := "res://enemies/"
 ##
 ## 名称由作者自定（建议全小写英文动词，例如 `"attack"` / `"defend"`），
 ## **只写种类、不写数值**：数值走 `data/`（不变量 2）。
-## 「意图名 → 具体效果」的映射与意图预告的呈现方式，等战斗系统落地后统一收口
-## （见 [`10_enemy.md`]）。
 @export var intent_names: PackedStringArray = PackedStringArray()
 
 var _intent_cursor: int = 0
 var _current_intent: String = ""
 
 
-## 本回合的意图名（玩家可见的预告就是这个）。没有声明意图时返回空字符串。
+## 当前预告的意图名。没有声明意图时返回空字符串。
 func get_intent() -> String:
 	return _current_intent
 
@@ -72,6 +71,29 @@ func get_texture() -> Texture2D:
 	return load(texture_path)
 
 
+func get_combat_definition() -> EnemyCombatDefinition:
+	var path := COMBAT_DATA_DIR + get_enemy_id() + ".tres"
+	if not ResourceLoader.exists(path):
+		push_error("敌人 %s 缺少战斗数值配置：%s" % [get_enemy_id(), path])
+		return null
+	var definition := load(path) as EnemyCombatDefinition
+	if definition == null or definition.enemy_id != get_enemy_id():
+		push_error("敌人 %s 的战斗数值配置无效：%s" % [get_enemy_id(), path])
+		return null
+	if definition.max_health <= 0:
+		push_error("敌人 %s 的生命值必须大于 0。" % get_enemy_id())
+		return null
+	for intent_name in required_action_names():
+		if not intent_name.is_empty() and definition.action_for(intent_name) == null:
+			push_error("敌人 %s 的意图 %s 缺少数值配置。" % [get_enemy_id(), intent_name])
+			return null
+	return definition
+
+
+func required_action_names() -> PackedStringArray:
+	return intent_names.duplicate()
+
+
 # ---- 阶段钩子：下面是「声明式」的默认行为，需要特殊行为时在自己的文件里重写 ----
 
 ## **战斗开始（进场）**时调用一次：清空回合状态。
@@ -80,9 +102,9 @@ func on_combat_start() -> void:
 	_current_intent = ""
 
 
-## 敌人回合的**回合开始阶段**：确定并刷新本回合的意图。
+## 玩家回合开始时预选下一次敌人行动，便于玩家在出牌阶段看到预告。
 ## `turn_index` 是本场战斗里的第几个敌人回合，从 1 开始。
-func on_enemy_turn_start(_turn_index: int) -> void:
+func prepare_enemy_intent(_turn_index: int) -> void:
 	if intent_names.is_empty():
 		_current_intent = ""
 		return
@@ -91,7 +113,7 @@ func on_enemy_turn_start(_turn_index: int) -> void:
 
 
 ## 敌人回合的**敌人行动阶段**：执行本回合的意图。
-## 返回一行描述，供日志与调试使用；具体结算等战斗系统落地后接进来。
+## 返回意图描述供日志与调试使用；数值结算由 Battle 按对应 data 资源执行。
 func on_enemy_act() -> String:
 	if _current_intent.is_empty():
 		return "%s 本回合没有意图，跳过行动" % get_display_name()
@@ -100,6 +122,16 @@ func on_enemy_act() -> String:
 
 ## 敌人回合的**回合结束阶段**：清理只在本回合内有效的临时状态。默认什么都不做。
 func on_enemy_turn_end(_turn_index: int) -> void:
+	pass
+
+
+## 当前护盾被打破时调用；需要特殊反应的敌人在子类中重写。
+func on_enemy_shield_broken() -> void:
+	pass
+
+
+## 当前行动因条件不足而取消时调用；默认行为保持原意图循环。
+func on_enemy_action_cancelled(_intent_name: String) -> void:
 	pass
 
 

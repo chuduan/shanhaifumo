@@ -24,6 +24,8 @@ func _run_test() -> void:
 	# 云岚的文案与三张贴图都必须接上（草案见 docs/setting/roles.md）
 	assert(yunlan.display_name == "云岚")
 	assert(yunlan.pollution_max_text == "100")
+	assert(yunlan.ultimate_name == "无尽炁海")
+	assert(yunlan.ultimate_temporary_energy_multiplier == 1)
 	# 抽牌数是**角色属性**：云岚 4，占位角色未设置（0）
 	assert(yunlan.draw_count == 4, "云岚的抽牌数应是 4")
 	assert(not yunlan.intro_text.is_empty())
@@ -162,6 +164,8 @@ func _run_test() -> void:
 	assert(deck != null)
 	assert(start_battle != null)
 	assert(ultimate != null)
+	assert(ultimate.tooltip_text.contains(yunlan.ultimate_name),
+		"奥义按钮提示应包含角色奥义名称")
 
 	# 除奥义以外的按钮挂在根上，坐标是画布坐标；奥义挂在面板下，坐标相对面板。
 	for pair in [[back, settings.back_button_position, settings.back_button_size],

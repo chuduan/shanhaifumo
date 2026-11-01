@@ -18,17 +18,18 @@
   - **可重写的阶段钩子**（需要特殊行为时）。
 - **敌人本体**放在 `enemies/` 目录，一个敌人一个 `.gd`，**文件名即敌人名**。
 - **取用**：`EnemyBehavior.load_enemy("<敌人名>")` 取一只**新实例**（状态独立，各自一场战斗一只）；`EnemyBehavior.load_all()` 取全部；`EnemyBehavior.get_enemy_ids()` 列名单。
-- **交付方式**：把 `.gd` 放进 `enemies/` 即可生效，**不需要改配置或引擎代码**。面向协作者的完整说明（模板、字段表、硬规则、自检命令）在 [`../handoff.md`](../handoff.md)。
-- **自检工具**：`godot --path <工程> --headless --script res://tools/list_enemies.gd` 会列出识别到的敌人并跑 4 个回合；回归测试是 `tests/enemy_library_smoke.gd`。
+- **战斗数据**：每只可参战敌人还必须有 `data/enemies/<enemy_id>.tres`（`EnemyCombatDefinition`）。其中的 `EnemyCombatAction` 以 `intent_name` 将意图映射到伤害、多段数、劳役、虚弱、护盾或条件字段；`EnemyBehavior.get_combat_definition()` 负责加载。缺少定义时遭遇不会启动。
+- **交付方式**：新增敌人需同时提供 `enemies/<enemy_id>.gd` 与 `data/enemies/<enemy_id>.tres`；脚本只放行为/意图逻辑，具体数值只放资源。面向协作者的完整说明（模板、字段表、硬规则、自检命令）在 [`../handoff.md`](../handoff.md)。
+- **自检工具**：`godot --path <工程> --headless --script res://tools/list_enemies.gd` 会列出识别到的敌人并跑 4 个回合；敌人交付与战斗行为分别由 `tests/enemy_library_smoke.gd`、`tests/enemy_combat_smoke.gd` 覆盖。
 
 ### 敌人的钩子与回合阶段
 
-钩子严格对应 [`01_core_loop.md`](01_core_loop.md) 里固定的敌人回合阶段（效果只能挂在阶段上）：
+意图预选用于玩家查看，不产生战斗效果；真正行动仍严格挂在 [`01_core_loop.md`](01_core_loop.md) 里固定的敌人回合阶段：
 
 | 钩子 | 对应阶段 |
 |---|---|
 | `on_combat_start()` | 战斗开始（进场，[`04_combat.md`](04_combat.md)） |
-| `on_enemy_turn_start(turn_index)` | 敌人回合的**回合开始阶段**（确定/刷新意图） |
+| `prepare_enemy_intent(turn_index)` | 玩家回合的**回合开始阶段**（预选下一次敌人行动，供意图图标显示） |
 | `on_enemy_act() -> String` | 敌人回合的**敌人行动阶段** |
 | `on_enemy_turn_end(turn_index)` | 敌人回合的**回合结束阶段**（清理临时状态） |
 
@@ -46,9 +47,9 @@
 - **繇兆**（强化 / 爆发）：仅当玩家有至少 4 层劳役时使用，造成 10 点基础伤害，每层劳役额外造成 2 点伤害；伤害结算结束后清空全部劳役。若预定使用时劳役不足 4 层，则取消繇兆，下一次敌人行动从斲木·重击重新开始。前摇为连续斲木声、鬣毛竖立及地面短暂出现裂纹 / 阴影。
 - **意图循环**：斲木·重击 → 斲木·连击 → 穴伏 → 分支行动 → 繇兆 → 回到斲木·重击。穴伏分支行动为：破盾时先眩晕跳过一次敌人行动；未破盾时先钻出并施加 2 层劳役。
 
-猾褢生命值每场战斗开始时从 45–49 中均匀随机抽取一个整数，并在该场战斗中保持不变。具体数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。
+猾褢生命值为 `30`，具体数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。
 
-当前 [`../../enemies/huaihuai.gd`](../../enemies/huaihuai.gd) 仅登记意图名称；现有 `EnemyBehavior` 尚不结算伤害、状态、护盾、分支行动或条件意图，因此上述战斗规则**尚未实现**。
+[`../../enemies/huaihuai.gd`](../../enemies/huaihuai.gd) 提供意图循环、破盾眩晕与繇兆条件取消；伤害、护盾、劳役与虚弱数值配置在 [`../../data/enemies/huaihuai.tres`](../../data/enemies/huaihuai.tres)，战斗由 `Battle` 结算。
 
 ### 长右（`changyou`，弱怪）
 
@@ -59,9 +60,9 @@
 - **蛰水**（防御 / 节奏调整）：长右潜入浅水，仅露四耳倾听，水流环绕；在敌人行动阶段获得 16 点自身护盾。护盾按 1:1 抵挡玩家攻击伤害，持续至蛰水后的玩家回合结束：若未被打破，在玩家弃牌阶段结束时、下一敌人回合开始前消失；被打破则立即耗尽。下一次敌人行动无论护盾是否被打破，都必定使用「悲鸣」。
 - **预设意图循环**：战斗开始后的首次敌人行动使用悲鸣，之后循环：悲鸣 → 四耳兴浪 → 蛰水 → 悲鸣。
 
-长右生命值每场战斗开始时从 33–39 中均匀随机抽取一个整数，并在该场战斗保持不变。具体数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。
+长右生命值为 `25`，具体数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。
 
-当前 [`../../enemies/changyou.gd`](../../enemies/changyou.gd) 仅登记上述意图名称以供敌人库识别；现有 `EnemyBehavior` 接口尚不会结算伤害、多段攻击、虚弱或护盾，以上战斗规则**尚未实现**。
+[`../../enemies/changyou.gd`](../../enemies/changyou.gd) 提供预设意图循环；伤害、多段攻击、虚弱与护盾数值配置在 [`../../data/enemies/changyou.tres`](../../data/enemies/changyou.tres)，战斗由 `Battle` 结算。
 
 ### 蛊雕（`gudiao`，精英怪）
 

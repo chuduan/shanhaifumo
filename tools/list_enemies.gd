@@ -23,7 +23,7 @@ func _initialize() -> void:
 		# 走前 4 个敌人回合，看看意图怎么循环、钩子有没有被调
 		enemy.on_combat_start()
 		for turn in range(1, 5):
-			enemy.on_enemy_turn_start(turn)
+			enemy.prepare_enemy_intent(turn)
 			print("       第 %d 回合意图：%-10s 行动：%s" % [turn,
 				enemy.get_intent(), enemy.on_enemy_act()])
 			enemy.on_enemy_turn_end(turn)

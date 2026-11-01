@@ -3,8 +3,7 @@ extends SceneTree
 ## 战斗模块冒烟测试：把 `Battle` 的行为钉在 [`01_core_loop.md`] 定死的规则上。
 ## 运行：godot --headless --script res://tests/battle_smoke.gd
 ##
-## 覆盖：卡组 → 抽牌堆、8 个阶段的顺序、能量回复挂点、抽牌"补到手牌数"、
-## 出牌即时结算（伤害只累计不施加）、牌堆守恒、以及"胜负仍是占位"。
+## 覆盖：未配置遭遇时的卡组 / 阶段 / 牌堆行为；敌人结算由 enemy_combat_smoke.gd 覆盖。
 
 const ROLE_SELECT_SETTINGS := "res://data/role_select_settings.tres"
 const DECK := "res://data/decks/yunlan.tres"
@@ -37,7 +36,7 @@ func _run_test() -> void:
 	for one in expanded:
 		assert(one == card, "10 张都应是掌心雷")
 
-	# ---- 卡牌效果：伤害 6，注能加成只记录不参与计算 ----
+	# ---- 卡牌效果：伤害 6，注能加成按注入点数结算 ----
 	assert(card.effects.size() == 1, "掌心雷应有 1 条效果")
 	var effect: CardEffectDefinition = card.effects[0]
 	assert(effect.kind == CardEffectDefinition.Kind.DAMAGE, "效果种类应是伤害")
@@ -72,6 +71,29 @@ func _run_test() -> void:
 	# ---- 能量：开局 3 点，**第 1 轮不回复**，第 2 轮起每轮 +1 ----
 	assert(role.starting_energy == 3 and role.energy_per_turn == 1)
 	assert(battle.energy == 3, "第 1 轮只有开局的 3 点（实际 %d）" % battle.energy)
+
+	# ---- 奥义：每个玩家回合一次，临时炁在玩家回合结束时消失 ----
+	assert(role.ultimate_name == "无尽炁海")
+	assert(role.ultimate_temporary_energy_multiplier == 1)
+	assert(role.ultimate_cooldown_rounds == 0)
+	var ultimate_battle := Battle.new()
+	ultimate_battle.start(role)
+	assert(ultimate_battle.can_use_ultimate(), "有非临时炁时应能使用奥义")
+	assert(ultimate_battle.activate_ultimate(), "奥义应成功生效")
+	assert(ultimate_battle.energy == 6 and ultimate_battle.temporary_energy == 3,
+		"3 点常规炁应产生 3 点临时炁")
+	assert(not ultimate_battle.can_use_ultimate()
+		and not ultimate_battle.activate_ultimate(), "同一玩家回合不能重复使用奥义")
+	assert(ultimate_battle.extract_point(), "临时炁应能被提取")
+	assert(ultimate_battle.energy == 5 and ultimate_battle.temporary_energy == 2,
+		"提取临时炁后总炁与临时炁都应减少 1")
+	ultimate_battle.end_turn()
+	assert(ultimate_battle.temporary_energy == 0 and ultimate_battle.energy == 4,
+		"回合结束应退还待注入临时炁、清除临时炁，再回复下一轮能量")
+	assert(ultimate_battle.can_use_ultimate(), "下一玩家回合应重新可用奥义")
+	assert(ultimate_battle.activate_ultimate())
+	assert(ultimate_battle.energy == 8 and ultimate_battle.temporary_energy == 4,
+		"第二次奥义应按当前 4 点非临时炁计算")
 
 	# ---- 出牌：掌心雷有目标，必须先瞄准再释放 ----
 	var hand_card: CardDefinition = battle.piles.hand.get_cards()[0]
@@ -162,9 +184,9 @@ func _run_test() -> void:
 		after_exhaust += battle.pile_sizes()[key]
 	assert(after_exhaust == 10, "消耗之后四堆总数仍应是 10（实际 %d）" % after_exhaust)
 
-	# ---- 胜负：仍是占位（敌人不参与、污染值未实现） ----
-	assert(not battle.is_victory(), "胜负判定还是占位，恒为 false")
-	assert(not battle.is_defeat(), "胜负判定还是占位，恒为 false")
+	# ---- 未载入遭遇时不应误判胜负 ----
+	assert(not battle.is_victory(), "没有载入遭遇时不能判胜")
+	assert(not battle.is_defeat(), "没有载入遭遇时不能判负")
 
 	# ---- 非出牌阶段不能出牌 / 结束回合 ----
 	var fresh := Battle.new()

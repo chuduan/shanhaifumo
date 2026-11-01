@@ -1,11 +1,11 @@
 extends SceneTree
 
-## 战斗场景冒烟测试：**静态布局与占位元素**是否符合设计文档（05_ui_hud.md 的「战斗场景约定」）。
+## 战斗场景冒烟测试：**静态布局与默认场景**是否符合设计文档（05_ui_hud.md 的「战斗场景约定」）。
 ## 运行：godot --headless --script res://tests/in_game_smoke.gd
 ##
 ## 覆盖：16:9 画布、背景铺满、地面存在且脚底贴地、玩家在左 / 敌群在右、
 ## 多个敌人时互不重叠且不越界、中央战场没有常驻 UI、HUD 位置与三态、
-## 手牌槽在能量与奥义之间、污染值悬浮显示，以及"只做布局、没接战斗逻辑"。
+## 手牌槽在能量与奥义之间、污染值悬浮显示，以及默认占位战斗布局。
 
 const IN_GAME_SCENE := "res://scenes/InGame.tscn"
 const IN_GAME_SETTINGS := "res://data/in_game_settings.tres"
@@ -89,6 +89,9 @@ func _run_test() -> void:
 	assert(settings.enemy_area_rect.position.x > VIEWPORT.x / 2.0, "敌群应在屏幕右半边")
 	assert(settings.enemy_area_rect.end.x <= VIEWPORT.x - MIN_MARGIN, "敌群不该贴到屏幕右边缘")
 	assert(settings.enemy_default_count >= 2, "默认应有多个敌人（验证多敌人布局）")
+	assert(settings.enemy_health_bar_size.x > 0.0 and settings.enemy_health_bar_size.y > 0.0,
+		"敌人血条尺寸应为正数")
+	assert(settings.enemy_health_bar_gap >= 0.0, "敌人血条与贴图间隔不能为负")
 	for count in [1, 2, 3, 5, 7]:
 		var layout := settings.enemy_layout(count)
 		assert(layout.size() == count, "敌群落位数量应等于请求数量")
@@ -140,18 +143,26 @@ func _run_test() -> void:
 			"%s 横向越出画布" % definition.slot_id)
 		assert(slot_rect.position.y >= 0.0 and slot_rect.end.y <= VIEWPORT.y,
 			"%s 纵向越出画布" % definition.slot_id)
-	for required in ["DeckButton", "SettingsButton", "DrawPile", "DiscardPile",
-			"ExhaustPile", "EnergyButton", "UltimateButton", "EndTurnButton"]:
+	for required in ["DeckButton", "SettingsButton", "EnemyHealthBarButton",
+			"DrawPile", "DiscardPile", "ExhaustPile", "EnergyButton", "UltimateButton",
+			"EndTurnButton"]:
 		assert(required in hud_ids, "缺少 HUD 元素 %s" % required)
 
 	# 卡组与设置：右上角、尺寸接近
 	var deck := settings.find_hud_slot("DeckButton")
 	var gear := settings.find_hud_slot("SettingsButton")
+	var health_bar_slot := settings.find_hud_slot("EnemyHealthBarButton")
 	assert(deck.position.y == gear.position.y, "卡组与设置应在同一水平线")
 	assert(deck.position.x < gear.position.x, "卡组在设置左侧")
+	assert(gear.position.y == health_bar_slot.position.y, "血条按钮应与其他右上角按钮同高")
+	assert(gear.position.x < health_bar_slot.position.x, "血条按钮应位于设置按钮右侧")
 	assert(deck.position.y <= 40.0, "右上角按钮应贴近顶部")
 	assert(deck.size == gear.size, "卡组与设置应尺寸一致")
+	assert(gear.size == health_bar_slot.size, "右上角按钮应尺寸一致")
 	assert(deck.size.x <= 80.0 and deck.size.x >= 48.0, "右上角按钮应紧凑（约 64×64）")
+	assert(Rect2(health_bar_slot.position, health_bar_slot.size).end.x
+		<= VIEWPORT.x - MIN_MARGIN, "血条按钮应留出屏幕右边距")
+	assert(health_bar_slot.caption_text == "血条", "血条按钮应有明确标签")
 
 	# 牌堆：抽牌 / 弃牌在**左下角**、消耗牌堆在**右下角**，三个都贴屏幕底部
 	var draw_pile := settings.find_hud_slot("DrawPile")
@@ -281,7 +292,7 @@ func _run_test() -> void:
 		assert(not player_rect.intersects(Rect2(hand_positions[index], settings.hand_slot_size)),
 			"手牌不该盖住玩家")
 
-	# 敌群：默认多个、都站在地面上、彼此不重叠、不带常驻血条
+	# 敌群：默认多个、都站在地面上、彼此不重叠，血条默认隐藏
 	assert(screen.enemy_count() == settings.enemy_default_count,
 		"默认敌人数应为 %d（实际 %d）" % [settings.enemy_default_count, screen.enemy_count()])
 	assert(screen.enemy_count() >= 2, "应有多个敌人")
@@ -296,8 +307,12 @@ func _run_test() -> void:
 		for other in enemy_rects:
 			assert(not enemy_rect.intersects(other), "敌人 %d 与相邻敌人重叠" % index)
 		enemy_rects.append(enemy_rect)
-		# 不显示常驻血条 / 名字
-		assert(enemy.get_child_count() == 0, "敌人身上不该有常驻血条或文字")
+		var health_bar := enemy.get_node_or_null("HealthBar") as Control
+		assert(health_bar != null, "每个敌人都应有独立血条")
+		assert(not health_bar.visible, "敌人血条默认隐藏")
+		assert(is_equal_approx(health_bar.position.x + health_bar.size.x / 2.0,
+			enemy.size.x / 2.0), "敌人血条应横向居中")
+		assert(health_bar.position.y >= enemy.size.y, "敌人血条应位于敌人贴图下方")
 	assert(settings.enemy_depth_rise > 0.0, "多个敌人应有前后错位（脚底不都在同一条线上）")
 
 	# 多个敌人时布局仍然可用：换成 5 个也不重叠、不越界
@@ -377,8 +392,13 @@ func _run_test() -> void:
 			# 「回合结束」驱动阶段机（见 `Battle.end_turn()`）
 			assert(handlers.size() == 1, "「回合结束」应连着战斗模块")
 		elif definition.slot_id == "EnergyButton":
-			# 瞄准时点能量圆圈 = 注入 1 点
-			assert(handlers.size() == 1, "能量圆圈应连着注入逻辑")
+			# 点能量圆圈提取 1 点炁
+			assert(handlers.size() == 1, "能量圆圈应连着提取逻辑")
+		elif definition.slot_id == "UltimateButton":
+			assert(handlers.size() == 1, "奥义圆圈应连接角色奥义")
+		elif definition.slot_id == "EnemyHealthBarButton":
+			assert(handlers.size() == 1, "血条按钮应连接显示切换")
+			assert(button.toggle_mode, "血条按钮应能保持开关状态")
 		else:
 			assert(handlers.is_empty(),
 				"%s 还不该接任何战斗逻辑（占位阶段）" % definition.slot_id)
@@ -429,6 +449,8 @@ func _run_test() -> void:
 	assert(screen.hand_card_count() == card_count)
 
 	# ---- 手牌交互：提取、悬浮吸附、卡牌往返动画与逐点退款 ----
+	screen.start_battle(settings.character_role, PackedStringArray(["changyou", "huaihuai"]))
+	await process_frame
 	var battle: Battle = screen.battle()
 	assert(battle.is_playable(), "战斗应在出牌阶段")
 	var energy_before := battle.energy
@@ -615,6 +637,32 @@ func _run_test() -> void:
 	var first_enemy := enemies_node.get_child(0) as Control
 	var enemy_box := first_enemy.get_global_rect()
 	var center := enemy_box.get_center()
+	var health_bar_button := screen.get_node("HUD/HUDTopRight/EnemyHealthBarButton") \
+		as TextureButton
+	var first_health_bar := first_enemy.get_node("HealthBar") as Control
+	var health_label := first_health_bar.get_node("Value") as Label
+	var fill := first_health_bar.get_node("Fill") as ColorRect
+	var first_state := battle.enemy_state(0)
+	assert(health_label.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER
+		and health_label.vertical_alignment == VERTICAL_ALIGNMENT_CENTER, "生命值文案应居中")
+	assert(fill.color == settings.enemy_health_bar_fill_color, "当前生命填充应使用配置的红色")
+	assert(health_label.text == "%d/%d" % [
+		first_state.health, first_state.definition.max_health], "血条应显示当前/最大生命值")
+	health_bar_button.set_pressed_no_signal(true)
+	health_bar_button.pressed.emit()
+	for enemy in enemies_node.get_children():
+		assert(enemy.get_node("HealthBar").visible, "打开血条按钮后应显示所有存活敌人的血条")
+	health_bar_button.set_pressed_no_signal(false)
+	health_bar_button.pressed.emit()
+	screen._refresh_enemy_health_bar_visibility(center)
+	assert(first_health_bar.visible, "鼠标位于敌人身上时应显示其血条")
+	for index in range(1, enemies_node.get_child_count()):
+		assert(not enemies_node.get_child(index).get_node("HealthBar").visible,
+			"悬停单个敌人时不应显示其他敌人的血条")
+	screen._refresh_enemy_health_bar_visibility(Vector2(-1, -1))
+	assert(not first_health_bar.visible, "鼠标移出敌人后血条应隐藏")
+	var full_health_fill_position := fill.position
+	var full_health_fill_width := fill.size.x
 	assert(screen.enemy_at(center) == first_enemy, "敌人中心应能吸附准星")
 	# **吸附范围 = 人物方框**：方框内靠近边角也吸；方框外只要 8px 就不吸
 	# （旧的"离中心 140px"两处都会误判：边角在 140 之外、框外 8px 在 140 之内）
@@ -635,6 +683,10 @@ func _run_test() -> void:
 	assert(battle.aimed_card() == null, "释放后不再瞄准")
 	assert(selected_card_layer.get_child_count() == 0, "使用后浮动卡牌应消失")
 	assert(battle.last_damage == 10, "注入 1 点应造成 10 点伤害（实际 %d）" % battle.last_damage)
+	assert(health_label.text == "%d/%d" % [
+		first_state.health, first_state.definition.max_health], "受伤后血条数值应同步")
+	assert(fill.position == full_health_fill_position, "血量减少时填充的左边缘应保持不动")
+	assert(fill.size.x < full_health_fill_width, "生命值降低时红色填充应从右侧缩短")
 	assert(screen.hand_card_count() == card_count - 1, "释放后手牌少一张")
 	assert(extracted_layer.get_child_count() == 1,
 		"使用卡牌时中心炁应开始同时飞向目标")

@@ -7,7 +7,7 @@
 
 - **Godot 4.7.2**（GDScript）做的 2D **水墨风回合制卡牌**游戏，工程名「山海伏魔录」。
 - 玩法骨架：局外按「主界面 → 地图界面（选关卡）→ 角色选择界面 → 局内界面」依次推进；**一关固定 5 个阶段**（两次普通敌人战斗、一次精英敌人战斗、一次奇遇、一次领主敌人战斗）；战斗内按「玩家回合 5 阶段 + 敌人回合 3 阶段」循环。
-- **当前进度**：主界面 / 地图界面 / 角色选择界面 / 战斗场景（**布局完整，能抽牌、出牌、瞄准敌人、注入能量；敌人不掉血不行动、胜负不判定**）都可运行，另有一个任何场景按 Esc 都能开的全局菜单。角色目前只有**云岚**一名（已接入界面），敌人只有 `enemies/example.gd` 一只示例。
+- **当前进度**：主界面 / 地图界面 / 角色选择界面 / 战斗场景都可运行；战斗已接通敌人伤害与行动、玩家污染值 / 劳役 / 虚弱、胜负判定及遭遇推进。山经关卡号 `1` 的阶段 1–2 已配置，阶段 3–5 尚未配置；另有一个任何场景按 Esc 都能开的全局菜单。角色目前只有**云岚**一名（已接入界面），猾褢与长右已有战斗数据和行为。
 - **具体还差什么、下一步做什么**：看 [`Priority_Backlog.md`](Priority_Backlog.md)（按优先级列全，标 `❓` 的是必须等项目所有者拍板的问题）。
 - **设计的权威全在 [`bible/`](bible/_index.md)**：动手前先读 [`docs/bible/_index.md`](bible/_index.md)，那里有不变量清单与「改什么该查哪个文件」的速查表。本文件不重复设计内容，只讲怎么上手。
 
@@ -16,7 +16,7 @@
 1. 装 **Godot 4.7.2**（版本要与工程一致）。
 2. 用 Godot 打开**仓库根目录**（它会认 `project.godot`）。
 3. 第一次打开时编辑器会自动扫描导入，等它跑完，按 **F5** 运行。启动场景是 `scenes/MainMenu.tscn`，**启动即全屏**。
-4. 走一遍：主界面「开始」→ 地图界面点阴鱼/阳鱼开卷 → 点关卡按钮 → 角色选择界面 →「开始战斗」→ 局内骨架。**任何场景按 Esc** 都能开关全局菜单（打开时暂停游戏）。
+4. 走一遍：主界面「开始」→ 地图界面点阴鱼/阳鱼开卷 → 选择已配置阶段的关卡 → 角色选择界面 →「开始战斗」→ 局内战斗。胜利后可继续下一已配置阶段；战败或第 5 阶段胜利后返回地图。**任何场景按 Esc** 都能开关全局菜单（打开时暂停游戏）。
 5. 命令行方式（跑测试、用工具时用）：
 
 ```bash
@@ -30,17 +30,17 @@ godot --path <仓库根目录> --headless --script res://tests/main_menu_smoke.g
 | 路径 | 放什么 |
 |---|---|
 | `scenes/` | 场景 `.tscn`：`MainMenu`、`MapScreen`、`RoleSelect`、`InGame`、`EscMenu`（Autoload）、`Card`（可复用的**卡面**） |
-| `scripts/` | 行为脚本 `.gd` 与配置资源类（含卡牌与牌堆：`card_definition.gd`、`card_pile.gd`、`card_piles.gd`） |
-| `enemies/` | **敌人本体**：一个敌人一个 `.gd`，**文件名即敌人名** |
-| `data/` | **可调数值与外观**（`.tres`），每个界面一份 |
-| `assets/textures/` | 贴图，按用途分子目录：`mainmenu/`、`map/`、`ui_hud/`（含战斗 HUD 占位图标）、`battle/`（每关每阶段一张地面）、`roles/`、`levels/`、`enemies/`、`cards/`（里面再按角色分子目录） |
+| `scripts/` | 行为脚本 `.gd` 与配置资源类（含战斗规则 / 敌人战斗数据、`GameSession` `/root/RunSession` Autoload、卡牌与牌堆） |
+| `enemies/` | **敌人行为脚本**：一个敌人一个 `.gd`，文件名即 `enemy_id`；战斗数值另放同名 `data/enemies/<enemy_id>.tres` |
+| `data/` | **可调数值与外观**（`.tres`），包括 `data/enemies/` 敌人战斗数据与 `combat_rules.tres` 战斗规则 |
+| `assets/textures/` | 贴图，按用途分子目录：`mainmenu/`、`map/`、`ui_hud/`（含战斗 HUD 占位图标）、`battle/`（每关每阶段一张地面）、`roles/`、`levels/`、`enemies/`、`state/`（状态 / 意图图标）、`cards/`（里面再按角色分子目录） |
 | `assets/shaders/` | 着色器；目前只有 `circular_mask.gdshader`（把方形图案裁成圆形，战斗场景的能量 / 奥义用） |
 | `docs/bible/` | **设计权威**：分模块 + `_index.md`（入口）+ `99_decisions.md`（main 的决策记录）+ `98_branch_decisions.md`（**分支**决策记录，合并时并进 99） |
 | `docs/prompt/` | 协作流程提示：[`update_bible.md`](prompt/update_bible.md)（改完功能后怎么同步 Bible） |
 | `docs/Priority_Backlog.md` | **未完成事项总表**：优先级、现状、卡在哪个未定问题上。**动手前先看它** |
 | `docs/setting/` | 手写设定草稿（**需求输入**，不是权威定义） |
 | `docs/handoff.md` | 本文件 |
-| `tests/` | 冒烟测试（10 个），无窗口运行 |
+| `tests/` | 冒烟测试（12 个），无窗口运行 |
 | `data/decks/` | **卡组**：`<role_id>.tres`（`DeckDefinition` = 若干「卡 + 张数」） |
 | `data/roles/` | **角色定义**：`<role_id>.tres`（`RoleDefinition`），供角色选择界面与战斗场景共同引用 |
 | `tools/` | 开发期工具，**不参与游戏运行、不打包** |
@@ -92,33 +92,38 @@ godot --path <仓库根目录> --headless --script res://tests/main_menu_smoke.g
 
 ## 5. 改完怎么验证
 
-10 个无窗口冒烟测试，各自独立：
+15 个无窗口冒烟测试，各自独立：
 
 | 测试 | 覆盖什么 |
 |---|---|
 | `tests/main_menu_smoke.gd` | 主界面与按钮、**启动全屏** |
 | `tests/map_screen_smoke.gd` | 地图界面、拉伸设置、画布恒为 1920×1080 |
 | `tests/map_switch_smoke.gd` | 卷轴开合与地图切换 |
-| `tests/role_select_smoke.gd` | 角色选择界面、云岚的内容、占位角色的回落 |
+| `tests/role_select_smoke.gd` | 角色选择界面、云岚的内容与奥义提示、占位角色的回落 |
 | `tests/in_game_smoke.gd` | **战斗场景布局与手牌交互**：16:9、地面与脚底贴地、玩家在左 / 敌群在右、多敌人不重叠、中央战场无 HUD、HUD 位置与三态、手牌是真实卡面且与战斗状态一致、点击拿牌 → 注入 → 右键退回 → 释放 |
+| `tests/enemy_health_bar_smoke.gd` | 敌人名称与血条默认隐藏、悬停单体显示、按钮切换全体、生命值文本与红色填充同步、死亡后隐藏 |
+| `tests/combat_indicators_smoke.gd` | 玩家 / 敌人状态图标、敌人意图类别与数值、悬停提示、状态显隐及猾褢破盾眩晕预告 |
+| `tests/ultimate_smoke.gd` | 奥义按钮接线、每玩家回合一次、临时炁计量与回合结束清除 |
 | `tests/enemy_library_smoke.gd` | 敌人交付机制（文件放进 `enemies/` 就能用） |
 | `tests/esc_menu_smoke.gd` | ESC 菜单：开关、暂停、三个按钮 |
 | `tests/card_piles_smoke.gd` | **牌堆机制的四条规则**（四堆、开局入堆、随机抽牌与弃牌堆回收、消耗本场不回堆、战斗结束归还卡组） |
 | `tests/card_view_smoke.gd` | **卡面**：四层顺序、三区的位置与尺寸、名称与描述取卡的定义、按角色统一的外框与回退 |
-| `tests/battle_smoke.gd` | **战斗模块**：卡组进抽牌堆、8 个阶段的顺序、能量（开局 3 点、第 2 轮起 +1）、抽牌补到手牌数、出牌即时结算、**瞄准与注入**（注入 1 点 → 10 点伤害、取消退回）、牌堆守恒、胜负仍是占位 |
+| `tests/battle_smoke.gd` | **战斗模块**：阶段顺序、能量与奥义、抽牌、出牌、瞄准与注入、敌人伤害 / 行动、护盾 / 状态、污染值与胜负判定 |
+| `tests/enemy_combat_smoke.gd` | 猾褢 / 长右的战斗数值、行为效果与敌人状态结算 |
+| `tests/encounter_integration_smoke.gd` | 地图遭遇加载、关卡阶段胜利推进、未配置阶段阻断与返回地图流程 |
 
 一条命令跑全部：
 
 ```bash
 # bash / zsh
-for t in main_menu map_screen map_switch role_select in_game enemy_library esc_menu card_piles card_view battle; do
+for t in main_menu map_screen map_switch role_select in_game enemy_library enemy_combat encounter_integration esc_menu card_piles card_view battle; do
   godot --path . --headless --script "res://tests/${t}_smoke.gd" || break
 done
 ```
 
 ```powershell
 # PowerShell
-foreach ($t in 'main_menu','map_screen','map_switch','role_select','in_game','enemy_library','esc_menu','card_piles','card_view','battle') {
+foreach ($t in 'main_menu','map_screen','map_switch','role_select','in_game','enemy_library','enemy_combat','encounter_integration','esc_menu','card_piles','card_view','battle') {
   godot --path . --headless --script "res://tests/${t}_smoke.gd"
 }
 ```
@@ -137,13 +142,13 @@ foreach ($t in 'main_menu','map_screen','map_switch','role_select','in_game','en
 ### 加 / 改一名角色
 
 1. 贴图放 `assets/textures/roles/`，**以 `role_id` 为前缀**：`<role_id>_poster.png`（海报）、`<role_id>_cut.png`（剪影）、`<role_id>_ultimate.png`（奥义图案）、`<role_id>_ingame.png`（局内形象）。
-2. 往 `data/role_select_settings.tres` 的 `roles` 数组加一条 `RoleDefinition`，填 `role_id`、`display_name`、`pollution_max_text`、**`draw_count`（抽牌数）**、四段文案与四张贴图。
+2. 在 `data/roles/` 新建 `<role_id>.tres`（`RoleDefinition`），填 `role_id`、`display_name`、数值 `pollution_max`、显示文案 `pollution_max_text`、**`draw_count`（抽牌数）**、角色文案 / 贴图及适用的 `ultimate_*` 字段；再把资源引用加入 `data/role_select_settings.tres` 的 `roles` 数组。
 3. **不需要改脚本**——界面按配置渲染，切换是循环的。字段含义见 [`bible/14_roles.md`](bible/14_roles.md)。
 4. 角色设定草案写在 `docs/setting/roles.md`（需求输入），定下来的值再同步进配置与 Bible。
 
 ### 加 / 改一只敌人
 
-1. 在 `enemies/` 新建 `<敌人名>.gd`（小写英文文件名，**文件名即敌人名**）：
+1. 在 `enemies/` 新建 `<enemy_id>.gd`（小写英文文件名，文件名即敌人 ID）：
 
 ```gdscript
 extends EnemyBehavior
@@ -155,10 +160,12 @@ func _init() -> void:
 	texture_path = ""   # 美术可选：放 assets/textures/enemies/<敌人名>.png 后填这里
 ```
 
-2. 需要特殊行为就**重写四个阶段钩子**：`on_combat_start`、`on_enemy_turn_start`、`on_enemy_act`、`on_enemy_turn_end`——**别自创时机**。
-3. **不要在敌人文件里写数值**（生命、伤害、层数）：数值先填进 [`setting/enemies.md`](setting/enemies.md)（逐只怪物的生命值与行为数值，缺的写 `X`），定下后进 `03_rules.md` 与 `data/`（不变量 2）；文件里只写**意图的种类**。
-4. 自检：`godot --path . --headless --script res://tools/list_enemies.gd`，应看到你的敌人名与 4 行回合记录。
-5. 机制说明见 [`bible/10_enemy.md`](bible/10_enemy.md)；行为引擎是 `scripts/enemy_behavior.gd`（**不要改它**，改了会影响所有敌人）；示例见 `enemies/example.gd`。
+2. 需要特殊行为时只重写现有钩子：`on_combat_start`、`prepare_enemy_intent`、`on_enemy_act`、`on_enemy_turn_end`——**别自创时机**。`prepare_enemy_intent` 在玩家回合开始阶段预选意图；敌人行动仍在敌人行动阶段结算。
+3. 在 `data/enemies/<enemy_id>.tres` 新建 `EnemyCombatDefinition`，设置 `enemy_id`、`max_health`、`starting_labor_gain`，并用 `EnemyCombatAction` 的 `intent_name` 对应脚本提供的每种意图；伤害、多段数、劳役、虚弱、护盾及条件数值都写在这里。
+4. **不要在敌人脚本里写战斗数值**：数值先填进 [`setting/enemies.md`](setting/enemies.md)（逐只怪物的生命值与行为数值，缺的写 `X`），定下后同步到 `03_rules.md` 与资源（不变量 2）；脚本负责意图和行为逻辑。
+5. 在 `data/map_settings.tres` 对应关卡按钮的 `encounters` 数组里配置阶段号与 `enemy_ids`，才会进入实际遭遇。
+6. 自检：`godot --path . --headless --script res://tools/list_enemies.gd`，应看到敌人名与 4 行意图记录；再运行 `tests/enemy_combat_smoke.gd` 和 `tests/encounter_integration_smoke.gd`。
+7. 机制说明见 [`bible/10_enemy.md`](bible/10_enemy.md)；行为引擎是 `scripts/enemy_behavior.gd`（**不要改它**，改了会影响所有敌人）；示例见 `enemies/example.gd`。
 
 ### 加 / 改关卡与阶段
 
@@ -185,7 +192,7 @@ func _init() -> void:
 
 ### 加 / 改角色的数值（污染值上限、抽牌数、能量与进度）
 
-- 数值都在**角色条目**里（`data/role_select_settings.tres` 的 `roles` 数组），**改数值不用改脚本**：`pollution_max_text`（污染值**上限**的显示文案）、`draw_count`（抽牌数）、`energy_name` / `progress_name`（叫法，云岚 = 「炁」/「进度」）、`starting_energy`、`energy_per_turn`、`progress_per_damage`、`progress_per_energy`。全是 **0 / 空 = 尚未设置**。
+- 数值都在**角色定义资源**里（`data/roles/<role_id>.tres`），`data/role_select_settings.tres` 只保存角色列表；**改数值不用改脚本**：`pollution_max`（战斗使用的污染值数值上限）、`pollution_max_text`（上限的显示文案）、`draw_count`（抽牌数）、`energy_name` / `progress_name`（叫法，云岚 = 「炁」/「进度」）、`starting_energy`、`energy_per_turn`、`progress_per_damage`、`progress_per_energy`。未填写数值用 `0`，未填写文案用空字符串。
 - 能量的**规则与挂点**见 [`bible/03_rules.md`](bible/03_rules.md) 与 [`bible/01_core_loop.md`](bible/01_core_loop.md)：开局给（战斗开始）、每回合回复（玩家回合的**回合开始阶段**，**从第 2 轮起**）、伤害换进度（伤害结算时）。**别自己发明新时机**。
 - 能量**怎么花**已定一条：瞄准时**注入**（每点扣 1 点炁、取消退回，决策 #52）。**上限、一张牌能注几次、进度换炁的溢出**都还没定。
 - 云岚的卡牌机制是**注能 X**（见 [`bible/09_cards.md`](bible/09_cards.md)）；注入已接进伤害计算（`amount + inject_bonus × 注入点数`）。
@@ -201,11 +208,12 @@ func _init() -> void:
 ### 改战斗场景的布局 / HUD
 
 - 全部布局在 `data/in_game_settings.tres`（`InGameSettings`）：地面矩形、**玩家脚底中心点**（`character_foot`，注意是脚底不是左上角）、敌群区域与纵深参数、手牌区与卡面缩放 / 悬浮上浮量、准星与瞄准半径、污染值面板、以及 HUD 元素数组 `hud_slots`。
-- **要加一个 HUD 元素**：往 `hud_slots` 加一条 `HudSlotDefinition`（`slot_id` 即节点名、`group` 选 `HUDTopLeft` / `HUDTopRight` / `CardPiles` / `HandArea`、三态贴图、位置尺寸、`label_text` / `caption_text`）。**不用改脚本**。
+- **要加一个纯显示 HUD 元素**：往 `hud_slots` 加一条 `HudSlotDefinition`（`slot_id` 即节点名、`group` 选 `HUDTopLeft` / `HUDTopRight` / `CardPiles` / `HandArea`、三态贴图、位置尺寸、`label_text` / `caption_text`）。若需要交互行为，还需在 `scripts/in_game.gd` 接线。
 - **人物必须脚底贴地**：用 `StandingSprite`（`scripts/standing_sprite.gd`），它把贴图底边压到 `foot_center.y`。别改成 `STRETCH_KEEP_ASPECT_CENTERED` 居中放置——那样脚底会随画布留白上下飘。
 - **能量 / 奥义圆圈显示角色图案**：`RoleDefinition.energy_texture`（云岚 = `yunlan_energy.png`）/ `ultimate_texture`（`yunlan_ultimate.png`）。取图顺序是 **角色图案 → `InGameSettings.character_energy_texture` / `character_ultimate_texture`（暂定值）→ 元素自己的占位圆圈**。图案是单态贴图，状态靠 `modulate` 明暗；显示图案时会套 `assets/shaders/circular_mask.gdshader` 把白底方图裁成圆形。
+- 战斗中的 `UltimateButton` 在玩家出牌阶段调用 `Battle.activate_ultimate()`；奥义名称与说明来自角色资源，能量提示显示临时炁数量。云岚「无尽炁海」按当前未消耗的非临时炁计量（包括已提取但未注入的常规炁），每玩家回合最多一次；卡牌消耗时临时炁优先，剩余临时炁在玩家回合结束时清除。
 - **多个敌人**：`InGame.set_enemies(textures)` 是唯一入口；排布算法在 `InGameSettings.enemy_layout()`（等分 + 前后错位 + 列宽限制贴图宽度）。
-- **中央战场（400–1500 × 180–680）不放常驻 UI**，敌人身上**不放常驻血条**——两条都有断言。
+- **中央战场（400–1500 × 180–680）不放常驻 UI**。敌人名称与血条默认隐藏，悬停敌人显示，右上角按钮切换全体；状态图标随敌人血条显隐，意图图标显示在敌人头顶。玩家状态在角色上方常驻显示；状态 / 意图图标悬停均显示名称与描述，当前描述用空格占位。由 `tests/combat_indicators_smoke.gd` 与 `tests/enemy_health_bar_smoke.gd` 覆盖。
 - 布局规则见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md) 的「战斗场景约定」；想直接看效果跑 `godot --path . --script res://tools/scene_preview.gd`（截图输出到用户数据目录）。
 
 ### 改手牌交互 / 准星瞄准
@@ -218,7 +226,7 @@ func _init() -> void:
 - **右键取消要退回注入的能量**（`cancel_aim()` 里退）；结束回合时也会自动取消，别把这段逻辑删掉，否则玩家的炁会被静默吞掉。
 - **给一种新目标类型**（例如友方）：`Target` 枚举**只能追加在末尾**，并在 `InGame._find_snap_target()` 里加一类候选对象。
 - 交互细则见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md) 的「手牌与瞄准」。
-- **敌人这一轮不参与**：可以被瞄准、被释放，但**不掉血、不行动**，伤害只写日志。别把占位当成已实现。
+- **敌人逻辑已接通、贴图仍是占位**：战斗行为由 `enemies/<enemy_id>.gd` 与 `data/enemies/<enemy_id>.tres` 协作驱动；名称与生命值用隐藏式标签 / 红色血条显示（悬停单体或按钮全显），护盾等状态显示在血条下方，下一次敌人行动以分类图标显示在头顶；图标数值与悬停提示读取战斗数据资源。
 
 ### 加一种效果（卡牌 / 状态 / 角色机制 / 敌人技能）
 
@@ -239,8 +247,8 @@ func _init() -> void:
 
 **想知道"具体还差什么、下一步做什么"，看 [`Priority_Backlog.md`](Priority_Backlog.md)**——那里按优先级列全了，本节只给概览。
 
-- **可运行**：主界面、地图界面（含地图切换）、角色选择界面、战斗场景（布局完整，**能抽牌、能出牌、能瞄准敌人、能注入能量**）、ESC 菜单。
-- **已定规则、有代码骨架但没接进局内**：牌堆机制（四个牌堆与流转规则）已接；卡面组件与首张卡牌「掌心雷」已接进手牌。
+- **可运行**：主界面、地图界面（含地图切换）、角色选择界面、战斗场景（布局完整，**可抽牌、出牌、瞄准、注入能量；敌人会行动并受伤，污染值与胜负判定已接通**）、ESC 菜单。
+- **已实现但仍缺交互 / 内容**：弃牌阶段的选择交互未做；当前只配置了山经关卡号 `1` 的阶段 1–2；敌人美术仍为占位剪影，阶段背景 / 地面尚未按所选关卡切换。
 - **角色数值已齐、玩法还没实现**：云岚的污染值上限、抽牌数、能量（炁）与进度都进了角色条目；**能量能注入但上限、进度换炁仍未定**。
-- **已定规则、完全没实现**：污染值、胜负判定、敌人上场与行动、结算阶段、弃牌阶段。
+- **仍待实现或拍板**：弃牌阶段的选择交互、奇遇与更多关卡阶段；能量上限与进度换炁规则仍待决定。
 - **明确待定**：见 [`Priority_Backlog.md`](Priority_Backlog.md) 第 10 节"需要项目所有者拍板的问题"——**别自己决定**。

@@ -1,0 +1,33 @@
+extends Resource
+class_name EnemyCombatAction
+
+enum ShieldExpiry {
+	NONE,
+	AFTER_PLAYER_RESOLVE,
+	AFTER_PLAYER_DISCARD,
+}
+
+enum IntentType {
+	ATTACK,
+	DEFENSE,
+	BUFF,
+	DEBUFF,
+}
+
+@export var intent_name: String = ""
+@export var display_name: String = ""
+@export_multiline var description: String = " "
+@export_enum("攻击", "防御", "施加 buff", "施加 debuff")
+var intent_type: int = IntentType.ATTACK
+@export var intent_value: int = 0
+@export var damage_per_hit: int = 0
+@export var hit_count: int = 1
+@export var labor_gain: int = 0
+@export var weak_turns: int = 0
+@export var shield_gain: int = 0
+@export_enum("None", "After Player Resolve", "After Player Discard")
+var shield_expiry: int = ShieldExpiry.NONE
+@export var required_labor: int = 0
+@export var bonus_damage_per_labor: int = 0
+@export var clear_labor_after_attack: bool = false
+@export var skip_action: bool = false

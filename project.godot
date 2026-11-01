@@ -17,6 +17,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 [autoload]
 
 EscMenu="*res://scenes/EscMenu.tscn"
+RunSession="*res://scripts/game_session.gd"
 
 [display]
 

@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_lament"]
+script = ExtResource("2_action")
+intent_name = "lament"
+display_name = "悲鸣"
+description = " "
+intent_type = 0
+damage_per_hit = 8
+
+[sub_resource type="Resource" id="Action_four_ear_surge"]
+script = ExtResource("2_action")
+intent_name = "four_ear_surge"
+display_name = "四耳兴浪"
+description = " "
+intent_type = 0
+damage_per_hit = 1
+hit_count = 9
+weak_turns = 1
+
+[sub_resource type="Resource" id="Action_submerge"]
+script = ExtResource("2_action")
+intent_name = "submerge"
+display_name = "蛰水"
+description = " "
+intent_type = 1
+shield_gain = 16
+shield_expiry = 2
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "changyou"
+max_health = 25
+actions = Array[ExtResource("2_action")]([SubResource("Action_lament"), SubResource("Action_four_ear_surge"), SubResource("Action_submerge")])

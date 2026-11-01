@@ -24,8 +24,12 @@ const HUD_NODE := "HUD"
 const END_TURN_SLOT_ID := "EndTurnButton"
 ## 能量圆圈的 `slot_id`（每次点击提取 1 点炁）。
 const ENERGY_SLOT_ID := "EnergyButton"
-## 战斗结束后回到的场景（用户定的：胜、败都回角色选择界面）。
-const RETURN_SCENE := "res://scenes/RoleSelect.tscn"
+## 奥义圆圈的 `slot_id`。
+const ULTIMATE_SLOT_ID := "UltimateButton"
+## 右上角切换敌人血条显示的 `slot_id`。
+const ENEMY_HEALTH_BAR_SLOT_ID := "EnemyHealthBarButton"
+## 一关完成或战败后返回地图界面。
+const MAP_SCENE := "res://scenes/MapScreen.tscn"
 ## 把方形图案裁成圆形的遮罩（见 `assets/shaders/circular_mask.gdshader`）。
 const CIRCULAR_MASK_SHADER := "res://assets/shaders/circular_mask.gdshader"
 ## 卡面场景（提前放到手牌里的那张卡）。
@@ -33,6 +37,8 @@ const CARD_SCENE := "res://scenes/Card.tscn"
 
 var _player: StandingSprite
 var _enemies: Control
+var _enemy_states: Array[BattleEnemyState] = []
+var _show_all_enemy_health_bars: bool = false
 var _badge: Control
 var _badge_value: Label
 ## 按 `slot_id` 索引的 HUD 按钮，用于按角色换图案（能量 / 奥义）与刷新数字。
@@ -72,6 +78,7 @@ var _aimed_card_tween: Tween
 var _battle: Battle
 ## 战斗是否已经启动（没启动时界面保持纯布局状态）。
 var _battle_started: bool = false
+var _completed_stage_number: int = 0
 ## 当前角色（卡面外框等按角色统一的东西取自它）。
 var _current_role: RoleDefinition
 ## 瞄准覆盖层：准星 + 预计伤害文字。
@@ -97,8 +104,7 @@ func _ready() -> void:
 
 
 ## 显示指定角色的局内形象：取该角色的 `ingame_texture`（见 14_roles.md）。
-## 这是**预留的接线口**——「角色选择界面的结果」传入局内后就调用它；
-## 角色为 null 或该角色还没有局内贴图时，角色区域留空。
+## 使用角色选择界面传入的角色；角色为 null 或该角色还没有局内贴图时，角色区域留空。
 ## 同时把能量 / 奥义按钮换成**该角色自己的图案**（见 05_ui_hud.md 的「战斗场景约定」）。
 ## **它不启动战斗**——战斗由 `start_battle()` 开始，两者分开，免得只是换图就重开一局。
 func show_role(role: RoleDefinition) -> void:
@@ -112,12 +118,21 @@ func show_role(role: RoleDefinition) -> void:
 
 ## **开始一局战斗**：卡组进抽牌堆、取开局能量、进入第一轮玩家回合（逻辑见 `scripts/battle.gd`）。
 ## 重复调用会用新角色重新开一局。
-func start_battle(role: RoleDefinition) -> void:
+func start_battle(role: RoleDefinition,
+		enemy_ids: PackedStringArray = PackedStringArray()) -> void:
 	if _battle == null:
 		return
 	_clear_extracted_energy_views()
+	_completed_stage_number = 0
+	if not _battle.start(role, enemy_ids):
+		return
 	_battle_started = true
-	_battle.start(role)
+	_set_end_turn_button_state(false)
+	if _battle.has_encounter():
+		set_enemy_states(_battle.enemy_states)
+	else:
+		_show_default_enemies()
+	show_role(role)
 	_refresh_battle_hud()
 
 
@@ -126,11 +141,28 @@ func battle() -> Battle:
 	return _battle
 
 
-## 玩家回合结束后回哪个场景（用户定的：**胜、败都回角色选择界面**，见 `Priority_Backlog.md`）。
-## **目前没有任何地方调用它**——胜负判定还是占位（`Battle.is_victory()` 恒为 false）。
+## 战败或完成第 5 阶段后回到地图；胜利时留在局内推进下一阶段。
 func finish_battle() -> void:
-	_battle_started = false
-	get_tree().change_scene_to_file(RETURN_SCENE)
+	if _battle == null or _battle.phase != Battle.Phase.FINISHED:
+		return
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if _battle.is_defeat() or _completed_stage_number == 5:
+		_battle_started = false
+		if session != null:
+			session.clear_level()
+		var error := get_tree().change_scene_to_file(MAP_SCENE)
+		if error != OK:
+			push_error("无法返回地图界面：%s（错误 %d）" % [MAP_SCENE, error])
+		return
+	if session != null and session.has_current_encounter() \
+			and session.current_stage_number() == _completed_stage_number + 1:
+		start_battle(_current_role, session.current_enemy_ids())
+		return
+	var missing_stage_number := _completed_stage_number + 1
+	_set_slot_label(END_TURN_SLOT_ID,
+		in_game_settings.unconfigured_stage_text_template % missing_stage_number)
+	_set_end_turn_button_state(true, in_game_settings.unconfigured_stage_tooltip_text)
+	push_warning("关卡后续阶段尚未配置：第 %d 阶段，当前停留在局内。" % missing_stage_number)
 
 
 ## 放置敌群：按传入的贴图数量自动排布（见 `InGameSettings.enemy_layout()`）。
@@ -139,9 +171,32 @@ func finish_battle() -> void:
 func set_enemies(textures: Array[Texture2D]) -> void:
 	if _enemies == null:
 		return
+	_enemy_states.clear()
+	_clear_enemy_nodes()
+	_create_enemy_nodes(textures)
+
+
+func set_enemy_states(states: Array[BattleEnemyState]) -> void:
+	if _enemies == null:
+		return
+	_enemy_states.clear()
+	_enemy_states.append_array(states)
+	var textures: Array[Texture2D] = []
+	for enemy_state in _enemy_states:
+		var texture := enemy_state.behavior.get_texture()
+		textures.append(texture if texture != null else in_game_settings.enemy_texture)
+	_clear_enemy_nodes()
+	_create_enemy_nodes(textures)
+	_refresh_enemy_displays()
+
+
+func _clear_enemy_nodes() -> void:
 	for child in _enemies.get_children():
 		_enemies.remove_child(child)
 		child.queue_free()
+
+
+func _create_enemy_nodes(textures: Array[Texture2D]) -> void:
 	var layout := in_game_settings.enemy_layout(textures.size())
 	for index in textures.size():
 		var slot := layout[index]
@@ -151,6 +206,342 @@ func set_enemies(textures: Array[Texture2D]) -> void:
 		sprite.max_size = slot["max_size"]
 		_enemies.add_child(sprite)
 		sprite.set_sprite(textures[index])
+		_create_enemy_health_bar(sprite)
+		_create_enemy_status_icons(sprite)
+		_create_enemy_intent_display(sprite)
+
+
+func _refresh_enemy_displays() -> void:
+	if _enemies == null:
+		return
+	for index in _enemy_states.size():
+		if index >= _enemies.get_child_count():
+			break
+		var enemy_state := _enemy_states[index]
+		var enemy := _enemies.get_child(index) as Control
+		enemy.visible = enemy_state.is_alive()
+		enemy.mouse_filter = Control.MOUSE_FILTER_STOP if enemy_state.is_alive() \
+			else Control.MOUSE_FILTER_IGNORE
+		_refresh_enemy_health_bar(enemy, enemy_state)
+		_refresh_enemy_status_icons(enemy, enemy_state)
+		_refresh_enemy_intent_display(enemy, enemy_state, index)
+		enemy.tooltip_text = "%s · 意图 %s · 生命 %d/%d · 护盾 %d" % [
+			enemy_state.behavior.get_display_name(), enemy_state.behavior.get_intent(),
+			enemy_state.health, enemy_state.definition.max_health, enemy_state.shield]
+	_refresh_enemy_health_bar_visibility(get_global_mouse_position())
+
+
+func _create_enemy_health_bar(enemy: Control) -> void:
+	var bar := Control.new()
+	bar.name = "HealthBar"
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.size = Vector2(minf(in_game_settings.enemy_health_bar_size.x, enemy.size.x),
+		in_game_settings.enemy_health_bar_size.y)
+	bar.position = Vector2((enemy.size.x - bar.size.x) / 2.0,
+		enemy.size.y + in_game_settings.enemy_health_bar_gap)
+	bar.visible = false
+	bar.clip_contents = true
+	enemy.add_child(bar)
+
+	var frame := Panel.new()
+	frame.name = "Frame"
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var frame_style := StyleBoxFlat.new()
+	frame_style.bg_color = in_game_settings.enemy_health_bar_background_color
+	frame_style.border_color = in_game_settings.enemy_health_bar_border_color
+	frame_style.set_border_width_all(in_game_settings.enemy_health_bar_border_width)
+	frame.add_theme_stylebox_override("panel", frame_style)
+	bar.add_child(frame)
+
+	var fill := ColorRect.new()
+	fill.name = "Fill"
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fill.color = in_game_settings.enemy_health_bar_fill_color
+	fill.position = _enemy_health_bar_content_offset()
+	fill.size = _enemy_health_bar_content_size(bar)
+	bar.add_child(fill)
+
+	var value_label := _create_label("Value", "",
+		Rect2(Vector2.ZERO, bar.size),
+		in_game_settings.enemy_health_bar_font_size,
+		in_game_settings.enemy_health_bar_text_color)
+	bar.add_child(value_label)
+
+	var name_label := _create_label("Name", "",
+		Rect2(Vector2(0, bar.position.y - bar.size.y),
+			Vector2(enemy.size.x, bar.size.y)),
+		in_game_settings.enemy_health_bar_font_size,
+		in_game_settings.enemy_health_bar_text_color)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.visible = false
+	enemy.add_child(name_label)
+
+
+func _create_enemy_status_icons(enemy: Control) -> void:
+	var bar := enemy.get_node_or_null("HealthBar") as Control
+	if bar == null:
+		push_error("无法创建敌人状态图标：缺少 HealthBar。")
+		return
+	var status_icons := Control.new()
+	status_icons.name = "StatusIcons"
+	status_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	status_icons.position = Vector2(bar.position.x,
+		bar.position.y + bar.size.y + in_game_settings.enemy_status_vertical_gap)
+	status_icons.size = Vector2(bar.size.x, in_game_settings.status_icon_size.y)
+	status_icons.visible = false
+	status_icons.z_index = 1
+	enemy.add_child(status_icons)
+
+
+func _create_enemy_intent_display(enemy: Control) -> void:
+	var intent := Control.new()
+	intent.name = "Intent"
+	intent.mouse_filter = Control.MOUSE_FILTER_PASS
+	intent.size = in_game_settings.intent_icon_size
+	intent.position = Vector2((enemy.size.x - intent.size.x) / 2.0,
+		-intent.size.y - in_game_settings.intent_vertical_gap)
+	intent.z_index = 1
+	var icon := _create_indicator_texture("Icon", intent.size)
+	intent.add_child(icon)
+	var value := _create_indicator_value("Value", intent.size,
+		in_game_settings.intent_count_font_size)
+	intent.add_child(value)
+	enemy.add_child(intent)
+
+
+func _refresh_enemy_health_bar(enemy: Control, enemy_state: BattleEnemyState) -> void:
+	var bar := enemy.get_node_or_null("HealthBar") as Control
+	if bar == null:
+		return
+	var name_label := enemy.get_node_or_null("Name") as Label
+	if name_label != null:
+		name_label.text = enemy_state.behavior.get_display_name()
+	var fill := bar.get_node_or_null("Fill") as ColorRect
+	var value_label := bar.get_node_or_null("Value") as Label
+	if fill == null or value_label == null:
+		return
+	var max_health := enemy_state.definition.max_health
+	if max_health <= 0:
+		push_error("敌人最大生命值必须大于 0：%s" % enemy_state.behavior.get_enemy_id())
+		return
+	var current_health := maxi(enemy_state.health, 0)
+	var ratio := clampf(float(current_health) / float(max_health), 0.0, 1.0)
+	fill.size = _enemy_health_bar_content_size(bar)
+	fill.size.x *= ratio
+	value_label.text = "%d/%d" % [current_health, max_health]
+	var status_icons := enemy.get_node_or_null("StatusIcons") as Control
+	if status_icons != null:
+		status_icons.position = Vector2(bar.position.x,
+			bar.position.y + bar.size.y + in_game_settings.enemy_status_vertical_gap)
+
+
+func _refresh_enemy_status_icons(enemy: Control, enemy_state: BattleEnemyState) -> void:
+	var status_icons := enemy.get_node_or_null("StatusIcons") as Control
+	if status_icons == null:
+		return
+	var active: Array[Dictionary] = []
+	if enemy_state.shield > 0:
+		active.append({"id": "shield", "count": enemy_state.shield})
+	var enemy_index := enemy.get_index()
+	var intent_action := _battle.enemy_intent_action(enemy_index) if _battle != null else null
+	if intent_action != null and intent_action.skip_action:
+		active.append({"id": "stun", "count": 1})
+	_refresh_indicator_row(status_icons, in_game_settings.status_icon_definitions,
+		active, in_game_settings.status_icon_size, in_game_settings.status_icon_gap,
+		in_game_settings.status_count_font_size)
+
+
+func _refresh_enemy_intent_display(enemy: Control, enemy_state: BattleEnemyState,
+		enemy_index: int) -> void:
+	var intent := enemy.get_node_or_null("Intent") as Control
+	if intent == null:
+		return
+	var action := _battle.enemy_intent_action(enemy_index) if _battle != null else null
+	intent.visible = enemy_state.is_alive() and action != null
+	if action == null:
+		return
+	var indicator_id := _intent_indicator_id(action.intent_type)
+	var definition := _find_indicator_definition(in_game_settings.intent_icon_definitions,
+		indicator_id)
+	if definition == null:
+		push_error("缺少敌人意图图标定义：%s。" % indicator_id)
+		intent.visible = false
+		return
+	var icon := intent.get_node_or_null("Icon") as TextureRect
+	var value := intent.get_node_or_null("Value") as Label
+	if icon == null or value == null:
+		push_error("敌人意图显示缺少图标或数值节点。")
+		return
+	icon.texture = definition.icon_texture
+	intent.tooltip_text = "%s\n%s" % [
+		action.display_name if not action.display_name.is_empty() else action.intent_name,
+		action.description]
+	value.text = _battle.enemy_intent_display_value(enemy_index)
+
+
+func _intent_indicator_id(intent_type: int) -> String:
+	match intent_type:
+		EnemyCombatAction.IntentType.ATTACK:
+			return "attack"
+		EnemyCombatAction.IntentType.DEFENSE:
+			return "defense"
+		EnemyCombatAction.IntentType.BUFF:
+			return "buff"
+		EnemyCombatAction.IntentType.DEBUFF:
+			return "debuff"
+	return ""
+
+
+func _refresh_player_status_icons() -> void:
+	if _player == null or _battle == null:
+		return
+	var status_icons := _player.get_node_or_null("StatusIcons") as Control
+	if status_icons == null:
+		return
+	var active: Array[Dictionary] = []
+	if _battle.player_labor > 0:
+		active.append({"id": "labor", "count": _battle.player_labor})
+	if _battle.player_weak_turns > 0:
+		active.append({"id": "weak", "count": _battle.player_weak_turns})
+	_refresh_indicator_row(status_icons, in_game_settings.status_icon_definitions,
+		active, in_game_settings.status_icon_size, in_game_settings.status_icon_gap,
+		in_game_settings.status_count_font_size)
+	var row_width := float(active.size()) * in_game_settings.status_icon_size.x \
+		+ maxf(0.0, float(active.size() - 1) * in_game_settings.status_icon_gap)
+	status_icons.position = Vector2(
+		(_player.size.x - row_width) / 2.0,
+		-in_game_settings.status_icon_size.y - in_game_settings.player_status_vertical_gap)
+	status_icons.visible = not active.is_empty()
+
+
+func _refresh_indicator_row(container: Control,
+		definitions: Array[CombatIndicatorDefinition], active: Array[Dictionary],
+		icon_size: Vector2, gap: float, count_font_size: int) -> void:
+	for child in container.get_children():
+		container.remove_child(child)
+		child.queue_free()
+	var row_width := float(active.size()) * icon_size.x \
+		+ maxf(0.0, float(active.size() - 1) * gap)
+	container.size = Vector2(row_width, icon_size.y)
+	for index in active.size():
+		var indicator_id: String = active[index]["id"]
+		var definition := _find_indicator_definition(definitions, indicator_id)
+		if definition == null:
+			push_error("缺少状态图标定义：%s。" % indicator_id)
+			continue
+		var icon := _create_indicator_icon(definition, int(active[index]["count"]),
+			icon_size, count_font_size)
+		icon.position.x = float(index) * (icon_size.x + gap)
+		container.add_child(icon)
+
+
+func _create_indicator_icon(definition: CombatIndicatorDefinition, count: int,
+		icon_size: Vector2, count_font_size: int) -> Control:
+	var indicator := Control.new()
+	indicator.name = "Status_%s" % definition.indicator_id
+	indicator.size = icon_size
+	indicator.mouse_filter = Control.MOUSE_FILTER_PASS
+	indicator.tooltip_text = "%s\n%s" % [definition.display_name, definition.description]
+	var icon := _create_indicator_texture("Icon", icon_size)
+	icon.texture = definition.icon_texture
+	indicator.add_child(icon)
+	var value := _create_indicator_value("Count", icon_size, count_font_size)
+	value.text = str(count) if count > 0 else ""
+	indicator.add_child(value)
+	return indicator
+
+
+func _create_indicator_texture(node_name: String, icon_size: Vector2) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.name = node_name
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_SCALE
+	icon.mouse_filter = Control.MOUSE_FILTER_PASS
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return icon
+
+
+func _create_indicator_value(node_name: String, icon_size: Vector2,
+		font_size: int) -> Label:
+	var value := Label.new()
+	value.name = node_name
+	value.position = Vector2(icon_size.x * 0.44, icon_size.y * 0.48)
+	value.size = Vector2(icon_size.x * 0.56, icon_size.y * 0.52)
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	value.add_theme_font_size_override("font_size", font_size)
+	value.add_theme_color_override("font_color", in_game_settings.indicator_count_color)
+	value.add_theme_color_override(
+		"font_outline_color", in_game_settings.indicator_count_outline_color)
+	value.add_theme_constant_override(
+		"outline_size", in_game_settings.indicator_count_outline_size)
+	value.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return value
+
+
+func _find_indicator_definition(definitions: Array[CombatIndicatorDefinition],
+		indicator_id: String) -> CombatIndicatorDefinition:
+	for definition in definitions:
+		if definition != null and definition.indicator_id == indicator_id:
+			return definition
+	return null
+
+
+func _enemy_health_bar_content_offset() -> Vector2:
+	return in_game_settings.enemy_health_bar_inset \
+		+ Vector2.ONE * float(in_game_settings.enemy_health_bar_border_width)
+
+
+func _enemy_health_bar_content_size(bar: Control) -> Vector2:
+	var offset := _enemy_health_bar_content_offset()
+	return Vector2(
+		maxf(0.0, bar.size.x - offset.x * 2.0),
+		maxf(0.0, bar.size.y - offset.y * 2.0)
+	)
+
+
+func _refresh_enemy_health_bar_visibility(mouse_position: Vector2) -> void:
+	if _enemies == null:
+		return
+	var hovered_enemy := _enemy_under_pointer(mouse_position)
+	for child in _enemies.get_children():
+		var enemy := child as Control
+		if enemy == null:
+			continue
+		var health_bar := enemy.get_node_or_null("HealthBar") as Control
+		var name_label := enemy.get_node_or_null("Name") as Label
+		var status_icons := enemy.get_node_or_null("StatusIcons") as Control
+		var enemy_index := enemy.get_index()
+		if health_bar == null or enemy_index >= _enemy_states.size():
+			continue
+		health_bar.visible = _enemy_states[enemy_index].is_alive() \
+			and (_show_all_enemy_health_bars or enemy == hovered_enemy)
+		if name_label != null:
+			name_label.visible = health_bar.visible
+		if status_icons != null:
+			status_icons.visible = health_bar.visible
+
+
+func _enemy_under_pointer(mouse_position: Vector2) -> Control:
+	if _enemies == null:
+		return null
+	var nearest: Control
+	var nearest_distance := INF
+	for child in _enemies.get_children():
+		var enemy := child as Control
+		if enemy == null or not enemy.visible:
+			continue
+		var enemy_index := enemy.get_index()
+		if enemy_index < _enemy_states.size() and not _enemy_states[enemy_index].is_alive():
+			continue
+		if not _enemy_rect(enemy).has_point(mouse_position):
+			continue
+		var distance := mouse_position.distance_to(_enemy_center(enemy))
+		if distance < nearest_distance:
+			nearest = enemy
+			nearest_distance = distance
+	return nearest
 
 
 ## 当前在场的敌人数量（调试 / 测试用）。
@@ -199,6 +590,10 @@ func _build_battlefield() -> void:
 	_player.max_size = in_game_settings.character_max_size
 	battlefield.add_child(_player)
 	_player.set_sprite(in_game_settings.character_texture)
+	var player_status_icons := Control.new()
+	player_status_icons.name = "StatusIcons"
+	player_status_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_player.add_child(player_status_icons)
 
 	_enemies = _create_group(battlefield, "Enemies")
 
@@ -230,6 +625,8 @@ func _build_hud() -> void:
 	_apply_role_icons(null)
 	_connect_end_turn_button()
 	_connect_energy_button()
+	_connect_ultimate_button()
+	_connect_enemy_health_bar_button()
 
 
 ## 能量圆圈：点一次提取 1 点，之后点有目标的卡时全部注入（见 `05_ui_hud.md` 的「手牌与瞄准」）。
@@ -239,6 +636,29 @@ func _connect_energy_button() -> void:
 		push_warning("战斗场景缺少能量圆圈（slot_id = %s）。" % ENERGY_SLOT_ID)
 		return
 	button.pressed.connect(_on_energy_pressed)
+
+
+func _connect_ultimate_button() -> void:
+	var button := _hud_buttons.get(ULTIMATE_SLOT_ID) as TextureButton
+	if button == null:
+		push_warning("战斗场景缺少奥义圆圈（slot_id = %s）。" % ULTIMATE_SLOT_ID)
+		return
+	button.pressed.connect(_on_ultimate_pressed)
+
+
+func _connect_enemy_health_bar_button() -> void:
+	var button := _hud_buttons.get(ENEMY_HEALTH_BAR_SLOT_ID) as TextureButton
+	if button == null:
+		push_warning("战斗场景缺少敌人血条显示按钮（slot_id = %s）。" \
+			% ENEMY_HEALTH_BAR_SLOT_ID)
+		return
+	button.toggle_mode = true
+	button.pressed.connect(_on_enemy_health_bar_button_pressed.bind(button))
+
+
+func _on_enemy_health_bar_button_pressed(button: TextureButton) -> void:
+	_show_all_enemy_health_bars = button.button_pressed
+	_refresh_enemy_health_bar_visibility(get_global_mouse_position())
 
 
 ## 「回合结束」是这一轮唯一接战斗逻辑的按钮（它要驱动阶段机，见 `Battle.end_turn()`）。
@@ -253,11 +673,22 @@ func _connect_end_turn_button() -> void:
 
 
 func _on_end_turn_pressed() -> void:
+	if _battle != null and _battle.phase == Battle.Phase.FINISHED:
+		finish_battle()
+		return
 	if _battle == null or not _battle.is_playable():
 		push_warning("现在不是出牌阶段，「回合结束」不生效。")
 		return
 	_battle.end_turn()
 	_refresh_battle_hud()
+
+
+func _set_end_turn_button_state(disabled: bool, tooltip_text: String = "") -> void:
+	var button := _hud_buttons.get(END_TURN_SLOT_ID) as TextureButton
+	if button == null:
+		return
+	button.disabled = disabled
+	button.tooltip_text = tooltip_text
 
 
 ## 左上角的污染值面板：角色剪影 + 污染值标识，**鼠标悬浮才显示具体数值**。
@@ -290,7 +721,7 @@ func _build_pollution_badge(parent: Node) -> void:
 	icon.size = in_game_settings.pollution_icon_size
 	_badge.add_child(icon)
 
-	# 数值文案：**当前是占位**（局内还没有污染值状态），默认隐藏，悬浮才显示
+	# 污染值数值默认隐藏，悬浮后显示；状态详情由面板提示展示。
 	_badge_value = _create_label("Value", in_game_settings.pollution_value_text,
 		Rect2(in_game_settings.pollution_value_offset, Vector2(160, 32)),
 		in_game_settings.pollution_value_font_size, in_game_settings.pollution_value_color)
@@ -551,12 +982,30 @@ func _refresh_battle_hud() -> void:
 	if _battle == null:
 		return
 	_sync_extracted_energy_views()
+	_refresh_pollution_value()
 	var sizes := _battle.pile_sizes()
 	_set_slot_label("DrawPile", str(sizes["draw"]))
 	_set_slot_label("DiscardPile", str(sizes["discard"]))
 	_set_slot_label("ExhaustPile", str(sizes["exhaust"]))
 	_set_slot_caption("EnergyButton", str(_battle.energy))
-	_set_slot_label(END_TURN_SLOT_ID, "第 %d 回合结束" % _battle.round_number)
+	_update_energy_button_tooltip()
+	var ultimate_button := _hud_buttons.get(ULTIMATE_SLOT_ID) as TextureButton
+	if ultimate_button != null:
+		ultimate_button.disabled = not _battle.can_use_ultimate()
+	if _battle.phase != Battle.Phase.FINISHED:
+		_set_slot_label(END_TURN_SLOT_ID,
+			in_game_settings.turn_end_label_template % _battle.round_number)
+		_set_end_turn_button_state(false)
+
+
+func _update_energy_button_tooltip() -> void:
+	var energy_button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
+	if energy_button == null or _battle == null:
+		return
+	var energy_name := _current_role.energy_name if _current_role != null \
+		and not _current_role.energy_name.is_empty() else "能量"
+	energy_button.tooltip_text = "当前可用%s：%d（临时%s：%d）" % [
+		energy_name, _battle.energy, energy_name, _battle.temporary_energy]
 
 
 ## 改某个 HUD 元素**内部**的文字（`Label`）。
@@ -635,6 +1084,8 @@ func _apply_role_icons(role: RoleDefinition) -> void:
 		var button := _hud_buttons.get(definition.slot_id) as TextureButton
 		if button == null:
 			continue
+		if definition.role_icon == HudSlotDefinition.RoleIcon.ULTIMATE:
+			button.tooltip_text = _ultimate_tooltip(role)
 		var icon := _role_icon_texture(role, definition.role_icon)
 		if icon == null:
 			icon = _placeholder_icon_texture(definition.role_icon)
@@ -652,6 +1103,16 @@ func _apply_role_icons(role: RoleDefinition) -> void:
 			# 图案是白底方图：套圆形遮罩，别在界面上盖出一个白方块
 			button.material = _icon_mask()
 		_refresh_icon_modulate(button)
+
+
+func _ultimate_tooltip(role: RoleDefinition) -> String:
+	if role == null:
+		return ""
+	if role.ultimate_name.is_empty():
+		return role.ultimate_description
+	if role.ultimate_description.is_empty():
+		return role.ultimate_name
+	return "%s\n%s" % [role.ultimate_name, role.ultimate_description]
 
 
 ## 角色身上的图案；没有角色或该角色没配这个图案时返回 null。
@@ -707,11 +1168,65 @@ func _setup_battle() -> void:
 	_battle = Battle.new()
 	_battle.hand_changed.connect(_refresh_battle_hud)
 	_battle.phase_changed.connect(_on_phase_changed)
-	if in_game_settings.character_role != null:
-		show_role(in_game_settings.character_role)
-		start_battle(in_game_settings.character_role)
+	_battle.enemy_states_changed.connect(_refresh_enemy_displays)
+	_battle.pollution_changed.connect(_refresh_pollution_value)
+	_battle.player_status_changed.connect(_refresh_pollution_value)
+	_battle.combat_ended.connect(_on_combat_ended)
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	var role := in_game_settings.character_role
+	var enemy_ids := PackedStringArray()
+	if session != null:
+		if session.selected_role != null:
+			role = session.selected_role
+		if session.has_current_encounter():
+			enemy_ids = session.current_enemy_ids()
+		elif session.has_selected_level():
+			push_warning("所选关卡阶段没有已配置的遭遇，战斗未启动。")
+			set_enemies([])
+			_refresh_battle_hud()
+			return
+	if role != null:
+		show_role(role)
+		start_battle(role, enemy_ids)
 	else:
 		_refresh_battle_hud()
+
+
+func _on_combat_ended(victory: bool) -> void:
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	_completed_stage_number = 0
+	if session != null:
+		_completed_stage_number = session.current_stage_number()
+		session.record_combat_result(victory)
+	if not victory:
+		_set_slot_label(END_TURN_SLOT_ID, in_game_settings.defeat_return_text)
+		_set_end_turn_button_state(false)
+	elif _completed_stage_number == 5:
+		_set_slot_label(END_TURN_SLOT_ID, in_game_settings.victory_return_text)
+		_set_end_turn_button_state(false)
+	elif session != null and session.has_current_encounter() \
+			and session.current_stage_number() == _completed_stage_number + 1:
+		_set_slot_label(END_TURN_SLOT_ID, in_game_settings.victory_continue_text)
+		_set_end_turn_button_state(false)
+	else:
+		var missing_stage_number := _completed_stage_number + 1
+		_set_slot_label(END_TURN_SLOT_ID,
+			in_game_settings.unconfigured_stage_text_template % missing_stage_number)
+		_set_end_turn_button_state(true, in_game_settings.unconfigured_stage_tooltip_text)
+		push_warning("关卡后续阶段尚未配置：第 %d 阶段，当前停留在局内。" % missing_stage_number)
+
+
+func _refresh_pollution_value() -> void:
+	if _badge_value != null and _battle != null:
+		_badge_value.text = "%d/%d" % [_battle.pollution, _battle.pollution_max]
+		_badge.tooltip_text = "污染 %d/%d · 劳役 %d · 虚弱 %d" % [
+			_battle.pollution, _battle.pollution_max,
+			_battle.player_labor, _battle.player_weak_turns]
+		_refresh_player_status_icons()
+		if _enemies != null:
+			for index in mini(_enemy_states.size(), _enemies.get_child_count()):
+				_refresh_enemy_intent_display(
+					_enemies.get_child(index) as Control, _enemy_states[index], index)
 
 
 ## 阶段变化只用来刷新 HUD（手牌可点性、回合结束按钮等都由 `Battle` 的当前阶段决定）。
@@ -751,6 +1266,7 @@ func _setup_aim_layer() -> void:
 
 ## 每帧刷新准星、吸附状态、伤害预览与炁图标轨道。
 func _process(delta: float) -> void:
+	_refresh_enemy_health_bar_visibility(get_global_mouse_position())
 	if _battle == null:
 		return
 	var aiming := _battle.aimed_card() != null
@@ -989,6 +1505,9 @@ func _find_snap_target(mouse: Vector2) -> Control:
 		var enemy := child as Control
 		if enemy == null:
 			continue
+		var enemy_index := enemy.get_index()
+		if enemy_index < _enemy_states.size() and not _enemy_states[enemy_index].is_alive():
+			continue
 		if not _enemy_rect(enemy).grow(snap_margin).has_point(mouse):
 			continue
 		# 方框重叠（前后错位时可能发生）由"离中心最近"决定，保证结果唯一、可重复
@@ -1052,13 +1571,13 @@ func _input(event: InputEvent) -> void:
 
 
 ## 对某个目标释放正在瞄准的卡（准星吸附到目标后左键走这里）。
-## 敌人这一轮**不掉血、不行动**——只把伤害记进日志与 `Battle.total_damage`。
 func release_aim_on(target: Control) -> bool:
 	if _battle == null:
 		return false
 	var extracted_points := _battle.extracted_points()
 	_preserve_energy_views_during_release = true
-	var released := _battle.release_aim(target)
+	var target_index := target.get_index() if target.get_parent() == _enemies else -1
+	var released := _battle.release_aim(target, target_index)
 	_preserve_energy_views_during_release = false
 	if not released:
 		_sync_extracted_energy_views()
@@ -1081,6 +1600,12 @@ func _on_energy_pressed() -> void:
 	if _battle.extract_point():
 		_sync_extracted_energy_views()
 	_set_slot_caption(ENERGY_SLOT_ID, str(_battle.energy))
+	_update_energy_button_tooltip()
+
+
+func _on_ultimate_pressed() -> void:
+	if _battle != null and _battle.activate_ultimate():
+		_refresh_battle_hud()
 
 
 ## 组织用的整屏容器：自身忽略鼠标，不影响子控件的点击。

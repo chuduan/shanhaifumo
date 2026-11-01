@@ -1,35 +1,20 @@
 extends RefCounted
 class_name Battle
 
-## **战斗模块**：回合阶段机 + 四个牌堆 + 能量。驱动 [`01_core_loop.md`] 定死的 8 个阶段。
-##
-## ## 本轮只做骨架（见 [`Priority_Backlog.md`] 的 `LOOP-1`）
-## - **敌人不参与**：敌人回合的 3 个阶段照常走、但只记日志，没有敌人本体、没有敌人数值。
-## - **胜负不判定**：`is_victory()` / `is_defeat()` 是占位，恒为 `false`。
-## - **伤害只记日志**：出牌会算出伤害并累计到 `total_damage`，但不施加给任何目标。
-## - **没有费用**：卡牌费用体系未定，所以**出牌不扣任何资源**。
-## - **注能不参与计算**：`CardEffectDefinition.inject_bonus` 只记录数值（`CARD-7` 未定）。
-##
-## ## 不决定的事
-## 这个类**只按已定规则办事**，规则没定的地方一律留空并记日志，不自己发明：
-## 同一阶段内多效果的结算顺序、手牌上限、状态层数、胜负条件——都还没有。
-##
-## ## 用法
-## ```gdscript
-## var battle := Battle.new()
-## battle.logged.connect(_on_log)
-## battle.start(role)          # 战斗开始：卡组全部进抽牌堆
-## battle.play_card(card)      # 出牌阶段
-## battle.end_turn()           # 结束出牌阶段 → 结算 → 弃牌 → 敌人回合 → 下一轮
-## ```
-## 逻辑与界面完全分离：它不碰任何节点，界面靠信号与只读状态取值。
+## 战斗阶段机、牌堆、敌人状态与数值结算；所有可调战斗数值存于 data 资源。
+
+const COMBAT_RULES: CombatRules = preload("res://data/combat_rules.tres")
 
 ## 阶段改变时发出（参数是 `Phase`）。
 signal phase_changed(next_phase: int)
-## 一条战斗日志（骨架阶段主要靠它观察发生了什么）。
+## 一条战斗日志。
 signal logged(message: String)
 ## 手牌变化（界面据此刷新手牌与牌堆数字）。
 signal hand_changed()
+signal enemy_states_changed()
+signal pollution_changed()
+signal player_status_changed()
+signal combat_ended(victory: bool)
 
 ## 一局战斗的全部阶段，顺序与 [`01_core_loop.md`] 一致。
 enum Phase {
@@ -44,8 +29,14 @@ enum Phase {
 	ENEMY_TURN_START,
 	ENEMY_ACT,
 	ENEMY_TURN_END,
-	## 已结束（本骨架阶段没有判定，正常战斗不会进入）
+	## 已结束
 	FINISHED,
+}
+
+enum CombatResult {
+	NONE,
+	VICTORY,
+	DEFEAT,
 }
 
 ## 四个牌堆（规则见 [`09_cards.md`]）。
@@ -54,9 +45,11 @@ var piles := CardPiles.new()
 ## 当前角色（取自它的抽牌数、能量、卡组）。
 var role: RoleDefinition
 
-## 当前能量。开局 = `RoleDefinition.starting_energy`，此后每个玩家回合开始时 +`energy_per_turn`
-## （规则见 [`03_rules.md`]；**怎么花还没定**，所以出牌不扣它）。
+## 当前能量。开局 = `RoleDefinition.starting_energy`，此后每个玩家回合开始时 +`energy_per_turn`；
+## 成功释放目标卡时会扣除已提取并注入的炁，普通出牌不另收费用。
 var energy: int = 0
+## 当前能量中的临时部分；使用或回合结束时会消失。
+var temporary_energy: int = 0
 
 ## 当前轮数，从 1 开始。
 var round_number: int = 1
@@ -64,37 +57,90 @@ var round_number: int = 1
 ## 当前阶段。
 var phase: Phase = Phase.NOT_STARTED
 
-## 本次战斗累计算出的伤害（骨架阶段：只累计，不施加给任何目标）。
+## 本次战斗造成的伤害总量。
 var total_damage: int = 0
 
-## 最近一次出牌算出的伤害。
+## 最近一次出牌造成的伤害。
 var last_damage: int = 0
+## 当前遭遇中的敌人状态。
+var enemy_states: Array[BattleEnemyState] = []
+## 玩家当前污染值与上限。
+var pollution: int = 0
+var pollution_max: int = 0
+## 玩家劳役层数，猾褢被动与行动直接施加于玩家。
+var player_labor: int = 0
+## 玩家虚弱剩余的玩家回合数。
+var player_weak_turns: int = 0
+
+var _encounter_active: bool = false
+var _combat_result: CombatResult = CombatResult.NONE
+var _active_target_index: int = -1
 
 ## 正在瞄准的卡（`begin_aim()` 之后、`release_aim()` / `cancel_aim()` 之前）。
 ## 它**仍然属于手牌**，所以四个牌堆的张数守恒不会被破坏。
 var _aimed_card: CardDefinition
 ## 已提取、尚未因卡牌使用而消耗的炁。
 var _extracted_points: int = 0
+var _extracted_temporary_points: int = 0
+var _extracted_energy_temporary_flags: Array[bool] = []
+var _ultimate_used_round: int = -1
 
 
 ## **战斗开始**（[`04_combat.md`] 生命周期第 1 步）：
 ## 卡组里的卡全部进抽牌堆、其余三堆清空 → 取开局能量 → 进入第一轮玩家回合。
-func start(new_role: RoleDefinition) -> void:
+func start(new_role: RoleDefinition,
+		enemy_ids: PackedStringArray = PackedStringArray()) -> bool:
+	if not enemy_ids.is_empty():
+		if new_role == null or new_role.pollution_max <= 0 or new_role.deck == null \
+				or new_role.deck.total_count() <= 0:
+			push_error("已配置敌人遭遇需要有效角色生命上限与非空卡组。")
+			return false
+	var new_enemy_states: Array[BattleEnemyState] = []
+	for enemy_id in enemy_ids:
+		var behavior := EnemyBehavior.load_enemy(enemy_id)
+		if behavior == null:
+			push_error("遭遇中配置了不存在的敌人：%s" % enemy_id)
+			return false
+		var definition := behavior.get_combat_definition()
+		if definition == null:
+			return false
+		new_enemy_states.append(BattleEnemyState.new(behavior, definition))
+
 	role = new_role
+	enemy_states = new_enemy_states
+	_encounter_active = not enemy_ids.is_empty()
+	_combat_result = CombatResult.NONE
+	pollution = 0
+	pollution_max = role.pollution_max if role != null else 0
+	player_labor = 0
+	player_weak_turns = 0
 	round_number = 1
 	total_damage = 0
 	last_damage = 0
 	_aimed_card = null
 	_extracted_points = 0
+	_extracted_temporary_points = 0
+	_extracted_energy_temporary_flags.clear()
+	temporary_energy = 0
+	_ultimate_used_round = -1
+	_active_target_index = -1
 	var deck: Array[CardDefinition] = []
 	if role != null and role.deck != null:
 		deck = role.deck.expand()
 	piles.start_battle(deck)
 	energy = role.starting_energy if role != null else 0
-	_log("战斗开始：卡组 %d 张全部进抽牌堆，开局%s %d 点。" % [
-		deck.size(), _energy_name(), energy])
+	for enemy_state in enemy_states:
+		enemy_state.behavior.on_combat_start()
+		if enemy_state.definition.starting_labor_gain > 0:
+			_gain_labor(enemy_state.definition.starting_labor_gain)
+	enemy_states_changed.emit()
+	pollution_changed.emit()
+	player_status_changed.emit()
+	_log("战斗开始：卡组 %d 张全部进抽牌堆，开局%s %d 点，敌人 %d 名。" % [
+		deck.size(), _energy_name(), energy, enemy_states.size()])
 	hand_changed.emit()
 	_enter_phase(Phase.PLAYER_TURN_START)
+	return true
 
 
 ## 出牌。**只允许在出牌阶段**，且这张牌必须在手牌里。
@@ -146,6 +192,11 @@ func extract_point() -> bool:
 		return false
 	energy -= 1
 	_extracted_points += 1
+	var extracted_temporary := temporary_energy > 0
+	_extracted_energy_temporary_flags.append(extracted_temporary)
+	if extracted_temporary:
+		temporary_energy -= 1
+		_extracted_temporary_points += 1
 	_log("提取 1 点%s（待注入 %d 点）。" % [_energy_name(), _extracted_points])
 	return true
 
@@ -156,6 +207,10 @@ func cancel_extraction() -> bool:
 		return false
 	energy += 1
 	_extracted_points -= 1
+	var restored_temporary: bool = _extracted_energy_temporary_flags.pop_back()
+	if restored_temporary:
+		temporary_energy += 1
+		_extracted_temporary_points -= 1
 	_log("取消提取，退回 1 点%s（剩余待注入 %d 点）。" % [
 		_energy_name(), _extracted_points])
 	return true
@@ -172,20 +227,26 @@ func cancel_aim() -> void:
 
 
 ## **使用瞄准的卡**：进弃牌堆、使用时注入全部已提取的炁并结算效果。
-## `target` 目前只用于日志——敌人这一轮不参与，不掉血、不行动。
-func release_aim(target: Node = null) -> bool:
+func release_aim(target: Node = null, target_index: int = -1) -> bool:
 	if _aimed_card == null:
+		return false
+	if _encounter_active and not _is_live_enemy(target_index):
+		_log("释放失败：必须指定一名仍在战斗中的敌人。")
 		return false
 	var card := _aimed_card
 	if not piles.play_card(card):
 		return false
 	var injected := _extracted_points
 	_aimed_card = null
+	_active_target_index = target_index
 	last_damage = 0
 	_log("对%s释放「%s」（注入 %d 点）。" % [
 		_target_label(target), card.display_name, injected])
 	_apply_effects(card, injected)
+	_active_target_index = -1
 	_extracted_points = 0
+	_extracted_temporary_points = 0
+	_extracted_energy_temporary_flags.clear()
 	hand_changed.emit()
 	return true
 
@@ -217,12 +278,14 @@ func damage_of(card: CardDefinition, injected: int) -> int:
 		if effect == null:
 			continue
 		if effect.kind == CardEffectDefinition.Kind.DAMAGE:
-			total += effect.amount + effect.inject_bonus * injected
+			var amount := effect.amount + effect.inject_bonus * injected
+			if player_weak_turns > 0:
+				amount = roundi(amount * COMBAT_RULES.player_damage_multiplier_while_weak)
+			total += amount
 	return total
 
 
-## 结束出牌阶段（界面的「回合结束」按钮）。之后自动走完：
-## 结算 → 弃牌 → 敌人回合（3 个阶段，占位）→ 下一轮玩家回合开始。
+## 结束出牌阶段（界面的「回合结束」按钮）。之后自动推进到下一轮或战斗结束。
 func end_turn() -> void:
 	if phase != Phase.PLAYER_PLAY:
 		_log("当前阶段不能结束回合。")
@@ -240,6 +303,71 @@ func is_playable() -> bool:
 	return phase == Phase.PLAYER_PLAY
 
 
+## 当前出牌阶段是否可以使用角色奥义。
+func can_use_ultimate() -> bool:
+	return phase == Phase.PLAYER_PLAY and role != null \
+		and _aimed_card == null \
+		and role.ultimate_temporary_energy_multiplier > 0 \
+		and (_ultimate_used_round < 0
+			or round_number - _ultimate_used_round > role.ultimate_cooldown_rounds) \
+		and _current_non_temporary_energy() > 0
+
+
+## 使用角色奥义：把当前非临时能量按角色配置转为临时能量。
+func activate_ultimate() -> bool:
+	if not can_use_ultimate():
+		return false
+	var base_energy := _current_non_temporary_energy()
+	var gained_energy := base_energy * role.ultimate_temporary_energy_multiplier
+	energy += gained_energy
+	temporary_energy += gained_energy
+	_ultimate_used_round = round_number
+	_log("%s：获得 %d 点临时%s。" % [
+		role.ultimate_name, gained_energy, _energy_name()])
+	return true
+
+
+func _current_non_temporary_energy() -> int:
+	return maxi(energy - temporary_energy + _extracted_points - _extracted_temporary_points, 0)
+
+
+func enemy_intent_action(index: int) -> EnemyCombatAction:
+	var enemy := enemy_state(index)
+	if enemy == null or not enemy.is_alive():
+		return null
+	var intent := enemy.behavior.get_intent()
+	if intent.is_empty():
+		return null
+	return enemy.definition.action_for(intent)
+
+
+func enemy_intent_damage_per_hit(index: int) -> int:
+	var action := enemy_intent_action(index)
+	if action == null or action.skip_action or player_labor < action.required_labor:
+		return 0
+	return _enemy_damage_per_hit(action)
+
+
+func enemy_intent_display_value(index: int) -> String:
+	var action := enemy_intent_action(index)
+	if action == null:
+		return ""
+	match action.intent_type:
+		EnemyCombatAction.IntentType.ATTACK:
+			var damage_per_hit := enemy_intent_damage_per_hit(index)
+			if damage_per_hit <= 0:
+				return ""
+			var hit_count := maxi(action.hit_count, 1)
+			if hit_count > 1:
+				return "（%d*%d）" % [damage_per_hit, hit_count]
+			return str(damage_per_hit)
+		EnemyCombatAction.IntentType.DEFENSE:
+			return str(action.shield_gain) if action.shield_gain > 0 else ""
+		EnemyCombatAction.IntentType.BUFF, EnemyCombatAction.IntentType.DEBUFF:
+			return str(action.intent_value) if action.intent_value > 0 else ""
+	return ""
+
+
 ## 手牌张数。
 func hand_size() -> int:
 	return piles.hand.size()
@@ -250,15 +378,22 @@ func pile_sizes() -> Dictionary:
 	return piles.get_sizes()
 
 
-## 胜负判定——**占位**：敌人不参与、污染值也还没实现，所以恒为 `false`。
-## 规则定下来后（`LOOP-7`）在这里实现，调用点留在 `InGame`。
 func is_victory() -> bool:
-	return false
+	return _combat_result == CombatResult.VICTORY
 
 
-## 同上，恒为 `false`。
 func is_defeat() -> bool:
-	return false
+	return _combat_result == CombatResult.DEFEAT
+
+
+func has_encounter() -> bool:
+	return _encounter_active
+
+
+func enemy_state(index: int) -> BattleEnemyState:
+	if index < 0 or index >= enemy_states.size():
+		return null
+	return enemy_states[index]
 
 
 ## 阶段的中文名（日志与界面提示用）。
@@ -288,6 +423,8 @@ static func phase_name(value: int) -> String:
 
 ## 进入某个阶段并执行该阶段的逻辑。**自动阶段会继续往下走，出牌阶段停下等玩家。**
 func _enter_phase(next_phase: Phase) -> void:
+	if _combat_result != CombatResult.NONE and next_phase != Phase.FINISHED:
+		return
 	phase = next_phase
 	phase_changed.emit(phase)
 	match phase:
@@ -312,6 +449,13 @@ func _enter_phase(next_phase: Phase) -> void:
 ## 第 1 轮**不再回复**：开局已经给过 `starting_energy`，第 1 轮再 +1 会变成 4 点。
 ## 规则见 [`03_rules.md`](03_rules.md) 的「已定的数值」。
 func _player_turn_start() -> void:
+	if _encounter_active:
+		for enemy in enemy_states:
+			if enemy.is_alive():
+				enemy.behavior.prepare_enemy_intent(round_number)
+				_log("%s 的意图：%s。" % [
+					enemy.behavior.get_display_name(), enemy.behavior.get_intent()])
+		enemy_states_changed.emit()
 	if round_number > 1 and role != null and role.energy_per_turn > 0:
 		energy += role.energy_per_turn
 		_log("回合开始：回复 %d 点%s，当前 %d 点。" % [
@@ -330,9 +474,13 @@ func _player_draw() -> void:
 	_enter_phase(Phase.PLAYER_PLAY)
 
 
-## 结算阶段：目前没有任何持续效果 / 状态，所以什么都不做。
+## 结算阶段：清除只持续到本阶段的敌人护盾，并结算虚弱时长。
 func _player_resolve() -> void:
-	_log("结算阶段：（还没有任何持续效果或状态，跳过）")
+	_expire_enemy_shields(EnemyCombatAction.ShieldExpiry.AFTER_PLAYER_RESOLVE)
+	if player_weak_turns > 0:
+		player_weak_turns -= 1
+		player_status_changed.emit()
+	_log("结算阶段结束。")
 	_enter_phase(Phase.PLAYER_DISCARD)
 
 
@@ -340,22 +488,45 @@ func _player_resolve() -> void:
 ## 所以骨架阶段**不自动弃牌**，也不提供选择（弃牌的**选择交互**还没做，见 `Priority_Backlog.md` 的 `LOOP-4`）。
 func _player_discard() -> void:
 	_log("弃牌阶段：（弃牌是可选操作，骨架阶段不自动弃牌）")
+	_expire_enemy_shields(EnemyCombatAction.ShieldExpiry.AFTER_PLAYER_DISCARD)
+	_expire_temporary_energy()
 	_enter_phase(Phase.ENEMY_TURN_START)
 
 
-## 敌人回合的 3 个阶段：**占位**——照常经过，但不驱动任何敌人（这轮敌人不参与）。
 func _enemy_turn_start() -> void:
-	_log("敌人回合 · 回合开始：（占位：敌人本轮不参与）")
+	if not _encounter_active:
+		_log("敌人回合 · 回合开始：没有配置遭遇敌人。")
+	else:
+		_log("敌人回合 · 回合开始：执行已预告的行动。")
 	_enter_phase(Phase.ENEMY_ACT)
 
 
 func _enemy_act() -> void:
-	_log("敌人回合 · 敌人行动：（占位：敌人本轮不参与）")
+	if _encounter_active:
+		for enemy in enemy_states:
+			if not enemy.is_alive():
+				continue
+			var intent := enemy.behavior.get_intent()
+			_log(enemy.behavior.on_enemy_act())
+			if intent.is_empty():
+				continue
+			var action := enemy.definition.action_for(intent)
+			if action == null:
+				push_error("敌人 %s 的意图 %s 缺少数值配置。" % [
+					enemy.definition.enemy_id, intent])
+				continue
+			if _apply_enemy_action(enemy, action):
+				return
+	else:
+		_log("敌人回合 · 敌人行动：没有配置遭遇敌人。")
 	_enter_phase(Phase.ENEMY_TURN_END)
 
 
 func _enemy_turn_end() -> void:
-	_log("敌人回合 · 回合结束：（占位）")
+	for enemy in enemy_states:
+		if enemy.is_alive():
+			enemy.behavior.on_enemy_turn_end(round_number)
+	_log("敌人回合 · 回合结束。")
 	round_number += 1
 	_enter_phase(Phase.PLAYER_TURN_START)
 
@@ -370,6 +541,8 @@ func _apply_effects(card: CardDefinition, injected: int) -> void:
 		if effect == null:
 			continue
 		_apply_effect(effect, injected)
+		if phase == Phase.FINISHED:
+			break
 
 
 func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
@@ -377,19 +550,148 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 		CardEffectDefinition.Kind.DAMAGE:
 			var bonus := effect.inject_bonus * injected
 			var amount := effect.amount + bonus
+			if player_weak_turns > 0:
+				amount = roundi(amount * COMBAT_RULES.player_damage_multiplier_while_weak)
+			if _encounter_active and not _is_live_enemy(_active_target_index):
+				push_error("伤害效果没有有效的敌人目标，效果未能结算。")
+				return
 			last_damage += amount
 			total_damage += amount
+			if _encounter_active:
+				_damage_enemy(_active_target_index, amount)
 			if bonus != 0:
 				_log("造成 %d 点伤害（%d + 注入 %d 点 × %d）。" % [
 					amount, effect.amount, injected, effect.inject_bonus])
 			else:
 				_log("造成 %d 点伤害。" % amount)
-			_log("（占位：敌人这一轮不参与，伤害只记录、不掉血。）")
+			if not _encounter_active:
+				_log("当前战斗未载入遭遇，伤害仅记录。")
 		_:
 			_log("遇到未知效果种类（%d），已跳过。" % effect.kind)
 
 
-## 释放目标的名字（只用于日志；敌人这一轮不掉血、不行动）。
+func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> bool:
+	if action.skip_action:
+		_log("%s 本回合被眩晕，跳过行动。" % enemy.behavior.get_display_name())
+		return false
+	if player_labor < action.required_labor:
+		_log("%s 劳役不足，取消「%s」。" % [
+			enemy.behavior.get_display_name(), action.intent_name])
+		enemy.behavior.on_enemy_action_cancelled(action.intent_name)
+		return false
+
+	var damage_per_hit := _enemy_damage_per_hit(action)
+	for _hit in maxi(action.hit_count, 1):
+		if damage_per_hit > 0:
+			pollution += damage_per_hit
+			pollution_changed.emit()
+			_log("%s 对玩家造成 %d 点伤害（污染 %d/%d）。" % [
+				enemy.behavior.get_display_name(), damage_per_hit, pollution, pollution_max])
+			if _check_combat_end():
+				return true
+
+	if action.clear_labor_after_attack:
+		player_labor = 0
+		player_status_changed.emit()
+	if action.shield_gain > 0:
+		enemy.shield += action.shield_gain
+		enemy.shield_expiry = action.shield_expiry
+		_log("%s 获得 %d 点护盾。" % [
+			enemy.behavior.get_display_name(), action.shield_gain])
+	if action.labor_gain > 0:
+		_gain_labor(action.labor_gain)
+	if action.weak_turns > 0:
+		player_weak_turns = maxi(player_weak_turns, action.weak_turns)
+		player_status_changed.emit()
+		_log("玩家获得 %d 回合虚弱。" % action.weak_turns)
+	enemy_states_changed.emit()
+	return _check_combat_end()
+
+
+func _enemy_damage_per_hit(action: EnemyCombatAction) -> int:
+	var damage_per_hit := action.damage_per_hit
+	if action.bonus_damage_per_labor > 0:
+		damage_per_hit += player_labor * action.bonus_damage_per_labor
+	return damage_per_hit
+
+
+func _gain_labor(amount: int) -> void:
+	var old_labor := player_labor
+	player_labor += amount
+	_log("玩家获得 %d 层劳役（当前 %d）。" % [amount, player_labor])
+	var threshold := COMBAT_RULES.player_labor_weakness_threshold
+	if old_labor < threshold and player_labor >= threshold:
+		player_weak_turns = maxi(player_weak_turns, COMBAT_RULES.labor_weakness_duration)
+		_log("劳役达到 %d 层，玩家获得 %d 回合虚弱。" % [
+			threshold, COMBAT_RULES.labor_weakness_duration])
+	player_status_changed.emit()
+
+
+func _damage_enemy(index: int, amount: int) -> void:
+	var enemy := enemy_state(index)
+	if enemy == null or not enemy.is_alive():
+		return
+	var had_shield := enemy.shield > 0
+	var absorbed := mini(enemy.shield, amount)
+	enemy.shield -= absorbed
+	enemy.health = maxi(enemy.health - (amount - absorbed), 0)
+	if had_shield and enemy.shield == 0:
+		enemy.behavior.on_enemy_shield_broken()
+	enemy_states_changed.emit()
+	_log("%s 受到 %d 点伤害（生命 %d/%d，护盾 %d）。" % [
+		enemy.behavior.get_display_name(), amount, enemy.health,
+		enemy.definition.max_health, enemy.shield])
+	_check_combat_end()
+
+
+func _expire_enemy_shields(expiry: int) -> void:
+	for enemy in enemy_states:
+		if enemy.shield > 0 and enemy.shield_expiry == expiry:
+			enemy.shield = 0
+			enemy.shield_expiry = EnemyCombatAction.ShieldExpiry.NONE
+			_log("%s 的护盾消失。" % enemy.behavior.get_display_name())
+	enemy_states_changed.emit()
+
+
+func _is_live_enemy(index: int) -> bool:
+	var enemy := enemy_state(index)
+	return enemy != null and enemy.is_alive()
+
+
+func _check_combat_end() -> bool:
+	if not _encounter_active or _combat_result != CombatResult.NONE:
+		return _combat_result != CombatResult.NONE
+	if pollution_max > 0 and pollution >= pollution_max:
+		_finish_combat(CombatResult.DEFEAT)
+		return true
+	for enemy in enemy_states:
+		if enemy.is_alive():
+			return false
+	_finish_combat(CombatResult.VICTORY)
+	return true
+
+
+func _finish_combat(result: CombatResult) -> void:
+	if _combat_result != CombatResult.NONE:
+		return
+	_combat_result = result
+	_aimed_card = null
+	_extracted_points = 0
+	_extracted_temporary_points = 0
+	_extracted_energy_temporary_flags.clear()
+	energy = maxi(energy - temporary_energy, 0)
+	temporary_energy = 0
+	piles.end_battle()
+	phase = Phase.FINISHED
+	phase_changed.emit(phase)
+	hand_changed.emit()
+	enemy_states_changed.emit()
+	var victory := result == CombatResult.VICTORY
+	_log("战斗结束：%s。" % ("胜利" if victory else "失败"))
+	combat_ended.emit(victory)
+
+
+## 释放目标的名字（战斗日志）。
 func _target_label(target: Node) -> String:
 	if target == null:
 		return "目标"
@@ -401,6 +703,15 @@ func _energy_name() -> String:
 	if role != null and not role.energy_name.is_empty():
 		return role.energy_name
 	return "能量"
+
+
+func _expire_temporary_energy() -> void:
+	if temporary_energy <= 0:
+		return
+	var expired_energy := temporary_energy
+	energy = maxi(energy - expired_energy, 0)
+	temporary_energy = 0
+	_log("玩家回合结束：%d 点临时%s消失。" % [expired_energy, _energy_name()])
 
 
 func _log(message: String) -> void:

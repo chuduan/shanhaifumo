@@ -17,6 +17,9 @@ class_name RoleDefinition
 ## 用字符串是为了允许留空；口径见 03_rules.md——污染值满即失败，所以这个数字就是上限。
 @export var pollution_max_text: String = ""
 
+## 污染值上限，用于战斗失败判定；占位角色为 0。
+@export var pollution_max: int = 0
+
 ## **抽牌数**：抽牌阶段会一直抽牌，直到手牌数量等于这个数（见 01_core_loop.md）。
 ## 这是**角色属性**，不是全局值；0 表示尚未设置（占位角色都是 0）。
 @export var draw_count: int = 0
@@ -55,6 +58,15 @@ class_name RoleDefinition
 ## 奥义按钮上的图案。留空时按钮上没有图案。
 @export var ultimate_texture: Texture2D
 
+## 奥义名称与说明，用于角色资料和按钮提示。
+@export var ultimate_name: String = ""
+@export_multiline var ultimate_description: String = ""
+
+## 每点当前非临时能量转化为多少点临时能量；0 表示没有可用奥义。
+@export var ultimate_temporary_energy_multiplier: int = 0
+## 奥义再次可用前需要经过的玩家回合数。
+@export var ultimate_cooldown_rounds: int = 0
+
 ## 能量的图标（战斗场景手牌区左下角那个圆圈里显示它，见 [`05_ui_hud.md`] 的「战斗场景约定」）。
 ## 留空时按钮回落到配置里的占位圆圈。
 @export var energy_texture: Texture2D
@@ -76,12 +88,16 @@ class_name RoleDefinition
 ## 用于调试与测试的说明文字：当前还没有角色内容，所以允许全空。
 func is_placeholder() -> bool:
 	return display_name.is_empty() and pollution_max_text.is_empty() \
+		and pollution_max == 0 \
 		and draw_count == 0 \
 		and energy_name.is_empty() and progress_name.is_empty() \
 		and starting_energy == 0 and energy_per_turn == 0 \
 		and progress_per_damage == 0 and progress_per_energy == 0 \
 		and intro_text.is_empty() and ability_text.is_empty() \
 		and poster_texture == null and silhouette_texture == null \
-		and ultimate_texture == null and energy_texture == null \
+		and ultimate_texture == null and ultimate_name.is_empty() \
+		and ultimate_description.is_empty() and ultimate_temporary_energy_multiplier == 0 \
+		and ultimate_cooldown_rounds == 0 \
+		and energy_texture == null \
 		and deck == null \
 		and ingame_texture == null and card_frame_texture == null

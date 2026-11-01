@@ -23,18 +23,18 @@
 | [`00_world.md`](00_world.md) | 描述游戏世界观、主题与美术调性，含水墨风的调性约束与白盒阶段方向。 | 骨架 |
 | [`01_core_loop.md`](01_core_loop.md) | 描述核心循环与**回合的阶段划分**：玩家回合 5 阶段、敌人回合 3 阶段，以及「效果只能挂在阶段上」的挂点原则。 | 已建立 |
 | [`02_entities.md`](02_entities.md) | 定义角色与敌人**共用**的实体约定：属性、状态与生命周期；已建立猾褢相关状态口径，其余实体规则待补。 | 已建立 |
-| [`03_rules.md`](03_rules.md) | 记录 P0–P3 规则分档、胜负判定、规则边界与核心玩法数值；已记录「污染值满即失败」「回合结构固定」「一关固定 5 个阶段」三条已知规则。 | 已建立 |
+| [`03_rules.md`](03_rules.md) | 记录 P0–P3 规则分档、战斗胜负判定、猾褢 / 长右数值与状态结算规则，以及核心玩法数值。 | 已建立 |
 | [`04_combat.md`](04_combat.md) | 描述一次战斗的流程与时序：战斗生命周期、阶段是原子的、回合边界、同一阶段内的结算顺序与善后。 | 已建立 |
 | [`05_ui_hud.md`](05_ui_hud.md) | 共通 UI 原则、1920×1080 设计空间与拉伸策略；各界面细节按任务见 [`05_ui_hud/`](05_ui_hud/index.md)。 | 已建立 |
 | [`06_audio.md`](06_audio.md) | 描述音乐与音效：音频事件清单、总线约定与调用约定（统一走 AudioManager）。 | 骨架 |
 | [`07_file_layout.md`](07_file_layout.md) | 规定工程目录结构与文件放置约定。 | 已建立 |
 | [`08_naming.md`](08_naming.md) | 规定变量、函数、节点与文件的命名约定。 | 已建立 |
 | [`09_cards.md`](09_cards.md) | 定义卡牌的**最小数据结构**（身份 + 插画）与**四个牌堆**（抽牌堆 / 弃牌堆 / 手牌 / 消耗牌堆）及牌的流转规则。 | 已建立 |
-| [`10_enemy.md`](10_enemy.md) | 描述敌人专属内容：敌人名单、意图与行为，以及**「一个敌人一个文件」的交付机制**；面向协作者的交接单在 [`../handoff.md`](../handoff.md)。 | 已建立 |
+| [`10_enemy.md`](10_enemy.md) | 描述敌人名单、意图与行为，以及「一个敌人一个脚本 + 一个战斗数值资源」的交付机制；面向协作者的交接单在 [`../handoff.md`](../handoff.md)。 | 已建立 |
 | [`11_assets.md`](11_assets.md) | 资源文件清单：贴图与配置资源的用途、画布、颜色来源、引用者与替换步骤。 | 已建立 |
-| [`12_levels.md`](12_levels.md) | 维护关卡与章节名单：**每关固定 5 个阶段**（两次普通敌人、一次精英、一次奇遇、一次领主）与各阶段背景、全局关卡编号、解锁与通过条件。 | 已建立 |
+| [`12_levels.md`](12_levels.md) | 维护关卡与章节名单：每关固定 5 个阶段、全局关卡编号与遭遇配置；山经关卡号 `1` 的阶段 1–2 已配置，其他阶段仍待配置。 | 已建立 |
 | [`13_outer_flow.md`](13_outer_flow.md) | 规定局外流程：主界面、地图界面、角色选择界面与局内界面之间的推进、返回与各环节职责。 | 已建立 |
-| [`14_roles.md`](14_roles.md) | 描述玩家可玩角色：角色名单、各自的出牌机制、起始牌组与角色选择界面所需信息；含 `RoleDefinition` 字段表。 | 已建立 |
+| [`14_roles.md`](14_roles.md) | 描述玩家可玩角色：角色名单、各自的出牌机制与奥义、起始牌组及角色选择界面所需信息；含污染值上限与 `ultimate_*` 等 `RoleDefinition` 字段。 | 已建立 |
 | [`98_branch_decisions.md`](98_branch_decisions.md) | **分支决策日志**：分支上的改动只写这里，合并回 `main` 时由 main 操作者并进 `99_decisions.md`。记录格式与 99 一致。 | 已建立 |
 | [`99_decisions.md`](99_decisions.md) | 以追加方式记录重要设计决策及其背景（**`main` 分支的权威决策日志**）。 | 已建立 |
 | `_index.md` | Bible 入口，汇总模块索引、不变量及按任务查阅的速查指引。 | — |
@@ -63,20 +63,21 @@
 | 修改场景 | 应先读哪个文件 | 一句话提示 |
 |---|---|---|
 | 修改游戏主题、水墨氛围或美术方向 | [`00_world.md`](00_world.md) | 确认新增内容符合水墨调性与既有世界观。 |
-| 修改回合结构、出牌或回合末弃牌 | [`01_core_loop.md`](01_core_loop.md) 与 [`04_combat.md`](04_combat.md) | 回合的 5 + 3 个阶段与「出牌即时生效」是**已定规则**，改动要先改 01_core_loop.md 并记决策；阶段机在 `scripts/battle.gd`（骨架级：敌人不参与、胜负不判定），改它要连 `tests/battle_smoke.gd` 一起改。 |
+| 修改回合结构、出牌或回合末弃牌 | [`01_core_loop.md`](01_core_loop.md) 与 [`04_combat.md`](04_combat.md) | 回合的 5 + 3 个阶段与「出牌即时生效」是**已定规则**；`scripts/battle.gd` 已结算敌人行动、污染值与胜负，弃牌选择交互仍未实现。改动要连相关战斗冒烟测试一起验证。 |
 | 给卡牌、状态、角色机制或敌人技能加触发时机 | [`01_core_loop.md`](01_core_loop.md) 与 [`04_combat.md`](04_combat.md) | **效果只能挂在既有阶段上**，不许「随时生效」；同阶段内多效果按 04_combat.md 的固定顺序结算，顺序未定前不要自行决定。 |
 | 调整卡面（外框、插画区、名称 / 描述） | [`05_ui_hud/card.md`](05_ui_hud/card.md)、[`09_cards.md`](09_cards.md) 与 `data/card_settings.tres` | 卡面尺寸、三区的坐标与尺寸、字号与颜色全在配置里；**外框按角色统一**（`RoleDefinition.card_frame_texture`，留空回落共用外框）；贴图尺寸必须等于显示尺寸（外框 220×320、插画 196×119）。 |
 | 给角色配专属卡牌外框或加卡插画 | [`05_ui_hud/card.md`](05_ui_hud/card.md)、[`11_assets.md`](11_assets.md) 与 [`14_roles.md`](14_roles.md) | 贴图放 `assets/textures/cards/<role_id>/`（`card_frame.png` 是该角色的外框，卡插画用 `<card_id>.png`）；外框挂到角色的 `card_frame_texture`。 |
-| 调整战斗场景的地面、人物落位或敌群排布 | [`05_ui_hud/battle.md`](05_ui_hud/battle.md) 与 `data/in_game_settings.tres` | 全部坐标/尺寸/纵深参数都在配置里；**人物脚底由 `character_foot`（脚底中心点）贴地**，敌群数量走 `set_enemies()`、排布走 `enemy_layout()`；敌人不带常驻血条，中央战场（400–1500 × 180–680）不放常驻 UI。 |
+| 调整战斗场景地面、人物落位、敌群或血条显示 | [`05_ui_hud/battle.md`](05_ui_hud/battle.md) 与 `data/in_game_settings.tres` | 坐标 / 尺寸 / 纵深与血条外观都由配置驱动；人物脚底由 `character_foot` 贴地、敌群走 `enemy_layout()`；敌人名称与血条默认隐藏、悬停单体显示，右上角按钮切换全体，中央战场（400–1500 × 180–680）不放常驻 UI。 |
+| 调整战斗状态 / 意图图标或敌人行动预告 | [`02_entities.md`](02_entities.md)、[`04_combat.md`](04_combat.md)、[`05_ui_hud/battle.md`](05_ui_hud/battle.md)、[`10_enemy.md`](10_enemy.md) 与 `data/in_game_settings.tres` | 共用状态效果看实体模块，意图预选在玩家回合开始、行动在敌人行动阶段结算；图标、数值与悬停说明按战斗 HUD 约定配置。 |
 | 增删战斗场景的 HUD 元素（按钮 / 牌堆 / 圆圈） | [`05_ui_hud/battle.md`](05_ui_hud/battle.md) 与 `data/in_game_settings.tres` 的 `hud_slots` | 加一个元素只加一条 `HudSlotDefinition`（`slot_id` 即节点名、`group` 决定挂在哪个 HUD 分区）；三态贴图必须齐；`dimmed` 表示不可用；坐标是设计空间绝对值。 |
 | 调整战斗手牌、瞄准或炁注入流程 | [`01_core_loop.md`](01_core_loop.md)、[`03_rules.md`](03_rules.md)、[`05_ui_hud/battle.md`](05_ui_hud/battle.md) 与 [`09_cards.md`](09_cards.md) | 逐点提取 / 退款；悬停时炁吸附卡牌，选卡时卡与炁飞向屏幕中心，取消时各自飞回；成功释放才注入并消耗。 |
 | 调整关卡内的阶段构成、顺序或阶段背景 | [`12_levels.md`](12_levels.md) 与 [`11_assets.md`](11_assets.md) | 一关固定 5 个阶段（两次普通、一次精英、一次奇遇、一次领主），顺序不可调换；背景是 `level{关卡号}_{阶段号}_background.png`。 |
-| 调整某个角色各自的出牌机制 | [`14_roles.md`](14_roles.md)、[`01_core_loop.md`](01_core_loop.md) 与 [`09_cards.md`](09_cards.md) | 角色机制归角色自身定义，不要用分支塞进公共流程；可选角色由角色选择界面决定。 |
+| 调整某个角色各自的出牌机制或奥义 | [`14_roles.md`](14_roles.md)、[`01_core_loop.md`](01_core_loop.md) 与 [`03_rules.md`](03_rules.md) | 角色机制归角色自身定义，不要用分支塞进公共流程；效果挂点必须落在既有阶段；可选角色由角色选择界面决定。 |
 | 加卡组、改某角色的起手牌 | [`09_cards.md`](09_cards.md) 与 [`14_roles.md`](14_roles.md) | 卡组是 `data/decks/<role_id>.tres`（`DeckDefinition` = 若干「卡 + 张数」），由 `RoleDefinition.deck` 引用；**加牌只改配置**，不要写脚本。 |
 | 加一种卡牌效果 | [`09_cards.md`](09_cards.md) 与 [`01_core_loop.md`](01_core_loop.md) | 往 `CardEffectDefinition.Kind` **末尾**追加（枚举以整数存 `.tres`），并在 `Battle._apply_effect()` 实现；**效果只能挂在阶段上**。 |
 | 想知道"还有什么没做 / 下一步做什么" | [`../Priority_Backlog.md`](../Priority_Backlog.md) | 未完成事项按优先级集中在那里；标 `❓` 的**必须等项目所有者拍板**，不要自己决定。 |
-| 调整角色数值（污染值上限、抽牌数、能量与进度） | [`14_roles.md`](14_roles.md)、[`03_rules.md`](03_rules.md) 与 `data/role_select_settings.tres` | 数值全在**角色条目**里；能量的**规则**在 03_rules.md，**怎么花、有没有上限仍未定**；各角色用同一套规则、各自的叫法与数值（云岚 = 「炁」与「进度」）。 |
-| 新增或修改敌人 | [`10_enemy.md`](10_enemy.md) 与 [`../handoff.md`](../handoff.md) | 一个敌人一个文件放 `enemies/`，**文件名即敌人名**；必须 `extends EnemyBehavior`；行为只能挂在四个阶段钩子上；**数值不写在敌人文件里**（不变量 2），只写意图种类。 |
+| 调整角色数值（污染值上限、抽牌数、能量 / 进度与奥义） | [`14_roles.md`](14_roles.md)、[`03_rules.md`](03_rules.md) 与 `data/roles/<role_id>.tres` | 数值全在角色定义资源里；`pollution_max` 是参与战斗的数值上限，`pollution_max_text` 仅用于界面显示；卡牌注入时临时炁优先消耗，云岚奥义基数包含已提取未注入的常规炁；能量上限仍待定。 |
+| 新增或修改敌人 | [`10_enemy.md`](10_enemy.md) 与 [`../handoff.md`](../handoff.md) | 每只敌人包含 `enemies/<enemy_id>.gd` 与 `data/enemies/<enemy_id>.tres`；脚本实现意图行为，战斗数值写资源、不写进敌人脚本（不变量 2）；并配置对应关卡遭遇。 |
 | 调整 ESC 菜单（面板、遮罩、按钮） | [`05_ui_hud/esc_menu.md`](05_ui_hud/esc_menu.md) 与 `data/esc_menu_settings.tres` | 面板贴图 / 尺寸、遮罩色、按钮外观与按钮列表都在配置里；它是 Autoload（`CanvasLayer`，任何场景都能开）、打开时暂停；**加按钮只改 `buttons` 数组**，加动作要往 `MenuAction` 末尾追加成员。 |
 | 调整一次战斗的胜负判定或规则边界 | [`03_rules.md`](03_rules.md) | 可调核心数值集中维护，不散落到脚本硬编码。 |
 | 调整局外流程的步骤、顺序或返回路径 | [`13_outer_flow.md`](13_outer_flow.md) | 该流程被不变量 6 锁定；删步骤或改顺序必须先改不变量。 |

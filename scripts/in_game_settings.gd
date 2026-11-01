@@ -11,15 +11,13 @@ class_name InGameSettings
 ## 战斗规则由 Battle 维护，场景交互与表现由 InGame 维护；可调布局和动画数值集中在此资源。
 
 @export_group("背景")
-## 阶段背景。每个关卡阶段都有自己的背景（见 12_levels.md、11_assets.md）。
-## 现在固定用第 0 关第 1 阶段那一张：**「地图界面选中的关卡」还没有在界面之间传递**，
-## 等关卡与阶段能传进局内后，改为按当前关卡/阶段取图（7 关 × 5 阶段共 35 张）。
+## 阶段背景。地图与阶段已传入战斗；当前仍用暂定背景，尚未按遭遇切换阶段美术。
 @export var background_texture: Texture2D
 
 @export_group("地面（前景）")
 ## 战斗地面。人物脚底要落在它上面（见下方落位字段）。
 ## **每个关卡阶段一张**（`battle_ground_{关卡号}_{阶段号}.png`，7 关 × 5 阶段共 35 张），
-## 与阶段背景一一对应；现在固定用第 0 关第 1 阶段那张（关卡/阶段还没在界面之间传递）。
+## 与阶段背景一一对应；当前仍用暂定贴图。
 ## 贴图里烘了**站立线**：所有阶段的地面都必须把它画在同一个纵向位置，否则人物会"飘"。
 @export var ground_texture: Texture2D
 ## 地面带在设计空间里的矩形。人物脚底线应落在它的上下边之间。
@@ -27,9 +25,7 @@ class_name InGameSettings
 @export var ground_rect: Rect2 = Rect2(0, 560, 1920, 520)
 
 @export_group("玩家（屏幕左侧）")
-## 角色在局内的贴图。**这是暂定值**：角色的正式局内形象由该角色的
-## `RoleDefinition.ingame_texture` 决定（见 14_roles.md）；角色选择结果传进局内后，
-## 改用 `InGame.show_role()` 按所选角色取图。
+## 角色局内贴图的暂定值。实际选中的角色有 `ingame_texture` 时优先使用该贴图。
 @export var character_texture: Texture2D
 ## **脚底中心点**（不是左上角）：贴图底边对齐这条线、横向以它为中点。
 @export var character_foot: Vector2 = Vector2(250, 770)
@@ -40,14 +36,12 @@ class_name InGameSettings
 @export var character_energy_texture: Texture2D
 ## 奥义图案的**暂定值**，同上；真正的来源是 `RoleDefinition.ultimate_texture`。
 @export var character_ultimate_texture: Texture2D
-## 开局使用哪名角色（**暂定值**）：战斗进场时用它启动战斗（卡组、抽牌数、能量都取自它）。
-## 「角色选择界面的结果」传进局内后（`BATTLE-9`），改由 `InGame.show_role()` + `start_battle()` 决定；
-## 留空则战斗不启动，界面保持纯布局状态。
+## 直接打开战斗场景时的默认角色；正常地图流程优先使用角色选择结果。
+## 留空且没有角色选择结果时，界面保持纯布局状态。
 @export var character_role: RoleDefinition
 
 @export_group("敌群（屏幕右侧，支持多个）")
-## 敌人的默认贴图。**敌人美术尚未制作**（见 10_enemy.md），这里用占位剪影；
-## 各敌人将来有自己的贴图时，由 `InGame.set_enemies()` 逐个传入。
+## 敌人的默认占位贴图。敌人行为资源提供正式贴图前，遭遇敌人使用此图。
 @export var enemy_texture: Texture2D
 ## 敌群可占的矩形：脚底线 = 它的底边，横向按数量等分。
 ## 它整块落在屏幕右半边，且**不把常驻 UI 放进中央战场**（400–1500 × 180–680）。
@@ -60,8 +54,37 @@ class_name InGameSettings
 @export var enemy_depth_scale: float = 0.86
 ## 后排相对前排的脚底上移像素：越往后越靠画面上方，形成纵深错位。
 @export var enemy_depth_rise: float = 46.0
-## 战斗开始时的默认敌人数量（占位）。真正的敌人配置见 12_levels.md 的待定项。
+## 直接打开战斗场景时的占位敌人数量；地图遭遇使用关卡配置的阵容。
 @export var enemy_default_count: int = 3
+
+@export_group("敌人血条")
+## 敌人血条尺寸；宽度会按敌人显示宽度收窄。
+@export var enemy_health_bar_size: Vector2 = Vector2(150, 28)
+## 血条与敌人贴图底边的间隔。
+@export var enemy_health_bar_gap: float = 6.0
+## 血条边框与内部填充之间的留白。
+@export var enemy_health_bar_inset: Vector2 = Vector2(3, 3)
+@export var enemy_health_bar_background_color: Color = Color("#241C1A")
+@export var enemy_health_bar_border_color: Color = Color("#E9E1D2")
+@export var enemy_health_bar_fill_color: Color = Color("#B32620")
+@export var enemy_health_bar_text_color: Color = Color("#F7F1E8")
+@export var enemy_health_bar_border_width: int = 1
+@export var enemy_health_bar_font_size: int = 16
+
+@export_group("状态与意图图标")
+@export var status_icon_definitions: Array[CombatIndicatorDefinition] = []
+@export var intent_icon_definitions: Array[CombatIndicatorDefinition] = []
+@export var status_icon_size: Vector2 = Vector2(32, 32)
+@export var status_icon_gap: float = 8.0
+@export var player_status_vertical_gap: float = 8.0
+@export var enemy_status_vertical_gap: float = 4.0
+@export var intent_icon_size: Vector2 = Vector2(64, 64)
+@export var intent_vertical_gap: float = 8.0
+@export var status_count_font_size: int = 16
+@export var intent_count_font_size: int = 22
+@export var indicator_count_color: Color = Color("#F7F1E8")
+@export var indicator_count_outline_color: Color = Color("#241C1A")
+@export var indicator_count_outline_size: int = 2
 
 @export_group("手牌区（屏幕底部中央）")
 ## 手牌区矩形。手牌槽在它内部**横向居中**、底边留 `hand_slot_bottom_margin`。
@@ -131,11 +154,19 @@ class_name InGameSettings
 ## 标识相对面板左上角的偏移与尺寸。
 @export var pollution_icon_offset: Vector2 = Vector2(64, 6)
 @export var pollution_icon_size: Vector2 = Vector2(44, 44)
-## 悬浮时显示的具体数值文案。**当前是占位**：局内还没有污染值状态（见 03_rules.md）。
+## 战斗状态尚未启动时显示的污染值占位文案；启动后由 Battle 状态覆盖。
 @export var pollution_value_text: String = "100/100"
 @export var pollution_value_offset: Vector2 = Vector2(116, 12)
 @export var pollution_value_font_size: int = 24
 @export var pollution_value_color: Color = Color("#2F2B26")
+
+@export_group("战斗结果文案")
+@export var turn_end_label_template: String = "第 %d 回合结束"
+@export var victory_continue_text: String = "胜利 · 继续"
+@export var victory_return_text: String = "胜利 · 返回地图"
+@export var defeat_return_text: String = "失败 · 返回地图"
+@export var unconfigured_stage_text_template: String = "第 %d 阶段尚未配置"
+@export var unconfigured_stage_tooltip_text: String = "后续阶段尚未配置，暂时无法继续。"
 
 @export_group("HUD 元素")
 ## HUD 里的按钮 / 牌堆 / 圆圈，按数组顺序创建（`slot_id` 即节点名）。

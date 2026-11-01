@@ -261,6 +261,15 @@ func _on_level_button_pressed(definition: LevelButtonDefinition) -> void:
 	if definition.target_scene_path.is_empty():
 		push_warning("Level button \"%s\" has no target scene yet." % definition.button_id)
 		return
+	if _current_map_index < 0 or _current_map_index >= map_settings.maps.size():
+		push_error("无法确定当前地图，未能启动关卡。")
+		return
+	var map_definition := map_settings.maps[_current_map_index]
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if session == null:
+		push_error("缺少 RunSession 单例，未能保存当前关卡。")
+		return
+	session.select_level(map_definition.map_id, definition)
 	get_tree().change_scene_to_file(definition.target_scene_path)
 
 
