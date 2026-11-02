@@ -282,8 +282,10 @@ func _refresh() -> void:
 	if _start_battle_button != null:
 		var encounter_unconfigured := session != null and session.has_selected_level() \
 			and not session.has_current_encounter()
-		var role_ready := role != null and role.pollution_max > 0 and role.deck != null \
-			and role.deck.total_count() > 0
+		var deck := session.deck_for_role(role) if session != null else \
+			(role.deck if role != null else null)
+		var role_ready := role != null and role.pollution_max > 0 and deck != null \
+			and deck.total_count() > 0
 		var role_unconfigured := session != null and session.has_current_encounter() \
 			and not role_ready
 		_start_battle_button.disabled = encounter_unconfigured or role_unconfigured
@@ -362,6 +364,12 @@ func _on_back_pressed() -> void:
 
 
 func _on_deck_edit_pressed() -> void:
+	var role := get_current_role()
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if role == null or session == null:
+		push_error("打开卡组编辑需要已选角色与 RunSession。")
+		return
+	session.select_role(role)
 	_change_to_target(role_select_settings.deck_edit_target_scene_path, "卡组编辑")
 
 

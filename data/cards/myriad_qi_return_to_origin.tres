@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+[ext_resource type="Texture2D" path="res://assets/textures/cards/yunlan/myriad_qi_return_to_origin.png" id="3_illustration"]
+
+[sub_resource type="Resource" id="Effect_attribute_buff"]
+script = ExtResource("2_effect")
+kind = 9
+amount = 20
+inject_bonus = 30
+
+[resource]
+script = ExtResource("1_card")
+card_id = "myriad_qi_return_to_origin"
+role_id = "yunlan"
+display_name = "万炁归元"
+description = "伤害与护盾效果提升20%；每注入1点炁额外提升30%，持续1回合（至下个玩家回合开始），增幅向下取整。"
+illustration_texture = ExtResource("3_illustration")
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_attribute_buff")])

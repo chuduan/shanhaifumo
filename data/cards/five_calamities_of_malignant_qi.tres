@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Texture2D" path="res://assets/textures/cards/yunlan/five_calamities_of_malignant_qi.png" id="2_illustration"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "five_calamities_of_malignant_qi"
+role_id = "yunlan"
+display_name = "煞炁五劫"
+description = "每累计消耗5点炁，对随机敌人造成5点伤害。"
+illustration_texture = ExtResource("2_illustration")
+is_passive = true

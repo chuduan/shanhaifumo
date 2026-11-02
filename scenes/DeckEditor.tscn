@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/deck_editor.gd" id="1_deck_editor"]
+[ext_resource type="Resource" path="res://data/deck_editor_settings.tres" id="2_settings"]
+
+[node name="DeckEditor" type="Control"]
+script = ExtResource("1_deck_editor")
+deck_editor_settings = ExtResource("2_settings")

@@ -71,6 +71,14 @@ var pollution_max: int = 0
 var player_labor: int = 0
 ## 玩家虚弱剩余的玩家回合数。
 var player_weak_turns: int = 0
+## 玩家护盾值，在下一玩家回合开始时清除。
+var player_shield: int = 0
+## 玩家卸力比例，在下一玩家回合开始时清除。
+var player_unload_percent: int = 0
+## 玩家造成伤害与获得护盾的增幅，在下一玩家回合开始时清除。
+var player_attribute_buff_percent: int = 0
+## 下个玩家回合开始时获得的炁。
+var pending_energy: int = 0
 
 var _encounter_active: bool = false
 var _combat_result: CombatResult = CombatResult.NONE
@@ -88,11 +96,17 @@ var _ultimate_used_round: int = -1
 
 ## **战斗开始**（[`04_combat.md`] 生命周期第 1 步）：
 ## 卡组里的卡全部进抽牌堆、其余三堆清空 → 取开局能量 → 进入第一轮玩家回合。
+## `starting_energy_override` 非负时覆盖角色的开局能量。
 func start(new_role: RoleDefinition,
-		enemy_ids: PackedStringArray = PackedStringArray()) -> bool:
+		enemy_ids: PackedStringArray = PackedStringArray(),
+		starting_energy_override: int = -1,
+		deck_override: DeckDefinition = null) -> bool:
+	var starting_deck := deck_override
+	if starting_deck == null and new_role != null:
+		starting_deck = new_role.deck
 	if not enemy_ids.is_empty():
-		if new_role == null or new_role.pollution_max <= 0 or new_role.deck == null \
-				or new_role.deck.total_count() <= 0:
+		if new_role == null or new_role.pollution_max <= 0 or starting_deck == null \
+				or starting_deck.total_count() <= 0:
 			push_error("已配置敌人遭遇需要有效角色生命上限与非空卡组。")
 			return false
 	var new_enemy_states: Array[BattleEnemyState] = []
@@ -114,6 +128,10 @@ func start(new_role: RoleDefinition,
 	pollution_max = role.pollution_max if role != null else 0
 	player_labor = 0
 	player_weak_turns = 0
+	player_shield = 0
+	player_unload_percent = 0
+	player_attribute_buff_percent = 0
+	pending_energy = 0
 	round_number = 1
 	total_damage = 0
 	last_damage = 0
@@ -125,10 +143,12 @@ func start(new_role: RoleDefinition,
 	_ultimate_used_round = -1
 	_active_target_index = -1
 	var deck: Array[CardDefinition] = []
-	if role != null and role.deck != null:
-		deck = role.deck.expand()
+	if starting_deck != null:
+		deck = starting_deck.expand()
 	piles.start_battle(deck)
 	energy = role.starting_energy if role != null else 0
+	if starting_energy_override >= 0:
+		energy = starting_energy_override
 	for enemy_state in enemy_states:
 		enemy_state.behavior.on_combat_start()
 		if enemy_state.definition.starting_labor_gain > 0:
@@ -158,9 +178,12 @@ func play_card(card: CardDefinition) -> bool:
 		return false
 	if not piles.play_card(card):
 		return false
+	var injected := _extracted_points
 	last_damage = 0
-	_log("打出「%s」。" % card.display_name)
-	_apply_effects(card, 0)
+	_log("打出「%s」（注入 %d 点%s）。" % [
+		card.display_name, injected, _energy_name()])
+	_apply_effects(card, injected)
+	_clear_extracted_energy()
 	hand_changed.emit()
 	return true
 
@@ -244,9 +267,7 @@ func release_aim(target: Node = null, target_index: int = -1) -> bool:
 		_target_label(target), card.display_name, injected])
 	_apply_effects(card, injected)
 	_active_target_index = -1
-	_extracted_points = 0
-	_extracted_temporary_points = 0
-	_extracted_energy_temporary_flags.clear()
+	_clear_extracted_energy()
 	hand_changed.emit()
 	return true
 
@@ -262,7 +283,7 @@ func extracted_points() -> int:
 
 
 ## 如果现在释放，会打出多少伤害（准星上显示的就是这个数）。
-## 只统计 `DAMAGE` 类效果：`amount + inject_bonus × 待注入点数`。
+## 只统计 `DAMAGE` 类效果，包含注入加成与多段命中。
 func aimed_damage() -> int:
 	if _aimed_card == null:
 		return 0
@@ -278,10 +299,11 @@ func damage_of(card: CardDefinition, injected: int) -> int:
 		if effect == null:
 			continue
 		if effect.kind == CardEffectDefinition.Kind.DAMAGE:
-			var amount := effect.amount + effect.inject_bonus * injected
-			if player_weak_turns > 0:
-				amount = roundi(amount * COMBAT_RULES.player_damage_multiplier_while_weak)
-			total += amount
+			var amount := _player_damage_after_modifiers(
+				_effect_value(effect, injected))
+			var hits := maxi(
+				effect.hit_count + effect.inject_hits_per_point * injected, 1)
+			total += amount * hits
 	return total
 
 
@@ -449,6 +471,24 @@ func _enter_phase(next_phase: Phase) -> void:
 ## 第 1 轮**不再回复**：开局已经给过 `starting_energy`，第 1 轮再 +1 会变成 4 点。
 ## 规则见 [`03_rules.md`](03_rules.md) 的「已定的数值」。
 func _player_turn_start() -> void:
+	var status_changed := false
+	if player_shield > 0:
+		player_shield = 0
+		status_changed = true
+	if player_unload_percent > 0:
+		player_unload_percent = 0
+		status_changed = true
+	if player_attribute_buff_percent > 0:
+		player_attribute_buff_percent = 0
+		status_changed = true
+	if pending_energy > 0:
+		energy += pending_energy
+		_log("回合开始：炁行丹田获得 %d 点%s，当前 %d 点。" % [
+			pending_energy, _energy_name(), energy])
+		pending_energy = 0
+		status_changed = true
+	if status_changed:
+		player_status_changed.emit()
 	if _encounter_active:
 		for enemy in enemy_states:
 			if enemy.is_alive():
@@ -523,9 +563,21 @@ func _enemy_act() -> void:
 
 
 func _enemy_turn_end() -> void:
-	for enemy in enemy_states:
+	for index in enemy_states.size():
+		var enemy := enemy_states[index]
+		if not enemy.is_alive():
+			continue
+		if enemy.bleed > 0:
+			var bleed_damage := enemy.bleed * 2
+			enemy.bleed -= 1
+			_log("%s 流血受到 %d 点伤害，流血剩余 %d 层。" % [
+				enemy.behavior.get_display_name(), bleed_damage, enemy.bleed])
+			_damage_enemy(index, bleed_damage)
+			if phase == Phase.FINISHED:
+				return
 		if enemy.is_alive():
 			enemy.behavior.on_enemy_turn_end(round_number)
+	enemy_states_changed.emit()
 	_log("敌人回合 · 回合结束。")
 	round_number += 1
 	_enter_phase(Phase.PLAYER_TURN_START)
@@ -548,26 +600,138 @@ func _apply_effects(card: CardDefinition, injected: int) -> void:
 func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 	match effect.kind:
 		CardEffectDefinition.Kind.DAMAGE:
-			var bonus := effect.inject_bonus * injected
-			var amount := effect.amount + bonus
-			if player_weak_turns > 0:
-				amount = roundi(amount * COMBAT_RULES.player_damage_multiplier_while_weak)
+			var amount := _player_damage_after_modifiers(
+				_effect_value(effect, injected))
 			if _encounter_active and not _is_live_enemy(_active_target_index):
 				push_error("伤害效果没有有效的敌人目标，效果未能结算。")
 				return
-			last_damage += amount
-			total_damage += amount
-			if _encounter_active:
-				_damage_enemy(_active_target_index, amount)
-			if bonus != 0:
-				_log("造成 %d 点伤害（%d + 注入 %d 点 × %d）。" % [
-					amount, effect.amount, injected, effect.inject_bonus])
+			var hits := maxi(
+				effect.hit_count + effect.inject_hits_per_point * injected, 1)
+			for _hit in hits:
+				last_damage += amount
+				total_damage += amount
+				if _encounter_active:
+					_damage_enemy(_active_target_index, amount)
+					if phase == Phase.FINISHED:
+						break
+			if hits > 1:
+				_log("每段造成 %d 点伤害，共 %d 段。" % [amount, hits])
 			else:
 				_log("造成 %d 点伤害。" % amount)
 			if not _encounter_active:
 				_log("当前战斗未载入遭遇，伤害仅记录。")
+		CardEffectDefinition.Kind.APPLY_BLEED:
+			if _encounter_active and not _is_live_enemy(_active_target_index):
+				push_error("流血效果没有有效的敌人目标，效果未能结算。")
+				return
+			var bleed := maxi(_effect_value(effect, injected), 0)
+			if _encounter_active:
+				var enemy := enemy_state(_active_target_index)
+				enemy.bleed += bleed
+				enemy_states_changed.emit()
+			_log("施加 %d 层流血。" % bleed)
+		CardEffectDefinition.Kind.GAIN_ENERGY:
+			var gained_energy := maxi(_effect_value(effect, injected), 0)
+			energy += gained_energy
+			_log("立即获得 %d 点%s，当前 %d 点。" % [
+				gained_energy, _energy_name(), energy])
+		CardEffectDefinition.Kind.GAIN_TEMPORARY_ENERGY:
+			var gained_temporary_energy := maxi(_effect_value(effect, injected), 0)
+			energy += gained_temporary_energy
+			temporary_energy += gained_temporary_energy
+			player_status_changed.emit()
+			_log("获得 %d 点临时%s，当前 %d 点。" % [
+				gained_temporary_energy, _energy_name(), energy])
+		CardEffectDefinition.Kind.GAIN_NEXT_TURN_ENERGY:
+			var next_energy := maxi(_effect_value(effect, injected), 0)
+			if next_energy <= 0:
+				return
+			pending_energy += next_energy
+			player_status_changed.emit()
+			_log("下个玩家回合开始时获得 %d 点%s。" % [
+				next_energy, _energy_name()])
+		CardEffectDefinition.Kind.REDUCE_POLLUTION:
+			var recovered := maxi(_effect_value(effect, injected), 0)
+			var old_pollution := pollution
+			pollution = maxi(pollution - recovered, 0)
+			pollution_changed.emit()
+			_log("降低 %d 点污染（%d → %d）。" % [
+				old_pollution - pollution, old_pollution, pollution])
+		CardEffectDefinition.Kind.GAIN_PLAYER_SHIELD:
+			var base_shield_gain := maxi(_effect_value(effect, injected), 0)
+			var shield_gain := floori(float(base_shield_gain) \
+				* (100.0 + float(player_attribute_buff_percent)) / 100.0)
+			player_shield += shield_gain
+			player_status_changed.emit()
+			_log("获得 %d 点护盾（当前 %d）。" % [shield_gain, player_shield])
+		CardEffectDefinition.Kind.APPLY_UNLOAD:
+			var unload_gain := maxi(_effect_value(effect, injected), 0)
+			player_unload_percent = mini(player_unload_percent + unload_gain, 100)
+			player_status_changed.emit()
+			_log("卸力增加 %d%%（当前 %d%%），持续至下个玩家回合开始。" % [
+				unload_gain, player_unload_percent])
+		CardEffectDefinition.Kind.REMOVE_PLAYER_WEAK:
+			var removed_weak := mini(player_weak_turns, maxi(
+				_effect_value(effect, injected), 0))
+			player_weak_turns -= removed_weak
+			player_status_changed.emit()
+			_log("移除 %d 回合虚弱。" % removed_weak)
+		CardEffectDefinition.Kind.APPLY_PLAYER_ATTRIBUTE_BUFF:
+			var buff_gain := maxi(_effect_value(effect, injected), 0)
+			player_attribute_buff_percent += buff_gain
+			player_status_changed.emit()
+			_log("万炁归元：伤害与护盾提升 %d%%（当前 %d%%），持续至下个玩家回合开始。" % [
+				buff_gain, player_attribute_buff_percent])
+		CardEffectDefinition.Kind.REMOVE_RANDOM_PLAYER_NEGATIVE_STATUS:
+			var removal_count := maxi(_effect_value(effect, injected), 0)
+			var removed_count := _remove_random_player_negative_statuses(removal_count)
+			player_status_changed.emit()
+			_log("随机移除 %d 层负面状态。" % removed_count)
 		_:
 			_log("遇到未知效果种类（%d），已跳过。" % effect.kind)
+
+
+func _player_damage_after_modifiers(base_damage: int) -> int:
+	var damage := base_damage
+	if player_weak_turns > 0:
+		damage = roundi(damage * COMBAT_RULES.player_damage_multiplier_while_weak)
+	if player_attribute_buff_percent > 0:
+		damage = floori(float(damage) \
+			* (100.0 + float(player_attribute_buff_percent)) / 100.0)
+	return damage
+
+
+func _remove_random_player_negative_statuses(amount: int) -> int:
+	var removed_count := 0
+	for _layer in amount:
+		var candidates: Array[String] = []
+		for status_id in COMBAT_RULES.negative_player_status_ids:
+			if _player_negative_status_count(status_id) > 0:
+				candidates.append(status_id)
+		if candidates.is_empty():
+			break
+		var selected_id := candidates[randi_range(0, candidates.size() - 1)]
+		match selected_id:
+			"labor":
+				player_labor -= 1
+			"weak":
+				player_weak_turns -= 1
+			_:
+				push_error("静炁凝神配置了不支持的玩家负面状态：%s。" % selected_id)
+				break
+		removed_count += 1
+	return removed_count
+
+
+func _player_negative_status_count(status_id: String) -> int:
+	match status_id:
+		"labor":
+			return player_labor
+		"weak":
+			return player_weak_turns
+		_:
+			push_error("战斗规则配置了不支持的玩家负面状态：%s。" % status_id)
+			return 0
 
 
 func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> bool:
@@ -583,10 +747,16 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 	var damage_per_hit := _enemy_damage_per_hit(action)
 	for _hit in maxi(action.hit_count, 1):
 		if damage_per_hit > 0:
-			pollution += damage_per_hit
+			var absorbed := mini(player_shield, damage_per_hit)
+			player_shield -= absorbed
+			var pollution_damage := damage_per_hit - absorbed
+			if absorbed > 0:
+				player_status_changed.emit()
+			pollution += pollution_damage
 			pollution_changed.emit()
-			_log("%s 对玩家造成 %d 点伤害（污染 %d/%d）。" % [
-				enemy.behavior.get_display_name(), damage_per_hit, pollution, pollution_max])
+			_log("%s 对玩家造成 %d 点伤害，护盾抵消 %d 点（污染 %d/%d）。" % [
+				enemy.behavior.get_display_name(), pollution_damage, absorbed,
+				pollution, pollution_max])
 			if _check_combat_end():
 				return true
 
@@ -612,7 +782,23 @@ func _enemy_damage_per_hit(action: EnemyCombatAction) -> int:
 	var damage_per_hit := action.damage_per_hit
 	if action.bonus_damage_per_labor > 0:
 		damage_per_hit += player_labor * action.bonus_damage_per_labor
+	if player_unload_percent > 0:
+		damage_per_hit = floori(
+			damage_per_hit * (100.0 - clampi(player_unload_percent, 0, 100)) / 100.0)
 	return damage_per_hit
+
+
+func _effect_value(effect: CardEffectDefinition, injected: int) -> int:
+	if effect.inject_threshold > 0:
+		return effect.amount + floori(
+			float(injected) / effect.inject_threshold) * effect.inject_bonus
+	return effect.amount + effect.inject_bonus * injected
+
+
+func _clear_extracted_energy() -> void:
+	_extracted_points = 0
+	_extracted_temporary_points = 0
+	_extracted_energy_temporary_flags.clear()
 
 
 func _gain_labor(amount: int) -> void:
@@ -681,11 +867,16 @@ func _finish_combat(result: CombatResult) -> void:
 	_extracted_energy_temporary_flags.clear()
 	energy = maxi(energy - temporary_energy, 0)
 	temporary_energy = 0
+	player_shield = 0
+	player_unload_percent = 0
+	player_attribute_buff_percent = 0
+	pending_energy = 0
 	piles.end_battle()
 	phase = Phase.FINISHED
 	phase_changed.emit(phase)
 	hand_changed.emit()
 	enemy_states_changed.emit()
+	player_status_changed.emit()
 	var victory := result == CombatResult.VICTORY
 	_log("战斗结束：%s。" % ("胜利" if victory else "失败"))
 	combat_ended.emit(victory)

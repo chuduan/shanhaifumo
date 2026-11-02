@@ -556,7 +556,9 @@ func _run_test() -> void:
 	energy_btn.pressed.emit()
 	assert(battle.energy == energy_before - 2, "瞄准中点能量圆圈不应提取")
 	assert(battle.extracted_points() == 2)
-	assert(battle.aimed_damage() == 14, "使用时注入 2 点后预计伤害 14（实际 %d）" % battle.aimed_damage())
+	# 掌心雷：4 点基础伤害，每注入 1 点炁 +3
+	assert(battle.aimed_damage() == 10,
+		"使用时注入 2 点后预计伤害 10（4 + 3×2，实际 %d）" % battle.aimed_damage())
 
 	# 右键取消使用：卡牌飞回手牌，炁飞回鼠标轨道
 	var card_home_global: Vector2 = hand_node.get_global_transform() * first_card_home
@@ -682,7 +684,8 @@ func _run_test() -> void:
 	assert(screen.release_aim_on(first_enemy), "吸附到目标后应能释放")
 	assert(battle.aimed_card() == null, "释放后不再瞄准")
 	assert(selected_card_layer.get_child_count() == 0, "使用后浮动卡牌应消失")
-	assert(battle.last_damage == 10, "注入 1 点应造成 10 点伤害（实际 %d）" % battle.last_damage)
+	assert(battle.last_damage == 7,
+		"注入 1 点应造成 7 点伤害（4 + 3×1，实际 %d）" % battle.last_damage)
 	assert(health_label.text == "%d/%d" % [
 		first_state.health, first_state.definition.max_health], "受伤后血条数值应同步")
 	assert(fill.position == full_health_fill_position, "血量减少时填充的左边缘应保持不动")

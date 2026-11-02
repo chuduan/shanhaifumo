@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+[ext_resource type="Texture2D" path="res://assets/textures/cards/yunlan/neutralizing_force_unloading_power.png" id="3_illustration"]
+
+[sub_resource type="Resource" id="Effect_unload"]
+script = ExtResource("2_effect")
+kind = 6
+amount = 20
+inject_bonus = 5
+
+[resource]
+script = ExtResource("1_card")
+card_id = "neutralizing_force_unloading_power"
+role_id = "yunlan"
+display_name = "化劲·卸力"
+description = "减少受到的20%伤害；每注入1点炁额外减少5%，最高100%，持续1回合（至下个玩家回合开始）。"
+illustration_texture = ExtResource("3_illustration")
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_unload")])

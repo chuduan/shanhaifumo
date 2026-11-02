@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="InGameSettings" load_steps=55 format=3]
+[gd_resource type="Resource" script_class="InGameSettings" load_steps=64 format=3]
 
 [ext_resource type="Script" path="res://scripts/in_game_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/hud_slot_definition.gd" id="2_hud_slot"]
@@ -36,6 +36,10 @@
 [ext_resource type="Texture2D" path="res://assets/textures/state/intent_defense.png" id="34_intent_defense"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/intent_buff.png" id="35_intent_buff"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/intent_debuff.png" id="36_intent_debuff"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/bleed.svg" id="37_state_bleed"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/dantian.svg" id="38_state_dantian"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/unload.svg" id="39_state_unload"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/myriad_qi_return_to_origin.svg" id="40_state_attribute_buff"]
 
 [sub_resource type="Resource" id="HudSlot_deck"]
 script = ExtResource("2_hud_slot")
@@ -182,28 +186,71 @@ label_color = Color(0.913725, 0.882353, 0.823529, 1)
 script = ExtResource("28_indicator")
 indicator_id = "labor"
 display_name = "劳役"
-description = " "
+description = "3层时获得虚弱"
 icon_texture = ExtResource("29_state_labor")
+category = 1
 
 [sub_resource type="Resource" id="StateIcon_weak"]
 script = ExtResource("28_indicator")
 indicator_id = "weak"
 display_name = "虚弱"
-description = " "
+description = "减少造成的25%伤害"
 icon_texture = ExtResource("30_state_weak")
+category = 1
 
 [sub_resource type="Resource" id="StateIcon_shield"]
 script = ExtResource("28_indicator")
 indicator_id = "shield"
 display_name = "护盾"
-description = " "
+description = "抵挡伤害，回合开始时消失"
 icon_texture = ExtResource("31_state_shield")
+category = 0
 
 [sub_resource type="Resource" id="StateIcon_stun"]
 script = ExtResource("28_indicator")
 indicator_id = "stun"
 display_name = "眩晕"
-description = " "
+description = "无法行动。"
+icon_texture = ExtResource("32_state_stun")
+category = 2
+
+[sub_resource type="Resource" id="StateIcon_bleed"]
+script = ExtResource("28_indicator")
+indicator_id = "bleed"
+display_name = "流血"
+description = "回合结束时受到层数 × 2 点伤害。"
+icon_texture = ExtResource("37_state_bleed")
+category = 1
+
+[sub_resource type="Resource" id="StateIcon_dantian"]
+script = ExtResource("28_indicator")
+indicator_id = "dantian"
+display_name = "炁行丹田"
+description = "下回合获得对应数量的炁。"
+icon_texture = ExtResource("38_state_dantian")
+category = 0
+
+[sub_resource type="Resource" id="StateIcon_unload"]
+script = ExtResource("28_indicator")
+indicator_id = "unload"
+display_name = "卸力"
+description = "减少受到的对应百分比伤害，回合开始时消失。"
+icon_texture = ExtResource("39_state_unload")
+category = 0
+
+[sub_resource type="Resource" id="StateIcon_attribute_buff"]
+script = ExtResource("28_indicator")
+indicator_id = "myriad_qi_return_to_origin"
+display_name = "万炁归元"
+description = "提升对应百分比的伤害与护盾，回合开始时消失。"
+icon_texture = ExtResource("40_state_attribute_buff")
+category = 0
+
+[sub_resource type="Resource" id="IntentIcon_stun"]
+script = ExtResource("28_indicator")
+indicator_id = "stun"
+display_name = "眩晕"
+description = "无法行动。"
 icon_texture = ExtResource("32_state_stun")
 
 [sub_resource type="Resource" id="IntentIcon_attack"]
@@ -261,8 +308,8 @@ enemy_health_bar_fill_color = Color(0.701961, 0.14902, 0.12549, 1)
 enemy_health_bar_text_color = Color(0.968627, 0.945098, 0.909804, 1)
 enemy_health_bar_border_width = 1
 enemy_health_bar_font_size = 16
-status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun")])
-intent_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("IntentIcon_attack"), SubResource("IntentIcon_defense"), SubResource("IntentIcon_buff"), SubResource("IntentIcon_debuff")])
+status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_unload"), SubResource("StateIcon_attribute_buff")])
+intent_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("IntentIcon_attack"), SubResource("IntentIcon_defense"), SubResource("IntentIcon_buff"), SubResource("IntentIcon_debuff"), SubResource("IntentIcon_stun")])
 status_icon_size = Vector2(32, 32)
 status_icon_gap = 8.0
 player_status_vertical_gap = 8.0

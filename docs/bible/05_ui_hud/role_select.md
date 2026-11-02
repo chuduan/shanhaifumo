@@ -12,12 +12,13 @@
 | 污染值图标 | `DescriptionPanel/PollutionIcon` | 单态贴图（模板上的小圆，现在是圆环）。**污染值相当于传统游戏的生命值，但方向相反：满值即失败**；图标旁的数字是**污染值上限** |
 | 返回按钮 | `BackButton` | 左上角 |
 | 上一个 / 下一个角色 | `PrevButton`、`NextButton` | 下排两侧的箭头 |
-| 卡组编辑 | `DeckEditButton` | 描述面板右侧的方框，文字由配置提供 |
+| 卡组编辑 | `DeckEditButton` | 描述面板右侧的方框；打开 [`deck_editor.md`](deck_editor.md) 描述的卡组编辑界面 |
 | 奥义 | `DescriptionPanel/UltimateButton` | 描述面板**右上角**的圆，文字由配置提供；悬停提示显示当前角色的奥义名称与说明。它是**面板的子节点**，坐标是面板内偏移，面板移动时它跟着走 |
 | 开始战斗 | `StartBattleButton` | 右侧一列的下一个长方形按钮，目标为 `res://scenes/InGame.tscn` |
 | 三个角色方框 | `RoleSlots/Slot0`…`Slot2` | 顺序固定为「上一个 / 目前 / 下一个」，各含 `Frame` 与 `Silhouette` |
 
 - **按钮里的三态贴图**（普通/悬停/按下）有返回、切换角色、卡组编辑、开始战斗四类，三张必须同画布尺寸。
+- **卡组编辑流程**：点击 `DeckEditButton` 进入 `DeckEditor.tscn`；确认保存当前运行期卡组并返回本界面，取消则不保存；实际进入战斗仍由 `StartBattleButton` 负责。
 - **按钮上的文字必须用浅色**（`button_label_color`）：按钮底是墨色，若沿用描述面板的深色 `text_color`，文字会与底色完全相同、**完全看不见**。字号用 `button_label_font_size`。
 - **切换角色是循环的**（首尾相接，`wrapi` 回绕），所以两个箭头永远可用、不做禁用态；左右方框也据此取模。
 - **奥义按钮不用三态贴图**：贴图取自**当前角色**的 `ultimate_texture`（角色没有图案时用 `ultimate_backdrop_texture` 圆形底衬），交互一律靠 `modulate` 的**明暗变化**——普通 1.0、悬停 1.7（变亮）、按下 0.6（变暗）。映射规则抽成 `RoleSelectSettings.ultimate_color()`，便于无窗口测试直接断言，不必依赖真实鼠标悬停。

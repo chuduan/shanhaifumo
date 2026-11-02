@@ -13,18 +13,33 @@ class_name CardEffectDefinition
 enum Kind {
 	## 对目标造成伤害。`amount` = 基础伤害。
 	DAMAGE,
+	APPLY_BLEED,
+	GAIN_ENERGY,
+	GAIN_NEXT_TURN_ENERGY,
+	REDUCE_POLLUTION,
+	GAIN_PLAYER_SHIELD,
+	APPLY_UNLOAD,
+	REMOVE_PLAYER_WEAK,
+	GAIN_TEMPORARY_ENERGY,
+	APPLY_PLAYER_ATTRIBUTE_BUFF,
+	REMOVE_RANDOM_PLAYER_NEGATIVE_STATUS,
 }
 
 
 ## 效果种类。
 @export var kind: Kind = Kind.DAMAGE
 
-## 效果的主要数值。`DAMAGE` 时是基础伤害。
+## 效果的主要数值。
 @export var amount: int = 0
 
-## **每注入 1 点能量的额外加成**（云岚的「注能」机制，见 [`09_cards.md`]）。
-##
-## **目前只记录数值、不参与计算**：注入是否消耗能量、一次能注几点、判定挂在哪个阶段都还没定
-## （`Priority_Backlog.md` 的 `CARD-7`）。写在这里是为了不把已经定下的数字弄丢；
-## 注入规则定下来后，由 `Battle` 在出牌阶段读取它。
+## 每注入 1 点能量的线性加成，或配合 `inject_threshold` 表示每达到一个注入门槛增加的数量。
 @export var inject_bonus: int = 0
+
+## 分段加成的注入门槛；0 表示不使用分段计算。
+@export var inject_threshold: int = 0
+
+## `DAMAGE` 的基础命中次数。
+@export var hit_count: int = 1
+
+## `DAMAGE` 每注入 1 点能量额外增加的命中次数。
+@export var inject_hits_per_point: int = 0

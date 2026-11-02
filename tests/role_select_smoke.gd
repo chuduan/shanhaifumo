@@ -98,9 +98,9 @@ func _run_test() -> void:
 		assert(settings.slot_positions[index].x > settings.slot_positions[index - 1].x)
 	assert(settings.slot_unselected_opacity > 0.0 and settings.slot_unselected_opacity < 1.0)
 
-	# ---- 跳转：返回地图界面、开始战斗进局内；卡组编辑与奥义的目标仍未实现，留空 ----
+	# ---- 跳转：卡组编辑与开始战斗有目标，奥义仍未配置 ----
 	assert(settings.back_target_scene_path == FISH_MAP_SCENE)
-	assert(settings.deck_edit_target_scene_path.is_empty())
+	assert(settings.deck_edit_target_scene_path == "res://scenes/DeckEditor.tscn")
 	assert(settings.ultimate_target_scene_path.is_empty())
 	assert(settings.start_battle_target_scene_path == IN_GAME_SCENE,
 		"开始战斗应进入局内界面")

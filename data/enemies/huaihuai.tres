@@ -57,7 +57,7 @@ script = ExtResource("2_action")
 intent_name = "stunned"
 display_name = "眩晕"
 description = " "
-intent_type = 3
+intent_type = 4
 skip_action = true
 
 [resource]

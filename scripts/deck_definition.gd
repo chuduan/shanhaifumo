@@ -1,10 +1,11 @@
 extends Resource
 class_name DeckDefinition
 
-## 一个角色的**卡组**（战斗开始时进抽牌堆的那一副牌，见 [`09_cards.md`] 的规则 2）。
+## 一个角色的**卡组**（战斗开始时进抽牌堆的牌，以及单独保存的被动卡）。
 ##
 ## 一个角色一份，放 `data/decks/<role_id>.tres`，由角色的 `RoleDefinition.deck` 引用。
-## **卡组是「这副牌有哪些卡、各几张」的静态定义**；战斗中的牌在哪由 `CardPiles` 管
+## **entries 是进入战斗牌堆的卡牌与张数；passive_card 不进入牌堆**；
+## 战斗中的牌在哪由 `CardPiles` 管
 ## （抽牌堆 / 弃牌堆 / 手牌 / 消耗牌堆）——两者不要混。
 
 ## 卡组标识，通常与角色 `role_id` 一致（见 [`08_naming.md`]）。
@@ -13,6 +14,9 @@ class_name DeckDefinition
 ## 卡组内容。顺序不影响开局（开局全部进抽牌堆，抽牌是随机的）。
 @export var entries: Array[DeckEntryDefinition]
 
+## 可选的一张被动卡，单独保存且不进入战斗牌堆。
+@export var passive_card: CardDefinition
+
 
 ## 展开成**扁平的卡牌列表**（同一张卡按 `count` 重复），交给 `CardPiles.start_battle()`。
 ##
@@ -20,7 +24,7 @@ class_name DeckDefinition
 func expand() -> Array[CardDefinition]:
 	var cards: Array[CardDefinition] = []
 	for entry in entries:
-		if entry == null or entry.card == null or entry.count <= 0:
+		if entry == null or entry.card == null or entry.card.is_passive or entry.count <= 0:
 			continue
 		for _index in entry.count:
 			cards.append(entry.card)
@@ -31,6 +35,7 @@ func expand() -> Array[CardDefinition]:
 func total_count() -> int:
 	var total := 0
 	for entry in entries:
-		if entry != null and entry.card != null and entry.count > 0:
+		if entry != null and entry.card != null and not entry.card.is_passive \
+				and entry.count > 0:
 			total += entry.count
 	return total

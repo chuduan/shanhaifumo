@@ -12,12 +12,13 @@ enum IntentType {
 	DEFENSE,
 	BUFF,
 	DEBUFF,
+	STUN,
 }
 
 @export var intent_name: String = ""
 @export var display_name: String = ""
 @export_multiline var description: String = " "
-@export_enum("攻击", "防御", "施加 buff", "施加 debuff")
+@export_enum("攻击", "防御", "施加 buff", "施加 debuff", "眩晕")
 var intent_type: int = IntentType.ATTACK
 @export var intent_value: int = 0
 @export var damage_per_hit: int = 0

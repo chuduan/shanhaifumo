@@ -19,4 +19,5 @@
 - **贴图尺寸必须等于显示尺寸**（沿用 [`../11_assets.md`](../11_assets.md) 的约定）：外框贴图一张就是 220×320，插画一张就是 196×119。**换插画要按这个尺寸出图**。
 - **贴图路径按角色分子目录**：`assets/textures/cards/<role_id>/card_frame.png` 是该角色的外框，同一目录下放该角色的卡插画 `assets/textures/cards/<role_id>/<card_id>.png`。`cards/` 根目录留给以后真正"全体共用"的贴图（**现在没有**：共用外框与插画占位块也被放进了 `cards/yunlan/`，暂时借用云岚目录）。注意这与 `assets/textures/roles/`（平铺 + `<role_id>_<用途>.png` 前缀）**不一样**。
 - **卡面不自带交互**：四个节点全部 `MOUSE_FILTER_IGNORE`，悬停、拖拽、点击都由手牌区决定（见 [`battle.md`](battle.md#手牌与瞄准)）。
+- **卡面内容初始化**：调用方可在 `CardView` 加入场景树前调用 `show_card()`；`_ready()` 不得重置已设置的卡牌、外框或插画。未设置卡牌的实例则显示默认外框和插画占位。
 - **卡面用预览工具单独看**：`godot --path . --script res://tools/card_preview.gd` 会把三张卡截图到用户数据目录，其中中间那张就是**真实卡牌资源**（`data/cards/` 里的「掌心雷」配云岚的外框）。首张卡牌见 [`../09_cards.md`](../09_cards.md) 的「已有卡牌」。战斗场景的手牌区**已经接的是真实卡面**（`HandCard0…N`），占位卡槽只在战斗未启动时出现。

@@ -25,7 +25,6 @@ func _ready() -> void:
 	if _frame == null:
 		_build()
 	apply_layout()
-	show_card(null)
 
 
 ## 画一张卡：名称、描述、插画都取该卡自己的（见 [`CardDefinition`]）。
@@ -70,6 +69,8 @@ func apply_layout() -> void:
 func _build() -> void:
 	_frame = _create_texture_layer("Frame")
 	_illustration = _create_texture_layer("Illustration")
+	_frame.texture = card_settings.default_frame_texture
+	_illustration.texture = card_settings.illustration_placeholder_texture
 	_title = _create_label("Title")
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

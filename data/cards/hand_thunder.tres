@@ -7,14 +7,15 @@
 [sub_resource type="Resource" id="CardEffect_damage"]
 script = ExtResource("3_effect")
 kind = 0
-amount = 6
-inject_bonus = 4
+amount = 4
+inject_bonus = 3
 
 [resource]
 script = ExtResource("1_card_definition")
 card_id = "hand_thunder"
+role_id = "yunlan"
 display_name = "掌心雷"
-description = "造成 6 点伤害。每注入 1 点炁，伤害增加 4。"
+description = "造成4点伤害；每注入1点炁增加3点伤害。"
 illustration_texture = ExtResource("2_illustration")
 target = 1
 effects = Array[ExtResource("3_effect")]([SubResource("CardEffect_damage")])

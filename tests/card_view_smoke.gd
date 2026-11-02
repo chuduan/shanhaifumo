@@ -33,6 +33,16 @@ func _run_test() -> void:
 	# 插画贴图 = 插画框内缩框线宽，尺寸必须正好是它
 	assert(settings.get_illustration_rect() == Rect2(12, 38, 196, 119),
 		"插画区应为 196×119（插画框 204×127 内缩 4）")
+	var deck_editor_settings := load("res://data/deck_editor_settings.tres") as DeckEditorSettings
+	assert(deck_editor_settings != null, "应有卡组编辑器卡池配置")
+	for definition in deck_editor_settings.cards:
+		assert(definition.illustration_texture != null,
+			"卡池中的每张卡都应配置插画：%s" % definition.card_id)
+		assert(definition.illustration_texture.get_size() == settings.get_illustration_rect().size,
+			"卡牌插画尺寸应与插画区一致：%s" % definition.card_id)
+		assert(definition.illustration_texture.resource_path.ends_with(
+			"/%s.png" % definition.card_id),
+			"卡牌插画路径应按 card_id 命名：%s" % definition.card_id)
 
 	var scene: PackedScene = load(CARD_SCENE)
 	assert(scene != null, "应有 scenes/Card.tscn")
@@ -127,6 +137,17 @@ func _run_test() -> void:
 	assert(title.text == "掌心雷", "卡面名称应取自卡牌资源")
 	assert(illustration.texture == card_resource.illustration_texture, "卡面应用这张卡自己的插画")
 	assert(frame.texture == yunlan.card_frame_texture, "卡面应用云岚的外框")
+
+	# 卡面在进入场景树前配置时，_ready() 不应将它重置为空卡。
+	var preconfigured_card := scene.instantiate() as CardView
+	preconfigured_card.show_card(card_resource, yunlan.card_frame_texture)
+	root.add_child(preconfigured_card)
+	assert(preconfigured_card.get_node("Title").text == "掌心雷",
+		"卡面进入场景树时应保留预设的卡牌名称")
+	assert(preconfigured_card.get_node("Illustration").texture == card_resource.illustration_texture,
+		"卡面进入场景树时应保留预设的插画")
+	assert(preconfigured_card.get_node("Frame").texture == yunlan.card_frame_texture,
+		"卡面进入场景树时应保留预设的外框")
 
 	print("Card view smoke test passed.")
 	quit()

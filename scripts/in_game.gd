@@ -124,7 +124,13 @@ func start_battle(role: RoleDefinition,
 		return
 	_clear_extracted_energy_views()
 	_completed_stage_number = 0
-	if not _battle.start(role, enemy_ids):
+	var starting_energy_override := -1
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if session != null and session.has_current_encounter():
+		starting_energy_override = session.starting_energy_for_current_encounter(
+			role.starting_energy if role != null else 0)
+	var deck_override := session.deck_for_role(role) if session != null else null
+	if not _battle.start(role, enemy_ids, starting_energy_override, deck_override):
 		return
 	_battle_started = true
 	_set_end_turn_button_state(false)
@@ -343,6 +349,8 @@ func _refresh_enemy_status_icons(enemy: Control, enemy_state: BattleEnemyState) 
 	var active: Array[Dictionary] = []
 	if enemy_state.shield > 0:
 		active.append({"id": "shield", "count": enemy_state.shield})
+	if enemy_state.bleed > 0:
+		active.append({"id": "bleed", "count": enemy_state.bleed})
 	var enemy_index := enemy.get_index()
 	var intent_action := _battle.enemy_intent_action(enemy_index) if _battle != null else null
 	if intent_action != null and intent_action.skip_action:
@@ -374,9 +382,14 @@ func _refresh_enemy_intent_display(enemy: Control, enemy_state: BattleEnemyState
 		push_error("敌人意图显示缺少图标或数值节点。")
 		return
 	icon.texture = definition.icon_texture
+	var display_name := action.display_name if not action.display_name.is_empty() \
+		else action.intent_name
+	var description := action.description
+	if action.intent_type == EnemyCombatAction.IntentType.STUN:
+		display_name = definition.display_name
+		description = definition.description
 	intent.tooltip_text = "%s\n%s" % [
-		action.display_name if not action.display_name.is_empty() else action.intent_name,
-		action.description]
+		display_name, description]
 	value.text = _battle.enemy_intent_display_value(enemy_index)
 
 
@@ -390,6 +403,8 @@ func _intent_indicator_id(intent_type: int) -> String:
 			return "buff"
 		EnemyCombatAction.IntentType.DEBUFF:
 			return "debuff"
+		EnemyCombatAction.IntentType.STUN:
+			return "stun"
 	return ""
 
 
@@ -404,6 +419,17 @@ func _refresh_player_status_icons() -> void:
 		active.append({"id": "labor", "count": _battle.player_labor})
 	if _battle.player_weak_turns > 0:
 		active.append({"id": "weak", "count": _battle.player_weak_turns})
+	if _battle.player_shield > 0:
+		active.append({"id": "shield", "count": _battle.player_shield})
+	if _battle.player_unload_percent > 0:
+		active.append({"id": "unload", "count": _battle.player_unload_percent})
+	if _battle.pending_energy > 0:
+		active.append({"id": "dantian", "count": _battle.pending_energy})
+	if _battle.player_attribute_buff_percent > 0:
+		active.append({
+			"id": "myriad_qi_return_to_origin",
+			"count": _battle.player_attribute_buff_percent,
+		})
 	_refresh_indicator_row(status_icons, in_game_settings.status_icon_definitions,
 		active, in_game_settings.status_icon_size, in_game_settings.status_icon_gap,
 		in_game_settings.status_count_font_size)
@@ -535,13 +561,23 @@ func _enemy_under_pointer(mouse_position: Vector2) -> Control:
 		var enemy_index := enemy.get_index()
 		if enemy_index < _enemy_states.size() and not _enemy_states[enemy_index].is_alive():
 			continue
-		if not _enemy_rect(enemy).has_point(mouse_position):
+		if not _enemy_hovered(enemy, mouse_position):
 			continue
 		var distance := mouse_position.distance_to(_enemy_center(enemy))
 		if distance < nearest_distance:
 			nearest = enemy
 			nearest_distance = distance
 	return nearest
+
+
+func _enemy_hovered(enemy: Control, mouse_position: Vector2) -> bool:
+	var hover_rect := _enemy_rect(enemy)
+	for node_name in ["Name", "HealthBar", "StatusIcons"]:
+		var hover_area := enemy.get_node_or_null(node_name) as Control
+		if hover_area != null and hover_area.visible \
+				and hover_area.size.x > 0.0 and hover_area.size.y > 0.0:
+			hover_rect = hover_rect.merge(hover_area.get_global_rect())
+	return hover_rect.has_point(mouse_position)
 
 
 ## 当前在场的敌人数量（调试 / 测试用）。
@@ -867,7 +903,18 @@ func _on_hand_card_input(event: InputEvent, entry: Dictionary) -> void:
 		if not _battle.begin_aim(card):
 			_remove_aimed_card_view()
 	else:
-		_battle.play_card(card)
+		var extracted_points := _battle.extracted_points()
+		var card_view := entry.get("node") as CardView
+		var target_position := Vector2.ZERO
+		if card_view != null:
+			target_position = card_view.get_global_transform() * (card_view.size / 2.0)
+		_preserve_energy_views_during_release = true
+		var played := _battle.play_card(card)
+		_preserve_energy_views_during_release = false
+		if played and extracted_points > 0:
+			_start_extracted_energy_flight_to(target_position)
+		else:
+			_sync_extracted_energy_views()
 	_refresh_battle_hud()
 
 
@@ -1197,7 +1244,7 @@ func _on_combat_ended(victory: bool) -> void:
 	_completed_stage_number = 0
 	if session != null:
 		_completed_stage_number = session.current_stage_number()
-		session.record_combat_result(victory)
+		session.record_combat_result(victory, _battle.energy)
 	if not victory:
 		_set_slot_label(END_TURN_SLOT_ID, in_game_settings.defeat_return_text)
 		_set_end_turn_button_state(false)
@@ -1414,6 +1461,10 @@ func _update_extracted_energy_orbit() -> void:
 
 ## 使用卡牌时，所有代表已提取炁的图标同时飞向目标。
 func _start_extracted_energy_flight(target: Control) -> void:
+	_start_extracted_energy_flight_to(_enemy_center(target))
+
+
+func _start_extracted_energy_flight_to(target_global: Vector2) -> void:
 	if _extracted_energy_views.is_empty():
 		return
 	var icons := _extracted_energy_views.duplicate()
@@ -1421,7 +1472,7 @@ func _start_extracted_energy_flight(target: Control) -> void:
 	for icon in icons:
 		_flying_energy_views.append(icon)
 		_tween_energy_icon_to(
-			icon, _enemy_center(target), in_game_settings.extracted_energy_flight_duration
+			icon, target_global, in_game_settings.extracted_energy_flight_duration
 		)
 	_update_extracted_energy_layer_visibility()
 

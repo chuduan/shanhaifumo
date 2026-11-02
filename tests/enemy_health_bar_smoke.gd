@@ -53,9 +53,50 @@ func _run_test() -> void:
 	for index in range(1, enemies.get_child_count()):
 		assert(not enemies.get_child(index).get_node("HealthBar").visible,
 			"悬停单个敌人时不应显示其他敌人的血条")
+
+	first_state.shield = 3
+	screen.call("_refresh_enemy_displays")
+	screen._refresh_enemy_health_bar_visibility(enemy_center)
+	var status_icons := first_enemy.get_node("StatusIcons") as Control
+	assert(status_icons.visible and status_icons.get_child_count() == 1,
+		"敌人悬停时应显示其状态图标")
+	var shield_icon := status_icons.get_child(0) as Control
+	assert(shield_icon.tooltip_text == "护盾\n抵挡伤害，回合开始时消失",
+		"状态图标悬停提示应显示状态名称和 setting 简介")
+	assert(shield_icon.mouse_filter == Control.MOUSE_FILTER_PASS,
+		"状态图标应接收悬停以显示状态提示")
+	var enemy_rect: Rect2 = screen.call("_enemy_rect", first_enemy)
+	var body_to_bar_gap := Vector2(
+		enemy_rect.get_center().x, enemy_rect.end.y + settings.enemy_health_bar_gap / 2.0)
+	assert(screen.call("_enemy_under_pointer", body_to_bar_gap) == first_enemy,
+		"从敌人本体向血条移动时，中间间隙不应中断悬停")
+	screen._refresh_enemy_health_bar_visibility(body_to_bar_gap)
+	assert(first_health_bar.visible,
+		"经过敌人与血条之间的间隙时血条应保持显示")
+	var health_bar_center := first_health_bar.get_global_rect().get_center()
+	assert(screen.call("_enemy_under_pointer", health_bar_center) == first_enemy,
+		"鼠标从敌人移到血条时仍应命中该敌人")
+	screen._refresh_enemy_health_bar_visibility(health_bar_center)
+	assert(first_health_bar.visible and name_label.visible and status_icons.visible,
+		"悬停血条时血条、名称与状态栏应保持显示")
+	var shield_icon_center := shield_icon.get_global_rect().get_center()
+	var bar_to_status_gap := Vector2(shield_icon_center.x,
+		first_health_bar.get_global_rect().end.y + settings.enemy_status_vertical_gap / 2.0)
+	assert(screen.call("_enemy_under_pointer", bar_to_status_gap) == first_enemy,
+		"从血条向状态图标移动时，中间间隙不应中断悬停")
+	screen._refresh_enemy_health_bar_visibility(bar_to_status_gap)
+	assert(first_health_bar.visible,
+		"经过血条与状态图标之间的间隙时血条应保持显示")
+	assert(screen.call("_enemy_under_pointer", shield_icon_center) == first_enemy,
+		"鼠标从血条移到状态图标时仍应命中该敌人")
+	screen._refresh_enemy_health_bar_visibility(shield_icon_center)
+	assert(first_health_bar.visible and status_icons.visible,
+		"悬停状态图标时血条与状态栏应保持显示")
+
 	screen._refresh_enemy_health_bar_visibility(Vector2(-1, -1))
 	assert(not first_health_bar.visible, "鼠标离开敌人后血条应隐藏")
 	assert(not name_label.visible, "鼠标离开敌人后名称应隐藏")
+	assert(not status_icons.visible, "鼠标离开状态栏后状态图标应隐藏")
 
 	var initial_fill_position := fill.position
 	var initial_fill_width := fill.size.x

@@ -35,13 +35,22 @@ func _run_test() -> void:
 	session.select_level("mountain", level_one)
 	assert(session.current_stage_number() == 1)
 	assert(session.current_enemy_ids() == level_one.encounters[0].enemy_ids)
-	session.record_combat_result(true)
+	assert(session.starting_energy_for_current_encounter(role.starting_energy) == 3,
+		"每关首场战斗应使用 3 点开局炁")
+	session.record_combat_result(true, 2)
 	assert(session.current_stage_number() == 2, "胜利后应选择下一场已配置遭遇")
-	session.record_combat_result(false)
+	assert(session.starting_energy_for_current_encounter(role.starting_energy) == 3,
+		"后续战斗应保留 2 点并增加 1 点")
+	session.record_combat_result(false, 0)
 	assert(session.current_stage_number() == 2, "失败不推进遭遇")
-	session.record_combat_result(true)
+	assert(session.carried_energy == 2, "失败不应覆盖已保留的炁")
+	session.record_combat_result(true, 0)
 	assert(not session.has_current_encounter(),
 		"第二场胜利后已耗尽配置条目，但未完成整关")
+	session.clear_level()
+	session.select_level("mountain", level_one)
+	assert(session.starting_energy_for_current_encounter(role.starting_energy) == 3,
+		"新关卡首场战斗应重新使用 3 点开局炁")
 	session.free()
 
 	var changyou_battle := Battle.new()
@@ -49,24 +58,24 @@ func _run_test() -> void:
 	assert(changyou_battle.enemy_state(0).health == 25)
 	assert(changyou_battle.begin_aim(card))
 	assert(changyou_battle.release_aim(null, 0))
-	assert(changyou_battle.enemy_state(0).health == 19, "掌心雷应扣除敌人生命")
+	assert(changyou_battle.enemy_state(0).health == 21, "掌心雷应扣除敌人生命")
 	changyou_battle.end_turn()
 	assert(changyou_battle.pollution == 8, "长右首回合应造成 8 点污染")
 	changyou_battle.end_turn()
 	assert(changyou_battle.pollution == 17, "长右九段攻击应造成 9 点污染")
 	assert(changyou_battle.player_weak_turns == 1, "四耳兴浪应施加虚弱")
-	assert(changyou_battle.damage_of(card, 0) == 5, "虚弱应将 6 点伤害降低至 5")
+	assert(changyou_battle.damage_of(card, 0) == 3, "虚弱应将 4 点伤害降低至 3")
 	var weak_card: CardDefinition = changyou_battle.piles.hand.get_cards()[0]
 	assert(changyou_battle.begin_aim(weak_card))
 	assert(changyou_battle.release_aim(null, 0))
-	assert(changyou_battle.enemy_state(0).health == 14, "虚弱期间出牌应造成 5 点伤害")
+	assert(changyou_battle.enemy_state(0).health == 18, "虚弱期间出牌应造成 3 点伤害")
 	changyou_battle.end_turn()
 	assert(changyou_battle.enemy_state(0).shield == 16, "蛰水应获得 16 点护盾")
 	var shielded_card: CardDefinition = changyou_battle.piles.hand.get_cards()[0]
 	assert(changyou_battle.begin_aim(shielded_card))
 	assert(changyou_battle.release_aim(null, 0))
-	assert(changyou_battle.enemy_state(0).health == 14)
-	assert(changyou_battle.enemy_state(0).shield == 10, "伤害应扣除长右护盾")
+	assert(changyou_battle.enemy_state(0).health == 18)
+	assert(changyou_battle.enemy_state(0).shield == 12, "伤害应扣除长右护盾")
 
 	var huaihuai_battle := Battle.new()
 	assert(huaihuai_battle.start(role, PackedStringArray(["huaihuai"])))
@@ -81,7 +90,7 @@ func _run_test() -> void:
 	huaihuai_battle.end_turn()
 	assert(huaihuai_battle.enemy_state(0).shield == 20)
 	assert(huaihuai_battle.player_labor == 4)
-	for _point in 4:
+	for _point in 6:
 		assert(huaihuai_battle.extract_point())
 	var huaihuai_card: CardDefinition = huaihuai_battle.piles.hand.get_cards()[0]
 	assert(huaihuai_battle.begin_aim(huaihuai_card))
@@ -96,7 +105,8 @@ func _run_test() -> void:
 
 	var victory_battle := Battle.new()
 	assert(victory_battle.start(role, PackedStringArray(["changyou"])))
-	victory_battle.enemy_state(0).health = 6
+	# 掌心雷 4 点伤害，敌人残血 4 点即可被一击击杀
+	victory_battle.enemy_state(0).health = 4
 	assert(victory_battle.begin_aim(card))
 	assert(victory_battle.release_aim(null, 0))
 	assert(victory_battle.is_victory())

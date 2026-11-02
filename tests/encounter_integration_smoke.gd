@@ -30,24 +30,34 @@ func _run_test() -> void:
 	var battle := screen.call("battle") as Battle
 	assert(battle.role == role, "角色选择结果应传入战斗")
 	assert(battle.has_encounter(), "关卡选择结果应启动遭遇")
+	assert(battle.energy == 3, "每关第一场战斗应获得 3 点炁")
 	assert(screen.call("enemy_count") == 2, "第一阶段应生成两只长右")
 	assert(battle.enemy_state(0).definition.enemy_id == "changyou")
 	assert(battle.enemy_state(1).definition.enemy_id == "changyou")
 	var enemies := screen.get_node("Battlefield/Enemies")
 	var first_enemy := enemies.get_child(0) as Control
 	var card: CardDefinition = battle.piles.hand.get_cards()[0]
+	assert(battle.extract_point(), "首战应可提取炁")
 	assert(battle.begin_aim(card))
 	assert(screen.call("release_aim_on", first_enemy), "瞄准目标后应能释放卡牌")
-	assert(battle.enemy_state(0).health == 19, "局内目标索引应扣减对应敌人的生命")
+	assert(battle.energy == 2, "出牌注入后剩余炁应为 2 点")
+	assert(battle.enemy_state(0).health == 18, "局内目标索引应扣减对应敌人的生命")
 	assert(battle.enemy_state(1).health == 25, "攻击不应影响其他敌人")
+	assert(battle.activate_ultimate(), "剩余常规炁应可转为临时炁")
+	assert(battle.energy == 4 and battle.temporary_energy == 2,
+		"首战结束前应同时有 2 点常规炁和 2 点临时炁")
 
 	var end_turn_button := screen.get_node("HUD/HandArea/EndTurnButton") as TextureButton
 	battle._finish_combat(Battle.CombatResult.VICTORY)
 	assert(session.current_stage_number() == 2, "第一阶段胜利应推进到第二阶段")
+	assert(session.carried_energy == 2, "首战结束后应保留剩余常规炁")
+	assert(battle.temporary_energy == 0,
+		"临时炁不应跨战斗保留")
 	assert((end_turn_button.get_node("Label") as Label).text
 		== screen.in_game_settings.victory_continue_text)
 	screen.call("_on_end_turn_pressed")
 	battle = screen.call("battle") as Battle
+	assert(battle.energy == 3, "后续战斗应在保留的 2 点炁上增加 1 点")
 	assert(battle.enemy_state(0).definition.enemy_id == "changyou")
 	assert(battle.enemy_state(1).definition.enemy_id == "huaihuai",
 		"第二阶段应在同一局内场景中启动")
@@ -61,5 +71,6 @@ func _run_test() -> void:
 
 	screen.queue_free()
 	session.clear_level()
+	assert(session.carried_energy == 0, "清除关卡时应清空跨战斗保留的炁")
 	print("Encounter integration smoke test passed.")
 	quit()

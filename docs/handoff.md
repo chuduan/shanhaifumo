@@ -92,7 +92,7 @@ godot --path <仓库根目录> --headless --script res://tests/main_menu_smoke.g
 
 ## 5. 改完怎么验证
 
-15 个无窗口冒烟测试，各自独立：
+17 个无窗口冒烟测试，各自独立：
 
 | 测试 | 覆盖什么 |
 |---|---|
@@ -100,17 +100,19 @@ godot --path <仓库根目录> --headless --script res://tests/main_menu_smoke.g
 | `tests/map_screen_smoke.gd` | 地图界面、拉伸设置、画布恒为 1920×1080 |
 | `tests/map_switch_smoke.gd` | 卷轴开合与地图切换 |
 | `tests/role_select_smoke.gd` | 角色选择界面、云岚的内容与奥义提示、占位角色的回落 |
-| `tests/in_game_smoke.gd` | **战斗场景布局与手牌交互**：16:9、地面与脚底贴地、玩家在左 / 敌群在右、多敌人不重叠、中央战场无 HUD、HUD 位置与三态、手牌是真实卡面且与战斗状态一致、点击拿牌 → 注入 → 右键退回 → 释放 |
-| `tests/enemy_health_bar_smoke.gd` | 敌人名称与血条默认隐藏、悬停单体显示、按钮切换全体、生命值文本与红色填充同步、死亡后隐藏 |
-| `tests/combat_indicators_smoke.gd` | 玩家 / 敌人状态图标、敌人意图类别与数值、悬停提示、状态显隐及猾褢破盾眩晕预告 |
+| `tests/in_game_smoke.gd` | **战斗场景布局与手牌交互**：16:9、地面与脚底贴地、玩家在左 / 敌群在右、多敌人不重叠、中央战场无 HUD、HUD 位置与三态、手牌是真实卡面且与战斗状态一致、提取炁、瞄准取消保留炁、后续打牌注入 |
+| `tests/enemy_health_bar_smoke.gd` | 敌人名称与血条默认隐藏、悬停单体显示、从本体移至血条 / 状态栏时保持显示、状态提示、按钮切换全体、生命值文本与红色填充同步、死亡后隐藏 |
+| `tests/combat_indicators_smoke.gd` | 玩家 / 敌人状态图标及分类、敌人意图类别与数值、状态简介提示、眩晕意图覆盖、状态显隐及猾褢破盾眩晕预告 |
 | `tests/ultimate_smoke.gd` | 奥义按钮接线、每玩家回合一次、临时炁计量与回合结束清除 |
 | `tests/enemy_library_smoke.gd` | 敌人交付机制（文件放进 `enemies/` 就能用） |
 | `tests/esc_menu_smoke.gd` | ESC 菜单：开关、暂停、三个按钮 |
 | `tests/card_piles_smoke.gd` | **牌堆机制的四条规则**（四堆、开局入堆、随机抽牌与弃牌堆回收、消耗本场不回堆、战斗结束归还卡组） |
 | `tests/card_view_smoke.gd` | **卡面**：四层顺序、三区的位置与尺寸、名称与描述取卡的定义、按角色统一的外框与回退 |
+| `tests/deck_editor_smoke.gd` | 卡组编辑：卡池筛选、被动单选、主动卡去重与上限、掌心雷补足、滚动与保存 / 取消 |
+| `tests/card_effects_smoke.gd` | 云岚卡牌效果：流血、多段伤害、延迟炁、吐纳、卸力、护盾、临时炁、万炁归元与随机移除负面状态 |
 | `tests/battle_smoke.gd` | **战斗模块**：阶段顺序、能量与奥义、抽牌、出牌、瞄准与注入、敌人伤害 / 行动、护盾 / 状态、污染值与胜负判定 |
 | `tests/enemy_combat_smoke.gd` | 猾褢 / 长右的战斗数值、行为效果与敌人状态结算 |
-| `tests/encounter_integration_smoke.gd` | 地图遭遇加载、关卡阶段胜利推进、未配置阶段阻断与返回地图流程 |
+| `tests/encounter_integration_smoke.gd` | 地图遭遇加载、首场战斗炁与跨战斗保留 / 增加、临时炁清除、关卡阶段胜利推进及未配置阶段阻断 |
 
 一条命令跑全部：
 
@@ -183,9 +185,10 @@ func _init() -> void:
 
 - **牌堆机制已经定死**（四个牌堆 + 四条流转规则，见 [`bible/09_cards.md`](bible/09_cards.md)）：战斗开始时卡组全部进**抽牌堆**、打出与弃掉进**弃牌堆**、抽牌堆空了用**整个弃牌堆**补、**消耗牌堆**不与这两堆交互（消耗只影响**本场战斗**，**战斗结束后被消耗的牌回到卡组**）。改动要连 `tests/card_piles_smoke.gd` 一起改。
 - 代码入口：`Battle`（阶段机 + 出牌，`play_card` / `end_turn`）、`CardPiles`（跨堆规则）、`CardPile`（单个牌堆）、`DeckDefinition`（卡组）、`CardEffectDefinition`（效果）。字段与方法名见 [`bible/08_naming.md`](bible/08_naming.md)。
-- **加一张卡**：在 `data/cards/` 新建 `<card_id>.tres`（`CardDefinition`：`card_id`、`display_name`、`description`、`illustration_texture`、**`effects`**、**`target`**），插画放 `assets/textures/cards/<role_id>/<card_id>.png` 且**尺寸必须是 196×119**（画布尺寸 = 显示尺寸）。**不要加费用字段**——费用体系未定。已有样例见 `data/cards/hand_thunder.tres`（掌心雷：`DAMAGE 6` + `inject_bonus 4`，`target = 1` = 需要敌人）。
+- **加一张卡**：在 `data/cards/` 新建 `<card_id>.tres`（`CardDefinition`：`card_id`、`role_id`、`display_name`、`description`、`illustration_texture`、**`effects`**、**`target`**、`is_passive`），插画放 `assets/textures/cards/<role_id>/<card_id>.png` 且**尺寸必须是 196×119**（画布尺寸 = 显示尺寸）。**不要加费用字段**——费用体系未定。已有样例见 `data/cards/hand_thunder.tres`（掌心雷：`DAMAGE 4` + `inject_bonus 3`，`target = 1` = 需要敌人）。
 - **`target` 决定这张卡怎么出**：`NONE` = 点了直接结算；`ENEMY` = 先瞄准一个敌人再释放（`Battle.play_card()` 会拒绝这类卡）。**别按 `card_id` 写分支。**
 - **让某角色带这张卡**：改它的卡组 `data/decks/<role_id>.tres`（`DeckEntryDefinition` = 卡 + 张数）。**加牌只改配置，不写脚本。**
+- **卡组编辑**：从角色选择的 `DeckEditButton` 进入 `DeckEditor.tscn`。云岚当前卡池为 10 张主动卡与 2 张被动卡；可选 1 张被动卡、最多 10 种主动卡，主动卡未满时以掌心雷补足至 10 张。确认保存到本次运行的 `RunSession` 并返回角色选择；取消不保存。被动卡效果暂未接入战斗。规则与布局见 [`bible/05_ui_hud/deck_editor.md`](bible/05_ui_hud/deck_editor.md)。
 - **加一种效果**：往 `CardEffectDefinition.Kind` **末尾**追加（枚举以整数存 `.tres`，插在中间会静默改坏已有卡牌），并在 `Battle._apply_effect()` 实现；**效果只能挂在阶段上**。
 - **牌堆持有的是卡资源的引用**：同名牌是同一个 `CardDefinition` 实例，判断张数用 `size()`，别比对引用。
 - 抽牌**是随机取**（不是"从顶上抽"），所以搬运弃牌堆时不需要真的打乱顺序。
@@ -193,9 +196,9 @@ func _init() -> void:
 ### 加 / 改角色的数值（污染值上限、抽牌数、能量与进度）
 
 - 数值都在**角色定义资源**里（`data/roles/<role_id>.tres`），`data/role_select_settings.tres` 只保存角色列表；**改数值不用改脚本**：`pollution_max`（战斗使用的污染值数值上限）、`pollution_max_text`（上限的显示文案）、`draw_count`（抽牌数）、`energy_name` / `progress_name`（叫法，云岚 = 「炁」/「进度」）、`starting_energy`、`energy_per_turn`、`progress_per_damage`、`progress_per_energy`。未填写数值用 `0`，未填写文案用空字符串。
-- 能量的**规则与挂点**见 [`bible/03_rules.md`](bible/03_rules.md) 与 [`bible/01_core_loop.md`](bible/01_core_loop.md)：开局给（战斗开始）、每回合回复（玩家回合的**回合开始阶段**，**从第 2 轮起**）、伤害换进度（伤害结算时）。**别自己发明新时机**。
-- 能量**怎么花**已定一条：瞄准时**注入**（每点扣 1 点炁、取消退回，决策 #52）。**上限、一张牌能注几次、进度换炁的溢出**都还没定。
-- 云岚的卡牌机制是**注能 X**（见 [`bible/09_cards.md`](bible/09_cards.md)）；注入已接进伤害计算（`amount + inject_bonus × 注入点数`）。
+- 能量的**规则与挂点**见 [`bible/03_rules.md`](bible/03_rules.md) 与 [`bible/01_core_loop.md`](bible/01_core_loop.md)：每关首场战斗按角色初始值开局；同关后续战斗保留剩余常规炁并增加 `CombatRules.energy_per_encounter`，临时炁不跨战斗保留；每场战斗第 2 轮起在玩家回合开始阶段回复；伤害换进度在伤害结算时。**别自己发明新时机**。
+- 能量**怎么花**已定一条：卡牌实际打出时注入已提取炁（每点扣 1 点）；瞄准取消保留已提取炁，未瞄准时右键逐点退还。**上限、一张牌能注几次、进度换炁的溢出**都还没定。
+- 云岚的卡牌机制是**注能 X**（见 [`bible/09_cards.md`](bible/09_cards.md)）；注入已接入多种主动卡效果，不限于伤害。
 
 ### 加 / 改卡面（一张卡的图像）
 
@@ -213,7 +216,7 @@ func _init() -> void:
 - **能量 / 奥义圆圈显示角色图案**：`RoleDefinition.energy_texture`（云岚 = `yunlan_energy.png`）/ `ultimate_texture`（`yunlan_ultimate.png`）。取图顺序是 **角色图案 → `InGameSettings.character_energy_texture` / `character_ultimate_texture`（暂定值）→ 元素自己的占位圆圈**。图案是单态贴图，状态靠 `modulate` 明暗；显示图案时会套 `assets/shaders/circular_mask.gdshader` 把白底方图裁成圆形。
 - 战斗中的 `UltimateButton` 在玩家出牌阶段调用 `Battle.activate_ultimate()`；奥义名称与说明来自角色资源，能量提示显示临时炁数量。云岚「无尽炁海」按当前未消耗的非临时炁计量（包括已提取但未注入的常规炁），每玩家回合最多一次；卡牌消耗时临时炁优先，剩余临时炁在玩家回合结束时清除。
 - **多个敌人**：`InGame.set_enemies(textures)` 是唯一入口；排布算法在 `InGameSettings.enemy_layout()`（等分 + 前后错位 + 列宽限制贴图宽度）。
-- **中央战场（400–1500 × 180–680）不放常驻 UI**。敌人名称与血条默认隐藏，悬停敌人显示，右上角按钮切换全体；状态图标随敌人血条显隐，意图图标显示在敌人头顶。玩家状态在角色上方常驻显示；状态 / 意图图标悬停均显示名称与描述，当前描述用空格占位。由 `tests/combat_indicators_smoke.gd` 与 `tests/enemy_health_bar_smoke.gd` 覆盖。
+- **中央战场（400–1500 × 180–680）不放常驻 UI**。敌人名称与血条默认隐藏，悬停本体、血条或状态栏时显示，右上角按钮切换全体；状态图标随血条显隐，意图图标显示在敌人头顶，眩晕时覆盖原意图。玩家状态在角色上方常驻显示；状态提示使用状态设定中的简介。由 `tests/combat_indicators_smoke.gd` 与 `tests/enemy_health_bar_smoke.gd` 覆盖。
 - 布局规则见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md) 的「战斗场景约定」；想直接看效果跑 `godot --path . --script res://tools/scene_preview.gd`（截图输出到用户数据目录）。
 
 ### 改手牌交互 / 准星瞄准
@@ -223,10 +226,10 @@ func _init() -> void:
 - **吸附范围是"人物方框"**（`InGame._enemy_rect()` = `StandingSprite` 的显示矩形），不是"离中心多少像素"——鼠标在人物轮廓之外的空地上不会吸附。方框重叠时取"离中心最近"的那个。**默认吸附与脱离都是这个方框**；真要加滞后只调 `aim_release_margin`。
 - **一张卡"需不需要目标"** 由 `CardDefinition.target`（枚举 `Target`：`NONE` / `ENEMY`）决定，**不要按 `card_id` 写分支**。有目标的卡 `Battle.play_card()` 会**拒绝**，必须 `begin_aim()` → `release_aim()`。
 - **瞄准中的卡仍属于手牌堆**（四堆守恒）。界面按**张数**少画一张，不要试图用引用比较筛掉"那一个"——同名牌是同一个资源实例。
-- **右键取消要退回注入的能量**（`cancel_aim()` 里退）；结束回合时也会自动取消，别把这段逻辑删掉，否则玩家的炁会被静默吞掉。
+- **右键取消瞄准不退回已提取的炁**：炁继续环绕鼠标，仍可用于下一张卡；未瞄准时每次右键只退还 1 点，结束回合时退还全部剩余未使用炁。
 - **给一种新目标类型**（例如友方）：`Target` 枚举**只能追加在末尾**，并在 `InGame._find_snap_target()` 里加一类候选对象。
 - 交互细则见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md) 的「手牌与瞄准」。
-- **敌人逻辑已接通、贴图仍是占位**：战斗行为由 `enemies/<enemy_id>.gd` 与 `data/enemies/<enemy_id>.tres` 协作驱动；名称与生命值用隐藏式标签 / 红色血条显示（悬停单体或按钮全显），护盾等状态显示在血条下方，下一次敌人行动以分类图标显示在头顶；图标数值与悬停提示读取战斗数据资源。
+- **敌人逻辑已接通、贴图仍是占位**：战斗行为由 `enemies/<enemy_id>.gd` 与 `data/enemies/<enemy_id>.tres` 协作驱动；名称与生命值用隐藏式标签 / 红色血条显示（悬停敌人本体至状态栏或按钮全显），护盾等状态显示在血条下方，下一次敌人行动以分类图标显示在头顶；眩晕时使用眩晕意图图标覆盖原意图。图标数值读取战斗数据，状态提示读取 `docs/setting/states.md` 简介。
 
 ### 加一种效果（卡牌 / 状态 / 角色机制 / 敌人技能）
 
@@ -247,8 +250,8 @@ func _init() -> void:
 
 **想知道"具体还差什么、下一步做什么"，看 [`Priority_Backlog.md`](Priority_Backlog.md)**——那里按优先级列全了，本节只给概览。
 
-- **可运行**：主界面、地图界面（含地图切换）、角色选择界面、战斗场景（布局完整，**可抽牌、出牌、瞄准、注入能量；敌人会行动并受伤，污染值与胜负判定已接通**）、ESC 菜单。
+- **可运行**：主界面、地图界面（含地图切换）、角色选择界面（含运行期卡组编辑）、战斗场景（布局完整，**可抽牌、出牌、瞄准、注入能量；敌人会行动并受伤，污染值与胜负判定已接通**）、ESC 菜单。
 - **已实现但仍缺交互 / 内容**：弃牌阶段的选择交互未做；当前只配置了山经关卡号 `1` 的阶段 1–2；敌人美术仍为占位剪影，阶段背景 / 地面尚未按所选关卡切换。
-- **角色数值已齐、玩法还没实现**：云岚的污染值上限、抽牌数、能量（炁）与进度都进了角色条目；**能量能注入但上限、进度换炁仍未定**。
+- **角色数值已齐、玩法还没实现**：云岚的污染值上限、抽牌数、能量（炁）与进度都进了角色条目；**主动卡效果已接入，被动卡效果、能量上限与进度换炁仍未定 / 未实现**。
 - **仍待实现或拍板**：弃牌阶段的选择交互、奇遇与更多关卡阶段；能量上限与进度换炁规则仍待决定。
 - **明确待定**：见 [`Priority_Backlog.md`](Priority_Backlog.md) 第 10 节"需要项目所有者拍板的问题"——**别自己决定**。

@@ -1,0 +1,55 @@
+extends Resource
+class_name DeckEditorSettings
+
+@export var role_select_scene_path: String = "res://scenes/RoleSelect.tscn"
+@export var card_scene: PackedScene
+@export var cards: Array[CardDefinition] = []
+@export var panel_texture: Texture2D
+@export var selection_mark_texture: Texture2D
+@export var scroll_track_texture: Texture2D
+@export var scroll_thumb_normal_texture: Texture2D
+@export var scroll_thumb_hover_texture: Texture2D
+@export var scroll_thumb_pressed_texture: Texture2D
+
+@export_group("布局")
+@export var panel_rect: Rect2 = Rect2(100, 70, 1460, 900)
+@export var viewport_rect: Rect2 = Rect2(32, 72, 1300, 800)
+@export var scroll_track_rect: Rect2 = Rect2(1350, 72, 22, 800)
+@export var selection_label_rect: Rect2 = Rect2(32, 20, 1300, 38)
+@export var confirm_button_rect: Rect2 = Rect2(1620, 750, 220, 100)
+@export var cancel_button_rect: Rect2 = Rect2(1620, 870, 220, 100)
+@export var card_display_size: Vector2 = Vector2(176, 256)
+@export var card_scale: float = 0.8
+@export var selection_mark_size: Vector2 = Vector2(36, 36)
+@export var selection_mark_inset: Vector2 = Vector2(4, 4)
+@export var card_columns: int = 6
+@export var card_gap: float = 18.0
+@export var card_row_gap: float = 18.0
+@export var section_header_height: float = 36.0
+@export var section_gap: float = 24.0
+@export var content_top_padding: float = 8.0
+@export var content_bottom_padding: float = 20.0
+@export var scroll_wheel_step: float = 72.0
+@export var scroll_thumb_minimum_height: float = 72.0
+@export var passive_section_text: String = "被动卡（最多选择 1 张）"
+@export var active_section_text: String = "其他卡牌（每种最多选择 1 张）"
+@export var selection_count_template: String = "非被动卡：%d / %d"
+@export var confirm_button_text: String = "确定"
+@export var cancel_button_text: String = "取消"
+@export var max_active_selections: int = 10
+@export var target_active_card_count: int = 10
+@export var filler_card_id: String = "hand_thunder"
+
+@export_group("文字与按钮")
+@export var section_font_size: int = 24
+@export var section_text_color: Color = Color("#342B22")
+@export var selection_font_size: int = 22
+@export var selection_text_color: Color = Color("#342B22")
+@export var button_font_size: int = 30
+@export var button_text_color: Color = Color("#F7F1E8")
+@export var button_normal_color: Color = Color("#514237")
+@export var button_hover_color: Color = Color("#765A3F")
+@export var button_pressed_color: Color = Color("#3E3027")
+@export var button_border_color: Color = Color("#C7AE80")
+@export var button_corner_radius: int = 18
+@export var button_border_width: int = 2

@@ -36,12 +36,12 @@ func _run_test() -> void:
 	for one in expanded:
 		assert(one == card, "10 张都应是掌心雷")
 
-	# ---- 卡牌效果：伤害 6，注能加成按注入点数结算 ----
+	# ---- 卡牌效果：伤害 4，注能加成按注入点数结算 ----
 	assert(card.effects.size() == 1, "掌心雷应有 1 条效果")
 	var effect: CardEffectDefinition = card.effects[0]
 	assert(effect.kind == CardEffectDefinition.Kind.DAMAGE, "效果种类应是伤害")
-	assert(effect.amount == 6, "基础伤害应是 6")
-	assert(effect.inject_bonus == 4, "每注入 1 点炁 +4")
+	assert(effect.amount == 4, "基础伤害应是 4")
+	assert(effect.inject_bonus == 3, "每注入 1 点炁 +3")
 
 	var role := _yunlan()
 	assert(role != null)
@@ -118,7 +118,7 @@ func _run_test() -> void:
 		"点卡后提取的炁仍应保持待注入状态")
 	assert(not battle.extract_point(), "瞄准中不能再提取炁")
 	assert(battle.energy == 1, "瞄准时提取应失败且不扣能量")
-	assert(battle.aimed_damage() == 14, "使用卡牌时注入两点应预计 14 点伤害")
+	assert(battle.aimed_damage() == 10, "使用卡牌时注入两点应预计 10 点伤害")
 
 	# 取消使用：提取的炁不退回，仍可围绕鼠标等待下一张卡
 	battle.cancel_aim()
@@ -133,15 +133,15 @@ func _run_test() -> void:
 	assert(battle.extracted_points() == 0, "使用卡牌后已提取的炁应全部消耗")
 	assert(battle.pile_sizes()["hand"] == 3, "释放后手牌应少一张")
 	assert(battle.pile_sizes()["discard"] == 1, "释放的牌应进弃牌堆")
-	assert(battle.last_damage == 14, "注入 2 点时造成 14 点（实际 %d）" % battle.last_damage)
-	assert(battle.total_damage == 14, "累计伤害应为 14")
+	assert(battle.last_damage == 10, "注入 2 点时造成 10 点（实际 %d）" % battle.last_damage)
+	assert(battle.total_damage == 10, "累计伤害应为 10")
 	assert(phases.is_empty(), "出牌不改变阶段（效果在出牌阶段即时结算）")
 
 	# 不在手牌里的牌不能出 / 不能瞄准
 	var stranger := CardDefinition.new()
 	stranger.card_id = "not_in_hand"
 	assert(not battle.begin_aim(stranger), "不在手牌里的牌不能瞄准")
-	assert(battle.total_damage == 14, "出牌失败不该产生伤害")
+	assert(battle.total_damage == 10, "出牌失败不该产生伤害")
 	assert(battle.pile_sizes()["hand"] == 3, "出牌失败不该改变手牌")
 
 	# ---- 牌堆守恒：任何时刻四堆总数 = 卡组张数 ----

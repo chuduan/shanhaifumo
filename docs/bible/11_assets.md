@@ -6,7 +6,7 @@
 
 ## 贴图（`assets/textures/`）
 
-全部为 PNG，由 `data/` 下的配置资源以 `Texture2D` 字段引用，**不在代码里生成**。
+贴图为 PNG 或 SVG，由 `data/` 下的配置资源以 `Texture2D` 字段引用，**不在代码里生成**。
 
 贴图**按用途分子目录**，一个界面/系统一个目录。下表「文件」列的路径均相对 `assets/textures/`。
 
@@ -14,13 +14,13 @@
 |---|---|---|
 | `mainmenu/` | 主界面贴图，以及**与 ESC 菜单共用**的按钮贴图 | `menu_background.png`、`menu_button_normal.png`、`menu_button_hover.png`、`menu_button_pressed.png`、`esc_menu_panel.png`（ESC 菜单面板） |
 | `map/` | 地图界面贴图（各张地图的背景、卷轴的**轴体与桌面**、阴阳鱼） | `mountain_map_background.png`、`sea_map_background.png`、`scroll_axle.png`、`scroll_desk.png`、`level_button_normal.png`、`level_button_hover.png`、`level_button_pressed.png`、`dark_fish_normal.png`、`dark_fish_hover.png`、`dark_fish_pressed.png`、`light_fish_normal.png`、`light_fish_hover.png`、`light_fish_pressed.png` |
-| `ui_hud/` | **通用 UI 贴图**：按钮、面板底、方框外框，以及**战斗场景 HUD** 的占位按钮 / 圆圈 / 牌堆图标 / **准星** | `back_button_normal/hover/pressed.png`、`prev_button_normal/hover/pressed.png`、`next_button_normal/hover/pressed.png`、`deck_edit_button_normal/hover/pressed.png`、`start_battle_button_normal/hover/pressed.png`、`description_panel.png`、`role_slot_frame.png`、`pollution_icon.png`；战斗 HUD：`hud_square_button_normal/hover/pressed.png`、`hud_circle_normal/hover/pressed.png`、`hud_pile_normal/hover/pressed.png`、`hud_end_turn_normal/hover/pressed.png`、`hand_slot_placeholder.png`、`crosshair_placeholder.png`、`crosshair_snap_placeholder.png` |
+| `ui_hud/` | **通用 UI 贴图**：按钮、面板底、方框外框，以及**战斗场景 HUD** 的占位按钮 / 圆圈 / 牌堆图标 / **准星** | `back_button_normal/hover/pressed.png`、`prev_button_normal/hover/pressed.png`、`next_button_normal/hover/pressed.png`、`deck_edit_button_normal/hover/pressed.png`、`start_battle_button_normal/hover/pressed.png`、`description_panel.png`、`role_slot_frame.png`、`pollution_icon.png`；战斗 HUD：`hud_square_button_normal/hover/pressed.png`、`hud_circle_normal/hover/pressed.png`、`hud_pile_normal/hover/pressed.png`、`hud_end_turn_normal/hover/pressed.png`、`hand_slot_placeholder.png`、`crosshair_placeholder.png`、`crosshair_snap_placeholder.png`；卡组编辑：`deck_editor_panel.svg`、`deck_editor_selected.svg`、`deck_editor_scroll_track.svg`、`deck_editor_scroll_thumb_normal/hover/pressed.svg` |
 | `battle/` | **战斗场景专用贴图**（不含 HUD，HUD 在 `ui_hud/`）：**每个关卡阶段一张地面**，与阶段背景一一对应 | `battle_ground_0_1…battle_ground_6_5.png`，共 7 关 × 5 阶段 = 35 张，全部是同一张（含站立线）；阶段背景仍用 `levels/` |
-| `cards/` | **卡牌贴图**，**按角色分子目录**：该角色的**外框**（`card_frame.png`）与**卡插画**（`<card_id>.png`）都放在 `cards/<role_id>/` 下；`cards/` 根目录留给"全体共用"的贴图（现在没有） | `yunlan/card_frame.png`（云岚的外框，**同时兼作共用外框**）、`yunlan/illustration_placeholder.png`（插画占位样例）、`yunlan/hand_thunder.png`（掌心雷的插画） |
+| `cards/` | **卡牌贴图**，**按角色分子目录**：该角色的**外框**（`card_frame.png`）与**卡插画**（`<card_id>.png`）都放在 `cards/<role_id>/` 下；`cards/` 根目录留给"全体共用"的贴图（现在没有） | `yunlan/card_frame.png`（云岚的外框，**同时兼作共用外框**）、`yunlan/illustration_placeholder.png`（插画占位样例）、云岚 12 张卡牌的插画 |
 | `enemies/` | 敌人贴图，**命名与敌人名一致**最省事 | `enemy_placeholder.png`（**占位剪影**，敌人美术尚未制作，战斗场景临时用它）。敌人**本体**见 [`10_enemy.md`](10_enemy.md)；`texture_path` 留空不影响敌人使用 |
 | `levels/` | 关卡内场景贴图：**每个关卡 5 张阶段背景** | `level0_1…level6_5_background.png`，共 7 关 × 5 阶段 = 35 张，全部是同一张纯色底（见下方逐项表与 [`12_levels.md`](12_levels.md)） |
 | `roles/` | **角色贴图**：剪影、海报、奥义图案、**能量图标**、局内形象，以及角色还没有美术时的占位；命名以 `role_id` 为前缀 | 云岚：`yunlan_poster.png`（海报）、`yunlan_cut.png`（剪影）、`yunlan_ultimate.png`（奥义图案，角色选择界面 + 战斗场景奥义圆圈）、`yunlan_energy.png`（**能量图标**，战斗场景能量圆圈）、`yunlan_ingame.png`（局内形象）；占位：`ultimate_button.png`（奥义按钮圆形底衬）、`role_poster_placeholder.png`（海报兜底） |
-| `state/` | 战斗状态与敌人意图图标；当前为纯色占位圆形图标，之后可替换贴图并在 `in_game_settings.tres` 更新对应 `Texture2D` | 状态：`labor.png`、`weak.png`、`shield.png`、`stun.png`；意图：`intent_attack.png`、`intent_defense.png`、`intent_buff.png`、`intent_debuff.png` |
+| `state/` | 战斗状态与敌人意图图标；当前为纯色占位图标，可在 `in_game_settings.tres` 更新对应 `Texture2D` | 状态：`labor.png`、`weak.png`、`shield.png`、`stun.png`、`bleed.svg`、`dantian.svg`、`unload.svg`、`myriad_qi_return_to_origin.svg`；意图：`intent_attack.png`、`intent_defense.png`、`intent_buff.png`、`intent_debuff.png`；眩晕意图复用 `stun.png` |
 
 | 文件 | 用途 | 画布 | 颜色来源 | 引用者 / 节点 |
 |---|---|---|---|---|
@@ -53,7 +53,18 @@
 | `roles/role_poster_placeholder.png` | 角色海报占位（兜底背景） | 1920×1080 | 纯色 `#E9E1D2` | `RoleSelectSettings.poster_fallback_texture` → `RoleSelect/Background`（角色没有海报时用） |
 | `cards/yunlan/card_frame.png` | **云岚的卡牌外框**（按角色统一；**目前同时兼作全体共用外框**）。一张贴图里画了三样：**宣纸底 + 外框线 + 插画框线**（线宽 4px） | 220×320 | 宣纸 `#E9E1D2` 底 + 墨 `#2F2B26` 描边（画在图片内） | `RoleDefinition.card_frame_texture`（云岚）与 `CardSettings.default_frame_texture` → 卡面 `Card/Frame` |
 | `cards/yunlan/illustration_placeholder.png` | **插画占位 / 样例**：卡还没有插画时填在插画框里；也是"复制样例插画"的来源 | 196×119 | 纯色 `#C8BFB0`（淡墨，画在图片内） | `CardSettings.illustration_placeholder_texture` → 卡面 `Card/Illustration` |
-| `cards/yunlan/hand_thunder.png` | **掌心雷的插画**（暂时是上一行那张样例的**逐字节复制**） | 196×119 | 同上 | `CardDefinition.illustration_texture`（`data/cards/hand_thunder.tres`）→ 卡面 `Card/Illustration` |
+| `cards/yunlan/hand_thunder.png` | **掌心雷的插画**（暂时是上一行那张样例的**逐字节复制**）；目前其余云岚卡牌也复制了此图 | 196×119 | 同上 | `CardDefinition.illustration_texture`（`data/cards/hand_thunder.tres`）→ 卡面 `Card/Illustration` |
+| `cards/yunlan/qi_body_origin_flow.png` | 炁体源流插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/qi_body_origin_flow.tres`）→ 卡面 `Card/Illustration` |
+| `cards/yunlan/five_calamities_of_malignant_qi.png` | 煞炁五劫插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/five_calamities_of_malignant_qi.tres`）→ 卡面 `Card/Illustration` |
+| `cards/yunlan/qi_spirit_wind_blade.png` | 炁灵风刃插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/qi_spirit_wind_blade.tres`）→ 卡面 `Card/Illustration` |
+| `cards/yunlan/qi_circulating_through_dantian.png` | 炁行丹田插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/qi_circulating_through_dantian.tres`）→ 卡面 `Card/Illustration` |
+| `cards/yunlan/breathing_technique.png` | 吐纳术插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/breathing_technique.tres`）→ 卡面 `Card/Illustration` |
+| `cards/yunlan/neutralizing_force_unloading_power.png` | 化劲·卸力插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/neutralizing_force_unloading_power.tres`）→ 卡面 `Card/Illustration` |
+| `cards/yunlan/origin_flow_protection.png` | 源流护体插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/origin_flow_protection.tres`）→ 卡面 `Card/Illustration` |
+| `cards/yunlan/calming_qi_focusing_spirit.png` | 静炁凝神插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/calming_qi_focusing_spirit.tres`）→ 卡面 `Card/Illustration` |
+| `cards/yunlan/qi_blade_formless.png` | 炁刃·无形插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/qi_blade_formless.tres`）→ 卡面 `Card/Illustration` |
+| `cards/yunlan/cloud_dew_condense_qi.png` | 云露凝炁插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/cloud_dew_condense_qi.tres`）→ 卡面 `Card/Illustration` |
+| `cards/yunlan/myriad_qi_return_to_origin.png` | 万炁归元插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/myriad_qi_return_to_origin.tres`）→ 卡面 `Card/Illustration` |
 | `roles/yunlan_energy.png` | **云岚的能量图标**（螺旋）：战斗场景手牌区左下角的圆圈里显示它 | 100×100 | 白底 + 黑螺旋，**完全不透明**（显示时由 `assets/shaders/circular_mask.gdshader` 裁成圆） | `RoleDefinition.energy_texture` → `InGame/HUD/HandArea/EnergyButton` |
 | `battle/battle_ground{关卡号}_{阶段号}.png` | **战斗地面带**：远端边界线 + **站立线**（世界坐标 y=770，人物脚底就压在这条线上），一直铺到屏幕底部。**每个关卡阶段一张**，与阶段背景一一对应 | 1920×520 | 淡墨 `#C8BFB0`；站立线以下压深为 `#B3AA9B`（近处地面）；两条线为墨 `#2F2B26`（3px） | `InGameSettings.ground_texture` → `InGame/Ground`；**当前固定用 `battle_ground_0_1`**，关卡与阶段接上传递后改为按当前关卡/阶段取图 |
 | `enemies/enemy_placeholder.png` | **敌人占位剪影**（头 + 身，半透明墨色）。敌人美术尚未制作 | 240×360 | 墨 `#2F2B26`、alpha 210（画在图片内） | `InGameSettings.enemy_texture` → `Battlefield/Enemies/Enemy*`；按比例缩进落位框（**立绘类贴图，画布 ≠ 显示尺寸**，与下方「画布尺寸」约定里的例外一致） |
@@ -64,11 +75,21 @@
 | `ui_hud/hand_slot_placeholder.png` | **手牌占位卡槽**（只在战斗未启动时出现；战斗中的手牌是真实卡面 `Card.tscn`） | 176×256 | 宣纸 `#E9E1D2` 底 + 墨 `#2F2B26` 描边 3px | `InGameSettings.hand_slot_texture` → `HUD/HandArea/Slot*` |
 | `ui_hud/crosshair_placeholder.png` | **准星占位图**（瞄准时**没吸到目标**，跟随鼠标） | 64×64 | 墨 `#2F2B26` 圆环 + 十字，中心留空 | `InGameSettings.crosshair_texture` → `AimLayer/Crosshair` |
 | `ui_hud/crosshair_snap_placeholder.png` | **准星占位图**（瞄准时**已吸附到目标**） | 64×64 | 宣纸色 `#E9E1D2` 圆环 + 墨色十字（与上一张刻意可区分） | `InGameSettings.crosshair_snap_texture` → `AimLayer/Crosshair` |
+| `ui_hud/deck_editor_panel.svg` | 卡组编辑界面的圆角面板底，不覆盖整个屏幕 | 1460×900 | 淡褐色填充 `#D8CBB0`、描边 `#88755C` | `DeckEditorSettings.panel_texture` → `DeckEditor/Panel` |
+| `ui_hud/deck_editor_selected.svg` | 卡组编辑时显示在已选卡牌右上角的勾选图标 | 48×48 | 深绿圆底、浅色勾线 | `DeckEditorSettings.selection_mark_texture` → `DeckEditor/Card*/SelectionMark` |
+| `ui_hud/deck_editor_scroll_track.svg` | 卡组编辑界面的滚动条轨道 | 22×64 | 墨褐色圆角条 `#574B3F` | `DeckEditorSettings.scroll_track_texture` → `DeckEditor/ScrollTrack/TrackTexture` |
+| `ui_hud/deck_editor_scroll_thumb_normal.svg` | 卡组编辑滚动滑块普通态 | 22×64 | 宣纸褐色 `#E4D6BA`，褐色描边 | `DeckEditorSettings.scroll_thumb_normal_texture` → `DeckEditor/ScrollTrack/ScrollThumb` |
+| `ui_hud/deck_editor_scroll_thumb_hover.svg` | 卡组编辑滚动滑块悬停态 | 22×64 | 暖金色 `#F0CC7A`，褐色描边 | `DeckEditorSettings.scroll_thumb_hover_texture` → 同上 |
+| `ui_hud/deck_editor_scroll_thumb_pressed.svg` | 卡组编辑滚动滑块按下态 | 22×64 | 深褐色 `#BD8750`，深色描边 | `DeckEditorSettings.scroll_thumb_pressed_texture` → 同上 |
+| `state/bleed.svg` | 流血状态图标 | 64×64 | 暗红圆底与血滴图案 | `InGameSettings.status_icon_definitions` → 流血状态 |
+| `state/dantian.svg` | 炁行丹田延迟炁状态图标 | 64×64 | 深蓝圆底与金色内环 | `InGameSettings.status_icon_definitions` → 延迟炁状态 |
+| `state/unload.svg` | 卸力状态图标 | 64×64 | 蓝绿色圆底与浅色三角图案 | `InGameSettings.status_icon_definitions` → 卸力状态 |
+| `state/myriad_qi_return_to_origin.svg` | 万炁归元状态图标 | 64×64 | 蓝绿色圆底、金色回环与浅色中心 | `InGameSettings.status_icon_definitions` → 万炁归元状态 |
 | `levels/level{关卡号}_{阶段号}_background.png` | 关卡内**阶段背景**：每个关卡 5 个阶段各一张（1–2 普通敌人、3 精英敌人、4 奇遇、5 领主敌人，见 [`12_levels.md`](12_levels.md)） | 1920×1080 | 纯色 `#E9E1D2`（宣纸米白，画在图片内） | `InGameSettings.background_texture` → `InGame/Background`；**当前固定用 `level0_1`**，关卡与阶段接上传递后改为按当前关卡/阶段取图 |
 | `map/dark_fish_normal.png`、`map/dark_fish_hover.png`、`map/dark_fish_pressed.png` | 深色龙纹阴鱼三态 | 288×395（三张同画布） | 按切割示意下方红圈左半圆弧分割；普通、暖金悬停、加深按下状态烘焙在图内 | `MapSettings.dark_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/DarkFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
 | `map/light_fish_normal.png`、`map/light_fish_hover.png`、`map/light_fish_pressed.png` | 浅色龙纹阳鱼三态 | 291×395（三张同画布） | 按切割示意上方红圈右半圆弧分割；普通、暖金悬停、加深按下状态烘焙在图内 | `MapSettings.light_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/LightFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
 
-每个 PNG 旁有 Godot 生成的 `.png.import` 旁文件；两者都要保留，导入产物本身在 `.godot/` 内、不手工编辑。
+每张 PNG / SVG 旁有 Godot 生成的 `.png.import` / `.svg.import` 旁文件；两者都要保留，导入产物本身在 `.godot/` 内、不手工编辑。
 
 ## 贴图约定
 
@@ -102,15 +123,16 @@
 | `menu_settings.tres` | `MenuSettings` | 主界面背景贴图、按钮三态贴图、按钮尺寸/字号/文字色/间距，以及按钮列表（`MenuButtonDefinition` 的 `button_id`、`text`、`action`、`target_scene_path`） | [`05_ui_hud.md`](05_ui_hud.md) |
 | `map_settings.tres` | `MapSettings` | 卷轴的**轴体 / 桌面两张贴图**与开合时长（尺寸由贴图推得）、阴阳鱼**三态贴图（6 张）**与拼合布局/开卷间距/旋转时长、关卡按钮三态贴图与尺寸/字号/颜色，以及**地图列表**（`MapDefinition`：`map_id`、`background_texture`、`entry_fish`、关卡按钮列表；每个 `LevelButtonDefinition.encounters` 配置阶段号与敌人 ID） | [`05_ui_hud.md`](05_ui_hud.md)、[`12_levels.md`](12_levels.md) |
 | `role_select_settings.tres` | `RoleSelectSettings` | 角色选择界面的全部贴图（四类三态按钮、描述面板底、方框外框、数字小圆、奥义底衬与海报兜底）、**奥义按钮的明暗参数**、全部布局坐标与尺寸、描述面板文字的字号/颜色/偏移，以及**角色列表**（`RoleDefinition`：`role_id` 与四段文案、海报/剪影/奥义图案） | [`05_ui_hud.md`](05_ui_hud.md)、[`14_roles.md`](14_roles.md) |
+| `deck_editor_settings.tres` | `DeckEditorSettings` | 卡组编辑界面的卡牌资源池、面板 / 选中标记 / 滚动条贴图、布局 / 滚动 / 字体 / 按钮参数与文案、主动卡选择数量及填充卡 ID | [`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)、[`09_cards.md`](09_cards.md) |
 | `card_settings.tres` | `CardSettings` | **卡面**尺寸（220×320）、共用外框贴图与插画占位贴图、名称/插画/描述三区的坐标与尺寸、名称与描述的字号与颜色、描述的水平对齐 | [`05_ui_hud.md`](05_ui_hud.md)（「卡面约定」）、[`09_cards.md`](09_cards.md) |
-| `cards/hand_thunder.tres` | `CardDefinition` | **首张卡牌「掌心雷」**：`card_id`、卡名、卡面描述（伤害写在文字里）、插画贴图 | [`09_cards.md`](09_cards.md)（「已有卡牌」） |
+| `cards/*.tres` | `CardDefinition` | 云岚当前 12 张主动 / 被动卡牌的身份、描述与结构化效果；费用、类型与稀有度尚未定义 | [`09_cards.md`](09_cards.md) |
 | `in_game_settings.tres` | `InGameSettings` | **战斗场景**的全部布局：背景与地面贴图、玩家脚底中心与落位框、敌群区域 / 间距 / 纵深参数 / 默认数量、手牌区与占位卡槽、污染值面板、状态 / 意图图标定义与尺寸、**HUD 元素数组**（`HudSlotDefinition`：三态贴图、位置尺寸、文字、禁用观感），战斗结束文案与未配置阶段提示 | [`05_ui_hud.md`](05_ui_hud.md)（「战斗场景约定」） |
 | `combat_rules.tres` | `CombatRules` | 玩家劳役触发虚弱的阈值与持续时间、虚弱期间的伤害倍率 | [`03_rules.md`](03_rules.md) |
 | `enemies/huaihuai.tres` | `EnemyCombatDefinition` | 猾褢生命值、开战施加的劳役，以及各意图对应的伤害 / 多段数 / 护盾 / 条件字段 | [`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) |
 | `enemies/changyou.tres` | `EnemyCombatDefinition` | 长右生命值与各意图对应的伤害 / 多段数 / 虚弱 / 护盾数值 | [`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) |
 | `roles/yunlan.tres` | `RoleDefinition` | 云岚的**完整定义**（文案、污染值数值上限、其他玩法数值、六张贴图、卡组引用）。**独立成文件**，这样 `role_select_settings.tres` 与 `in_game_settings.tres`（`character_role`）引用的是同一份 | [`14_roles.md`](14_roles.md) |
-| `decks/yunlan.tres` | `DeckDefinition` | 云岚的**卡组**：掌心雷 × 10（`DeckEntryDefinition` = 卡 + 张数） | [`09_cards.md`](09_cards.md) |
-| `cards/hand_thunder.tres` | `CardDefinition` | **掌心雷**：卡名、卡面文字、插画、**效果**（`DAMAGE 6` + `inject_bonus 4`） | [`09_cards.md`](09_cards.md) |
+| `decks/yunlan.tres` | `DeckDefinition` | 云岚的**默认卡组**：掌心雷 × 10（`DeckEntryDefinition` = 卡 + 张数）；当前运行期编辑卡组由 `RunSession` 覆盖 | [`09_cards.md`](09_cards.md)、[`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md) |
+| `cards/hand_thunder.tres` | `CardDefinition` | **掌心雷**：卡名、卡面文字、插画、**效果**（`DAMAGE 4` + `inject_bonus 3`） | [`09_cards.md`](09_cards.md) |
 
 界面配置资源由场景或节点的 Inspector 属性引用（如 `MainMenu.menu_settings`）；共用战斗规则由 `Battle` 预加载，敌人战斗数据按 `enemy_id` 从 `data/enemies/` 加载。数值本身仍保存在配置资源中，不写在脚本里。
 

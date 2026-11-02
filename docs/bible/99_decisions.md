@@ -708,3 +708,45 @@
 - **决策内容：**在玩家回合开始时预告敌人下一次行动，并用图标与数值显示当前已实现的玩家 / 敌人状态及四类敌人意图。
 - **理由：**让玩家在出牌阶段提前了解敌人行动，并能直接辨认战斗中已有状态、层数与意图数值。
 - **影响：**更新敌人行动预选、战斗 HUD 配置与状态 / 意图占位图标，并新增对应冒烟测试；同步 `01_core_loop.md`、`04_combat.md`、`05_ui_hud/battle.md`、`07_file_layout.md`、`08_naming.md`、`10_enemy.md`、`11_assets.md`、`_index.md` 与 `docs/handoff.md`。同时更新 `tools/list_enemies.gd` 使用新的预告钩子。验证：Godot headless 导入成功，`combat_indicators_smoke.gd`、`battle_smoke.gd`、`enemy_combat_smoke.gd`、`enemy_library_smoke.gd`、`enemy_health_bar_smoke.gd`、`encounter_integration_smoke.gd`、`tools/list_enemies.gd` 通过；`git diff --check` 通过；`in_game_smoke.gd` 未到达最终成功标记，不计为通过。
+
+## 决策 #80 — 2026-11-02
+
+- **决策内容：**敌人本体、血条与状态栏共同维持悬停显示；状态提示读取设定简介，眩晕作为独立意图覆盖原意图图标。
+- **理由：**让玩家沿敌人及其状态 UI 移动时仍可查看状态，并使敌人无法行动时的意图预告明确可辨。
+- **影响：**更新 `scripts/in_game.gd`、`scripts/enemy_combat_action.gd`、`data/in_game_settings.tres`、`data/enemies/huaihuai.tres` 与血条 / 状态意图测试；同步 `05_ui_hud/battle.md`、`08_naming.md`、`10_enemy.md`、`11_assets.md`、`_index.md` 与 `docs/handoff.md`。保留用户对 `docs/setting/states.md` 的修改，仅将已实现状态的简介接入 HUD。验证：Godot 资源导入成功，`enemy_health_bar_smoke.gd`、`combat_indicators_smoke.gd`、`enemy_combat_smoke.gd`、`battle_smoke.gd` 与 `git diff --check` 通过。
+
+## 决策 #81 — 2026-11-02
+
+- **决策内容：**每关首场战斗按角色初始炁开局，同关后续战斗在保留剩余常规炁的基础上增加 1 点，临时炁不跨战斗保留。
+- **理由：**让炁在同一关的多场战斗间延续，同时为后续战斗提供少量补充。
+- **影响：**更新 `scripts/battle.gd`、`scripts/game_session.gd`、`scripts/combat_rules.gd`、`scripts/in_game.gd` 与 `data/combat_rules.tres`；补充 `battle_smoke.gd`、`enemy_combat_smoke.gd` 和 `encounter_integration_smoke.gd` 覆盖；同步 `01_core_loop.md`、`03_rules.md`、`08_naming.md`、`_index.md` 与 `docs/handoff.md`。验证：Godot headless 下 `battle_smoke.gd`、`enemy_combat_smoke.gd`、`encounter_integration_smoke.gd` 通过，`git diff --check` 通过。
+
+## 决策 #82 — 2026-11-02
+
+- **决策内容：**云岚在角色选择的卡组编辑子界面可选至多 1 张被动卡与 10 种不重复主动卡，主动卡未满时以掌心雷补足至 10 张；确认保存到本次运行的 `RunSession`，取消不保存；卡牌实际打出时注入全部已提取炁，有目标卡成功释放时结算；掌心雷改为基础伤害 4、每注入 1 炁增加 3 伤害，卸力效果叠加并以 100% 为上限，被动效果暂不接入战斗。
+- **理由：**为云岚卡牌提供可配置的主动效果与可取消的卡组编辑流程，同时保留原默认卡组作为运行期编辑的回退。
+- **影响：**新增 `DeckEditor` 场景 / 脚本 / 配置、卡牌资源与界面贴图；更新 `CardDefinition`、`CardEffectDefinition`、`DeckDefinition`、`Battle`、`GameSession`、`InGame` 与角色选择接线，并补充卡组编辑和卡牌效果冒烟测试。同步 `01_core_loop.md`、`02_entities.md`、`03_rules.md`、`04_combat.md`、`05_ui_hud/`、`08_naming.md`、`09_cards.md`、`11_assets.md`、`13_outer_flow.md`、`14_roles.md`、`_index.md`、`Priority_Backlog.md` 与 `docs/handoff.md`。验证：Godot headless 资源导入成功；战斗、敌人、遭遇、角色选择、状态 / 意图、血条、卡面、牌堆、卡牌效果、卡组编辑与局内冒烟测试通过；`git diff --check` 通过。
+
+## 决策 #83 — 2026-11-02
+
+- **决策内容：**云岚全部 10 张卡牌都配置插画资源；掌心雷插画作为临时占位图复制并按 `card_id` 命名；`CardView._ready()` 保留加入场景树前通过 `show_card()` 设置的内容。
+- **理由：**让卡组编辑界面展示完整卡面，修复卡面在节点初始化时被重置为空卡的问题。
+- **影响：**新增 9 张云岚卡牌插画副本并将其配置到卡牌资源；修复 `scripts/card_view.gd` 的初始化行为；补充 `card_view_smoke.gd` 与 `deck_editor_smoke.gd` 回归断言。同步 `05_ui_hud/card.md`、`05_ui_hud/deck_editor.md`、`09_cards.md` 与 `11_assets.md`。验证：Godot headless 下卡面与卡组编辑冒烟测试通过；`git diff --check` 通过。
+
+## 决策 #84 — 2026-11-02
+
+- **决策内容：**云岚卡池扩为 12 张；新增临时炁与万炁归元效果，并将静炁凝神改为随机移除玩家负面状态；卡牌简介保持简洁，状态按正面 / 负面 / 特殊分类。
+- **理由：**落实更新后的卡牌与状态设定，同时让新增状态效果在战斗逻辑、HUD 与卡组编辑器中保持一致。
+- **影响：**扩展 `CardEffectDefinition.Kind` 与 `Battle` 结算；更新 `CombatRules`、`CombatIndicatorDefinition`、卡牌资源、卡组池与状态图标；补充卡牌、状态分类、卡组编辑和 HUD 冒烟断言。同步 `02_entities.md`、`03_rules.md`、`05_ui_hud/battle.md`、`08_naming.md`、`09_cards.md`、`11_assets.md`、`_index.md`、`Priority_Backlog.md` 与 `docs/handoff.md`。验证：卡牌效果、状态图标、卡组编辑、战斗冒烟测试及 `git diff --check` 通过；`enemy_combat_smoke.gd` 在现有胜利断言（6 点生命仍受到 4 点伤害）失败。
+
+## 决策 #85 — 2026-11-02
+
+- **决策内容：**所有云岚卡牌的卡面描述应明确写出基础数值、注炁增益 / 阈值，以及重要的持续时间或上限。
+- **理由：**让玩家无需猜测或仅依赖悬浮提示，就能从卡面了解卡牌实际数值与注炁成长。
+- **影响：**更新 `data/cards/*.tres` 中 12 张卡牌的 `description`，调整 `tests/deck_editor_smoke.gd` 的描述断言；同步 `09_cards.md` 的描述字段约定。验证：卡组编辑与卡面冒烟测试通过，`git diff --check` 通过。
+
+## 决策 #86 — 2026-11-02
+
+- **决策内容：**卡牌描述中的状态效果必须注明持续回合数，护盾除外；同时保留基础数值与注炁成长说明。
+- **理由：**让玩家能直接从卡面判断状态持续多久及注炁后效果如何变化。
+- **影响：**补充炁灵风刃、炁行丹田、化劲·卸力、静炁凝神与万炁归元的状态时限或回合单位；更新 `tests/deck_editor_smoke.gd` 描述断言与 `09_cards.md` 的描述字段约定。验证：卡组编辑与卡面冒烟测试通过，`git diff --check` 通过。

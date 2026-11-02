@@ -11,13 +11,32 @@ func _initialize() -> void:
 func _run_test() -> void:
 	var settings := load(IN_GAME_SETTINGS) as InGameSettings
 	assert(settings != null)
-	assert(settings.status_icon_definitions.size() == 4)
-	assert(settings.intent_icon_definitions.size() == 4)
+	assert(settings.status_icon_definitions.size() == 8)
+	assert(settings.intent_icon_definitions.size() == 5)
 	for definition in settings.status_icon_definitions:
-		assert(definition.description == " ")
 		assert(definition.icon_texture.get_size() == Vector2(64, 64))
 	for definition in settings.intent_icon_definitions:
 		assert(definition.icon_texture.get_size() == Vector2(64, 64))
+	assert(settings.status_icon_definitions[0].description == "3层时获得虚弱")
+	assert(settings.status_icon_definitions[1].description == "减少造成的25%伤害")
+	assert(settings.status_icon_definitions[2].description == "抵挡伤害，回合开始时消失")
+	assert(settings.status_icon_definitions[3].description == "无法行动。")
+	assert(settings.status_icon_definitions[0].category
+		== CombatIndicatorDefinition.Category.NEGATIVE)
+	assert(settings.status_icon_definitions[1].category
+		== CombatIndicatorDefinition.Category.NEGATIVE)
+	assert(settings.status_icon_definitions[2].category
+		== CombatIndicatorDefinition.Category.POSITIVE)
+	assert(settings.status_icon_definitions[3].category
+		== CombatIndicatorDefinition.Category.SPECIAL)
+	assert(settings.status_icon_definitions[4].category
+		== CombatIndicatorDefinition.Category.NEGATIVE)
+	assert(settings.status_icon_definitions[5].category
+		== CombatIndicatorDefinition.Category.POSITIVE)
+	assert(settings.status_icon_definitions[6].category
+		== CombatIndicatorDefinition.Category.POSITIVE)
+	assert(settings.status_icon_definitions[7].category
+		== CombatIndicatorDefinition.Category.POSITIVE)
 
 	var scene := load(IN_GAME_SCENE) as PackedScene
 	assert(scene != null)
@@ -45,7 +64,7 @@ func _run_test() -> void:
 	var player_status_icons := screen.get_node("Battlefield/Player/StatusIcons") as Control
 	assert(player_status_icons.visible, "玩家已有状态时应常驻显示")
 	var labor_icon := player_status_icons.get_child(0) as Control
-	assert(labor_icon.tooltip_text == "劳役\n ")
+	assert(labor_icon.tooltip_text == "劳役\n3层时获得虚弱")
 	assert(labor_icon.get_node("Count").text == "1", "玩家状态层数显示在图标上")
 
 	var health_button := screen.get_node(
@@ -73,7 +92,7 @@ func _run_test() -> void:
 	assert(changyou_statuses.visible)
 	assert(changyou_statuses.get_child_count() == 1, "敌人护盾应显示为一个状态图标")
 	var shield_icon := changyou_statuses.get_child(0) as Control
-	assert(shield_icon.tooltip_text == "护盾\n ")
+	assert(shield_icon.tooltip_text == "护盾\n抵挡伤害，回合开始时消失")
 	assert(shield_icon.get_node("Count").text == "16",
 		"敌人状态层数显示在图标右下角")
 
@@ -101,12 +120,26 @@ func _run_test() -> void:
 	assert(huaihuai_behavior.get_intent() == "stunned")
 	assert(huaihuai_statuses.get_child_count() == 1)
 	var stun_icon := huaihuai_statuses.get_child(0) as Control
-	assert(stun_icon.tooltip_text == "眩晕\n ")
+	assert(stun_icon.tooltip_text == "眩晕\n无法行动。")
 	assert(stun_icon.get_node("Count").text == "1")
+	var huaihuai_intent := huaihuai.get_node("Intent") as Control
+	var stun_intent := settings.intent_icon_definitions[4]
+	assert(battle.enemy_intent_action(1).intent_type == EnemyCombatAction.IntentType.STUN,
+		"眩晕应作为独立的敌人意图类型")
+	assert((huaihuai_intent.get_node("Icon") as TextureRect).texture
+		== stun_intent.icon_texture, "敌人眩晕时意图图标应显示眩晕")
+	assert(huaihuai_intent.tooltip_text == "眩晕\n无法行动。",
+		"眩晕意图应显示眩晕说明而不是被覆盖意图的说明")
 	battle.player_weak_turns = 1
 	screen.call("_refresh_pollution_value")
 	assert(player_status_icons.get_child_count() == 2,
 		"玩家劳役和虚弱应同时显示")
+	battle.player_attribute_buff_percent = 50
+	screen.call("_refresh_pollution_value")
+	assert(player_status_icons.get_child_count() == 3)
+	var attribute_buff_icon := player_status_icons.get_child(2) as Control
+	assert(attribute_buff_icon.tooltip_text.begins_with("万炁归元\n"))
+	assert(attribute_buff_icon.get_node("Count").text == "50")
 
 	screen.queue_free()
 	print("Combat indicators smoke test passed.")
