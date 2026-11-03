@@ -12,6 +12,7 @@ var encounter_index: int = 0
 var carried_energy: int = 0
 ## 跨战斗保留的**污染值**（与炁一样，同一关的战斗之间不清零）。
 var carried_pollution: int = 0
+var completed_event_stages: Array[int] = []
 var _edited_decks: Dictionary = {}
 
 
@@ -22,6 +23,7 @@ func select_level(map_id: String, level: LevelButtonDefinition) -> void:
 	encounter_index = 0
 	carried_energy = 0
 	carried_pollution = 0
+	completed_event_stages.clear()
 	_edited_decks.clear()
 
 
@@ -78,6 +80,25 @@ func current_stage_number() -> int:
 	return selected_level.encounters[encounter_index].stage_number
 
 
+func event_for_stage(stage_number: int) -> EventDefinition:
+	if selected_level == null or stage_number < 1:
+		return null
+	for event_stage in selected_level.events:
+		if event_stage != null and event_stage.stage_number == stage_number \
+				and event_stage.event != null \
+				and not completed_event_stages.has(stage_number):
+			return event_stage.event
+	return null
+
+
+func complete_event_stage(stage_number: int) -> bool:
+	if event_for_stage(stage_number) == null:
+		push_error("无法完成未配置或已完成的奇遇阶段：%d" % stage_number)
+		return false
+	completed_event_stages.append(stage_number)
+	return true
+
+
 func starting_energy_for_current_encounter(default_starting_energy: int) -> int:
 	if encounter_index == 0:
 		return default_starting_energy
@@ -108,4 +129,5 @@ func clear_level() -> void:
 	encounter_index = 0
 	carried_energy = 0
 	carried_pollution = 0
+	completed_event_stages.clear()
 	_edited_decks.clear()

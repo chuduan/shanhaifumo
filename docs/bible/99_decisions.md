@@ -815,3 +815,15 @@
 - **决策内容：**① **污染值与炁一样跨战斗保留**：每关首场从 `0` 开始，同关后续战斗沿用上一场结束时的污染值，换关 / 清关才归零。② 能量圆圈新增手势：**按住 300ms 后连续提取 / 放回，每 100ms 一次**；**双击一次性提取 / 放回全部炁**（左键提取、右键放回，单击仍是 1 点）。
 - **理由：**用户要求「污染值跟炁一样跨战斗保留」与「为提取炁增加：按住鼠标 300ms 后开启连续提取 / 放回，每 100ms 进行一次操作，双击鼠标直接提取 / 放回所有炁」。
 - **影响：**`scripts/game_session.gd` 新增 `carried_pollution` 与 `starting_pollution_for_current_encounter()`，`record_combat_result()` 多收一个 `remaining_pollution`，`select_level()` / `clear_level()` 一并清零；`scripts/battle.gd` 的 `start()` 新增第 5 个参数 `starting_pollution_override`（非负时覆盖开局污染值），开局日志带上污染值；`scripts/in_game.gd` 的 `start_battle()` 传入该值、`_on_combat_ended()` 回写污染值，并把能量圆圈的 `pressed` 接线换成 `gui_input` 手势：新增 `_on_energy_button_input` / `_pointer_on_energy_button` / `_begin_energy_gesture` / `_tick_energy_gesture` / `_finish_energy_gesture` / `_run_energy_gesture` / `_extract_or_return_step` / `_refresh_energy_gesture_hud`，场景级右键在指针位于能量圆圈上时让给手势处理（避免放回两次）；`scripts/in_game_settings.gd` 与 `data/in_game_settings.tres` 新增 `energy_hold_delay_ms`（300）与 `energy_repeat_interval_ms`（100）。测试：`in_game_smoke` 覆盖单击 / 按住 / 双击（提取与放回）以及按钮接线改为 `gui_input`，`encounter_integration_smoke` 覆盖污染值跨战斗保留与清关归零。同步 `01_core_loop.md`、`03_rules.md`、`05_ui_hud/battle.md`、`08_naming.md` 与 `docs/handoff.md`。验证：`--import` 成功，18 个冒烟测试全部通过，`git diff --check` 通过。
+
+## 决策 #98 — 2026-11-03
+
+- **决策内容：**确定山经关卡号 `1` 阶段 `4` 的鹿蜀奇遇流程、两条选择分支及全部效果数值。
+- **理由：**用户审查并通过鹿蜀事件设计；阶段 `4` 是固定五阶段关卡中的非战斗奇遇，需明确选择、状态结算与进入阶段 `5` 的流程。
+- **影响：**新增 `docs/setting/events/lushu.md`，更新 `docs/setting/levels.md`、`docs/setting/states.md`、`docs/bible/02_entities.md`、`03_rules.md`、`07_file_layout.md`、`12_levels.md`、`13_outer_flow.md`、`_index.md` 与 `docs/Priority_Backlog.md`。仅同步设计文档，运行时实现及 `data/` 配置尚未修改；后续奇遇文档统一放在 `docs/setting/events/`。（自 `feature/lushu-event-popup` 分支并入，分支原编号 #4。）
+
+## 决策 #99 — 2026-11-03
+
+- **决策内容：**为非战斗奇遇建立可复用的分支、效果、结果三步弹窗，并将鹿蜀阶段 `4` 的界面流程接入关卡推进。
+- **理由：**用户确认奇遇应在局内弹出分支选择、效果选择与结果告知界面，每个步骤都保留独立插画资源位；本次只实现 UI，不将效果误报为已生效。
+- **影响：**新增 `docs/bible/15_event_ui.md`、奇遇资源定义与弹窗场景；更新关卡配置、局内阶段推进、鹿蜀设定状态、`07_file_layout.md`、`08_naming.md`、`11_assets.md`、`12_levels.md`、`13_outer_flow.md`、`_index.md`、`05_ui_hud.md`、`05_ui_hud/index.md`、`docs/Priority_Backlog.md` 与 `docs/handoff.md`。鹿蜀阶段 `4` 弹窗已接入，效果未接入战斗；阶段 `5` 未配置时提示缺失并停留。`event_popup_smoke.gd` 与 `encounter_integration_smoke.gd` 通过。（自 `feature/lushu-event-popup` 分支并入，分支原编号 #5。）

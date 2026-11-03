@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="EventDefinition" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/event_definition.gd" id="1_event"]
+[ext_resource type="Script" path="res://scripts/event_branch_definition.gd" id="2_branch"]
+[ext_resource type="Script" path="res://scripts/event_option_definition.gd" id="3_option"]
+
+[sub_resource type="Resource" id="Option_release_health"]
+script = ExtResource("3_option")
+option_id = "white_head_sign"
+display_name = "白首祥兆"
+description = "立即降低 20 点污染，最低降至 0。"
+
+[sub_resource type="Resource" id="Option_release_strength"]
+script = ExtResource("3_option")
+option_id = "tiger_pattern"
+display_name = "虎纹加身"
+description = "下一场战斗获得 1 层力量，持续整场战斗；每层使攻击牌每段基础伤害增加 1 点。"
+
+[sub_resource type="Resource" id="Option_release_thorns"]
+script = ExtResource("3_option")
+option_id = "auspicious_guard"
+display_name = "祥瑞护体"
+description = "下一场战斗获得 2 层荆棘，持续整场战斗；敌人每段攻击受到等同层数的生命反伤。"
+
+[sub_resource type="Resource" id="Option_consume_burn"]
+script = ExtResource("3_option")
+option_id = "red_tail_fire"
+display_name = "赤尾引火"
+description = "本局每段攻击命中时施加 1 层灼烧，每层在敌人回合结束造成 1 点生命伤害并减少 1 层。选择时污染 +15。"
+pollution_cost = 15
+
+[sub_resource type="Resource" id="Option_consume_strength"]
+script = ExtResource("3_option")
+option_id = "tiger_pattern_devour"
+display_name = "虎纹噬力"
+description = "下一场战斗获得 3 层力量，持续整场战斗；代价是第一个玩家回合不能出牌，自动结束该回合。"
+
+[sub_resource type="Resource" id="Option_consume_protection"]
+script = ExtResource("3_option")
+option_id = "white_head_marrow"
+display_name = "白首夺髓"
+description = "立即降低 10 点污染；下一场战斗污染首次将达上限时改为 75。代价是怪物第一次行动的全部攻击伤害翻倍。"
+
+[sub_resource type="Resource" id="Branch_release"]
+script = ExtResource("2_branch")
+branch_id = "release"
+display_name = "放走灵兽"
+result_text = "你退后一步，让开山道。灵兽低鸣一声，似在道谢，缓缓没入林间。"
+options = Array[ExtResource("3_option")]([SubResource("Option_release_health"), SubResource("Option_release_strength"), SubResource("Option_release_thorns")])
+
+[sub_resource type="Resource" id="Branch_consume"]
+script = ExtResource("2_branch")
+branch_id = "consume"
+display_name = "吃掉灵兽"
+result_text = "你举起武器。灵兽的歌声戛然而止。祥瑞之气涌入体内，但某种东西也随之沉了下去。"
+options = Array[ExtResource("3_option")]([SubResource("Option_consume_burn"), SubResource("Option_consume_strength"), SubResource("Option_consume_protection")])
+
+[resource]
+script = ExtResource("1_event")
+event_id = "lushu"
+display_name = "鹿蜀"
+event_text = "山道转弯处，一匹白首赤尾的异兽正低头饮水。它身披虎纹，鸣声婉转如歌谣。你想起古书所言——“佩之宜子孙”。它似乎并不怕人，只是安静地看着你。"
+branches = Array[ExtResource("2_branch")]([SubResource("Branch_release"), SubResource("Branch_consume")])

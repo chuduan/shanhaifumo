@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="EventPopupSettings" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/event_popup_settings.gd" id="1_settings"]
+
+[resource]
+script = ExtResource("1_settings")
+panel_size = Vector2(1320, 900)
+panel_margin = 48
+image_size = Vector2(1120, 260)
+backdrop_color = Color(0.08, 0.07, 0.06, 0.78)
+panel_color = Color(0.913725, 0.882353, 0.823529, 1)
+panel_border_color = Color(0.431373, 0.407843, 0.317647, 1)
+image_placeholder_color = Color(0.843137, 0.803922, 0.733333, 1)
+placeholder_text = "图片待补"
+preview_notice_text = "当前版本中，奇遇效果尚未接入战斗。"
+text_color = Color(0.184314, 0.168627, 0.14902, 1)
+secondary_text_color = Color(0.431373, 0.407843, 0.317647, 1)
+disabled_text_color = Color(0.541176, 0.505882, 0.454902, 1)
+heading_font_size = 38
+body_font_size = 26
+option_font_size = 24
+notice_font_size = 18
+button_normal_color = Color(0.847059, 0.796078, 0.686275, 1)
+button_hover_color = Color(0.780392, 0.721569, 0.580392, 1)
+button_pressed_color = Color(0.709804, 0.643137, 0.490196, 1)
+button_disabled_color = Color(0.831373, 0.807843, 0.760784, 1)
+button_border_color = Color(0.431373, 0.407843, 0.317647, 1)

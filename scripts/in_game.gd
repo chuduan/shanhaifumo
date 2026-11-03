@@ -34,6 +34,8 @@ const MAP_SCENE := "res://scenes/MapScreen.tscn"
 const CIRCULAR_MASK_SHADER := "res://assets/shaders/circular_mask.gdshader"
 ## 卡面场景（提前放到手牌里的那张卡）。
 const CARD_SCENE := "res://scenes/Card.tscn"
+## 非战斗奇遇弹窗。
+const EVENT_POPUP_SCENE := "res://scenes/EventPopup.tscn"
 
 var _player: StandingSprite
 var _enemies: Control
@@ -76,6 +78,7 @@ var _hovered_card_view: CardView
 var _aimed_card_tween: Tween
 ## 战斗模块（逻辑与界面分离，见 `scripts/battle.gd`）。
 var _battle: Battle
+var _event_popup: EventPopup
 ## 战斗是否已经启动（没启动时界面保持纯布局状态）。
 var _battle_started: bool = false
 var _completed_stage_number: int = 0
@@ -199,10 +202,7 @@ func finish_battle() -> void:
 		start_battle(_current_role, session.current_enemy_ids())
 		return
 	var missing_stage_number := _completed_stage_number + 1
-	_set_slot_label(END_TURN_SLOT_ID,
-		in_game_settings.unconfigured_stage_text_template % missing_stage_number)
-	_set_end_turn_button_state(true, in_game_settings.unconfigured_stage_tooltip_text)
-	push_warning("关卡后续阶段尚未配置：第 %d 阶段，当前停留在局内。" % missing_stage_number)
+	_show_unconfigured_stage(missing_stage_number)
 
 
 ## 放置敌群：按传入的贴图数量自动排布（见 `InGameSettings.enemy_layout()`）。
@@ -1334,15 +1334,60 @@ func _on_combat_ended(victory: bool) -> void:
 	elif _completed_stage_number == 5:
 		_set_slot_label(END_TURN_SLOT_ID, in_game_settings.victory_return_text)
 		_set_end_turn_button_state(false)
+	elif session != null and session.event_for_stage(_completed_stage_number + 1) != null:
+		call_deferred("_show_event_stage", _completed_stage_number + 1)
 	elif session != null and session.has_current_encounter() \
 			and session.current_stage_number() == _completed_stage_number + 1:
 		call_deferred("finish_battle")
 	else:
 		var missing_stage_number := _completed_stage_number + 1
-		_set_slot_label(END_TURN_SLOT_ID,
-			in_game_settings.unconfigured_stage_text_template % missing_stage_number)
-		_set_end_turn_button_state(true, in_game_settings.unconfigured_stage_tooltip_text)
-		push_warning("关卡后续阶段尚未配置：第 %d 阶段，当前停留在局内。" % missing_stage_number)
+		_show_unconfigured_stage(missing_stage_number)
+
+
+func _show_event_stage(stage_number: int) -> void:
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if session == null:
+		push_error("显示奇遇需要 RunSession。")
+		return
+	var event := session.event_for_stage(stage_number)
+	if event == null:
+		push_error("找不到待显示的第 %d 阶段奇遇。" % stage_number)
+		return
+	var packed_scene := load(EVENT_POPUP_SCENE) as PackedScene
+	if packed_scene == null:
+		push_error("无法加载奇遇弹窗场景：%s" % EVENT_POPUP_SCENE)
+		return
+	_event_popup = packed_scene.instantiate() as EventPopup
+	if _event_popup == null:
+		push_error("奇遇弹窗场景根节点类型错误：%s" % EVENT_POPUP_SCENE)
+		return
+	_event_popup.event_completed.connect(_on_event_completed)
+	add_child(_event_popup)
+	_event_popup.present_event(event, stage_number,
+		_battle.pollution, _battle.pollution_max)
+
+
+func _on_event_completed(event_id: String, stage_number: int,
+		branch_id: String, option_id: String) -> void:
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if session == null or not session.complete_event_stage(stage_number):
+		return
+	if _event_popup != null:
+		_event_popup.queue_free()
+		_event_popup = null
+	var next_stage_number := stage_number + 1
+	if session.has_current_encounter() \
+			and session.current_stage_number() == next_stage_number:
+		call_deferred("start_battle", _current_role, session.current_enemy_ids())
+		return
+	_show_unconfigured_stage(next_stage_number)
+
+
+func _show_unconfigured_stage(stage_number: int) -> void:
+	_set_slot_label(END_TURN_SLOT_ID,
+		in_game_settings.unconfigured_stage_text_template % stage_number)
+	_set_end_turn_button_state(true, in_game_settings.unconfigured_stage_tooltip_text)
+	push_warning("关卡后续阶段尚未配置：第 %d 阶段，当前停留在局内。" % stage_number)
 
 
 func _refresh_pollution_value() -> void:
