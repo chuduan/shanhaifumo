@@ -8,4 +8,6 @@ energy_per_encounter = 1
 player_labor_weakness_threshold = 3
 labor_weakness_duration = 1
 player_damage_multiplier_while_weak = 0.75
-negative_player_status_ids = PackedStringArray("labor", "weak")
+player_bleed_pollution_per_layer = 2
+enemy_bleed_damage_per_layer = 2
+negative_player_status_ids = PackedStringArray("labor", "weak", "bleed")

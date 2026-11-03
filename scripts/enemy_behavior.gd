@@ -36,9 +36,11 @@ const COMBAT_DATA_DIR := "res://data/enemies/"
 ## 名称由作者自定（建议全小写英文动词，例如 `"attack"` / `"defend"`），
 ## **只写种类、不写数值**：数值走 `data/`（不变量 2）。
 @export var intent_names: PackedStringArray = PackedStringArray()
+@export var conditional_intent_names: PackedStringArray = PackedStringArray()
 
 var _intent_cursor: int = 0
 var _current_intent: String = ""
+var _pending_conditional_intent: String = ""
 
 
 ## 当前预告的意图名。没有声明意图时返回空字符串。
@@ -87,11 +89,19 @@ func get_combat_definition() -> EnemyCombatDefinition:
 		if not intent_name.is_empty() and definition.action_for(intent_name) == null:
 			push_error("敌人 %s 的意图 %s 缺少数值配置。" % [get_enemy_id(), intent_name])
 			return null
+	for action in definition.actions:
+		if action != null and action.required_player_bleed > 0 \
+				and not conditional_intent_names.has(action.intent_name):
+			push_error("敌人 %s 的流血条件意图 %s 未在行为脚本中登记。" % [
+				get_enemy_id(), action.intent_name])
+			return null
 	return definition
 
 
 func required_action_names() -> PackedStringArray:
-	return intent_names.duplicate()
+	var action_names := intent_names.duplicate()
+	action_names.append_array(conditional_intent_names)
+	return action_names
 
 
 # ---- 阶段钩子：下面是「声明式」的默认行为，需要特殊行为时在自己的文件里重写 ----
@@ -100,11 +110,15 @@ func required_action_names() -> PackedStringArray:
 func on_combat_start() -> void:
 	_intent_cursor = 0
 	_current_intent = ""
+	_pending_conditional_intent = ""
 
 
 ## 玩家回合开始时预选下一次敌人行动，便于玩家在出牌阶段看到预告。
 ## `turn_index` 是本场战斗里的第几个敌人回合，从 1 开始。
 func prepare_enemy_intent(_turn_index: int) -> void:
+	if not _pending_conditional_intent.is_empty():
+		_current_intent = _pending_conditional_intent
+		return
 	if intent_names.is_empty():
 		_current_intent = ""
 		return
@@ -112,12 +126,29 @@ func prepare_enemy_intent(_turn_index: int) -> void:
 	_intent_cursor += 1
 
 
+func queue_conditional_intent(intent_name: String) -> bool:
+	if not conditional_intent_names.has(intent_name):
+		push_error("敌人 %s 未登记条件意图：%s。" % [get_enemy_id(), intent_name])
+		return false
+	if not _pending_conditional_intent.is_empty():
+		if _pending_conditional_intent != intent_name:
+			push_error("敌人 %s 已有待执行条件意图 %s，不能改为 %s。" % [
+				get_enemy_id(), _pending_conditional_intent, intent_name])
+		return false
+	_pending_conditional_intent = intent_name
+	_current_intent = intent_name
+	return true
+
+
 ## 敌人回合的**敌人行动阶段**：执行本回合的意图。
 ## 返回意图描述供日志与调试使用；数值结算由 Battle 按对应 data 资源执行。
 func on_enemy_act() -> String:
 	if _current_intent.is_empty():
 		return "%s 本回合没有意图，跳过行动" % get_display_name()
-	return "%s 执行「%s」" % [get_display_name(), _current_intent]
+	var acted_intent := _current_intent
+	if acted_intent == _pending_conditional_intent:
+		_pending_conditional_intent = ""
+	return "%s 执行「%s」" % [get_display_name(), acted_intent]
 
 
 ## 敌人回合的**回合结束阶段**：清理只在本回合内有效的临时状态。默认什么都不做。

@@ -750,3 +750,20 @@
 - **决策内容：**卡牌描述中的状态效果必须注明持续回合数，护盾除外；同时保留基础数值与注炁成长说明。
 - **理由：**让玩家能直接从卡面判断状态持续多久及注炁后效果如何变化。
 - **影响：**补充炁灵风刃、炁行丹田、化劲·卸力、静炁凝神与万炁归元的状态时限或回合单位；更新 `tests/deck_editor_smoke.gd` 描述断言与 `09_cards.md` 的描述字段约定。验证：卡组编辑与卡面冒烟测试通过，`git diff --check` 通过。
+## 决策 #87 — 2026-11-03
+
+- **决策内容：**完成蛊雕战斗数值与行动设计，并将流血规则扩展为可作用于玩家与敌人。
+- **理由：**明确蛊雕全部技能、流血触发与结算时点、血食条件行动及玩家流血规则，消除现有设计中的待定项和状态适用对象冲突。
+- **影响：**更新 `docs/bible/01_core_loop.md`、`02_entities.md`、`03_rules.md`、`04_combat.md`、`10_enemy.md`、`_index.md`，以及 `docs/setting/enemies.md`、`states.md` 和 `docs/Priority_Backlog.md`；确认蛊雕生命值 50、泣音 16 点并条件施加 2 层流血、雕袭 3 段每段 8 点并固定施加 2 层流血、血食阈值 3/伤害 24/每层回复 4 点且最多恢复至 50、盘旋不攻击并清除 1 层负面状态。玩家流血在玩家回合结算阶段按当前层数 × 2 增加污染并减少 1 层；静炁凝神设计上可清除玩家流血。仅更新文档，运行时数值资源与配置未改；`git diff --check` 通过。
+
+## 决策 #88 — 2026-11-03
+
+- **决策内容：**将蛊雕完整战斗机制、玩家流血状态与山经关卡号 `1` 阶段 `3` 接入运行时。
+- **理由：**按已确认的蛊雕设计实现全部战斗数据与状态结算，并使已更新的 `level1-3: 蛊雕` 可从关卡流程实际进入。
+- **影响：**更新 `scripts/battle.gd`、`scripts/enemy_behavior.gd`、`scripts/enemy_combat_action.gd`、`scripts/in_game.gd`、`enemies/gudiao.gd`、相关 `data/` 资源与战斗 / UI / 遭遇测试；同步 `01_core_loop.md`、`02_entities.md`、`03_rules.md`、`04_combat.md`、`08_naming.md`、`10_enemy.md`、`12_levels.md`、`13_outer_flow.md`、`_index.md`、`docs/Priority_Backlog.md` 与 `docs/handoff.md`。玩家与敌人流血倍率由 `CombatRules` 配置。验证：`enemy_combat_smoke.gd`、`combat_indicators_smoke.gd`、`battle_smoke.gd`、`encounter_integration_smoke.gd`、`enemy_library_smoke.gd`、`enemy_health_bar_smoke.gd`、`in_game_smoke.gd` 通过；`git diff --check` 通过。
+
+## 决策 #89 — 2026-11-03
+
+- **决策内容：**已配置的下一战在当前战斗胜利后自动启动；蛊雕仍是山经关卡号 `1` 阶段 `3`，其胜利后阶段 `4` 未配置时留在局内提示。
+- **理由：**用户确认阶段 `2` 胜利后应自动进入阶段 `3` 的蛊雕；同时保留五阶段关卡约定，不把未配置的阶段推定为完成。
+- **影响：**更新 `scripts/in_game.gd` 与 `tests/encounter_integration_smoke.gd`，并同步 `04_combat.md`、`13_outer_flow.md`。验证：`encounter_integration_smoke.gd` 与 `enemy_combat_smoke.gd` 通过。

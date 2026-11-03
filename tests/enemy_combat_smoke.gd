@@ -27,9 +27,11 @@ func _run_test() -> void:
 	var map_settings := load(MAP_SETTINGS) as MapSettings
 	assert(map_settings != null)
 	var level_one := map_settings.maps[0].level_buttons[1]
-	assert(level_one.encounters.size() == 2, "只加载已配置的两个阶段")
+	assert(level_one.encounters.size() == 3, "已配置的前三个阶段")
 	assert(level_one.encounters[0].enemy_ids == PackedStringArray(["changyou", "changyou"]))
 	assert(level_one.encounters[1].enemy_ids == PackedStringArray(["changyou", "huaihuai"]))
+	assert(level_one.encounters[2].stage_number == 3)
+	assert(level_one.encounters[2].enemy_ids == PackedStringArray(["gudiao"]))
 
 	var session := GameSession.new()
 	session.select_level("mountain", level_one)
@@ -45,8 +47,11 @@ func _run_test() -> void:
 	assert(session.current_stage_number() == 2, "失败不推进遭遇")
 	assert(session.carried_energy == 2, "失败不应覆盖已保留的炁")
 	session.record_combat_result(true, 0)
+	assert(session.current_stage_number() == 3)
+	assert(session.current_enemy_ids() == PackedStringArray(["gudiao"]))
+	session.record_combat_result(true, 0)
 	assert(not session.has_current_encounter(),
-		"第二场胜利后已耗尽配置条目，但未完成整关")
+		"第三场胜利后已耗尽配置条目，但未完成整关")
 	session.clear_level()
 	session.select_level("mountain", level_one)
 	assert(session.starting_energy_for_current_encounter(role.starting_energy) == 3,
@@ -102,6 +107,93 @@ func _run_test() -> void:
 	huaihuai_battle.end_turn()
 	assert(huaihuai_battle.pollution == 50, "眩晕后应使用繇兆并按劳役层数计算伤害")
 	assert(huaihuai_battle.player_labor == 0, "繇兆结算后应清空全部劳役")
+
+	var gudiao_shield_battle := Battle.new()
+	assert(gudiao_shield_battle.start(role, PackedStringArray(["gudiao"])))
+	assert(gudiao_shield_battle.enemy_state(0).health == 50)
+	assert(gudiao_shield_battle.enemy_intent_display_value(0) == "16")
+	gudiao_shield_battle.player_shield = 16
+	gudiao_shield_battle.end_turn()
+	assert(gudiao_shield_battle.pollution == 0)
+	assert(gudiao_shield_battle.player_bleed == 0,
+		"泣音完全被护盾抵挡时不施加流血")
+
+	var gudiao_eagle_shield_battle := Battle.new()
+	assert(gudiao_eagle_shield_battle.start(role, PackedStringArray(["gudiao"])))
+	gudiao_eagle_shield_battle.end_turn()
+	gudiao_eagle_shield_battle.player_shield = 24
+	gudiao_eagle_shield_battle.end_turn()
+	assert(gudiao_eagle_shield_battle.pollution == 20,
+		"玩家护盾完全抵挡雕袭后不增加污染")
+	assert(gudiao_eagle_shield_battle.player_bleed == 3,
+		"雕袭即使被护盾完全抵挡也固定施加 2 层流血")
+	assert(gudiao_eagle_shield_battle.enemy_state(0).behavior.get_intent() == "blood_feast")
+
+	var gudiao_battle := Battle.new()
+	assert(gudiao_battle.start(role, PackedStringArray(["gudiao"])))
+	gudiao_battle.end_turn()
+	assert(gudiao_battle.pollution == 16)
+	assert(gudiao_battle.player_bleed == 2, "泣音造成污染后施加 2 层流血")
+	assert(gudiao_battle.enemy_state(0).behavior.get_intent() == "eagle_assault")
+	gudiao_battle.end_turn()
+	assert(gudiao_battle.player_bleed == 3,
+		"玩家回合结算减少 1 层后，雕袭固定再施加 2 层流血")
+	assert(gudiao_battle.enemy_state(0).behavior.get_intent() == "blood_feast",
+		"达到 3 层后立即锁定下一次行动为血食")
+	gudiao_battle.enemy_state(0).health = 20
+	gudiao_battle.end_turn()
+	assert(gudiao_battle.pollution == 74,
+		"血食行动前玩家流血在结算阶段增加污染并减少 1 层")
+	assert(gudiao_battle.player_bleed == 0, "血食结算后清空玩家流血")
+	assert(gudiao_battle.enemy_state(0).health == 28,
+		"血食按执行时剩余 2 层流血恢复 8 点生命")
+	assert(gudiao_battle.enemy_state(0).behavior.get_intent() == "circle",
+		"血食后常规循环从被打断的下一招继续")
+
+	var gudiao_cap_battle := Battle.new()
+	assert(gudiao_cap_battle.start(role, PackedStringArray(["gudiao"])))
+	gudiao_cap_battle.end_turn()
+	gudiao_cap_battle.end_turn()
+	gudiao_cap_battle.enemy_state(0).health = 49
+	gudiao_cap_battle.end_turn()
+	assert(gudiao_cap_battle.enemy_state(0).health == 50,
+		"血食恢复生命不能超过 50")
+
+	var gudiao_circle_battle := Battle.new()
+	assert(gudiao_circle_battle.start(role, PackedStringArray(["gudiao"])))
+	gudiao_circle_battle.player_shield = 16
+	gudiao_circle_battle.end_turn()
+	gudiao_circle_battle.end_turn()
+	gudiao_circle_battle.enemy_state(0).bleed = 2
+	gudiao_circle_battle.end_turn()
+	assert(gudiao_circle_battle.enemy_state(0).bleed == 0,
+		"盘旋先清除 1 层流血，剩余 1 层在敌人回合结束结算")
+	assert(gudiao_circle_battle.enemy_state(0).health == 48,
+		"盘旋后的剩余流血按敌人回合结束规则造成 2 点伤害")
+	assert(gudiao_circle_battle.enemy_state(0).behavior.get_intent() == "cry_strike",
+		"盘旋后继续常规循环")
+
+	var player_bleed_battle := Battle.new()
+	assert(player_bleed_battle.start(role, PackedStringArray(["changyou"])))
+	player_bleed_battle.player_bleed = 4
+	player_bleed_battle.pollution = 92
+	player_bleed_battle.end_turn()
+	assert(player_bleed_battle.pollution == 100,
+		"玩家流血按 4 层增加 8 点污染并触发失败")
+	assert(player_bleed_battle.player_bleed == 3,
+		"流血结算后减少 1 层，即使因此判负")
+	assert(player_bleed_battle.is_defeat())
+
+	var cleansing_battle := Battle.new()
+	assert(cleansing_battle.start(role, PackedStringArray(["changyou"])))
+	cleansing_battle.player_bleed = 2
+	var combat_rules := load("res://data/combat_rules.tres") as CombatRules
+	assert(combat_rules.negative_player_status_ids.has("bleed"))
+	assert(combat_rules.player_bleed_pollution_per_layer == 2)
+	assert(combat_rules.enemy_bleed_damage_per_layer == 2)
+	assert(cleansing_battle._remove_random_player_negative_statuses(1) == 1)
+	assert(cleansing_battle.player_bleed == 1,
+		"静炁凝神的随机负面状态清除池应包含玩家流血")
 
 	var victory_battle := Battle.new()
 	assert(victory_battle.start(role, PackedStringArray(["changyou"])))

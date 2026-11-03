@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapSettings" load_steps=29 format=3]
+[gd_resource type="Resource" script_class="MapSettings" load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://scripts/map_settings.gd" id="1_map_settings"]
 [ext_resource type="Script" path="res://scripts/map_definition.gd" id="2_map_definition"]
@@ -35,13 +35,18 @@ script = ExtResource("19_level_encounter_definition")
 stage_number = 2
 enemy_ids = PackedStringArray("changyou", "huaihuai")
 
+[sub_resource type="Resource" id="Encounter_mountain_1_stage_3"]
+script = ExtResource("19_level_encounter_definition")
+stage_number = 3
+enemy_ids = PackedStringArray("gudiao")
+
 [sub_resource type="Resource" id="LevelButtonDefinition_mountain_1"]
 script = ExtResource("3_level_button_definition")
 button_id = "Level1Button"
 level_number = 1
 button_position = Vector2(570, 250)
 target_scene_path = "res://scenes/RoleSelect.tscn"
-encounters = Array[ExtResource("19_level_encounter_definition")]([SubResource("Encounter_mountain_1_stage_1"), SubResource("Encounter_mountain_1_stage_2")])
+encounters = Array[ExtResource("19_level_encounter_definition")]([SubResource("Encounter_mountain_1_stage_1"), SubResource("Encounter_mountain_1_stage_2"), SubResource("Encounter_mountain_1_stage_3")])
 
 [sub_resource type="Resource" id="LevelButtonDefinition_mountain_2"]
 script = ExtResource("3_level_button_definition")

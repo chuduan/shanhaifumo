@@ -45,7 +45,7 @@ func _run_test() -> void:
 		"hand_thunder": "造成4点伤害；每注入1点炁增加3点伤害。",
 		"origin_flow_protection": "获得2点护盾；每注入1点炁增加4点，持续至下回合开始。",
 		"calming_qi_focusing_spirit":
-			"随机移除1层劳役或1回合虚弱；每注入1点炁额外随机移除1层劳役或1回合虚弱。",
+			"随机移除1层劳役、1回合虚弱或1层流血；每注入1点炁额外随机移除1层负面状态。",
 		"qi_blade_formless": "每段造成3点伤害，基础1段；每注入1点炁增加1段。",
 		"cloud_dew_condense_qi": "获得2点临时炁；每注入1点炁额外获得2点，回合结束时清除。",
 		"myriad_qi_return_to_origin":

@@ -11,7 +11,7 @@ level0-4: ;
 level0-5: ;
 level1-1: 长右+长右;
 level1-2: 长右+猾褢;
-level1-3: ;
+level1-3: 蛊雕;
 level1-4: ;
 level1-5: ;
 level2-1: ;

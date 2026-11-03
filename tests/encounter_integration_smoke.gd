@@ -53,9 +53,7 @@ func _run_test() -> void:
 	assert(session.carried_energy == 2, "首战结束后应保留剩余常规炁")
 	assert(battle.temporary_energy == 0,
 		"临时炁不应跨战斗保留")
-	assert((end_turn_button.get_node("Label") as Label).text
-		== screen.in_game_settings.victory_continue_text)
-	screen.call("_on_end_turn_pressed")
+	await process_frame
 	battle = screen.call("battle") as Battle
 	assert(battle.energy == 3, "后续战斗应在保留的 2 点炁上增加 1 点")
 	assert(battle.enemy_state(0).definition.enemy_id == "changyou")
@@ -64,9 +62,17 @@ func _run_test() -> void:
 
 	battle._finish_combat(Battle.CombatResult.VICTORY)
 	assert(session.has_selected_level(), "阶段列表耗尽不应提前结束整关")
+	assert(session.current_stage_number() == 3, "第二阶段胜利应推进到已配置的第三阶段")
+	await process_frame
+	battle = screen.call("battle") as Battle
+	assert(battle.enemy_state(0).definition.enemy_id == "gudiao",
+		"第二阶段胜利后应自动在同一局内场景启动蛊雕")
+	assert(battle.enemy_state(0).health == 50)
+
+	battle._finish_combat(Battle.CombatResult.VICTORY)
 	assert(end_turn_button.disabled, "后续阶段未配置时应阻止推进")
 	assert((end_turn_button.get_node("Label") as Label).text
-		== screen.in_game_settings.unconfigured_stage_text_template % 3)
+		== screen.in_game_settings.unconfigured_stage_text_template % 4)
 	assert(screen.get_parent() == root, "阶段间推进不应离开局内场景")
 
 	screen.queue_free()
