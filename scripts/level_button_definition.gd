@@ -13,3 +13,5 @@ class_name LevelButtonDefinition
 @export var target_scene_path: String = ""
 ## 已配置阶段的敌人编号；未配置的阶段保持空缺，不推断敌人阵容。
 @export var encounters: Array[LevelEncounterDefinition] = []
+## 关卡中的非战斗事件阶段。
+@export var events: Array[LevelEventDefinition] = []

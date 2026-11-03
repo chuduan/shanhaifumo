@@ -70,9 +70,27 @@ func _run_test() -> void:
 	assert(battle.enemy_state(0).health == 50)
 
 	battle._finish_combat(Battle.CombatResult.VICTORY)
-	assert(end_turn_button.disabled, "后续阶段未配置时应阻止推进")
+	await process_frame
+	var event_popup := screen.get_node_or_null("EventPopup") as EventPopup
+	assert(event_popup != null, "第三阶段胜利后应显示鹿蜀奇遇弹窗")
+	assert(event_popup.current_step() == EventPopup.Step.BRANCH)
+	var event_content := event_popup.get_node(
+		"DialogCenter/EventPanel/ContentMargin/EventContent") as VBoxContainer
+	var branch_buttons := event_content.get_child(3) as HBoxContainer
+	(branch_buttons.get_child(0) as Button).pressed.emit()
+	assert(event_popup.current_step() == EventPopup.Step.OPTION)
+	event_content = event_popup.get_node(
+		"DialogCenter/EventPanel/ContentMargin/EventContent") as VBoxContainer
+	(event_content.get_child(2) as Button).pressed.emit()
+	assert(event_popup.current_step() == EventPopup.Step.RESULT)
+	(event_popup.get_node(
+		"DialogCenter/EventPanel/ContentMargin/EventContent").get_child(5) as Button
+		).pressed.emit()
+	await process_frame
+	assert(session.completed_event_stages.has(4), "确认结果后应完成奇遇阶段")
+	assert(end_turn_button.disabled, "阶段 5 未配置时应阻止推进")
 	assert((end_turn_button.get_node("Label") as Label).text
-		== screen.in_game_settings.unconfigured_stage_text_template % 4)
+		== screen.in_game_settings.unconfigured_stage_text_template % 5)
 	assert(screen.get_parent() == root, "阶段间推进不应离开局内场景")
 
 	screen.queue_free()

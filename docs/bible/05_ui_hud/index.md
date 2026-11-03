@@ -11,4 +11,5 @@
 | 战斗场景 | [`battle.md`](battle.md) | HUD 布局、手牌、瞄准与炁交互 |
 | ESC 菜单 | [`esc_menu.md`](esc_menu.md) | 暂停、遮罩、面板与菜单按钮 |
 | 卡面组件 | [`card.md`](card.md) | 卡面层级、尺寸、贴图与交互边界 |
+| 奇遇弹窗 | [`../15_event_ui.md`](../15_event_ui.md) | 分支、效果、结果三步流程与插画资源位 |
 | 未实现事项 | [`status.md`](status.md) | 跨界面的占位与待接入口 |

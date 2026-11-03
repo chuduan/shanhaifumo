@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="MapSettings" load_steps=30 format=3]
+[gd_resource type="Resource" script_class="MapSettings" load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://scripts/map_settings.gd" id="1_map_settings"]
 [ext_resource type="Script" path="res://scripts/map_definition.gd" id="2_map_definition"]
 [ext_resource type="Script" path="res://scripts/level_button_definition.gd" id="3_level_button_definition"]
 [ext_resource type="Script" path="res://scripts/level_encounter_definition.gd" id="19_level_encounter_definition"]
+[ext_resource type="Script" path="res://scripts/level_event_definition.gd" id="20_level_event_definition"]
+[ext_resource type="Resource" path="res://data/events/lushu.tres" id="21_lushu_event"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/scroll_axle.png" id="4_scroll_axle"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/scroll_desk.png" id="5_scroll_desk"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/dark_fish_normal.png" id="13_dark_fish_normal"]
@@ -40,6 +42,11 @@ script = ExtResource("19_level_encounter_definition")
 stage_number = 3
 enemy_ids = PackedStringArray("gudiao")
 
+[sub_resource type="Resource" id="Event_mountain_1_stage_4"]
+script = ExtResource("20_level_event_definition")
+stage_number = 4
+event = ExtResource("21_lushu_event")
+
 [sub_resource type="Resource" id="LevelButtonDefinition_mountain_1"]
 script = ExtResource("3_level_button_definition")
 button_id = "Level1Button"
@@ -47,6 +54,7 @@ level_number = 1
 button_position = Vector2(570, 250)
 target_scene_path = "res://scenes/RoleSelect.tscn"
 encounters = Array[ExtResource("19_level_encounter_definition")]([SubResource("Encounter_mountain_1_stage_1"), SubResource("Encounter_mountain_1_stage_2"), SubResource("Encounter_mountain_1_stage_3")])
+events = Array[ExtResource("20_level_event_definition")]([SubResource("Event_mountain_1_stage_4")])
 
 [sub_resource type="Resource" id="LevelButtonDefinition_mountain_2"]
 script = ExtResource("3_level_button_definition")

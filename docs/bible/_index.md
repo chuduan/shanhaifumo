@@ -32,9 +32,10 @@
 | [`09_cards.md`](09_cards.md) | 定义卡牌身份 / 效果 / 被动卡数据结构、云岚卡池、运行期卡组编辑与**四个牌堆**及牌的流转规则。 | 已建立 |
 | [`10_enemy.md`](10_enemy.md) | 描述敌人名单、意图与行为，以及「一个敌人一个脚本 + 一个战斗数值资源」的交付机制；面向协作者的交接单在 [`../handoff.md`](../handoff.md)。 | 已建立 |
 | [`11_assets.md`](11_assets.md) | 资源文件清单：贴图与配置资源的用途、画布、颜色来源、引用者与替换步骤。 | 已建立 |
-| [`12_levels.md`](12_levels.md) | 维护关卡与章节名单：每关固定 5 个阶段、全局关卡编号与遭遇配置；山经关卡号 `1` 的阶段 1–3 已配置，其他阶段仍待配置。 | 已建立 |
+| [`12_levels.md`](12_levels.md) | 维护关卡与章节名单：每关固定 5 个阶段、全局关卡编号与遭遇配置；山经关卡号 `1` 的阶段 1–3 战斗及阶段 4 鹿蜀奇遇已接入，阶段 5 未配置。 | 已建立 |
 | [`13_outer_flow.md`](13_outer_flow.md) | 规定局外流程：主界面、地图界面、角色选择界面与局内界面之间的推进、返回与各环节职责；卡组编辑是角色选择的子流程。 | 已建立 |
 | [`14_roles.md`](14_roles.md) | 描述玩家可玩角色：角色名单、出牌机制与奥义、默认卡组及运行期卡组编辑；含 `RoleDefinition` 字段。 | 已建立 |
+| [`15_event_ui.md`](15_event_ui.md) | 规定非战斗奇遇的阶段配置、分支 / 效果 / 结果弹窗流程、插画资源位与效果未接入时的提示。 | 已建立 |
 | [`98_branch_decisions.md`](98_branch_decisions.md) | **分支决策日志**：分支上的改动只写这里，合并回 `main` 时由 main 操作者并进 `99_decisions.md`。记录格式与 99 一致。 | 已建立 |
 | [`99_decisions.md`](99_decisions.md) | 以追加方式记录重要设计决策及其背景（**`main` 分支的权威决策日志**）。 | 已建立 |
 | `_index.md` | Bible 入口，汇总模块索引、不变量及按任务查阅的速查指引。 | — |
@@ -45,7 +46,7 @@
 
 `docs/bible/` 内已无待建模块。**未完成事项集中**在 [`../Priority_Backlog.md`](../Priority_Backlog.md)（给人看也给 AI 看：优先级、现状、卡在哪个未定问题上）。`docs/` 根目录的 `Core_Loop.md`、`MVP_Scope.md` **仍待创建**；协作流程 [`../prompt/update_bible.md`](../prompt/update_bible.md) 已建立。
 
-`docs/setting/` 是**手写的设定草稿**目录（角色、卡牌、怪物数值、关卡、状态五个文件），与 `bible/` 的分工见下方速查表末行：它是**需求输入**，定下的数值仍以 [`03_rules.md`](03_rules.md) 与 `data/` 为准。
+`docs/setting/` 是**手写的设定草稿**目录（角色、卡牌、怪物数值、关卡、状态与奇遇事件），与 `bible/` 的分工见下方速查表末行：它是**需求输入**，定下的数值仍以 [`03_rules.md`](03_rules.md) 与 `data/` 为准。
 
 ## 不变量
 
@@ -72,6 +73,7 @@
 | 增删战斗场景的 HUD 元素（按钮 / 牌堆 / 圆圈） | [`05_ui_hud/battle.md`](05_ui_hud/battle.md) 与 `data/in_game_settings.tres` 的 `hud_slots` | 加一个元素只加一条 `HudSlotDefinition`（`slot_id` 即节点名、`group` 决定挂在哪个 HUD 分区）；三态贴图必须齐；`dimmed` 表示不可用；坐标是设计空间绝对值。 |
 | 调整战斗手牌、瞄准或炁注入流程 | [`01_core_loop.md`](01_core_loop.md)、[`03_rules.md`](03_rules.md)、[`05_ui_hud/battle.md`](05_ui_hud/battle.md) 与 [`09_cards.md`](09_cards.md) | 逐点提取 / 退款；悬停时炁吸附卡牌，选卡时卡与炁飞向屏幕中心，取消时各自飞回；目标卡成功释放或无目标卡实际打出时注入并消耗。 |
 | 调整关卡内的阶段构成、顺序或阶段背景 | [`12_levels.md`](12_levels.md) 与 [`11_assets.md`](11_assets.md) | 一关固定 5 个阶段（两次普通、一次精英、一次奇遇、一次领主），顺序不可调换；背景是 `level{关卡号}_{阶段号}_background.png`。 |
+| 新增或调整关卡奇遇事件 | [`12_levels.md`](12_levels.md)、[`15_event_ui.md`](15_event_ui.md) 与 [`../setting/events/`](../setting/events/) | 奇遇是独立的非战斗阶段；按统一分支 / 效果 / 结果弹窗配置。若效果影响战斗，还须同步 [`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md) 和 `data/`。 |
 | 调整某个角色各自的出牌机制或奥义 | [`14_roles.md`](14_roles.md)、[`01_core_loop.md`](01_core_loop.md) 与 [`03_rules.md`](03_rules.md) | 角色机制归角色自身定义，不要用分支塞进公共流程；效果挂点必须落在既有阶段；可选角色由角色选择界面决定。 |
 | 加卡组、改某角色的默认牌组 | [`09_cards.md`](09_cards.md) 与 [`14_roles.md`](14_roles.md) | 默认卡组是 `data/decks/<role_id>.tres`；运行期编辑卡组保存在 `RunSession` 并覆盖默认值，编辑规则见 [`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)。 |
 | 加一种卡牌效果 | [`09_cards.md`](09_cards.md) 与 [`01_core_loop.md`](01_core_loop.md) | 往 `CardEffectDefinition.Kind` **末尾**追加（枚举以整数存 `.tres`），并在 `Battle._apply_effect()` 实现；**效果只能挂在阶段上**。 |
@@ -99,4 +101,4 @@
 | **在分支上做改动，决策记到哪** | [`98_branch_decisions.md`](98_branch_decisions.md) 与 [`../prompt/update_bible.md`](../prompt/update_bible.md) | **先看分支、再看仓库根有没有 `.main_operator`**：不在 `main` 或没有该标识 → 只写 98、不碰 99；在 `main` 且有标识 → 写 99，并在 98 有未合并条目时先问是否清空。格式与 99 完全一致。 |
 | 判断功能优先级或 MVP 范围 | [`03_rules.md`](03_rules.md) | 优先级按 P0–P3 记录在 03_rules.md；MVP 清单归 `docs/MVP_Scope.md`（待建）。 |
 | 写或改角色 / 卡牌 / 怪物数值设定 | [`../setting/roles.md`](../setting/roles.md)、[`../setting/cards.md`](../setting/cards.md)、[`../setting/enemies.md`](../setting/enemies.md) | 那是**手写的设定草稿**（需求输入，不是权威定义），各文件带条目模板；定下的数值要同步进 03_rules.md 与 `data/`（不变量 2）。敌人的协作规范仍由 [`../handoff.md`](../handoff.md) 承载。 |
-| 写或改关卡 / 状态设定 | [`../setting/levels.md`](../setting/levels.md)、[`../setting/states.md`](../setting/states.md) | 同上：**草稿**，一关 5 阶段、状态效果按格式逐条记录；定下的内容同步进 [`12_levels.md`](12_levels.md)、[`02_entities.md`](02_entities.md) 与 `data/`。 |
+| 写或改关卡 / 状态 / 奇遇设定 | [`../setting/levels.md`](../setting/levels.md)、[`../setting/states.md`](../setting/states.md)、[`../setting/events/`](../setting/events/) | 同上：**草稿**；关卡 5 阶段、状态与事件效果按格式记录；奇遇文档统一放在 `docs/setting/events/`；定下的内容同步进 [`12_levels.md`](12_levels.md)、[`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md) 与 `data/`。 |

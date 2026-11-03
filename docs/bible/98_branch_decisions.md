@@ -59,6 +59,18 @@
 - **理由：**用户确认阶段 `2` 胜利后应自动进入阶段 `3` 的蛊雕；同时保留五阶段关卡约定，不把未配置的阶段推定为完成。
 - **影响：**更新 `scripts/in_game.gd` 与 `tests/encounter_integration_smoke.gd`，并同步 `04_combat.md`、`13_outer_flow.md`。验证：`encounter_integration_smoke.gd` 与 `enemy_combat_smoke.gd` 通过。
 
+## 决策 #4 — 2026-11-03
+
+- **决策内容：**确定山经关卡号 `1` 阶段 `4` 的鹿蜀奇遇流程、两条选择分支及全部效果数值。
+- **理由：**用户审查并通过鹿蜀事件设计；阶段 `4` 是固定五阶段关卡中的非战斗奇遇，需明确选择、状态结算与进入阶段 `5` 的流程。
+- **影响：**新增 `docs/setting/events/lushu.md`，更新 `docs/setting/levels.md`、`docs/setting/states.md`、`docs/bible/02_entities.md`、`03_rules.md`、`07_file_layout.md`、`12_levels.md`、`13_outer_flow.md`、`_index.md` 与 `docs/Priority_Backlog.md`。仅同步设计文档，运行时实现及 `data/` 配置尚未修改；后续奇遇文档统一放在 `docs/setting/events/`。
+
+## 决策 #5 — 2026-11-03
+
+- **决策内容：**为非战斗奇遇建立可复用的分支、效果、结果三步弹窗，并将鹿蜀阶段 `4` 的界面流程接入关卡推进。
+- **理由：**用户确认奇遇应在局内弹出分支选择、效果选择与结果告知界面，每个步骤都保留独立插画资源位；本次只实现 UI，不将效果误报为已生效。
+- **影响：**新增 `docs/bible/15_event_ui.md`、奇遇资源定义与弹窗场景；更新关卡配置、局内阶段推进、鹿蜀设定状态、`07_file_layout.md`、`08_naming.md`、`11_assets.md`、`12_levels.md`、`13_outer_flow.md`、`_index.md`、`05_ui_hud.md`、`05_ui_hud/index.md`、`docs/Priority_Backlog.md` 与 `docs/handoff.md`。鹿蜀阶段 `4` 弹窗已接入，效果未接入战斗；阶段 `5` 未配置时提示缺失并停留。`event_popup_smoke.gd` 与 `encounter_integration_smoke.gd` 通过。
+
 ## 合并记录
 
 每次把本文件并进 `99_decisions.md` 之后，在下面追加一行，便于追溯哪批条目是从哪个分支来的。
