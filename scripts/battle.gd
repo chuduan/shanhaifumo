@@ -5,6 +5,10 @@ class_name Battle
 
 const COMBAT_RULES: CombatRules = preload("res://data/combat_rules.tres")
 
+## 被动卡 id（见 [`09_cards.md`] 的云岚卡池）。被动卡不进牌堆，只按 id 挂效果。
+const PASSIVE_QI_BODY_ORIGIN_FLOW := "qi_body_origin_flow"
+const PASSIVE_FIVE_CALAMITIES := "five_calamities_of_malignant_qi"
+
 ## 阶段改变时发出（参数是 `Phase`）。
 signal phase_changed(next_phase: int)
 ## 一条战斗日志。
@@ -82,6 +86,15 @@ var player_attribute_buff_percent: int = 0
 ## 下个玩家回合开始时获得的炁。
 var pending_energy: int = 0
 
+## 本场战斗装配的**被动卡**（来自卡组的 `passive_card`，不进入牌堆）。
+var passive_card: CardDefinition
+## 「煞炁五劫」的进度：已使用炁对 `calamities_qi_per_strike` 的余数（0 到 阈值-1）。
+var passive_qi_progress: int = 0
+## 「炁体源流」本回合锁定的增伤 / 减伤值：**玩家回合开始、拿到本回合的炁之后计算一次**，
+## 之后整个玩家回合都不再变（出炁、提取、注入都不影响）。见 `_refresh_passive_qi_snapshot()`。
+var passive_damage_bonus_value: int = 0
+var passive_damage_reduction_value: int = 0
+
 var _encounter_active: bool = false
 var _combat_result: CombatResult = CombatResult.NONE
 var _active_target_index: int = -1
@@ -98,11 +111,13 @@ var _ultimate_used_round: int = -1
 
 ## **战斗开始**（[`04_combat.md`] 生命周期第 1 步）：
 ## 卡组里的卡全部进抽牌堆、其余三堆清空 → 取开局能量 → 进入第一轮玩家回合。
-## `starting_energy_override` 非负时覆盖角色的开局能量。
+## `starting_energy_override` 非负时覆盖角色的开局能量；
+## `starting_pollution_override` 非负时覆盖开局污染值（污染值像炁一样跨战斗保留）。
 func start(new_role: RoleDefinition,
 		enemy_ids: PackedStringArray = PackedStringArray(),
 		starting_energy_override: int = -1,
-		deck_override: DeckDefinition = null) -> bool:
+		deck_override: DeckDefinition = null,
+		starting_pollution_override: int = -1) -> bool:
 	var starting_deck := deck_override
 	if starting_deck == null and new_role != null:
 		starting_deck = new_role.deck
@@ -128,6 +143,8 @@ func start(new_role: RoleDefinition,
 	_combat_result = CombatResult.NONE
 	pollution = 0
 	pollution_max = role.pollution_max if role != null else 0
+	if starting_pollution_override >= 0:
+		pollution = starting_pollution_override
 	player_labor = 0
 	player_weak_turns = 0
 	player_bleed = 0
@@ -145,6 +162,10 @@ func start(new_role: RoleDefinition,
 	temporary_energy = 0
 	_ultimate_used_round = -1
 	_active_target_index = -1
+	passive_card = starting_deck.passive_card if starting_deck != null else null
+	passive_qi_progress = 0
+	passive_damage_bonus_value = 0
+	passive_damage_reduction_value = 0
 	var deck: Array[CardDefinition] = []
 	if starting_deck != null:
 		deck = starting_deck.expand()
@@ -159,8 +180,8 @@ func start(new_role: RoleDefinition,
 	enemy_states_changed.emit()
 	pollution_changed.emit()
 	player_status_changed.emit()
-	_log("战斗开始：卡组 %d 张全部进抽牌堆，开局%s %d 点，敌人 %d 名。" % [
-		deck.size(), _energy_name(), energy, enemy_states.size()])
+	_log("战斗开始：卡组 %d 张全部进抽牌堆，开局%s %d 点、污染 %d/%d，敌人 %d 名。" % [
+		deck.size(), _energy_name(), energy, pollution, pollution_max, enemy_states.size()])
 	hand_changed.emit()
 	_enter_phase(Phase.PLAYER_TURN_START)
 	return true
@@ -186,13 +207,15 @@ func play_card(card: CardDefinition) -> bool:
 	_log("打出「%s」（注入 %d 点%s）。" % [
 		card.display_name, injected, _energy_name()])
 	_apply_effects(card, injected)
+	_spend_qi_for_passive(injected)
 	_clear_extracted_energy()
 	hand_changed.emit()
 	return true
 
 
-## **开始瞄准**一张带目标的卡：它**留在手牌里**（四堆守恒不破），只是界面不再显示它。
-## 已提取的能量保留为待注入状态；使用卡牌时注入，取消瞄准后仍可继续携带。
+## **拿起**一张手牌：它**留在手牌里**（四堆守恒不破），只是界面把它浮到屏幕中央。
+## 带目标的卡要在瞄准后 `release_aim(目标)`；不需要目标的卡也是拿起后再单击释放（`release_aim()`）。
+## 已提取的能量保留为待注入状态；使用卡牌时注入，取消后仍可继续携带。
 func begin_aim(card: CardDefinition) -> bool:
 	if phase != Phase.PLAYER_PLAY:
 		_log("现在不是出牌阶段，不能出牌。")
@@ -201,11 +224,12 @@ func begin_aim(card: CardDefinition) -> bool:
 		_log("这张牌不在手牌里，不能出牌。")
 		return false
 	if not card.needs_target():
-		_log("「%s」不需要目标，点击即结算。" % card.display_name)
-		return false
+		_log("拿起「%s」（待注入 %d 点%s）：再次单击释放。" % [
+			card.display_name, _extracted_points, _energy_name()])
+	else:
+		_log("拿起「%s」（待注入 %d 点%s，预计伤害 %d）：移动到目标上释放。" % [
+			card.display_name, _extracted_points, _energy_name(), aimed_damage()])
 	_aimed_card = card
-	_log("拿起「%s」（待注入 %d 点%s，预计伤害 %d）：移动到目标上释放。" % [
-		card.display_name, _extracted_points, _energy_name(), aimed_damage()])
 	return true
 
 
@@ -252,11 +276,13 @@ func cancel_aim() -> void:
 		card.display_name, _extracted_points, _energy_name()])
 
 
-## **使用瞄准的卡**：进弃牌堆、使用时注入全部已提取的炁并结算效果。
+## **使用拿起的卡**：进弃牌堆、注入全部已提取的炁并结算效果。
+## 带目标的卡必须给一个存活敌人；不需要目标的卡传 `null` 即可。
 func release_aim(target: Node = null, target_index: int = -1) -> bool:
 	if _aimed_card == null:
 		return false
-	if _encounter_active and not _is_live_enemy(target_index):
+	var needs_target := _aimed_card.needs_target()
+	if needs_target and _encounter_active and not _is_live_enemy(target_index):
 		_log("释放失败：必须指定一名仍在战斗中的敌人。")
 		return false
 	var card := _aimed_card
@@ -270,6 +296,7 @@ func release_aim(target: Node = null, target_index: int = -1) -> bool:
 		_target_label(target), card.display_name, injected])
 	_apply_effects(card, injected)
 	_active_target_index = -1
+	_spend_qi_for_passive(injected)
 	_clear_extracted_energy()
 	hand_changed.emit()
 	return true
@@ -278,6 +305,11 @@ func release_aim(target: Node = null, target_index: int = -1) -> bool:
 ## 正在瞄准的卡；没有在瞄准时为 null。
 func aimed_card() -> CardDefinition:
 	return _aimed_card
+
+
+## 拿起的这张卡是否需要玩家指定敌人目标（不需要的卡单击一次拿起、再单击即释放）。
+func aimed_card_needs_target() -> bool:
+	return _aimed_card != null and _aimed_card.needs_target()
 
 
 ## 已提取、尚未注入卡牌的点数。
@@ -310,7 +342,8 @@ func damage_of(card: CardDefinition, injected: int) -> int:
 	return total
 
 
-## 结束出牌阶段（界面的「回合结束」按钮）。之后自动推进到下一轮或战斗结束。
+## 结束出牌阶段（界面的「回合结束」按钮）。
+## 之后自动推进；**弃牌阶段有手牌时会停下来等选择**（见 `is_discard_selectable()`）。
 func end_turn() -> void:
 	if phase != Phase.PLAYER_PLAY:
 		_log("当前阶段不能结束回合。")
@@ -321,6 +354,41 @@ func end_turn() -> void:
 	while cancel_extraction():
 		pass
 	_enter_phase(Phase.PLAYER_RESOLVE)
+
+
+## 是否正在等玩家选择要丢弃的手牌（界面据此显示弃牌界面并收下选择）。
+func is_discard_selectable() -> bool:
+	return phase == Phase.PLAYER_DISCARD
+
+
+## 确认弃牌：把 `indices`（手牌下标）指定的牌丢进弃牌堆，然后结束弃牌阶段。
+## **可以一张都不选**——弃牌是可选操作（[`01_core_loop.md`] 不变量 1）。
+func confirm_discard(indices: Array = []) -> bool:
+	if phase != Phase.PLAYER_DISCARD:
+		_log("当前阶段不能弃牌。")
+		return false
+	var hand := piles.hand.get_cards()
+	var sorted_indices := indices.duplicate()
+	sorted_indices.sort()
+	sorted_indices.reverse()
+	var discarded := 0
+	for raw_index in sorted_indices:
+		var index := int(raw_index)
+		if index < 0 or index >= hand.size():
+			continue
+		if piles.discard_card(hand[index]):
+			discarded += 1
+	_log("弃牌阶段：丢弃 %d 张手牌，剩余 %d 张。" % [discarded, piles.hand.size()])
+	hand_changed.emit()
+	_end_discard_phase()
+	return true
+
+
+## 弃牌阶段的收尾：到期护盾、剩余临时炁，然后进入敌人回合。
+func _end_discard_phase() -> void:
+	_expire_enemy_shields(EnemyCombatAction.ShieldExpiry.AFTER_PLAYER_DISCARD)
+	_expire_temporary_energy()
+	_enter_phase(Phase.ENEMY_TURN_START)
 
 
 ## 是否正在等玩家出牌（界面据此决定「回合结束」按钮能不能点）。
@@ -503,6 +571,7 @@ func _player_turn_start() -> void:
 		energy += role.energy_per_turn
 		_log("回合开始：回复 %d 点%s，当前 %d 点。" % [
 			role.energy_per_turn, _energy_name(), energy])
+	_refresh_passive_qi_snapshot()
 	_enter_phase(Phase.PLAYER_DRAW)
 
 
@@ -537,13 +606,15 @@ func _player_resolve() -> void:
 	_enter_phase(Phase.PLAYER_DISCARD)
 
 
-## 弃牌阶段：规则允许"回合末**可选**丢弃任意数量手牌"，而"可选"意味着不弃牌也是合法选择，
-## 所以骨架阶段**不自动弃牌**，也不提供选择（弃牌的**选择交互**还没做，见 `Priority_Backlog.md` 的 `LOOP-4`）。
+## 弃牌阶段：**手牌为空时直接跳过**；否则停下来等界面选择要丢弃的牌
+## （`is_discard_selectable()` 为真，界面调用 `confirm_discard()` 结束本阶段）。
+## "可选"意味着不弃牌也是合法选择，所以确认 0 张同样能结束阶段。
 func _player_discard() -> void:
-	_log("弃牌阶段：（弃牌是可选操作，骨架阶段不自动弃牌）")
-	_expire_enemy_shields(EnemyCombatAction.ShieldExpiry.AFTER_PLAYER_DISCARD)
-	_expire_temporary_energy()
-	_enter_phase(Phase.ENEMY_TURN_START)
+	if piles.hand.is_empty():
+		_log("弃牌阶段：没有手牌，跳过这一阶段。")
+		_end_discard_phase()
+		return
+	_log("弃牌阶段：请选择要丢弃的手牌（可一张都不选）。")
 
 
 func _enemy_turn_start() -> void:
@@ -711,7 +782,93 @@ func _player_damage_after_modifiers(base_damage: int) -> int:
 	if player_attribute_buff_percent > 0:
 		damage = floori(float(damage) \
 			* (100.0 + float(player_attribute_buff_percent)) / 100.0)
+	damage += passive_damage_bonus()
 	return damage
+
+
+## 本场是否装配了指定 id 的被动卡。
+func has_passive_card(card_id: String) -> bool:
+	return passive_card != null and passive_card.card_id == card_id
+
+
+## 「炁体源流」本回合的增伤值（玩家回合开始时按当时的炁算好并锁定）。
+func passive_damage_bonus() -> int:
+	if not has_passive_card(PASSIVE_QI_BODY_ORIGIN_FLOW):
+		return 0
+	return passive_damage_bonus_value
+
+
+## 「炁体源流」本回合的减伤值（同上，回合内锁定，不随出炁 / 提取变化）。
+func passive_damage_reduction() -> int:
+	if not has_passive_card(PASSIVE_QI_BODY_ORIGIN_FLOW):
+		return 0
+	return passive_damage_reduction_value
+
+
+## **按当前炁重算并锁定**「炁体源流」本回合的增伤 / 减伤。
+## 只在**玩家回合开始、拿到本回合的炁之后**调用一次（见 `_player_turn_start()`）：
+## 每持有 `origin_flow_qi_per_damage_bonus` 点炁伤害 +1（可配），
+## 每持有 `origin_flow_qi_per_damage_reduction` 点炁受到的每段伤害 -1（可配）。
+func _refresh_passive_qi_snapshot() -> void:
+	var old_bonus := passive_damage_bonus_value
+	var old_reduction := passive_damage_reduction_value
+	if has_passive_card(PASSIVE_QI_BODY_ORIGIN_FLOW):
+		var bonus_step := maxi(COMBAT_RULES.origin_flow_qi_per_damage_bonus, 1)
+		var reduction_step := maxi(COMBAT_RULES.origin_flow_qi_per_damage_reduction, 1)
+		passive_damage_bonus_value = floori(float(energy) / float(bonus_step)) \
+			* COMBAT_RULES.origin_flow_damage_bonus_per_step
+		passive_damage_reduction_value = floori(float(energy) / float(reduction_step)) \
+			* COMBAT_RULES.origin_flow_damage_reduction_per_step
+	else:
+		passive_damage_bonus_value = 0
+		passive_damage_reduction_value = 0
+	if old_bonus == passive_damage_bonus_value \
+			and old_reduction == passive_damage_reduction_value:
+		return
+	if has_passive_card(PASSIVE_QI_BODY_ORIGIN_FLOW):
+		_log("炁体源流：本回合持有 %d 点%s，伤害 +%d、受伤 -%d。" % [
+			energy, _energy_name(), passive_damage_bonus_value,
+			passive_damage_reduction_value])
+	player_status_changed.emit()
+
+
+## 「煞炁五劫」的当前进度（0 到阈值-1），界面按层数显示。
+func passive_calamity_progress() -> int:
+	if not has_passive_card(PASSIVE_FIVE_CALAMITIES):
+		return 0
+	return passive_qi_progress
+
+
+## 「煞炁五劫」：每使用满 `calamities_qi_per_strike` 点炁，对随机敌人造成固定伤害。
+## 在**卡牌释放时**按实际注入的点数累加（提取了但没打出的炁不算）。
+func _spend_qi_for_passive(amount: int) -> void:
+	if amount <= 0 or not has_passive_card(PASSIVE_FIVE_CALAMITIES):
+		return
+	var step := maxi(COMBAT_RULES.calamities_qi_per_strike, 1)
+	passive_qi_progress += amount
+	while passive_qi_progress >= step:
+		passive_qi_progress -= step
+		_strike_random_enemy(COMBAT_RULES.calamities_strike_damage)
+		if phase == Phase.FINISHED:
+			break
+	passive_qi_progress = clampi(passive_qi_progress, 0, step - 1)
+	player_status_changed.emit()
+
+
+## 对随机一名存活敌人造成伤害（「煞炁五劫」用）。
+func _strike_random_enemy(amount: int) -> void:
+	var alive: Array[int] = []
+	for index in enemy_states.size():
+		if enemy_states[index].is_alive():
+			alive.append(index)
+	if alive.is_empty():
+		_log("煞炁五劫：没有可打击的敌人，伤害未结算。")
+		return
+	var index := alive[randi_range(0, alive.size() - 1)]
+	_log("煞炁五劫：对 %s 造成 %d 点伤害。" % [
+		enemy_states[index].behavior.get_display_name(), amount])
+	total_damage += amount
+	_damage_enemy(index, amount)
 
 
 func _remove_random_player_negative_statuses(amount: int) -> int:
@@ -762,6 +919,11 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		return false
 
 	var damage_per_hit := _enemy_damage_per_hit(action)
+	if damage_per_hit > 0:
+		var reduction := passive_damage_reduction()
+		if reduction > 0:
+			damage_per_hit = maxi(damage_per_hit - reduction, 0)
+			_log("炁体源流：每段伤害减免 %d 点（本段 %d 点）。" % [reduction, damage_per_hit])
 	var caused_pollution := false
 	for _hit in maxi(action.hit_count, 1):
 		if damage_per_hit > 0:

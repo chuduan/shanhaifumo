@@ -63,7 +63,7 @@
 | 修改场景 | 应先读哪个文件 | 一句话提示 |
 |---|---|---|
 | 修改游戏主题、水墨氛围或美术方向 | [`00_world.md`](00_world.md) | 确认新增内容符合水墨调性与既有世界观。 |
-| 修改回合结构、出牌或回合末弃牌 | [`01_core_loop.md`](01_core_loop.md) 与 [`04_combat.md`](04_combat.md) | 回合的 5 + 3 个阶段与「出牌即时生效」是**已定规则**；`scripts/battle.gd` 已结算敌人行动、玩家 / 敌人流血与胜负，弃牌选择交互仍未实现。改动要连相关战斗冒烟测试一起验证。 |
+| 修改回合结构、出牌或回合末弃牌 | [`01_core_loop.md`](01_core_loop.md) 与 [`04_combat.md`](04_combat.md) | 回合的 5 + 3 个阶段与「出牌即时生效」是**已定规则**；`scripts/battle.gd` 已结算敌人行动、玩家 / 敌人流血与胜负，弃牌阶段的选择交互也已接通（场景压暗 + 右侧「√」确认）。改动要连相关战斗冒烟测试一起验证。 |
 | 给卡牌、状态、角色机制或敌人技能加触发时机 | [`01_core_loop.md`](01_core_loop.md) 与 [`04_combat.md`](04_combat.md) | **效果只能挂在既有阶段上**，不许「随时生效」；同阶段内多效果按 04_combat.md 的固定顺序结算，顺序未定前不要自行决定。 |
 | 调整卡面（外框、插画区、名称 / 描述） | [`05_ui_hud/card.md`](05_ui_hud/card.md)、[`09_cards.md`](09_cards.md) 与 `data/card_settings.tres` | 卡面尺寸、三区的坐标与尺寸、字号与颜色全在配置里；**外框按角色统一**（`RoleDefinition.card_frame_texture`，留空回落共用外框）；贴图尺寸必须等于显示尺寸（外框 220×320、插画 196×119）。 |
 | 给角色配专属卡牌外框或加卡插画 | [`05_ui_hud/card.md`](05_ui_hud/card.md)、[`11_assets.md`](11_assets.md) 与 [`14_roles.md`](14_roles.md) | 贴图放 `assets/textures/cards/<role_id>/`（`card_frame.png` 是该角色的外框，卡插画用 `<card_id>.png`）；外框挂到角色的 `card_frame_texture`。 |
@@ -73,7 +73,7 @@
 | 调整战斗手牌、瞄准或炁注入流程 | [`01_core_loop.md`](01_core_loop.md)、[`03_rules.md`](03_rules.md)、[`05_ui_hud/battle.md`](05_ui_hud/battle.md) 与 [`09_cards.md`](09_cards.md) | 逐点提取 / 退款；悬停时炁吸附卡牌，选卡时卡与炁飞向屏幕中心，取消时各自飞回；目标卡成功释放或无目标卡实际打出时注入并消耗。 |
 | 调整关卡内的阶段构成、顺序或阶段背景 | [`12_levels.md`](12_levels.md) 与 [`11_assets.md`](11_assets.md) | 一关固定 5 个阶段（两次普通、一次精英、一次奇遇、一次领主），顺序不可调换；背景是 `level{关卡号}_{阶段号}_background.png`。 |
 | 调整某个角色各自的出牌机制或奥义 | [`14_roles.md`](14_roles.md)、[`01_core_loop.md`](01_core_loop.md) 与 [`03_rules.md`](03_rules.md) | 角色机制归角色自身定义，不要用分支塞进公共流程；效果挂点必须落在既有阶段；可选角色由角色选择界面决定。 |
-| 加卡组、改某角色的默认牌组 | [`09_cards.md`](09_cards.md) 与 [`14_roles.md`](14_roles.md) | 默认卡组是 `data/decks/<role_id>.tres`；运行期编辑卡组保存在 `RunSession` 并覆盖默认值，编辑规则见 [`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)。 |
+| 加卡组、改某角色的默认牌组 | [`09_cards.md`](09_cards.md) 与 [`14_roles.md`](14_roles.md) | 默认卡组是 `data/decks/<role_id>.tres`（**云岚的默认卡组留空**，决策 #95）；运行期编辑卡组保存在 `RunSession` 并覆盖默认值，编辑规则见 [`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)。 |
 | 加一种卡牌效果 | [`09_cards.md`](09_cards.md) 与 [`01_core_loop.md`](01_core_loop.md) | 往 `CardEffectDefinition.Kind` **末尾**追加（枚举以整数存 `.tres`），并在 `Battle._apply_effect()` 实现；**效果只能挂在阶段上**。 |
 | 想知道"还有什么没做 / 下一步做什么" | [`../Priority_Backlog.md`](../Priority_Backlog.md) | 未完成事项按优先级集中在那里；标 `❓` 的**必须等项目所有者拍板**，不要自己决定。 |
 | 调整角色数值（污染值上限、抽牌数、能量 / 进度与奥义） | [`14_roles.md`](14_roles.md)、[`03_rules.md`](03_rules.md) 与 `data/roles/<role_id>.tres` | 角色数值在角色定义资源里；`pollution_max` 是战斗上限，`pollution_max_text` 仅用于显示；每关首战按角色初始炁开局，同关后续战斗保留剩余常规炁并增加 `CombatRules.energy_per_encounter`；卡牌注入优先消耗临时炁；能量上限仍待定。 |
@@ -85,7 +85,7 @@
 | 调整地图切换、卷轴开合或阴阳鱼 | [`05_ui_hud/map.md`](05_ui_hud/map.md)、[`11_assets.md`](11_assets.md)、[`13_outer_flow.md`](13_outer_flow.md) 与 `data/map_settings.tres` | 闭卷 / 开卷、旋转与间距全部在配置里；旋转是整体 180° 并保持，首次进入默认地图（山经）不旋转，其余每次都转；阳鱼进入山经、阴鱼进入海经；阴阳鱼按切割示意拆为三态贴图，**换色要改 PNG、不是改代码**。 |
 | 新增一张地图或调整地图切换 | [`05_ui_hud/map.md`](05_ui_hud/map.md)、[`13_outer_flow.md`](13_outer_flow.md) 与 [`11_assets.md`](11_assets.md) | 一个 `MapScreen` 场景承载多张地图；每张地图有自己的背景、关卡按钮与 `entry_fish`，在 `map_settings.tres` 的 `maps` 里增删。 |
 | 调整角色选择界面的布局、按钮或奥义明暗 | [`05_ui_hud/role_select.md`](05_ui_hud/role_select.md) 与 `data/role_select_settings.tres` | 全部坐标、贴图与奥义明暗参数都在配置里；奥义**不用三态贴图**、靠 `modulate` 明暗变化，别给它加三态；奥义排在描述面板右上角、坐标是**面板内偏移**；「开始战斗」目标为 `res://scenes/InGame.tscn`。 |
-| 调整卡组编辑界面、卡池或选牌规则 | [`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)、[`09_cards.md`](09_cards.md) 与 `data/deck_editor_settings.tres` | 卡池与界面参数由配置驱动；最多选 1 张被动卡与 10 种主动卡，主动卡未满时以掌心雷补足；确认只保存到当前运行期。 |
+| 调整卡组编辑界面、卡池或选牌规则 | [`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)、[`09_cards.md`](09_cards.md) 与 `data/deck_editor_settings.tres` | 卡池与界面参数由配置驱动；**必须**正好 1 张被动卡与 10 种主动卡，数量不符时「确定」变灰不可点；确认只保存到当前运行期。 |
 | 调整玩家角色名单、起始牌组或角色选择所需信息 | [`14_roles.md`](14_roles.md) 与 [`13_outer_flow.md`](13_outer_flow.md) | 加角色只需往 `role_select_settings.tres` 的 `roles` 数组加条目，不必改脚本；角色贴图以 `role_id` 为前缀放 `assets/textures/roles/`；共用实体约定在 [`02_entities.md`](02_entities.md)，不要给某个角色在公共流程里开分支。 |
 | 调整地图界面的关卡解锁规则 | [`12_levels.md`](12_levels.md) 与 [`13_outer_flow.md`](13_outer_flow.md) | 解锁目前明确留待后续（按钮全都可点），别当成已有设定。 |
 | 调整关卡/章节的推进与通过条件 | [`12_levels.md`](12_levels.md)、[`13_outer_flow.md`](13_outer_flow.md) 与 [`03_rules.md`](03_rules.md) | 关卡名单与通过条件落在 12_levels.md，推进规则先落在 03_rules.md；一关的 5 个阶段属于**局内**，不新增局外界面（不变量 6）。 |

@@ -9,6 +9,7 @@ extends SceneTree
 
 const IN_GAME_SCENE := "res://scenes/InGame.tscn"
 const IN_GAME_SETTINGS := "res://data/in_game_settings.tres"
+const TEST_DECK := preload("res://tests/test_deck.gd")
 const ROLE_SELECT_SETTINGS := "res://data/role_select_settings.tres"
 const VIEWPORT := Vector2(1920, 1080)
 ## 中央战场（设计文档 2 节）：这里不放常驻 UI。
@@ -245,6 +246,12 @@ func _run_test() -> void:
 		"回合结束不该压住消耗牌堆的短标签")
 	assert(not end_turn.label_text.is_empty(), "回合结束按钮需要文字")
 
+	# 默认卡组是空的（决策 #95）：走界面的测试要先把一份完整卡组存进 RunSession
+	var session := root.get_node_or_null("RunSession") as GameSession
+	assert(session != null, "项目应注册 RunSession 单例")
+	assert(session.save_deck_for_role(settings.character_role, TEST_DECK.thunder_deck(10)),
+		"应能把一份掌心雷卡组存进本次运行（断言的是掌心雷的具体数值）")
+
 	# ---- 场景：节点结构、落位、绘制顺序 ----
 	var scene := load(IN_GAME_SCENE) as PackedScene
 	assert(scene != null, "应有 scenes/InGame.tscn")
@@ -276,6 +283,7 @@ func _run_test() -> void:
 		order.append(child.name)
 	assert(order == [
 		"Background", "Ground", "Battlefield", "HUD", "AimLayer", "ExtractedEnergyLayer",
+		"DiscardLayer",
 	],
 		"绘制顺序不对：%s" % [order])
 
@@ -392,8 +400,10 @@ func _run_test() -> void:
 			# 「回合结束」驱动阶段机（见 `Battle.end_turn()`）
 			assert(handlers.size() == 1, "「回合结束」应连着战斗模块")
 		elif definition.slot_id == "EnergyButton":
-			# 点能量圆圈提取 1 点炁
-			assert(handlers.size() == 1, "能量圆圈应连着提取逻辑")
+			# 能量圆圈不用 pressed 信号，改由 gui_input 收手势（单击 / 按住 / 双击）
+			assert(handlers.is_empty(), "能量圆圈不该再连 pressed 信号")
+			assert(button.gui_input.get_connections().size() == 1,
+				"能量圆圈应连着提取 / 放回的手势处理")
 		elif definition.slot_id == "UltimateButton":
 			assert(handlers.size() == 1, "奥义圆圈应连接角色奥义")
 		elif definition.slot_id == "EnemyHealthBarButton":
@@ -456,8 +466,8 @@ func _run_test() -> void:
 	var energy_before := battle.energy
 	var energy_btn := screen.get_node_or_null("HUD/HandArea/EnergyButton") as TextureButton
 	var energy_button_center := energy_btn.get_global_rect().get_center()
-	energy_btn.pressed.emit()
-	energy_btn.pressed.emit()
+	_click_energy(energy_btn)
+	_click_energy(energy_btn)
 	assert(battle.energy == energy_before - 2, "每次点击能量圆圈应提取 1 点")
 	assert(battle.extracted_points() == 2, "两次点击应累计两点待注入炁")
 	var extracted_layer := screen.get_node("ExtractedEnergyLayer") as Control
@@ -553,7 +563,7 @@ func _run_test() -> void:
 		"选中卡牌后炁应附着在卡牌上并随卡牌飞到屏幕中心")
 
 	# 瞄准中点能量圆圈不再提取
-	energy_btn.pressed.emit()
+	_click_energy(energy_btn)
 	assert(battle.energy == energy_before - 2, "瞄准中点能量圆圈不应提取")
 	assert(battle.extracted_points() == 2)
 	# 掌心雷：4 点基础伤害，每注入 1 点炁 +3
@@ -674,7 +684,7 @@ func _run_test() -> void:
 		"人物方框外 8px 不该吸附（吸附范围已经缩到方框）")
 	assert(screen.enemy_at(center + Vector2(4000, 0)) == null, "远处不该吸附")
 	var second_card := _first_hand_card(hand_node)
-	energy_btn.pressed.emit()
+	_click_energy(energy_btn)
 	second_card.mouse_entered.emit()
 	await create_timer(settings.extracted_energy_transition_duration).timeout
 	second_card.gui_input.emit(click)
@@ -777,8 +787,136 @@ func _run_test() -> void:
 	assert(energy_button.material is ShaderMaterial, "显示方形图案时应套圆形遮罩")
 	assert(ultimate_button.material is ShaderMaterial, "显示方形图案时应套圆形遮罩")
 
+	# ---- 能量圆圈手势：按住连续、双击全部（决策 #97） ----
+	screen.start_battle(settings.character_role, PackedStringArray())
+	await process_frame
+	var gesture_btn := screen.get_node("HUD/HandArea/EnergyButton") as TextureButton
+	var gesture_battle: Battle = screen.battle()
+	assert(gesture_battle.is_playable(), "重开一局后应回到出牌阶段")
+	assert(gesture_battle.extracted_points() == 0)
+	# 直接给足炁，让"全部提取"与"连续提取"都有东西可拿
+	gesture_battle.energy = 10
+	var gesture_energy_before := 10
+
+	# 双击左键：一次提取全部
+	var double_click := InputEventMouseButton.new()
+	double_click.button_index = MOUSE_BUTTON_LEFT
+	double_click.pressed = true
+	double_click.double_click = true
+	gesture_btn.gui_input.emit(double_click)
+	assert(gesture_battle.energy == 0,
+		"双击应提取全部炁（实际剩 %d）" % gesture_battle.energy)
+	assert(gesture_battle.extracted_points() == gesture_energy_before,
+		"双击后全部炁都应处于待注入状态")
+
+	# 双击右键：一次放回全部
+	var double_return := InputEventMouseButton.new()
+	double_return.button_index = MOUSE_BUTTON_RIGHT
+	double_return.pressed = true
+	double_return.double_click = true
+	gesture_btn.gui_input.emit(double_return)
+	assert(gesture_battle.energy == gesture_energy_before,
+		"右键双击应放回全部炁（实际 %d）" % gesture_battle.energy)
+	assert(gesture_battle.extracted_points() == 0, "放回后不该还有待注入炁")
+
+	# 按住 300ms 后开始连续提取，每 100ms 一次
+	var hold := InputEventMouseButton.new()
+	hold.button_index = MOUSE_BUTTON_LEFT
+	hold.pressed = true
+	gesture_btn.gui_input.emit(hold)
+	screen.call("_tick_energy_gesture", settings.energy_hold_delay_ms / 1000.0 * 0.5)
+	assert(gesture_battle.extracted_points() == 0, "还没到 300ms 不该提取")
+	screen.call("_tick_energy_gesture", settings.energy_hold_delay_ms / 1000.0 * 0.5)
+	assert(gesture_battle.extracted_points() == 1, "满 300ms 应开始连续提取（先走 1 点）")
+	screen.call("_tick_energy_gesture", settings.energy_repeat_interval_ms / 1000.0)
+	assert(gesture_battle.extracted_points() == 2, "之后每 100ms 再提取 1 点")
+	screen.call("_tick_energy_gesture", settings.energy_repeat_interval_ms / 1000.0)
+	assert(gesture_battle.extracted_points() == 3, "连续提取应一直持续到炁用光")
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.pressed = false
+	gesture_btn.gui_input.emit(release)
+	assert(gesture_battle.extracted_points() == 3, "连续提取松手后不该多走一步")
+	screen.call("_tick_energy_gesture", 1.0)
+	assert(gesture_battle.extracted_points() == 3, "松手后不该继续提取")
+
+	# 单击左键：只走 1 点；单击右键：只放回 1 点
+	_click_energy(gesture_btn)
+	assert(gesture_battle.extracted_points() == 4, "单击应只提取 1 点（实际 %d）"
+		% gesture_battle.extracted_points())
+	_click_energy(gesture_btn, MOUSE_BUTTON_RIGHT)
+	assert(gesture_battle.extracted_points() == 3, "右键单击应只放回 1 点（实际 %d）"
+		% gesture_battle.extracted_points())
+
+	# 收起这段状态，后面的用例从干净状态继续
+	while gesture_battle.cancel_extraction():
+		pass
+	screen.start_battle(settings.character_role, PackedStringArray())
+	await process_frame
+
+	# ---- 不需要目标的卡也要「单击拿起 → 再单击释放」（决策 #93） ----
+	var deck_settings := load("res://data/deck_editor_settings.tres") as DeckEditorSettings
+	assert(deck_settings != null)
+	var lift_deck := DeckDefinition.new()
+	lift_deck.deck_id = "yunlan"
+	lift_deck.entries = []
+	var lift_entry := DeckEntryDefinition.new()
+	lift_entry.card = _card_by_id(deck_settings, "breathing_technique")
+	lift_entry.count = 2
+	lift_deck.entries.append(lift_entry)
+	session.clear_level()
+	assert(session.save_deck_for_role(yunlan, lift_deck))
+	screen.start_battle(yunlan, PackedStringArray())
+	await process_frame
+	var lift_battle: Battle = screen.battle()
+	assert(lift_battle.is_playable(), "重开一局后应回到出牌阶段")
+	var lift_hand := screen.get_node("HUD/HandArea")
+	var lift_card := _first_hand_card(lift_hand)
+	assert(lift_card != null and lift_battle.hand_size() == 2)
+	lift_card.gui_input.emit(click)
+	await process_frame
+	assert(lift_battle.aimed_card() != null, "单击不需要目标的卡应把它拿起来")
+	assert(not lift_battle.aimed_card_needs_target(), "这张卡不需要指定目标")
+	assert(screen.get_node("AimLayer").visible, "拿起后应显示瞄准层")
+	var lift_crosshair := screen.get_node("AimLayer/Crosshair") as TextureRect
+	assert(lift_crosshair != null and not lift_crosshair.visible,
+		"不需要目标的卡不显示准星")
+	var lift_selected := screen.get_node("AimLayer/SelectedCardLayer") as Control
+	assert(lift_selected.get_child_count() == 1, "拿起的卡应浮在屏幕中央")
+	assert(lift_battle.hand_size() == 2, "拿起时牌仍在手牌堆里（四堆守恒）")
+	var release_click := InputEventMouseButton.new()
+	release_click.button_index = MOUSE_BUTTON_LEFT
+	release_click.pressed = true
+	screen._input(release_click)
+	await process_frame
+	assert(lift_battle.aimed_card() == null, "在空中再单击一次应释放这张卡")
+	assert(lift_battle.hand_size() == 1, "释放后手牌少一张")
+	assert(lift_selected.get_child_count() == 0, "释放后浮动卡面应消失")
+	session.clear_level()
+
 	print("In game smoke test passed.")
 	quit()
+
+
+## 从卡组编辑配置里按 card_id 取一张卡。
+func _card_by_id(settings: DeckEditorSettings, card_id: String) -> CardDefinition:
+	for card in settings.cards:
+		if card != null and card.card_id == card_id:
+			return card
+	assert(false, "缺少卡牌资源：%s" % card_id)
+	return null
+
+
+## 模拟在能量圆圈上"单击"某个鼠标键：按下 + 松开（走 `gui_input` 手势处理）。
+func _click_energy(button: TextureButton, mouse_button: int = MOUSE_BUTTON_LEFT) -> void:
+	var press := InputEventMouseButton.new()
+	press.button_index = mouse_button
+	press.pressed = true
+	button.gui_input.emit(press)
+	var release := InputEventMouseButton.new()
+	release.button_index = mouse_button
+	release.pressed = false
+	button.gui_input.emit(release)
 
 
 ## 手牌区里的第一张卡面（`HandArea` 里还混着能量 / 奥义 / 回合结束按钮）。

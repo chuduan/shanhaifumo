@@ -8,6 +8,7 @@ extends SceneTree
 const ROLE_SELECT_SETTINGS := "res://data/role_select_settings.tres"
 const DECK := "res://data/decks/yunlan.tres"
 const CARD := "res://data/cards/hand_thunder.tres"
+const TEST_DECK := preload("res://tests/test_deck.gd")
 
 
 func _initialize() -> void:
@@ -25,16 +26,19 @@ func _yunlan() -> RoleDefinition:
 
 
 func _run_test() -> void:
-	# ---- 卡组数据：云岚的卡组 = 掌心雷 × 10 ----
+	# ---- 卡组数据：云岚的**默认**卡组现在是空的（决策 #95），组卡由卡组编辑完成 ----
 	var deck := load(DECK) as DeckDefinition
 	assert(deck != null, "应有 data/decks/yunlan.tres")
 	assert(deck.deck_id == "yunlan", "卡组标识应与角色一致")
-	assert(deck.total_count() == 10, "云岚的卡组应有 10 张（实际 %d）" % deck.total_count())
-	var expanded := deck.expand()
-	assert(expanded.size() == 10, "展开后应有 10 张")
+	assert(deck.total_count() == 0, "云岚的默认卡组应为空（实际 %d 张）" % deck.total_count())
+	assert(deck.passive_card == null, "默认卡组不该带被动卡")
+	assert(deck.expand().is_empty(), "空卡组展开后仍是空的")
+	# 本测试需要"有牌可打"，用夹具现造一份掌心雷 × 10
+	var test_deck := TEST_DECK.thunder_deck(10)
+	assert(test_deck.total_count() == 10)
 	var card := load(CARD) as CardDefinition
-	for one in expanded:
-		assert(one == card, "10 张都应是掌心雷")
+	for one in test_deck.expand():
+		assert(one == card, "夹具卡组里 10 张都应是掌心雷")
 
 	# ---- 卡牌效果：伤害 4，注能加成按注入点数结算 ----
 	assert(card.effects.size() == 1, "掌心雷应有 1 条效果")
@@ -51,7 +55,7 @@ func _run_test() -> void:
 	var battle := Battle.new()
 	var phases: Array[int] = []
 	battle.phase_changed.connect(func(next_phase: int) -> void: phases.append(next_phase))
-	battle.start(role)
+	battle.start(role, PackedStringArray(), -1, test_deck)
 
 	assert(battle.round_number == 1, "开局是第 1 轮")
 	assert(battle.total_damage == 0, "开局没有累计伤害")
@@ -77,7 +81,7 @@ func _run_test() -> void:
 	assert(role.ultimate_temporary_energy_multiplier == 1)
 	assert(role.ultimate_cooldown_rounds == 0)
 	var ultimate_battle := Battle.new()
-	ultimate_battle.start(role)
+	ultimate_battle.start(role, PackedStringArray(), -1, test_deck)
 	assert(ultimate_battle.can_use_ultimate(), "有非临时炁时应能使用奥义")
 	assert(ultimate_battle.activate_ultimate(), "奥义应成功生效")
 	assert(ultimate_battle.energy == 6 and ultimate_battle.temporary_energy == 3,
@@ -87,7 +91,7 @@ func _run_test() -> void:
 	assert(ultimate_battle.extract_point(), "临时炁应能被提取")
 	assert(ultimate_battle.energy == 5 and ultimate_battle.temporary_energy == 2,
 		"提取临时炁后总炁与临时炁都应减少 1")
-	ultimate_battle.end_turn()
+	_end_turn(ultimate_battle)
 	assert(ultimate_battle.temporary_energy == 0 and ultimate_battle.energy == 4,
 		"回合结束应退还待注入临时炁、清除临时炁，再回复下一轮能量")
 	assert(ultimate_battle.can_use_ultimate(), "下一玩家回合应重新可用奥义")
@@ -153,7 +157,7 @@ func _run_test() -> void:
 	# ---- 结束回合：走完玩家回合剩余阶段 + 敌人回合 3 阶段 → 下一轮 ----
 	assert(battle.extract_point(), "结束回合前可以存在待注入炁")
 	phases.clear()
-	battle.end_turn()
+	_end_turn(battle)
 	assert(battle.extracted_points() == 0, "结束回合应退回未注入的炁")
 	assert(phases == [
 		Battle.Phase.PLAYER_RESOLVE, Battle.Phase.PLAYER_DISCARD,
@@ -192,7 +196,7 @@ func _run_test() -> void:
 	var fresh := Battle.new()
 	assert(not fresh.is_playable(), "未开始时不是出牌阶段")
 	assert(not fresh.begin_aim(card), "未开始不能瞄准")
-	fresh.end_turn()
+	_end_turn(fresh)
 	assert(fresh.phase == Battle.Phase.NOT_STARTED, "未开始时结束回合不该推进阶段")
 	fresh.cancel_aim()
 	assert(fresh.energy == 0, "没有在瞄准时取消不改变能量")
@@ -207,3 +211,10 @@ func _run_test() -> void:
 
 	print("Battle smoke test passed.")
 	quit()
+
+
+## 结束出牌阶段；弃牌阶段是可选操作，测试里一律「一张都不弃」直接确认。
+func _end_turn(battle: Battle) -> void:
+	battle.end_turn()
+	if battle.phase == Battle.Phase.PLAYER_DISCARD:
+		assert(battle.confirm_discard())

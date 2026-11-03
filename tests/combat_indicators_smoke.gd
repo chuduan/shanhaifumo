@@ -2,6 +2,7 @@ extends SceneTree
 
 const IN_GAME_SCENE := "res://scenes/InGame.tscn"
 const IN_GAME_SETTINGS := "res://data/in_game_settings.tres"
+const TEST_DECK := preload("res://tests/test_deck.gd")
 
 
 func _initialize() -> void:
@@ -11,7 +12,7 @@ func _initialize() -> void:
 func _run_test() -> void:
 	var settings := load(IN_GAME_SETTINGS) as InGameSettings
 	assert(settings != null)
-	assert(settings.status_icon_definitions.size() == 8)
+	assert(settings.status_icon_definitions.size() == 11)
 	assert(settings.intent_icon_definitions.size() == 5)
 	for definition in settings.status_icon_definitions:
 		assert(definition.icon_texture.get_size() == Vector2(64, 64))
@@ -37,6 +38,18 @@ func _run_test() -> void:
 		== CombatIndicatorDefinition.Category.POSITIVE)
 	assert(settings.status_icon_definitions[7].category
 		== CombatIndicatorDefinition.Category.POSITIVE)
+	# 被动卡带来的常驻状态（炁体源流 · 攻 / 防、煞炁五劫）都算正面
+	for index in [8, 9, 10]:
+		assert(settings.status_icon_definitions[index].category
+			== CombatIndicatorDefinition.Category.POSITIVE)
+		assert(not settings.status_icon_definitions[index].display_name.is_empty(),
+			"被动状态图标应有名称")
+
+	# 默认卡组是空的（决策 #95）：走界面的测试要先把一份完整卡组存进 RunSession
+	var session := root.get_node_or_null("RunSession") as GameSession
+	assert(session != null, "项目应注册 RunSession 单例")
+	assert(session.save_deck_for_role(settings.character_role, TEST_DECK.complete_deck()),
+		"应能把完整卡组存进本次运行")
 
 	var scene := load(IN_GAME_SCENE) as PackedScene
 	assert(scene != null)

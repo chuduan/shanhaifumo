@@ -767,3 +767,51 @@
 - **决策内容：**已配置的下一战在当前战斗胜利后自动启动；蛊雕仍是山经关卡号 `1` 阶段 `3`，其胜利后阶段 `4` 未配置时留在局内提示。
 - **理由：**用户确认阶段 `2` 胜利后应自动进入阶段 `3` 的蛊雕；同时保留五阶段关卡约定，不把未配置的阶段推定为完成。
 - **影响：**更新 `scripts/in_game.gd` 与 `tests/encounter_integration_smoke.gd`，并同步 `04_combat.md`、`13_outer_flow.md`。验证：`encounter_integration_smoke.gd` 与 `enemy_combat_smoke.gd` 通过。
+
+## 决策 #90 — 2026-11-03
+
+- **决策内容：**弃牌阶段改为可选丢弃**任意数量**手牌（含 0 张），手牌为空时整段跳过；进入该阶段时场景压暗，只保留抽牌 / 弃牌堆与手牌可用，屏幕中心偏上显示「请选择要丢弃的卡牌」、屏幕右侧的「√」按钮确认；被压暗的部分仍可交互（悬浮敌人照旧显示血条）。
+- **理由：**落实「为弃牌阶段增加效果」的五条要求：没有手牌时跳过、场景变暗且只留可交互 UI、变暗部分保留原有效果、中心偏上的提示与右侧确认按钮、可丢弃任意数量。
+- **影响：**`scripts/battle.gd` 新增 `is_discard_selectable()` / `confirm_discard(indices)`，`_player_discard()` 在有手牌时停下等选择、无手牌时直接跳过，结算与临时炁清理移到确认之后的 `_end_discard_phase()`；`scripts/in_game.gd` 新增 `DiscardLayer`（`Prompt` / `ConfirmButton`）、手牌选中标记 `DiscardMark`、按 `modulate` 压暗 `Background` / `Ground` / `Battlefield` / 两个 HUD 顶栏与能量、奥义、回合结束按钮，弃牌阶段左键点手牌改为切换选中；`scripts/in_game_settings.gd` 与 `data/in_game_settings.tres` 新增弃牌阶段配置组（变暗色、提示文案与位置字号、确认按钮贴图与位置、选中标记）；勾选图标复用 `assets/textures/ui_hud/deck_editor_selected.svg`；新增 `tests/discard_phase_smoke.gd`，并把既有测试里的 `end_turn()` 统一改为「结束出牌阶段 + 不弃牌确认」的本地 helper。同步 `01_core_loop.md`、`03_rules.md`、`05_ui_hud/battle.md`（新增「弃牌阶段」一节）、`05_ui_hud/status.md`、`08_naming.md`、`11_assets.md`、`_index.md`、`docs/Priority_Backlog.md` 与 `docs/handoff.md`。验证：18 个冒烟测试全部通过（含新增的 `discard_phase_smoke.gd`），`git diff --check` 通过。
+
+## 决策 #91 — 2026-11-03
+
+- **决策内容：**弃牌阶段选中的手牌以半透明状态横向排列在屏幕中心（`DiscardLayer/SelectedCards`），点击这些中心卡牌即取消对应那张的选中。
+- **理由：**让玩家在选牌时一眼看到"将要丢掉哪些牌"，并能在屏幕中心直接反悔，不必回头找手牌上的勾选标记。
+- **影响：**`scripts/in_game_settings.gd` 新增 `discard_selected_card_rect` / `discard_selected_card_size` / `discard_selected_card_gap` / `discard_selected_card_opacity` 与 `discard_selected_card_positions()`；`data/in_game_settings.tres` 补齐配置；`scripts/in_game.gd` 新增 `SelectedCards` 容器与 `_refresh_discard_selected_cards()`（选中卡是**显示副本**，真牌仍在手牌堆里，四堆守恒不破），中心卡 `gui_input` 接 `_toggle_discard_selection()` 取消选中；`tests/discard_phase_smoke.gd` 补充半透明度、横排不重叠、水平居中、点击取消与离开阶段清空等断言。同步 `05_ui_hud/battle.md` 的「弃牌阶段」与 `08_naming.md` 的节点清单。验证：18 个冒烟测试全部通过，`git diff --check` 通过。
+
+## 决策 #92 — 2026-11-03
+
+- **决策内容：**卡组编辑的选牌数量改为**固定**：被动卡必须正好 1 张、非被动卡必须正好 10 种（每种 1 张）。数量不满足时「确定」按钮变灰且不可点；取消原先「非被动卡未满 10 种时以掌心雷补足」的补牌规则。
+- **理由：**用户为被动卡补上状态后要求「被动卡必须选择一张，非被动卡必须选择10张，数量固定，卡组编辑界面时，数量不对直接让确定键变成灰色」。
+- **影响：**`scripts/deck_editor_settings.gd` 用 `required_passive_count` / `target_active_card_count` 替代表述数量上限的 `max_active_selections`，删除 `filler_card_id`，新增 `passive_count_template` / `selection_label_separator` / `confirm_disabled_modulate`，并更新两处分组标题文案；`data/deck_editor_settings.tres` 同步；`scripts/deck_editor.gd` 新增 `selected_passive_count()` / `is_card_selected()` / `is_selection_complete()`，`build_selected_deck()` 不再补牌、数量不符返回 null，`confirm_selection()` 先校验，`_refresh_selection()` 同时刷新计数文案与「确定」的灰化 / 禁用，卡池凑不满要求时在加载阶段报错；`tests/deck_editor_smoke.gd` 改为断言灰化与禁用、1 张被动卡 + 10 种主动卡才可确认、少选一张立刻变灰、生成卡组为 10 条各 1 份。同步 `05_ui_hud/deck_editor.md`、`09_cards.md`、`14_roles.md`、`08_naming.md`、`_index.md`、`docs/Priority_Backlog.md`（`CARD-6`）与 `docs/handoff.md`。验证：18 个冒烟测试全部通过，`git diff --check` 通过。
+
+## 决策 #93 — 2026-11-03
+
+- **决策内容：**所有手牌都改为「单击拿起 → 再单击释放」两步：不需要目标的卡也先浮到屏幕中央（不显示准星、提示「单击释放」），在空中再单击一次才结算；需要目标的卡保持吸附敌人后释放。同时角色选择界面的「开始战斗」在卡组未编辑完成前为灰色不可点。
+- **理由：**用户要求「非指定目标卡牌也需要单击在空中，再次单击释放」，以及「进入角色选择页面时，开始游戏为灰色按钮，需要将卡组编辑完成才能游玩」，避免误点直接打牌、也避免没组好卡组就开局。
+- **影响：**`scripts/battle.gd` 的 `begin_aim()` 不再拒绝不需要目标的卡，`release_aim()` 只在 `needs_target()` 为真时才要求存活敌人，新增 `aimed_card_needs_target()`；`scripts/in_game.gd` 的手牌点击统一走拿起，`_input()` 左键对不需要目标的卡直接释放，`_update_aim()` 隐藏准星并换提示，`release_aim_on(null)` 允许把炁图标飞向中央卡面；`scripts/deck_definition.gd` 新增 `matches_requirement()`，`scripts/game_session.gd` 新增 `is_deck_ready()`（复用 `DeckEditorSettings` 的数量要求），`scripts/role_select.gd` / `role_select_settings.gd` 与 `data/role_select_settings.tres` 新增 `deck_incomplete_tooltip_text` 并在数量不足时禁用「开始战斗」。测试：`card_effects_smoke`、`in_game_smoke`、`role_select_smoke` 补充对应断言。同步 `01_core_loop.md`、`05_ui_hud/battle.md`、`05_ui_hud/role_select.md`、`13_outer_flow.md` 与 `docs/handoff.md`。验证：18 个冒烟测试全部通过，`git diff --check` 通过。
+
+## 决策 #94 — 2026-11-03
+
+- **决策内容：**把两张被动卡接入战斗：炁体源流按当前持有的炁提供「每 4 点减伤 1 点（逐段）／每 5 点增伤 1 点」，煞炁五劫按实际注入的炁累计，每满 5 点对随机存活敌人造成 5 点伤害并清空进度；两者在玩家状态栏显示为常驻图标（炁体源流·攻 / ·防、煞炁五劫层数）。
+- **理由：**用户要求「将被动卡接入战斗」，并已在 `docs/setting/states.md` 补上这两个被动对应的状态与简介。
+- **影响：**`scripts/combat_rules.gd` 与 `data/combat_rules.tres` 新增 `origin_flow_*` 与 `calamities_*` 六项数值；`scripts/battle.gd` 在 `start()` 读取卡组的 `passive_card`，新增 `has_passive_card()` / `passive_damage_bonus()` / `passive_damage_reduction()` / `passive_calamity_progress()` 与 `_spend_qi_for_passive()` / `_strike_random_enemy()`，增伤接入 `_player_damage_after_modifiers()`、减伤接入 `_apply_enemy_action()` 的每段伤害、进度在 `play_card()` / `release_aim()` 结算后累加；新增三张状态图标 `assets/textures/state/origin_flow_attack.svg` / `origin_flow_defense.svg` / `five_calamities.svg` 与 `InGameSettings` 中的三条指示器定义，`scripts/in_game.gd` 在玩家状态栏按被动卡显示。测试：`card_effects_smoke` 覆盖两张被动的数值与触发、`combat_indicators_smoke` 覆盖图标数量与分类。同步 `09_cards.md`、`03_rules.md`、`11_assets.md` 与 `docs/handoff.md`。验证：18 个冒烟测试全部通过，`git diff --check` 通过。
+
+## 决策 #95 — 2026-11-03
+
+- **决策内容：**云岚的**默认卡组改为空**（`data/decks/yunlan.tres` 不带任何条目、不带被动卡）。实际卡组一律由运行期卡组编辑产出；没有编辑过就没有卡组，也不能开打。同时 `role_select` 不再把"卡组张数为 0"当成角色配置缺失，避免空默认卡组把「开始战斗」的提示误导成"角色未配置"。
+- **理由：**用户要求「默认卡组改为空」。此前默认是掌心雷 × 10，既不满足新的固定选牌规则（必须 1 张被动 + 10 种非被动），也让人误以为"不用组卡也能打"。
+- **影响：**`data/decks/yunlan.tres` 清空 `entries`（保留文件与 `deck_id`，`RoleDefinition.deck` 引用不变）；`scripts/role_select.gd` 的 `role_ready` 只看角色自身配置（`pollution_max`），卡组可打性仍由 `GameSession.is_deck_ready()` 单独判定。**测试侧**：新增 `tests/test_deck.gd` 卡组夹具（`thunder_deck()` / `single_card_deck()` / `complete_deck()`，不是用例），并让 `battle_smoke`（改为断言默认卡组为空 + 用夹具造 10 张）、`enemy_combat_smoke`（11 处战斗显式传卡组）、`in_game_smoke` / `combat_indicators_smoke` / `enemy_health_bar_smoke` / `discard_phase_smoke` / `encounter_integration_smoke`（先把卡组存进 `RunSession` 再开战）、`deck_editor_smoke`（默认不再预选任何卡）跟着改。同步 `09_cards.md`、`11_assets.md`、`14_roles.md`、`05_ui_hud/deck_editor.md`、`_index.md`、`docs/Priority_Backlog.md` 与 `docs/handoff.md`（新增 §5.6.1 说明测试夹具）。验证：Godot `--import` 成功，**18 个冒烟测试全部通过**，`git diff --check` 通过。
+
+## 决策 #96 — 2026-11-03
+
+- **决策内容：**「炁体源流」的增伤 / 减伤**改为每个玩家回合开始、拿到本回合的炁之后计算一次并锁定整回合**；回合内出炁、提取、注入都不重算，下个玩家回合开始才按新的炁重新算。
+- **理由：**用户要求「炁体源流改为每次玩家回合开始，获得炁之后计算」。原来的实现是每次取值都按当前 `energy` 现算，导致回合内提取 / 用炁会让加成忽高忽低（提取时炁减少、加成反而掉）。
+- **影响：**`scripts/battle.gd` 新增 `passive_damage_bonus_value` / `passive_damage_reduction_value` 两个锁定值（`start()` 清零），新增 `_refresh_passive_qi_snapshot()` 在 `_player_turn_start()` **拿到 `pending_energy` 与 `energy_per_turn` 之后**调用；`passive_damage_bonus()` / `passive_damage_reduction()` 改为返回锁定值。`tests/card_effects_smoke.gd` 补断言：回合内改炁不重算、锁定后花掉炁仍保留、第 2 轮回合开始按 4 点炁重算为减伤 1 点。同步 `01_core_loop.md`（回合开始阶段）、`03_rules.md`（数值表）、`09_cards.md`（被动卡表）。验证：18 个冒烟测试全部通过，`git diff --check` 通过。
+
+## 决策 #97 — 2026-11-03
+
+- **决策内容：**① **污染值与炁一样跨战斗保留**：每关首场从 `0` 开始，同关后续战斗沿用上一场结束时的污染值，换关 / 清关才归零。② 能量圆圈新增手势：**按住 300ms 后连续提取 / 放回，每 100ms 一次**；**双击一次性提取 / 放回全部炁**（左键提取、右键放回，单击仍是 1 点）。
+- **理由：**用户要求「污染值跟炁一样跨战斗保留」与「为提取炁增加：按住鼠标 300ms 后开启连续提取 / 放回，每 100ms 进行一次操作，双击鼠标直接提取 / 放回所有炁」。
+- **影响：**`scripts/game_session.gd` 新增 `carried_pollution` 与 `starting_pollution_for_current_encounter()`，`record_combat_result()` 多收一个 `remaining_pollution`，`select_level()` / `clear_level()` 一并清零；`scripts/battle.gd` 的 `start()` 新增第 5 个参数 `starting_pollution_override`（非负时覆盖开局污染值），开局日志带上污染值；`scripts/in_game.gd` 的 `start_battle()` 传入该值、`_on_combat_ended()` 回写污染值，并把能量圆圈的 `pressed` 接线换成 `gui_input` 手势：新增 `_on_energy_button_input` / `_pointer_on_energy_button` / `_begin_energy_gesture` / `_tick_energy_gesture` / `_finish_energy_gesture` / `_run_energy_gesture` / `_extract_or_return_step` / `_refresh_energy_gesture_hud`，场景级右键在指针位于能量圆圈上时让给手势处理（避免放回两次）；`scripts/in_game_settings.gd` 与 `data/in_game_settings.tres` 新增 `energy_hold_delay_ms`（300）与 `energy_repeat_interval_ms`（100）。测试：`in_game_smoke` 覆盖单击 / 按住 / 双击（提取与放回）以及按钮接线改为 `gui_input`，`encounter_integration_smoke` 覆盖污染值跨战斗保留与清关归零。同步 `01_core_loop.md`、`03_rules.md`、`05_ui_hud/battle.md`、`08_naming.md` 与 `docs/handoff.md`。验证：`--import` 成功，18 个冒烟测试全部通过，`git diff --check` 通过。

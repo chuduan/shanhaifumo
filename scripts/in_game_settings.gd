@@ -109,6 +109,10 @@ class_name InGameSettings
 @export_range(0.0, 1.0, 0.01) var aimed_card_opacity: float = 0.3
 
 @export_group("提取的炁")
+## 按住能量圆圈多久（毫秒）后开始**连续**提取 / 放回。
+@export var energy_hold_delay_ms: int = 300
+## 连续提取 / 放回的间隔（毫秒）。
+@export var energy_repeat_interval_ms: int = 100
 ## 每点炁图标的显示尺寸。
 @export var extracted_energy_icon_size: Vector2 = Vector2(32, 32)
 ## 炁图标环绕鼠标或屏幕中心时的半径。
@@ -159,6 +163,36 @@ class_name InGameSettings
 @export var pollution_value_offset: Vector2 = Vector2(116, 12)
 @export var pollution_value_font_size: int = 24
 @export var pollution_value_color: Color = Color("#2F2B26")
+
+@export_group("弃牌阶段")
+## 进入弃牌阶段时，**除抽牌 / 弃牌堆与手牌之外**的界面元素相乘的变暗颜色。
+## 变暗只改外观，被压暗的部分**仍然可以交互**（例如悬浮敌人仍会显示血条）。
+@export var discard_dim_modulate: Color = Color(0.45, 0.45, 0.45, 1)
+## 弃牌阶段中心偏上的提示文案。
+@export var discard_prompt_text: String = "请选择要丢弃的卡牌"
+## 提示文案的位置与尺寸（设计空间绝对值）。
+@export var discard_prompt_rect: Rect2 = Rect2(560, 190, 800, 64)
+@export var discard_prompt_font_size: int = 40
+@export var discard_prompt_color: Color = Color("#F7F1E8")
+@export var discard_prompt_outline_color: Color = Color("#241C1A")
+@export var discard_prompt_outline_size: int = 6
+## 右侧「√」确认按钮的贴图、位置与尺寸。
+@export var discard_confirm_texture: Texture2D
+@export var discard_confirm_rect: Rect2 = Rect2(1740, 180, 120, 120)
+@export var discard_confirm_hover_modulate: Color = Color(1.25, 1.25, 1.25, 1)
+@export var discard_confirm_pressed_modulate: Color = Color(0.75, 0.75, 0.75, 1)
+@export var discard_confirm_tooltip_text: String = "确认丢弃选中的卡牌"
+## 被选中的手牌右上角的选中标记（贴图、尺寸、内边距；尺寸在卡面自己的坐标系里，会被手牌缩放一起缩）。
+@export var discard_selected_mark_texture: Texture2D
+@export var discard_selected_mark_size: Vector2 = Vector2(48, 48)
+@export var discard_selected_mark_inset: Vector2 = Vector2(6, 6)
+## 选中的手牌会**半透明地横向排列在屏幕中心**，点击这里的卡牌取消选中。
+## 排列区域、卡牌尺寸与间距；卡牌横向居中、垂直居中于该区域。
+@export var discard_selected_card_rect: Rect2 = Rect2(240, 300, 1440, 320)
+@export var discard_selected_card_size: Vector2 = Vector2(176, 256)
+@export var discard_selected_card_gap: float = 24.0
+## 屏幕中心这些半透明卡牌的不透明度（0 为全透明，1 为不透明）。
+@export_range(0.05, 1.0, 0.05) var discard_selected_card_opacity: float = 0.5
 
 @export_group("战斗结果文案")
 @export var turn_end_label_template: String = "第 %d 回合结束"
@@ -229,6 +263,27 @@ func hand_slot_positions(count: int) -> Array[Vector2]:
 	for index in count:
 		positions.append((Vector2(left + (hand_slot_size.x + gap) * float(index),
 			bottom - hand_slot_size.y)).round())
+	return positions
+
+
+## 屏幕中心那排**半透明选中卡**的左上角坐标：横向居中于 `discard_selected_card_rect`、
+## 垂直居中于该区域；放不下时先收紧间距（最小 0）。
+func discard_selected_card_positions(count: int) -> Array[Vector2]:
+	var positions: Array[Vector2] = []
+	if count <= 0:
+		return positions
+	var gap := discard_selected_card_gap
+	if count > 1:
+		var max_gap := (discard_selected_card_rect.size.x
+			- discard_selected_card_size.x * float(count)) / float(count - 1)
+		gap = minf(discard_selected_card_gap, max_gap)
+	var total := discard_selected_card_size.x * float(count) + gap * float(count - 1)
+	var left := discard_selected_card_rect.position.x + (discard_selected_card_rect.size.x - total) / 2.0
+	var top := discard_selected_card_rect.position.y \
+		+ (discard_selected_card_rect.size.y - discard_selected_card_size.y) / 2.0
+	for index in count:
+		positions.append((Vector2(left + (discard_selected_card_size.x + gap) * float(index),
+			top)).round())
 	return positions
 
 

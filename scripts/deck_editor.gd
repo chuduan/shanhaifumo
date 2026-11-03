@@ -14,6 +14,7 @@ var _card_buttons: Dictionary = {}
 
 var _panel: TextureRect
 var _selection_label: Label
+var _confirm_button: Button
 var _viewport: Control
 var _content: Control
 var _scroll_track: Control
@@ -55,6 +56,27 @@ func selected_passive_card() -> CardDefinition:
 	return _selected_passive
 
 
+## 这张卡当前是否被选中（被动卡与非被动卡都算）。
+func is_card_selected(card: CardDefinition) -> bool:
+	if card == null:
+		return false
+	if card.is_passive:
+		return _selected_passive == card
+	return _selected_active_ids.has(card.card_id)
+
+
+## 当前的被动卡数量（0 或 1）。
+func selected_passive_count() -> int:
+	return 1 if _selected_passive != null else 0
+
+
+## 选择是否已满足卡组要求：被动卡正好 `required_passive_count` 张、
+## 非被动卡正好 `target_active_card_count` 种。
+func is_selection_complete() -> bool:
+	return selected_passive_count() == deck_editor_settings.required_passive_count \
+		and _selected_active_ids.size() == deck_editor_settings.target_active_card_count
+
+
 func get_scroll_offset() -> float:
 	return _scroll_offset
 
@@ -81,54 +103,46 @@ func toggle_card(card: CardDefinition) -> bool:
 		_selected_active_ids.erase(card.card_id)
 		_refresh_selection()
 		return true
-	if _selected_active_ids.size() >= deck_editor_settings.max_active_selections:
+	if _selected_active_ids.size() >= deck_editor_settings.target_active_card_count:
 		return false
 	_selected_active_ids.append(card.card_id)
 	_refresh_selection()
 	return true
 
 
+## 按当前选择生成卡组：**被动卡正好 1 张、非被动卡正好 10 种，每张 1 份**，不再自动补牌。
+## 数量不对时返回 null（界面上「确定」按钮此时是灰的，点不动）。
 func build_selected_deck() -> DeckDefinition:
 	if _role == null:
 		push_error("无法生成卡组：没有有效的角色。")
 		return null
-	var palm_thunder := _cards_by_id.get(
-		deck_editor_settings.filler_card_id) as CardDefinition
-	if palm_thunder == null or palm_thunder.is_passive:
-		push_error("卡组编辑配置缺少非被动卡「掌心雷」，无法补足卡组。")
+	if not is_selection_complete():
+		push_error("卡组要求被动卡 %d 张、非被动卡 %d 种，当前为 %d 张 / %d 种。" % [
+			deck_editor_settings.required_passive_count,
+			deck_editor_settings.target_active_card_count,
+			selected_passive_count(), _selected_active_ids.size()])
 		return null
-	if _selected_active_ids.size() > deck_editor_settings.target_active_card_count:
-		push_error("已选非被动卡数量超过卡组目标张数。")
-		return null
-
-	var counts: Dictionary = {}
-	for card_id in _selected_active_ids:
-		var card := _cards_by_id.get(card_id) as CardDefinition
-		if card == null or card.is_passive:
-			push_error("所选非被动卡资源无效：%s。" % card_id)
-			return null
-		counts[card_id] = 1
-	var fill_count := deck_editor_settings.target_active_card_count \
-		- _selected_active_ids.size()
-	if fill_count > 0:
-		counts[palm_thunder.card_id] = int(counts.get(palm_thunder.card_id, 0)) + fill_count
 
 	var deck := DeckDefinition.new()
 	deck.deck_id = _role.role_id
 	deck.passive_card = _selected_passive
 	deck.entries = []
-	var ordered_ids := _selected_active_ids.duplicate()
-	if fill_count > 0 and not ordered_ids.has(palm_thunder.card_id):
-		ordered_ids.append(palm_thunder.card_id)
-	for card_id in ordered_ids:
+	for card_id in _selected_active_ids:
+		var card := _cards_by_id.get(card_id) as CardDefinition
+		if card == null or card.is_passive:
+			push_error("所选非被动卡资源无效：%s。" % card_id)
+			return null
 		var entry := DeckEntryDefinition.new()
-		entry.card = _cards_by_id[card_id]
-		entry.count = int(counts[card_id])
+		entry.card = card
+		entry.count = 1
 		deck.entries.append(entry)
 	return deck
 
 
 func confirm_selection() -> bool:
+	if not is_selection_complete():
+		push_warning("卡组数量不符合要求，无法确认。")
+		return false
 	var deck := build_selected_deck()
 	if deck == null or not _session.save_deck_for_role(_role, deck):
 		return false
@@ -157,6 +171,15 @@ func _load_card_catalog() -> bool:
 	if _active_cards.is_empty():
 		push_error("角色「%s」没有可编辑的非被动卡牌。" % _role.role_id)
 		return false
+	# 卡池本身凑不满要求时直接报错——否则玩家永远点不亮「确定」
+	if _passive_cards.size() < deck_editor_settings.required_passive_count:
+		push_error("角色「%s」的被动卡只有 %d 张，凑不满 %d 张的要求。" % [
+			_role.role_id, _passive_cards.size(), deck_editor_settings.required_passive_count])
+		return false
+	if _active_cards.size() < deck_editor_settings.target_active_card_count:
+		push_error("角色「%s」的非被动卡只有 %d 种，凑不满 %d 种的要求。" % [
+			_role.role_id, _active_cards.size(), deck_editor_settings.target_active_card_count])
+		return false
 	return true
 
 
@@ -170,9 +193,9 @@ func _validate_settings() -> bool:
 			or deck_editor_settings.scroll_thumb_pressed_texture == null:
 		push_error("DeckEditorSettings 缺少卡面场景或界面贴图。")
 		return false
-	if deck_editor_settings.max_active_selections <= 0 \
+	if deck_editor_settings.required_passive_count < 0 \
 			or deck_editor_settings.target_active_card_count <= 0:
-		push_error("DeckEditorSettings 的卡牌选择上限与目标张数必须大于 0。")
+		push_error("DeckEditorSettings 的被动卡要求张数不能为负，非被动卡目标张数必须大于 0。")
 		return false
 	return true
 
@@ -249,11 +272,11 @@ func _build_scrollbar() -> void:
 
 
 func _build_action_buttons() -> void:
-	var confirm_button := _create_action_button(
+	_confirm_button = _create_action_button(
 		"ConfirmButton", deck_editor_settings.confirm_button_text,
 		deck_editor_settings.confirm_button_rect)
-	confirm_button.pressed.connect(confirm_selection)
-	add_child(confirm_button)
+	_confirm_button.pressed.connect(confirm_selection)
+	add_child(_confirm_button)
 
 	var cancel_button := _create_action_button(
 		"CancelButton", deck_editor_settings.cancel_button_text,
@@ -305,7 +328,7 @@ func _load_current_selection() -> void:
 				or not _cards_by_id.has(entry.card.card_id):
 			continue
 		if not _selected_active_ids.has(entry.card.card_id) \
-				and _selected_active_ids.size() < deck_editor_settings.max_active_selections:
+				and _selected_active_ids.size() < deck_editor_settings.target_active_card_count:
 			_selected_active_ids.append(entry.card.card_id)
 
 
@@ -398,8 +421,7 @@ func _create_card_button(card: CardDefinition) -> TextureButton:
 
 func _refresh_selection() -> void:
 	if _selection_label != null:
-		_selection_label.text = deck_editor_settings.selection_count_template % [
-			_selected_active_ids.size(), deck_editor_settings.max_active_selections]
+		_selection_label.text = _selection_text()
 	for card_id in _card_buttons:
 		var button := _card_buttons[card_id] as TextureButton
 		if button == null:
@@ -409,13 +431,37 @@ func _refresh_selection() -> void:
 		var mark := button.get_node_or_null("SelectionMark") as TextureRect
 		if mark != null:
 			mark.visible = selected
+	_refresh_confirm_state()
+
+
+## 顶部计数文案：被动卡 / 非被动卡各一条。
+func _selection_text() -> String:
+	return deck_editor_settings.passive_count_template % [
+			selected_passive_count(), deck_editor_settings.required_passive_count] \
+		+ deck_editor_settings.selection_label_separator \
+		+ deck_editor_settings.selection_count_template % [
+			_selected_active_ids.size(), deck_editor_settings.target_active_card_count]
+
+
+## 数量不满足要求时把「确定」变灰并禁用（点不动）。
+func _refresh_confirm_state() -> void:
+	if _confirm_button == null:
+		return
+	var complete := is_selection_complete()
+	_confirm_button.disabled = not complete
+	_confirm_button.modulate = Color.WHITE if complete \
+		else deck_editor_settings.confirm_disabled_modulate
+	_confirm_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND \
+		if complete else Control.CURSOR_ARROW
 
 
 func _on_card_pressed(card: CardDefinition) -> void:
-	if not toggle_card(card) and not card.is_passive:
-		_selection_label.text = "%s（已达上限）" % [
-			deck_editor_settings.selection_count_template % [
-				_selected_active_ids.size(), deck_editor_settings.max_active_selections]]
+	if toggle_card(card) or card.is_passive:
+		return
+	# 已达上限：把提示贴在计数后面（下一次刷新就会恢复成正计数）
+	if _selection_label != null:
+		_selection_label.text = "%s（已达 %d 种上限，先取消一张）" % [
+			_selection_text(), deck_editor_settings.target_active_card_count]
 
 
 func _on_scroll_track_gui_input(event: InputEvent) -> void:

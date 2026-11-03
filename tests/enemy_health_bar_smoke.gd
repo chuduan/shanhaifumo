@@ -5,6 +5,7 @@ extends SceneTree
 
 const IN_GAME_SCENE := "res://scenes/InGame.tscn"
 const IN_GAME_SETTINGS := "res://data/in_game_settings.tres"
+const TEST_DECK := preload("res://tests/test_deck.gd")
 
 
 func _initialize() -> void:
@@ -18,6 +19,11 @@ func _run_test() -> void:
 	assert(scene != null)
 	var screen := scene.instantiate() as Control
 	root.add_child(screen)
+	# 默认卡组是空的（决策 #95）：走界面的测试要先把一份完整卡组存进 RunSession
+	var session := root.get_node_or_null("RunSession") as GameSession
+	assert(session != null, "项目应注册 RunSession 单例")
+	assert(session.save_deck_for_role(settings.character_role, TEST_DECK.complete_deck()),
+		"应能把完整卡组存进本次运行")
 	screen.start_battle(settings.character_role, PackedStringArray(["changyou", "huaihuai"]))
 
 	var enemies := screen.get_node("Battlefield/Enemies") as Control

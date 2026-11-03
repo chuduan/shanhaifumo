@@ -31,14 +31,20 @@ class_name DeckEditorSettings
 @export var content_bottom_padding: float = 20.0
 @export var scroll_wheel_step: float = 72.0
 @export var scroll_thumb_minimum_height: float = 72.0
-@export var passive_section_text: String = "被动卡（最多选择 1 张）"
-@export var active_section_text: String = "其他卡牌（每种最多选择 1 张）"
+@export var passive_section_text: String = "被动卡（必须选择 1 张）"
+@export var active_section_text: String = "其他卡牌（每种最多选择 1 张，必须选满 10 种）"
+## 顶部计数文案：被动卡与主动卡各一条，用分隔符拼在一起。
+@export var passive_count_template: String = "被动卡：%d / %d"
 @export var selection_count_template: String = "非被动卡：%d / %d"
+@export var selection_label_separator: String = "　　"
 @export var confirm_button_text: String = "确定"
 @export var cancel_button_text: String = "取消"
-@export var max_active_selections: int = 10
+## 被动卡**必须**选的张数（卡组里只有一张被动卡位）。
+@export var required_passive_count: int = 1
+## 主动卡**必须**选的张数（也是可选的种数上限：每种最多 1 张）。
 @export var target_active_card_count: int = 10
-@export var filler_card_id: String = "hand_thunder"
+## 数量不满足要求时，「确定」按钮的变暗颜色（同时按钮 `disabled`）。
+@export var confirm_disabled_modulate: Color = Color(0.5, 0.5, 0.5, 1)
 
 @export_group("文字与按钮")
 @export var section_font_size: int = 24

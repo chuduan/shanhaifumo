@@ -2,12 +2,16 @@ extends Node
 class_name GameSession
 
 const COMBAT_RULES: CombatRules = preload("res://data/combat_rules.tres")
+## 卡组的**选牌要求**（被动卡张数与非被动卡种数）与卡组编辑界面共用同一份配置。
+const DECK_RULES: DeckEditorSettings = preload("res://data/deck_editor_settings.tres")
 
 var selected_map_id: String = ""
 var selected_level: LevelButtonDefinition
 var selected_role: RoleDefinition
 var encounter_index: int = 0
 var carried_energy: int = 0
+## 跨战斗保留的**污染值**（与炁一样，同一关的战斗之间不清零）。
+var carried_pollution: int = 0
 var _edited_decks: Dictionary = {}
 
 
@@ -17,6 +21,7 @@ func select_level(map_id: String, level: LevelButtonDefinition) -> void:
 	selected_role = null
 	encounter_index = 0
 	carried_energy = 0
+	carried_pollution = 0
 	_edited_decks.clear()
 
 
@@ -37,6 +42,16 @@ func save_deck_for_role(role: RoleDefinition, deck: DeckDefinition) -> bool:
 		return false
 	_edited_decks[role.role_id] = deck
 	return true
+
+
+## 这个角色本次运行是否已经**编辑好一套符合要求的卡组**（被动卡与非被动卡数量都达标）。
+## 角色选择界面的「开始战斗」以此为准：没编辑完就不让开打。
+func is_deck_ready(role: RoleDefinition) -> bool:
+	var deck := _edited_decks.get(role.role_id) as DeckDefinition if role != null else null
+	if deck == null:
+		return false
+	return deck.matches_requirement(
+		DECK_RULES.required_passive_count, DECK_RULES.target_active_card_count)
 
 
 func has_selected_level() -> bool:
@@ -69,10 +84,20 @@ func starting_energy_for_current_encounter(default_starting_energy: int) -> int:
 	return carried_energy + COMBAT_RULES.energy_per_encounter
 
 
-func record_combat_result(victory: bool, remaining_energy: int) -> void:
+## 本场战斗开局应带的**污染值**：每关第一场从 0 开始，之后的战斗沿用上一场结束时的污染值
+## （与炁一样跨战斗保留，不清零也不额外增加）。
+func starting_pollution_for_current_encounter() -> int:
+	if encounter_index == 0:
+		return 0
+	return carried_pollution
+
+
+func record_combat_result(victory: bool, remaining_energy: int,
+		remaining_pollution: int = 0) -> void:
 	if not victory or not has_current_encounter():
 		return
 	carried_energy = remaining_energy
+	carried_pollution = remaining_pollution
 	encounter_index += 1
 
 
@@ -82,4 +107,5 @@ func clear_level() -> void:
 	selected_role = null
 	encounter_index = 0
 	carried_energy = 0
+	carried_pollution = 0
 	_edited_decks.clear()

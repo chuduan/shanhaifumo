@@ -90,47 +90,244 @@ godot --path <仓库根目录> --headless --script res://tests/main_menu_smoke.g
 - **不要提交 `.godot/`**（引擎的导入与编辑器缓存）：仓库根的 `.gitignore` 已经忽略它。
 - 提交信息写清「改了什么 + 为什么」；一次提交只做一件事。
 
-## 5. 改完怎么验证
+## 5. 改完怎么验证（按范围选测试，不要默认跑全量）
 
-17 个无窗口冒烟测试，各自独立：
+18 个无窗口冒烟测试，各自独立。**没有统一的测试 runner**——每个测试就是一个 `SceneTree` 脚本，
+靠输出里有没有 PASS 标记判断过没过。
 
-| 测试 | 覆盖什么 |
-|---|---|
-| `tests/main_menu_smoke.gd` | 主界面与按钮、**启动全屏** |
-| `tests/map_screen_smoke.gd` | 地图界面、拉伸设置、画布恒为 1920×1080 |
-| `tests/map_switch_smoke.gd` | 卷轴开合与地图切换 |
-| `tests/role_select_smoke.gd` | 角色选择界面、云岚的内容与奥义提示、占位角色的回落 |
-| `tests/in_game_smoke.gd` | **战斗场景布局与手牌交互**：16:9、地面与脚底贴地、玩家在左 / 敌群在右、多敌人不重叠、中央战场无 HUD、HUD 位置与三态、手牌是真实卡面且与战斗状态一致、提取炁、瞄准取消保留炁、后续打牌注入 |
-| `tests/enemy_health_bar_smoke.gd` | 敌人名称与血条默认隐藏、悬停单体显示、从本体移至血条 / 状态栏时保持显示、状态提示、按钮切换全体、生命值文本与红色填充同步、死亡后隐藏 |
-| `tests/combat_indicators_smoke.gd` | 玩家 / 敌人状态图标及分类、敌人意图类别与数值、状态简介提示、眩晕意图覆盖、状态显隐及猾褢破盾眩晕预告 |
-| `tests/ultimate_smoke.gd` | 奥义按钮接线、每玩家回合一次、临时炁计量与回合结束清除 |
-| `tests/enemy_library_smoke.gd` | 敌人交付机制（文件放进 `enemies/` 就能用） |
-| `tests/esc_menu_smoke.gd` | ESC 菜单：开关、暂停、三个按钮 |
-| `tests/card_piles_smoke.gd` | **牌堆机制的四条规则**（四堆、开局入堆、随机抽牌与弃牌堆回收、消耗本场不回堆、战斗结束归还卡组） |
-| `tests/card_view_smoke.gd` | **卡面**：四层顺序、三区的位置与尺寸、名称与描述取卡的定义、按角色统一的外框与回退 |
-| `tests/deck_editor_smoke.gd` | 卡组编辑：卡池筛选、被动单选、主动卡去重与上限、掌心雷补足、滚动与保存 / 取消 |
-| `tests/card_effects_smoke.gd` | 云岚卡牌效果：流血、多段伤害、延迟炁、吐纳、卸力、护盾、临时炁、万炁归元与随机移除负面状态 |
-| `tests/battle_smoke.gd` | **战斗模块**：阶段顺序、能量与奥义、抽牌、出牌、瞄准与注入、敌人伤害 / 行动、护盾 / 状态、污染值与胜负判定 |
-| `tests/enemy_combat_smoke.gd` | 猾褢 / 长右 / 蛊雕战斗数值、行为效果、流血状态及关卡阶段配置 |
-| `tests/encounter_integration_smoke.gd` | 地图遭遇加载、首场战斗炁与跨战斗保留 / 增加、临时炁清除、关卡阶段胜利推进及未配置阶段阻断 |
+**默认工作流是「选范围」，不是「跑全量」**：局部改动只跑受影响的测试，只有命中 §5.6 的升级条件才跑满 18 项。
+机械地每次都跑 18 项既慢又没意义——已经通过、且这次改动碰不到的测试，重复跑一遍不会提供新信息。
 
-一条命令跑全部：
+| 步骤 | 做什么 | 怎么做 |
+|---|---|---|
+| 1 | 拿到本次改动清单 | `git status --short`、`git diff --name-only`（含 `--cached`） |
+| 2 | 按改动位置查测试 | 查 §5.3 的映射表，得到**直接相关**测试 |
+| 3 | 判断要不要 `--import` | 见 §5.4：碰了贴图 / `.tres` / `.svg` 就必须先导入 |
+| 4 | 扩展到关联测试 | 按 §5.3 的「关联」列与 §5.6 的升级条件加测试 |
+| 5 | 执行 | 按 §5.5 的命令，**逐个**跑、逐个超时 |
+| 6 | 失败就地修 | 按 §5.7 复跑失败项 + 关联项，并**重新评估范围** |
+| 7 | 收尾 | `git diff --check`、`git status`，Bible 同步（§5.9） |
 
-```bash
-# bash / zsh
-for t in main_menu map_screen map_switch role_select in_game enemy_library enemy_combat encounter_integration esc_menu card_piles card_view battle; do
-  godot --path . --headless --script "res://tests/${t}_smoke.gd" || break
-done
-```
+### 5.1 三条不可省的保护（为了"简化"也不能删）
+
+1. **资源先导入**：新增 / 修改贴图、`.tres`、`.svg` 后必须先 `--import`。
+2. **结果只看 PASS 标记**：断言失败时 Godot 只打印 `Assertion failed` 然后**挂住不退出**，
+   所以**不能看退出码**（挂住的进程退出码为空），只能看输出里有没有 `test passed`。
+3. **逐个执行 + 独立超时 + 超时 `Stop-Process`**：不能并行起多个 Godot 进程。
+
+判定规则固定为：
+
+- 输出含 `SCRIPT ERROR` / `Parse Error` / `Assertion failed` → **失败**
+- 没有 `test passed` → **失败**（即使进程正常退出）
+- 超时 → **失败**，并强制 `Stop-Process`
+- 只有「未命中错误关键字 **且** 命中 `test passed`」才算通过
+
+**未执行的测试一律记为「未运行」，绝不能在汇报里写成通过。**
+
+### 5.2 列出本次改动
 
 ```powershell
-# PowerShell
-foreach ($t in 'main_menu','map_screen','map_switch','role_select','in_game','enemy_library','enemy_combat','encounter_integration','esc_menu','card_piles','card_view','battle') {
-  godot --path . --headless --script "res://tests/${t}_smoke.gd"
-}
+git status --short
+git diff --name-only            # 未暂存
+git diff --cached --name-only   # 已暂存
 ```
 
-看到 `xxx smoke test passed.` 就是过了。**注意：断言失败时会打印 `Assertion failed` 然后挂住不退出**（Godot 在 headless 下的行为），所以"卡住不动"通常就是测试没过——跑的时候请带超时。
+把路径按下表归类，得到「改了哪些层」：**数据资源（`data/`）→ 脚本（`scripts/`）→ 场景（`scenes/`）→ 敌人（`enemies/`）→ 测试（`tests/`）→ 工程配置（`project.godot`）**。
+
+### 5.3 改动位置 → 测试（映射表）
+
+这张表是按**真实依赖**整理的（测试里实际 `load()` 了哪些场景与资源、脚本里 `preload` / `class_name` 的实际引用），
+**不是按文件名猜的**。「关联」列必须一起跑，因为那些测试会间接读到同一份数据。
+
+| 改动位置 | 直接相关（必须跑） | 关联（一起跑） |
+|---|---|---|
+| `data/cards/<id>.tres` 的**效果 / 数值** | `card_effects` | `battle`（断言掌心雷数值）、`enemy_combat`（用掌心雷破盾）、`in_game`（断言实际伤害） |
+| `data/cards/<id>.tres` 的**描述 / 名称 / 插画** | `deck_editor`（**唯一硬编码了 12 张卡文案的测试**，改文案必挂）、`card_view`（断言卡面取自定义） | 若同时改了效果数值，再加 `card_effects` |
+| `data/cards/` 新增卡牌资源 | `card_effects`、`deck_editor` | `card_view`、`in_game` |
+| `data/deck_editor_settings.tres`（卡池 / 数量要求 / 文案） | `deck_editor` | `role_select`（`is_deck_ready` 读同一份数量要求）、`card_view`、`card_effects` |
+| `data/in_game_settings.tres`（HUD / 血条 / 状态图标 / 弃牌界面） | `in_game` | `enemy_health_bar`、`combat_indicators`、`discard_phase`、`ultimate` |
+| `data/combat_rules.tres`（战斗数值） | `enemy_combat` | `battle`、`card_effects`、`encounter_integration`、`ultimate`（`Battle` / `GameSession` 都 `preload` 它） |
+| `data/roles/<id>.tres`、`data/deck*.tres` | `role_select` | `battle`、`in_game`、`deck_editor` |
+| `data/map_settings.tres`、`data/levels*` | `map_switch`、`map_screen` | `encounter_integration`、`enemy_combat`（关卡阶段配置） |
+| `data/role_select_settings.tres` | `role_select` | **所有读角色 / 卡组的测试 → 直接按 §5.6 跑全量** |
+| `scripts/card_view.gd` + `data/card_settings.tres` | `card_view` | `deck_editor`、`in_game` |
+| `scripts/card_pile.gd` / `card_piles.gd` | `card_piles` | `battle`、`discard_phase`、`card_effects` |
+| `scripts/battle.gd` 的**单个功能方法**（如弃牌、某条效果） | `battle` | 对应功能测试：弃牌 → `discard_phase`；卡牌效果 → `card_effects`；奥义 → `ultimate` |
+| `scripts/battle.gd` 的**阶段机 / 信号 / 公共字段 / 结算顺序 / 胜负 / 牌堆守恒** | 见 §5.6 → **全量 18** | — |
+| `scripts/enemy_behavior.gd` / `enemy_combat_action.gd` / `enemy_combat_definition.gd` | `enemy_combat`、`enemy_library` | `battle`、`encounter_integration`、`enemy_health_bar`、`combat_indicators` |
+| `enemies/<id>.gd`、`data/enemies/<id>.tres` | `enemy_combat`、`enemy_library` | `encounter_integration`、`combat_indicators`（意图图标） |
+| `scripts/in_game.gd`（战斗界面 / 手牌 / 瞄准 / 弃牌 UI） | `in_game` | `discard_phase`、`enemy_health_bar`、`combat_indicators`、`ultimate` |
+| `scripts/role_select.gd`、`scenes/RoleSelect.tscn` | `role_select` | `deck_editor`（从本界面进入）、`main_menu`（返回路径） |
+| `scripts/deck_editor.gd`、`scenes/DeckEditor.tscn` | `deck_editor` | `role_select` |
+| `scripts/map_screen.gd`、`scenes/MapScreen.tscn` | `map_screen`、`map_switch` | `main_menu` |
+| `scripts/main_menu.gd`、`menu_settings` / `menu_button_definition` | `main_menu` | `esc_menu`、`map_screen` |
+| `scripts/esc_menu.gd` / `esc_menu_settings` / `scenes/EscMenu.tscn` | `esc_menu` | **Autoload，见 §5.6 → 全量** |
+| `scripts/game_session.gd`（`RunSession` 全局状态） | — | **Autoload，见 §5.6 → 全量** |
+| `scripts/standing_sprite.gd`、`click_mask.gd`、`hud_slot_definition.gd` | `in_game` | `role_select`（`ClickMask`）、`enemy_health_bar` |
+| `scripts/card_definition.gd`、`card_effect_definition.gd`（公共数据结构） | 见 §5.6 → **全量** | — |
+| `tests/*_smoke.gd`、测试执行方式 | 被改的测试 + 见 §5.6 → **全量** | — |
+| `project.godot`（autoload / 拉伸 / 主场景） | 见 §5.6 → **全量** | — |
+| 只改 `docs/`、`readme.md`、`.md` 文档 | **不需要跑测试** | 只做 §5.9 收尾检查 |
+| 只改 `tools/` | 运行该工具自检 | 不需要跑冒烟测试 |
+
+> 表里没列出、或你不确定归哪一类的文件 → **按 §5.6 当"无法判定影响范围"处理，跑全量**。
+
+### 5.4 需不需要资源导入
+
+| 改动 | `--import` |
+|---|---|
+| 新增 / 修改 `.png` / `.svg` / 其它贴图 | **必须** |
+| 新增 / 修改 / 移动 `.tres` | **必须** |
+| 新增 / 修改 `.tscn` | 建议（新引用的资源要先导入） |
+| 只改 `.gd` | 不需要 |
+| 只改 `.md` / `project.godot` | 不需要 |
+
+```powershell
+& $GODOT --headless --path . --import
+```
+
+不导入就开测，典型报错是 `No loader found for resource` 或 `[ext_resource] referenced non-existent resource`，
+会让**所有**读这份资源的测试一起失败——所以一旦见到这类报错，先回来补导入再重跑，不要去改测试。
+
+### 5.5 怎么执行（子集也要逐个跑、逐个超时）
+
+```powershell
+$GODOT = 'D:\rj\godot\Godot_v4.7.2-stable_win64.exe'   # 换成本机 Godot 4 可执行文件
+$tests = @('card_effects', 'deck_editor', 'card_view')   # ← 只放本次选中的测试（不带 _smoke）
+$fail = @(); $ran = @()
+foreach ($name in $tests) {
+  $log = Join-Path $env:TEMP ("smoke_" + $name + ".log")
+  $p = Start-Process -FilePath $GODOT -NoNewWindow -PassThru `
+    -ArgumentList ('--headless --path "' + (Get-Location) + '" --script res://tests/' + $name + '_smoke.gd') `
+    -RedirectStandardOutput $log -RedirectStandardError ($log + '.err')
+  if (-not $p.WaitForExit(200000)) {               # 超时 = 断言挂住 = 失败
+    Stop-Process -Id $p.Id -Force
+    Write-Output ("TIMEOUT: " + $name); $fail += $name; $ran += $name; continue
+  }
+  $text = (Get-Content -LiteralPath $log -Raw -ErrorAction SilentlyContinue) `
+    + (Get-Content -LiteralPath ($log + '.err') -Raw -ErrorAction SilentlyContinue)
+  $ran += $name
+  if ($text -match 'SCRIPT ERROR|Parse Error|Assertion failed') {
+    Write-Output ("FAIL: " + $name)
+    ($text -split "`r?`n" | Select-String -Pattern 'SCRIPT ERROR|Assertion failed|at: _run_test' | ForEach-Object { $_.Line })
+    $fail += $name
+  } elseif ($text -match 'test passed') { Write-Output ("PASS: " + $name) }
+  else { Write-Output ("NO PASS MARKER: " + $name); $fail += $name }
+}
+Write-Output ("ran: " + $ran.Count + " | failures: " + ($fail -join ', '))
+```
+
+只跑一个时直接跑：
+
+```powershell
+& $GODOT --headless --path . --script res://tests/card_effects_smoke.gd
+```
+
+跑全量就把 `$tests` 换成下面这一行（**18 项，不要漏项**，顺序与 §5.8 一致）：
+
+```powershell
+$tests = @('main_menu', 'map_screen', 'map_switch', 'role_select', 'in_game', 'enemy_health_bar', 'combat_indicators', 'ultimate', 'enemy_library', 'esc_menu', 'card_piles', 'card_view', 'deck_editor', 'card_effects', 'battle', 'enemy_combat', 'encounter_integration', 'discard_phase')
+```
+
+### 5.6 三个范围与升级规则
+
+| 范围 | 什么时候用 | 规模 |
+|---|---|---|
+| **A 局部** | 改动只落在一个模块内，且不碰公共数据结构 / Autoload / 场景结构 | 1–3 个测试 |
+| **B 关联** | 改动横跨 2–3 个模块，或改了被多处读取的数据资源 | 4–9 个测试（按 §5.3 的「关联」列并集） |
+| **C 完整** | 命中下面任意一条 | 全部 18 项 |
+
+**必须跑完整 18 项的情况（命中任一即升级）：**
+
+1. 改 `scripts/battle.gd` 的**阶段机 / 信号 / 公共字段 / 结算顺序 / 胜负判定 / 牌堆守恒**。
+2. 改公共基础类：`card_definition.gd`、`card_effect_definition.gd`、`deck_definition.gd`、`deck_entry_definition.gd`、`role_definition.gd`。
+3. 改 **Autoload**：`scripts/game_session.gd`（`RunSession`）、`scripts/esc_menu.gd` / `scenes/EscMenu.tscn`（`EscMenu`）——它们在**每个**测试里都会加载。
+4. 改 `data/role_select_settings.tres`、`data/combat_rules.tres` 这类被 `preload` 或多个测试共享的资源。
+5. 改 `project.godot`（autoload、拉伸、主场景、渲染）。
+6. 改 `scenes/InGame.tscn` 的**节点结构**（6 个测试按节点名取值）。
+7. 改任何 `tests/*_smoke.gd`，或改测试执行机制本身。
+8. 一次改动同时落在 **3 个以上模块**，或无法判断影响范围。
+9. 大范围重构：重命名 / 拆分 / 移动脚本或目录、批量替换公共符号。
+10. 修完一个失败后，修复动作又碰到了别的模块（**重新计算范围**，不确定就全量）。
+
+**不必跑全量的典型情况：**
+
+- 只改卡牌描述 / 插画 → `deck_editor` + `card_view`（改了效果数值才需要再加 `card_effects`）
+- 只改某张卡的效果数值 → `card_effects` + `battle`（数值断言）+ 相关界面测试
+- 只改战斗 HUD 的某个元素 → `in_game` + 该项所属测试（血条 / 状态图标 / 弃牌）
+- 只改敌人某个行动的数值 → `enemy_combat`（+ `combat_indicators` 若意图类型变了）
+- 只改 `docs/` 或 `readme.md` → 不跑测试，只做 §5.9
+
+### 5.6.1 改测试时的一个前提
+
+**默认卡组 `data/decks/yunlan.tres` 是空的**（决策 #95），所以任何需要手牌 / 需要非空卡组的测试都要自己造卡组：
+用 `tests/test_deck.gd` 夹具（**不是测试用例**，不会被 `*_smoke.gd` 收集）。
+
+```gdscript
+const TEST_DECK := preload("res://tests/test_deck.gd")
+TEST_DECK.thunder_deck()      # 掌心雷 × 10：断言具体伤害 / 扣炁时用（抽牌随机，必须可预测）
+TEST_DECK.complete_deck()     # 1 张被动 + 10 种非被动：只要求"战斗能起来"时用
+```
+
+走界面（`InGame` / 角色选择）的测试还要先把卡组存进全局会话，否则战斗起不来：
+
+```gdscript
+var session := root.get_node_or_null("RunSession") as GameSession
+assert(session.save_deck_for_role(role, TEST_DECK.thunder_deck(10)))
+```
+
+### 5.7 测试失败怎么办
+
+1. **保存完整日志**（`$env:TEMP\smoke_<名字>.log` 与 `.err`，别只留一句"失败了"）。
+2. 看 `Assertion failed` 后紧跟的 `at: _run_test (...:行号)` 定位断言；`Parse Error` 先当**代码写错**处理，不是测试错。
+3. 修代码，**不要**通过删断言、改 PASS 标记、跳过测试来"让它绿"。
+4. 复跑**失败的那一项**。
+5. 再跑**与这次修复相关的关联测试**（修复可能改了别的行为）。
+6. 按 §5.6 **重新评估范围**：修复碰到别的模块就升级；不确定 → 全量。
+
+### 5.8 18 项测试的功能映射
+
+| # | 测试 | 直接验证 | 关联 / 会被什么波及 |
+|---|---|---|---|
+| 1 | `main_menu` | 主界面按钮、启动全屏、跳转目标存在 | `menu_settings`、`MapScreen` 路径 |
+| 2 | `map_screen` | 地图界面布局、1920×1080 拉伸、画布 | `map_settings`、`menu_settings` |
+| 3 | `map_switch` | 卷轴开合与地图切换 | `map_settings`、`map_screen.gd` |
+| 4 | `role_select` | 角色切换、云岚内容、奥义提示、占位回落、**卡组未完成时「开始战斗」变灰** | `role_select_settings`、`deck_editor_settings`、`GameSession`、`ClickMask` |
+| 5 | `in_game` | 战斗场景布局、手牌与两步出牌（拿起 → 释放）、炁提取与瞄准、弃牌界面基础 | `in_game_settings`、`card_view`、`standing_sprite`、`GameSession` |
+| 6 | `enemy_health_bar` | 敌人名称 / 血条显隐、悬浮保持、按钮全体显示、数值同步 | `in_game.gd` 血条部分、`in_game_settings`、`BattleEnemyState` |
+| 7 | `combat_indicators` | 玩家 / 敌人状态图标与分类、意图图标与数值、眩晕覆盖、被动状态图标 | `in_game.gd`、`combat_indicator_definition`、`in_game_settings`、`enemy_combat_action` |
+| 8 | `ultimate` | 奥义按钮接线、每回合一次、临时炁与清除 | `battle.gd`、`role_definition` |
+| 9 | `enemy_library` | 敌人交付机制（文件放进 `enemies/` 就能加载） | `enemy_behavior.gd` |
+| 10 | `esc_menu` | ESC 菜单开关 / 暂停 / 三个按钮（**Autoload**） | `esc_menu_settings`、`MainMenu` |
+| 11 | `card_piles` | 四堆守恒、开局入堆、随机抽牌与重洗、消耗不回堆、结束归还 | `card_pile.gd`、`card_piles.gd` |
+| 12 | `card_view` | 卡面四层顺序、三区位置尺寸、名称 / 描述 / 插画来源、按角色外框 | `card_settings`、`data/cards`、`RoleDefinition.card_frame_texture` |
+| 13 | `deck_editor` | 卡池筛选、被动必选 1 张、主动必选 10 种去重、「确定」变灰、滚动、保存 / 取消 | `deck_editor_settings`、`GameSession`、**逐条断言卡牌描述**、`role_select` |
+| 14 | `card_effects` | 云岚卡牌效果（流血 / 多段 / 延迟炁 / 吐纳 / 卸力 / 护盾 / 临时炁 / 属性增强 / 驱散）、两步出牌、**两张被动卡** | `battle.gd` 结算、`card_effect_definition`、`combat_rules`、`deck_editor_settings` |
+| 15 | `battle` | 战斗模块：阶段顺序、能量与奥义、抽牌、出牌注入、敌人行动、状态、胜负 | `battle.gd`、`combat_rules`、`data/cards`、`data/decks` |
+| 16 | `enemy_combat` | 猾褢 / 长右 / 蛊雕数值与行为、流血、条件行动、关卡阶段配置 | `enemies/*.gd`、`data/enemies`、`battle.gd`、`map_settings` |
+| 17 | `encounter_integration` | 遭遇加载、首战炁与跨战保留、临时炁清除、阶段推进与未配置阻断 | `GameSession`、`map_settings`、`in_game.gd` |
+| 18 | `discard_phase` | 弃牌阶段：无手牌跳过、任意张、场景变暗范围、变暗后仍可交互、中心提示与「√」、已选卡横排与点卡取消 | `battle.gd` 弃牌部分、`in_game.gd`、`in_game_settings` |
+
+两套对照关系（便于反查）：
+
+- **只读规则、不碰界面**的测试：`card_piles`、`card_effects`、`battle`、`enemy_combat`、`encounter_integration`、`ultimate`、`enemy_library`
+- **会实例化场景**的测试（改 `.tscn` 结构时这些都会受影响）：
+  - `InGame.tscn`：`combat_indicators`、`discard_phase`、`enemy_health_bar`、`in_game`、`encounter_integration`、`ultimate`（6 个）
+  - `RoleSelect.tscn`：`role_select`、`deck_editor`；`DeckEditor.tscn`：`deck_editor`（经角色选择跳转）
+  - `MapScreen.tscn`：`map_switch`、`map_screen`；`MainMenu.tscn`：`main_menu`；`EscMenu.tscn`：`esc_menu`（Autoload，实际每个测试都加载）
+  - `Card.tscn`：`card_view`、`deck_editor`、`in_game`（手牌与卡组编辑都实例化卡面）
+
+### 5.9 收尾检查
+
+1. `git diff --check` → 行尾空白 / 冲突标记必须为空。
+2. `git status --short` → 确认没有遗留临时文件（调试用过 `tests/_tmp_*.gd` 的要删掉），也没有误改 `readme.md`。
+3. 改了 Bible / 设计规则 → 按 [`prompt/update_bible.md`](prompt/update_bible.md) 同步文档与决策记录（决策文件按 `agents.md` 的分支规则选 98 / 99）。
+
+### 5.10 汇报时怎么写测试结论
+
+- **跑过的**：写「PASS」+ 名字。
+- **没跑的**：写「未运行（不在本次影响范围）」，**不要写成通过，也不要用"应该没问题"含糊过去**。
+- 跑了子集时，明确写出「本次范围：A 局部，选中 N 项」，并说明为什么没升级到全量。
 
 两个开发期自检工具（在 `tools/`，不参与打包）：
 
@@ -138,6 +335,7 @@ foreach ($t in 'main_menu','map_screen','map_switch','role_select','in_game','en
 |---|---|
 | `tools/list_enemies.gd` | 列出 `enemies/` 里识别到的敌人，并让每只走 4 个回合，核对意图循环 |
 | `tools/hit_region_debug.gd` | 开窗口把每个可交互控件的**命中区**描边画出来，核对"可点击区域"与"可见图形"是否一致 |
+
 
 ## 6. 常见任务怎么做
 
@@ -188,13 +386,14 @@ func _init() -> void:
 - **加一张卡**：在 `data/cards/` 新建 `<card_id>.tres`（`CardDefinition`：`card_id`、`role_id`、`display_name`、`description`、`illustration_texture`、**`effects`**、**`target`**、`is_passive`），插画放 `assets/textures/cards/<role_id>/<card_id>.png` 且**尺寸必须是 196×119**（画布尺寸 = 显示尺寸）。**不要加费用字段**——费用体系未定。已有样例见 `data/cards/hand_thunder.tres`（掌心雷：`DAMAGE 4` + `inject_bonus 3`，`target = 1` = 需要敌人）。
 - **`target` 决定这张卡怎么出**：`NONE` = 点了直接结算；`ENEMY` = 先瞄准一个敌人再释放（`Battle.play_card()` 会拒绝这类卡）。**别按 `card_id` 写分支。**
 - **让某角色带这张卡**：改它的卡组 `data/decks/<role_id>.tres`（`DeckEntryDefinition` = 卡 + 张数）。**加牌只改配置，不写脚本。**
-- **卡组编辑**：从角色选择的 `DeckEditButton` 进入 `DeckEditor.tscn`。云岚当前卡池为 10 张主动卡与 2 张被动卡；可选 1 张被动卡、最多 10 种主动卡，主动卡未满时以掌心雷补足至 10 张。确认保存到本次运行的 `RunSession` 并返回角色选择；取消不保存。被动卡效果暂未接入战斗。规则与布局见 [`bible/05_ui_hud/deck_editor.md`](bible/05_ui_hud/deck_editor.md)。
+- **卡组编辑**：从角色选择的 `DeckEditButton` 进入 `DeckEditor.tscn`。云岚当前卡池为 10 张主动卡与 2 张被动卡；必须选 1 张被动卡与 10 种主动卡（不再补牌，数量不符时「确定」变灰）。确认保存到本次运行的 `RunSession` 并返回角色选择；取消不保存。**必须先完成卡组编辑**，否则角色选择界面的「开始战斗」是灰色不可点——**默认卡组是空的**（决策 #95），没编辑过就没有牌可打。被动卡（炁体源流 / 煞炁五劫）的效果已在 `Battle` 中生效；炁体源流的加成在**玩家回合开始拿到炁之后算一次并锁定整回合**（决策 #96），改它的取值口径时记得同步 `_refresh_passive_qi_snapshot()` 的调用点。规则与布局见 [`bible/05_ui_hud/deck_editor.md`](bible/05_ui_hud/deck_editor.md)。
 - **加一种效果**：往 `CardEffectDefinition.Kind` **末尾**追加（枚举以整数存 `.tres`，插在中间会静默改坏已有卡牌），并在 `Battle._apply_effect()` 实现；**效果只能挂在阶段上**。
 - **牌堆持有的是卡资源的引用**：同名牌是同一个 `CardDefinition` 实例，判断张数用 `size()`，别比对引用。
 - 抽牌**是随机取**（不是"从顶上抽"），所以搬运弃牌堆时不需要真的打乱顺序。
 
 ### 加 / 改角色的数值（污染值上限、抽牌数、能量与进度）
 
+- **跨战斗保留**：同一关的多场战斗之间，**常规炁与污染值都保留**（`GameSession.carried_energy` / `carried_pollution`，换关时 `clear_level()` 清零）；临时炁不保留。
 - 数值都在**角色定义资源**里（`data/roles/<role_id>.tres`），`data/role_select_settings.tres` 只保存角色列表；**改数值不用改脚本**：`pollution_max`（战斗使用的污染值数值上限）、`pollution_max_text`（上限的显示文案）、`draw_count`（抽牌数）、`energy_name` / `progress_name`（叫法，云岚 = 「炁」/「进度」）、`starting_energy`、`energy_per_turn`、`progress_per_damage`、`progress_per_energy`。未填写数值用 `0`，未填写文案用空字符串。
 - 能量的**规则与挂点**见 [`bible/03_rules.md`](bible/03_rules.md) 与 [`bible/01_core_loop.md`](bible/01_core_loop.md)：每关首场战斗按角色初始值开局；同关后续战斗保留剩余常规炁并增加 `CombatRules.energy_per_encounter`，临时炁不跨战斗保留；每场战斗第 2 轮起在玩家回合开始阶段回复；伤害换进度在伤害结算时。**别自己发明新时机**。
 - 能量**怎么花**已定一条：卡牌实际打出时注入已提取炁（每点扣 1 点）；瞄准取消保留已提取炁，未瞄准时右键逐点退还。**上限、一张牌能注几次、进度换炁的溢出**都还没定。
@@ -251,7 +450,7 @@ func _init() -> void:
 **想知道"具体还差什么、下一步做什么"，看 [`Priority_Backlog.md`](Priority_Backlog.md)**——那里按优先级列全了，本节只给概览。
 
 - **可运行**：主界面、地图界面（含地图切换）、角色选择界面（含运行期卡组编辑）、战斗场景（布局完整，**可抽牌、出牌、瞄准、注入能量；敌人会行动并受伤，污染值与胜负判定已接通**）、ESC 菜单。
-- **已实现但仍缺交互 / 内容**：弃牌阶段的选择交互未做；当前配置了山经关卡号 `1` 的阶段 1–3；敌人美术仍为占位剪影，阶段背景 / 地面尚未按所选关卡切换。
+- **已实现但仍缺交互 / 内容**：弃牌阶段的选择交互已接上（决策 #90）；当前配置了山经关卡号 `1` 的阶段 1–3；敌人美术仍为占位剪影，阶段背景 / 地面尚未按所选关卡切换。
 - **角色数值已齐、玩法还没实现**：云岚的污染值上限、抽牌数、能量（炁）与进度都进了角色条目；**主动卡效果已接入，被动卡效果、能量上限与进度换炁仍未定 / 未实现**。
-- **仍待实现或拍板**：弃牌阶段的选择交互、奇遇与更多关卡阶段；能量上限与进度换炁规则仍待决定。
+- **仍待实现或拍板**：奇遇与更多关卡阶段；能量上限与进度换炁规则仍待决定。
 - **明确待定**：见 [`Priority_Backlog.md`](Priority_Backlog.md) 第 10 节"需要项目所有者拍板的问题"——**别自己决定**。

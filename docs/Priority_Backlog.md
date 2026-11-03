@@ -22,8 +22,8 @@
 
 ## 先看这里：接下来最该做的三件事
 
-1. **`LOOP-4` 弃牌阶段接界面**——敌人回合与战斗胜负已接通（决策 #76）；回合末可选弃牌的选择交互仍未实现。
-2. **`BATTLE-9` 关卡 / 阶段呈现**——角色与遭遇已从选择流程传入局内，但背景与地面仍固定使用 `level0_1` / `battle_ground_0_1`。
+1. **`BATTLE-9` 关卡 / 阶段呈现**——角色与遭遇已从选择流程传入局内，但背景与地面仍固定使用 `level0_1` / `battle_ground_0_1`。
+2. **`CARD-5` 牌堆查看**——抽牌堆只显示数量；弃牌堆的内容查看界面仍未做。
 3. **`ROLE-3` 能量规则待拍板**——注入已按点数消耗；能量上限、进度换炁后的清零与溢出规则仍未确定。
 
 ---
@@ -32,10 +32,10 @@
 
 | 编号 | 事项 | 优先级 | 现状 / 缺什么 | 权威 |
 |---|---|---|---|---|
-| `LOOP-1` | 局内**回合循环**（8 个阶段） | `P0` | **阶段机与敌人行动已接通（决策 #76）**；弃牌选择交互仍未实现（见 `LOOP-4`），通用持续效果系统仍待定（见 `LOOP-6`） | [`bible/01_core_loop.md`](bible/01_core_loop.md) |
+| `LOOP-1` | 局内**回合循环**（8 个阶段） | `P0` | **阶段机、敌人行动与弃牌选择交互均已接通（决策 #76、#90）**；通用持续效果系统仍待定（见 `LOOP-6`） | [`bible/01_core_loop.md`](bible/01_core_loop.md) |
 | `LOOP-2` | 同一阶段内**多个效果的结算顺序** | `P2` `❓` | 拟定顺序（角色机制 → 卡牌效果 → 状态 → 敌人意图）但未定稿。定下来必须写进 [`bible/04_combat.md`](bible/04_combat.md) | [`bible/04_combat.md`](bible/04_combat.md) |
 | `LOOP-3` | 抽牌阶段接 `CardPiles.draw_up_to(draw_count)` | `P1` | **已完成（决策 #51）**：每次进入抽牌阶段把手牌补到 4 | [`bible/01_core_loop.md`](bible/01_core_loop.md) |
-| `LOOP-4` | **弃牌阶段**（回合末可选丢弃任意数量手牌） | `P1` | `CardPiles.discard_hand()` / `discard_card()` 已就绪，界面无入口 | [`bible/01_core_loop.md`](bible/01_core_loop.md) |
+| `LOOP-4` | **弃牌阶段**（回合末可选丢弃任意数量手牌） | `P1` | **已完成（决策 #90）**：有手牌时停在弃牌阶段，场景压暗只留牌堆与手牌可用，中心偏上提示 + 右侧「√」确认；手牌为空时跳过 | [`bible/01_core_loop.md`](bible/01_core_loop.md) |
 | `LOOP-5` | **手牌上限**要不要、超过怎么办 | `P2` `❓` | 抽牌数是"补到手牌数"，玩家不弃牌就能囤到超过它，之后抽牌阶段一直空转。要不要独立上限未定 | [`bible/01_core_loop.md`](bible/01_core_loop.md)、[`bible/09_cards.md`](bible/09_cards.md) |
 | `LOOP-6` | 状态层数在哪个阶段递减 / 「持续 N 回合」的到期口径 | `P2` `❓` | 已明确流血在玩家结算阶段 / 敌人回合结束阶段造成伤害并递减 1 层；其他通用状态到期与叠加规则仍待定 | [`bible/01_core_loop.md`](bible/01_core_loop.md)、[`bible/02_entities.md`](bible/02_entities.md) |
 | `LOOP-7` | 一场战斗的**胜负判定与善后** | `P1` | **已完成（决策 #76）**：污染值达上限判负、敌人全灭判胜；战斗结束时归还牌组并发出结果，关卡层负责推进或返回地图 | [`bible/03_rules.md`](bible/03_rules.md)、[`bible/04_combat.md`](bible/04_combat.md) |
@@ -66,10 +66,10 @@
 |---|---|---|---|---|
 | `CARD-1` | 卡牌的**费用**体系 | `P2` `❓` | **仍未定**：没有独立费用字段；若提取炁，卡牌实际打出时会注入并消耗已提取炁 | [`bible/09_cards.md`](bible/09_cards.md) |
 | `CARD-2` | 把「掌心雷」的数值抽成字段 | `P2` | **已完成（决策 #51、#76、#82）**：`DAMAGE 4` + `inject_bonus 3`，注入点数会实际增加命中伤害 | [`bible/09_cards.md`](bible/09_cards.md) |
-| `CARD-3` | 各角色的**默认起始牌组** | `P1` `❓` | **云岚已完成**：默认 `data/decks/yunlan.tres` = 掌心雷 × 10；已可在本次运行中编辑云岚卡组，其余角色还没有卡组 | [`bible/14_roles.md`](bible/14_roles.md) |
-| `CARD-4` | 卡牌内容量 | `P2` | 云岚卡池已录入 12 张（10 张主动、2 张被动）；两张被动卡效果仍未接入战斗 | [`bible/09_cards.md`](bible/09_cards.md) |
+| `CARD-3` | 各角色的**默认起始牌组** | `P1` `❓` | **云岚已完成**：默认 `data/decks/yunlan.tres` **留空**（决策 #95），卡组由编辑界面产出；已可在本次运行中编辑云岚卡组，其余角色还没有卡组 | [`bible/14_roles.md`](bible/14_roles.md) |
+| `CARD-4` | 卡牌内容量 | `P2` | 云岚卡池已录入 12 张（10 张主动、2 张被动）；**两张被动卡效果已接入战斗（决策 #94）** | [`bible/09_cards.md`](bible/09_cards.md) |
 | `CARD-5` | **牌堆查看界面**（点击看牌堆内容） | `P2` `❓` | 三个牌堆图标现在点了没反应；「能不能查看、看的时候显示什么」未定 | [`bible/09_cards.md`](bible/09_cards.md) |
-| `CARD-6` | **卡组编辑界面** | `P2` | **已完成（决策 #82）**：从角色选择进入；最多选 1 张被动卡、10 种主动卡，未满时以掌心雷补足；确认保存到本次运行，取消不保存 | [`bible/13_outer_flow.md`](bible/13_outer_flow.md)、[`bible/05_ui_hud/deck_editor.md`](bible/05_ui_hud/deck_editor.md) |
+| `CARD-6` | **卡组编辑界面** | `P2` | **已完成（决策 #82、#92、#93）**：从角色选择进入；**必须**正好 1 张被动卡 + 10 种主动卡（不再补牌），数量不符时「确定」变灰；**未编辑完成时角色选择的「开始战斗」也是灰色**；确认保存到本次运行，取消不保存 | [`bible/13_outer_flow.md`](bible/13_outer_flow.md)、[`bible/05_ui_hud/deck_editor.md`](bible/05_ui_hud/deck_editor.md) |
 | `CARD-7` | **注能 X** 的细节 | `P2` `❓` | **已实现**：点卡前逐次提取 1 点；目标卡成功释放或无目标卡实际打出时注入全部提取炁；注能按效果配置结算。瞄准中不能提取，取消瞄准保留炁，未瞄准右键逐点退还，结束回合退还剩余炁。**仍待定**：一张卡能注几次、能量上限、进度换炁的溢出 | [`bible/09_cards.md`](bible/09_cards.md) |
 | `CARD-8` | 掌心的插画是**占位样例的复制** | `P2` | `cards/yunlan/hand_thunder.png` 与 `illustration_placeholder.png` 逐字节相同 | [`bible/11_assets.md`](bible/11_assets.md) |
 
@@ -166,15 +166,11 @@
 
 ## 11. 怎么核对"真的做完了"
 
-改完任何一项，按下面三步自检（细节见 [`handoff.md`](handoff.md) 第 5 节）：
+改完任何一项，按下面三步自检（**测试范围选择规则与 18 项映射见 [`handoff.md`](handoff.md) 第 5 节**）：
 
-```powershell
-# 1. 十二个冒烟测试（改完必须全绿）
-foreach ($t in 'main_menu','map_screen','map_switch','role_select','in_game','enemy_library','enemy_combat','encounter_integration','esc_menu','card_piles','card_view','battle') {
-  godot --path . --headless --script "res://tests/${t}_smoke.gd"
-}
-```
-
+1. **按影响范围跑冒烟测试**：不要默认跑全量——先查 handoff 第 5 节 §5.3 的映射表确定受影响的测试，
+   只有命中 §5.6 的升级条件（核心战斗架构、公共数据结构、Autoload、`project.godot`、跨 3 个以上模块、无法判定影响）才跑全部 18 项。
+   判读规则固定：**只认输出里的 `test passed`，不看退出码；逐个带超时；未运行的测试记「未运行」，不能算通过**。
 2. **看一眼画面**（静态布局类改动）：`godot --path . --script res://tools/scene_preview.gd`，截图输出到用户数据目录。
 3. **同步 Bible + 追加决策 + 回本文件更新状态**。
 

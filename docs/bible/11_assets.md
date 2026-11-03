@@ -20,7 +20,7 @@
 | `enemies/` | 敌人贴图，**命名与敌人名一致**最省事 | `enemy_placeholder.png`（**占位剪影**，敌人美术尚未制作，战斗场景临时用它）。敌人**本体**见 [`10_enemy.md`](10_enemy.md)；`texture_path` 留空不影响敌人使用 |
 | `levels/` | 关卡内场景贴图：**每个关卡 5 张阶段背景** | `level0_1…level6_5_background.png`，共 7 关 × 5 阶段 = 35 张，全部是同一张纯色底（见下方逐项表与 [`12_levels.md`](12_levels.md)） |
 | `roles/` | **角色贴图**：剪影、海报、奥义图案、**能量图标**、局内形象，以及角色还没有美术时的占位；命名以 `role_id` 为前缀 | 云岚：`yunlan_poster.png`（海报）、`yunlan_cut.png`（剪影）、`yunlan_ultimate.png`（奥义图案，角色选择界面 + 战斗场景奥义圆圈）、`yunlan_energy.png`（**能量图标**，战斗场景能量圆圈）、`yunlan_ingame.png`（局内形象）；占位：`ultimate_button.png`（奥义按钮圆形底衬）、`role_poster_placeholder.png`（海报兜底） |
-| `state/` | 战斗状态与敌人意图图标；当前为纯色占位图标，可在 `in_game_settings.tres` 更新对应 `Texture2D` | 状态：`labor.png`、`weak.png`、`shield.png`、`stun.png`、`bleed.svg`、`dantian.svg`、`unload.svg`、`myriad_qi_return_to_origin.svg`；意图：`intent_attack.png`、`intent_defense.png`、`intent_buff.png`、`intent_debuff.png`；眩晕意图复用 `stun.png` |
+| `state/` | 战斗状态与敌人意图图标；当前为纯色占位图标，可在 `in_game_settings.tres` 更新对应 `Texture2D` | 状态：`labor.png`、`weak.png`、`shield.png`、`stun.png`、`bleed.svg`、`dantian.svg`、`unload.svg`、`myriad_qi_return_to_origin.svg`、`origin_flow_attack.svg`、`origin_flow_defense.svg`、`five_calamities.svg`；意图：`intent_attack.png`、`intent_defense.png`、`intent_buff.png`、`intent_debuff.png`；眩晕意图复用 `stun.png` |
 
 | 文件 | 用途 | 画布 | 颜色来源 | 引用者 / 节点 |
 |---|---|---|---|---|
@@ -76,7 +76,7 @@
 | `ui_hud/crosshair_placeholder.png` | **准星占位图**（瞄准时**没吸到目标**，跟随鼠标） | 64×64 | 墨 `#2F2B26` 圆环 + 十字，中心留空 | `InGameSettings.crosshair_texture` → `AimLayer/Crosshair` |
 | `ui_hud/crosshair_snap_placeholder.png` | **准星占位图**（瞄准时**已吸附到目标**） | 64×64 | 宣纸色 `#E9E1D2` 圆环 + 墨色十字（与上一张刻意可区分） | `InGameSettings.crosshair_snap_texture` → `AimLayer/Crosshair` |
 | `ui_hud/deck_editor_panel.svg` | 卡组编辑界面的圆角面板底，不覆盖整个屏幕 | 1460×900 | 淡褐色填充 `#D8CBB0`、描边 `#88755C` | `DeckEditorSettings.panel_texture` → `DeckEditor/Panel` |
-| `ui_hud/deck_editor_selected.svg` | 卡组编辑时显示在已选卡牌右上角的勾选图标 | 48×48 | 深绿圆底、浅色勾线 | `DeckEditorSettings.selection_mark_texture` → `DeckEditor/Card*/SelectionMark` |
+| `ui_hud/deck_editor_selected.svg` | 勾选图标：卡组编辑里显示在已选卡牌右上角；战斗的弃牌阶段复用为手牌选中标记与右侧「√」确认按钮 | 48×48 | 深绿圆底、浅色勾线 | `DeckEditorSettings.selection_mark_texture` → `DeckEditor/Card*/SelectionMark`；`InGameSettings.discard_selected_mark_texture` → `HandCardN/DiscardMark`、`InGameSettings.discard_confirm_texture` → `DiscardLayer/ConfirmButton` |
 | `ui_hud/deck_editor_scroll_track.svg` | 卡组编辑界面的滚动条轨道 | 22×64 | 墨褐色圆角条 `#574B3F` | `DeckEditorSettings.scroll_track_texture` → `DeckEditor/ScrollTrack/TrackTexture` |
 | `ui_hud/deck_editor_scroll_thumb_normal.svg` | 卡组编辑滚动滑块普通态 | 22×64 | 宣纸褐色 `#E4D6BA`，褐色描边 | `DeckEditorSettings.scroll_thumb_normal_texture` → `DeckEditor/ScrollTrack/ScrollThumb` |
 | `ui_hud/deck_editor_scroll_thumb_hover.svg` | 卡组编辑滚动滑块悬停态 | 22×64 | 暖金色 `#F0CC7A`，褐色描边 | `DeckEditorSettings.scroll_thumb_hover_texture` → 同上 |
@@ -85,6 +85,9 @@
 | `state/dantian.svg` | 炁行丹田延迟炁状态图标 | 64×64 | 深蓝圆底与金色内环 | `InGameSettings.status_icon_definitions` → 延迟炁状态 |
 | `state/unload.svg` | 卸力状态图标 | 64×64 | 蓝绿色圆底与浅色三角图案 | `InGameSettings.status_icon_definitions` → 卸力状态 |
 | `state/myriad_qi_return_to_origin.svg` | 万炁归元状态图标 | 64×64 | 蓝绿色圆底、金色回环与浅色中心 | `InGameSettings.status_icon_definitions` → 万炁归元状态 |
+| `state/origin_flow_attack.svg` | 被动「炁体源流 · 攻」状态图标 | 64×64 | 暗红圆底与金色上箭头 | `InGameSettings.status_icon_definitions` → `origin_flow_attack` |
+| `state/origin_flow_defense.svg` | 被动「炁体源流 · 防」状态图标 | 64×64 | 深蓝圆底与浅色盾形 | `InGameSettings.status_icon_definitions` → `origin_flow_defense` |
+| `state/five_calamities.svg` | 被动「煞炁五劫」进度图标 | 64×64 | 暗紫圆底与浅色闪电 | `InGameSettings.status_icon_definitions` → `five_calamities` |
 | `levels/level{关卡号}_{阶段号}_background.png` | 关卡内**阶段背景**：每个关卡 5 个阶段各一张（1–2 普通敌人、3 精英敌人、4 奇遇、5 领主敌人，见 [`12_levels.md`](12_levels.md)） | 1920×1080 | 纯色 `#E9E1D2`（宣纸米白，画在图片内） | `InGameSettings.background_texture` → `InGame/Background`；**当前固定用 `level0_1`**，关卡与阶段接上传递后改为按当前关卡/阶段取图 |
 | `map/dark_fish_normal.png`、`map/dark_fish_hover.png`、`map/dark_fish_pressed.png` | 深色龙纹阴鱼三态 | 288×395（三张同画布） | 按切割示意下方红圈左半圆弧分割；普通、暖金悬停、加深按下状态烘焙在图内 | `MapSettings.dark_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/DarkFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
 | `map/light_fish_normal.png`、`map/light_fish_hover.png`、`map/light_fish_pressed.png` | 浅色龙纹阳鱼三态 | 291×395（三张同画布） | 按切割示意上方红圈右半圆弧分割；普通、暖金悬停、加深按下状态烘焙在图内 | `MapSettings.light_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/LightFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
@@ -131,7 +134,7 @@
 | `enemies/huaihuai.tres` | `EnemyCombatDefinition` | 猾褢生命值、开战施加的劳役，以及各意图对应的伤害 / 多段数 / 护盾 / 条件字段 | [`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) |
 | `enemies/changyou.tres` | `EnemyCombatDefinition` | 长右生命值与各意图对应的伤害 / 多段数 / 虚弱 / 护盾数值 | [`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) |
 | `roles/yunlan.tres` | `RoleDefinition` | 云岚的**完整定义**（文案、污染值数值上限、其他玩法数值、六张贴图、卡组引用）。**独立成文件**，这样 `role_select_settings.tres` 与 `in_game_settings.tres`（`character_role`）引用的是同一份 | [`14_roles.md`](14_roles.md) |
-| `decks/yunlan.tres` | `DeckDefinition` | 云岚的**默认卡组**：掌心雷 × 10（`DeckEntryDefinition` = 卡 + 张数）；当前运行期编辑卡组由 `RunSession` 覆盖 | [`09_cards.md`](09_cards.md)、[`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md) |
+| `decks/yunlan.tres` | `DeckDefinition` | 云岚的**默认卡组：留空**（`entries` 为空、无被动卡，决策 #95）——组卡由运行期卡组编辑完成；当前运行期编辑卡组由 `RunSession` 覆盖 | [`09_cards.md`](09_cards.md)、[`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md) |
 | `cards/hand_thunder.tres` | `CardDefinition` | **掌心雷**：卡名、卡面文字、插画、**效果**（`DAMAGE 4` + `inject_bonus 3`） | [`09_cards.md`](09_cards.md) |
 
 界面配置资源由场景或节点的 Inspector 属性引用（如 `MainMenu.menu_settings`）；共用战斗规则由 `Battle` 预加载，敌人战斗数据按 `enemy_id` 从 `data/enemies/` 加载。数值本身仍保存在配置资源中，不写在脚本里。

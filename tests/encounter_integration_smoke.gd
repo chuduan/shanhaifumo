@@ -3,6 +3,7 @@ extends SceneTree
 const IN_GAME_SCENE := "res://scenes/InGame.tscn"
 const MAP_SETTINGS := "res://data/map_settings.tres"
 const ROLE_SELECT_SETTINGS := "res://data/role_select_settings.tres"
+const TEST_DECK := preload("res://tests/test_deck.gd")
 
 
 func _initialize() -> void:
@@ -19,6 +20,9 @@ func _run_test() -> void:
 	assert(session != null, "项目应注册 RunSession 单例")
 	session.select_level("mountain", level)
 	session.select_role(role)
+	# 默认卡组是空的（决策 #95）：走界面的测试要先把一份完整卡组存进 RunSession
+	assert(session.save_deck_for_role(role, TEST_DECK.thunder_deck(10)),
+		"应能把一份掌心雷卡组存进本次运行（断言的是掌心雷的具体数值）")
 
 	var scene := load(IN_GAME_SCENE) as PackedScene
 	assert(scene != null)
@@ -47,15 +51,21 @@ func _run_test() -> void:
 	assert(battle.energy == 4 and battle.temporary_energy == 2,
 		"首战结束前应同时有 2 点常规炁和 2 点临时炁")
 
+	# 污染值应与炁一样跨战斗保留（决策 #97）：先把它推到 12 再结束本场
+	battle.pollution = 12
 	var end_turn_button := screen.get_node("HUD/HandArea/EndTurnButton") as TextureButton
 	battle._finish_combat(Battle.CombatResult.VICTORY)
 	assert(session.current_stage_number() == 2, "第一阶段胜利应推进到第二阶段")
 	assert(session.carried_energy == 2, "首战结束后应保留剩余常规炁")
+	assert(session.carried_pollution == 12, "首战结束后应保留污染值（实际 %d）"
+		% session.carried_pollution)
 	assert(battle.temporary_energy == 0,
 		"临时炁不应跨战斗保留")
 	await process_frame
 	battle = screen.call("battle") as Battle
 	assert(battle.energy == 3, "后续战斗应在保留的 2 点炁上增加 1 点")
+	assert(battle.pollution == 12, "后续战斗应沿用上一场的污染值（实际 %d）"
+		% battle.pollution)
 	assert(battle.enemy_state(0).definition.enemy_id == "changyou")
 	assert(battle.enemy_state(1).definition.enemy_id == "huaihuai",
 		"第二阶段应在同一局内场景中启动")
@@ -78,5 +88,8 @@ func _run_test() -> void:
 	screen.queue_free()
 	session.clear_level()
 	assert(session.carried_energy == 0, "清除关卡时应清空跨战斗保留的炁")
+	assert(session.carried_pollution == 0, "清除关卡时应清空跨战斗保留的污染值")
+	assert(session.starting_pollution_for_current_encounter() == 0,
+		"每关第一场战斗的污染值应从 0 开始")
 	print("Encounter integration smoke test passed.")
 	quit()

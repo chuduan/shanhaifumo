@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ROLE_SELECT_SETTINGS := "res://data/role_select_settings.tres"
+const TEST_DECK := preload("res://tests/test_deck.gd")
 const MAP_SETTINGS := "res://data/map_settings.tres"
 const CARD := "res://data/cards/hand_thunder.tres"
 
@@ -59,14 +60,14 @@ func _run_test() -> void:
 	session.free()
 
 	var changyou_battle := Battle.new()
-	assert(changyou_battle.start(role, PackedStringArray(["changyou"])))
+	assert(changyou_battle.start(role, PackedStringArray(["changyou"]), -1, TEST_DECK.thunder_deck()))
 	assert(changyou_battle.enemy_state(0).health == 25)
 	assert(changyou_battle.begin_aim(card))
 	assert(changyou_battle.release_aim(null, 0))
 	assert(changyou_battle.enemy_state(0).health == 21, "掌心雷应扣除敌人生命")
-	changyou_battle.end_turn()
+	_end_turn(changyou_battle)
 	assert(changyou_battle.pollution == 8, "长右首回合应造成 8 点污染")
-	changyou_battle.end_turn()
+	_end_turn(changyou_battle)
 	assert(changyou_battle.pollution == 17, "长右九段攻击应造成 9 点污染")
 	assert(changyou_battle.player_weak_turns == 1, "四耳兴浪应施加虚弱")
 	assert(changyou_battle.damage_of(card, 0) == 3, "虚弱应将 4 点伤害降低至 3")
@@ -74,7 +75,7 @@ func _run_test() -> void:
 	assert(changyou_battle.begin_aim(weak_card))
 	assert(changyou_battle.release_aim(null, 0))
 	assert(changyou_battle.enemy_state(0).health == 18, "虚弱期间出牌应造成 3 点伤害")
-	changyou_battle.end_turn()
+	_end_turn(changyou_battle)
 	assert(changyou_battle.enemy_state(0).shield == 16, "蛰水应获得 16 点护盾")
 	var shielded_card: CardDefinition = changyou_battle.piles.hand.get_cards()[0]
 	assert(changyou_battle.begin_aim(shielded_card))
@@ -83,16 +84,16 @@ func _run_test() -> void:
 	assert(changyou_battle.enemy_state(0).shield == 12, "伤害应扣除长右护盾")
 
 	var huaihuai_battle := Battle.new()
-	assert(huaihuai_battle.start(role, PackedStringArray(["huaihuai"])))
+	assert(huaihuai_battle.start(role, PackedStringArray(["huaihuai"]), -1, TEST_DECK.thunder_deck()))
 	assert(huaihuai_battle.enemy_state(0).health == 30)
 	assert(huaihuai_battle.player_labor == 1, "见则兴役应在战斗开始时施加 1 层劳役")
-	huaihuai_battle.end_turn()
+	_end_turn(huaihuai_battle)
 	assert(huaihuai_battle.pollution == 16)
 	assert(huaihuai_battle.player_labor == 2)
-	huaihuai_battle.end_turn()
+	_end_turn(huaihuai_battle)
 	assert(huaihuai_battle.player_labor == 3)
 	assert(huaihuai_battle.player_weak_turns == 1)
-	huaihuai_battle.end_turn()
+	_end_turn(huaihuai_battle)
 	assert(huaihuai_battle.enemy_state(0).shield == 20)
 	assert(huaihuai_battle.player_labor == 4)
 	for _point in 6:
@@ -102,27 +103,27 @@ func _run_test() -> void:
 	assert(huaihuai_battle.release_aim(null, 0))
 	assert(huaihuai_battle.enemy_state(0).shield == 0, "注能伤害应打破护盾")
 	assert(huaihuai_battle.enemy_state(0).health == 28, "破盾后的溢出伤害应扣生命")
-	huaihuai_battle.end_turn()
+	_end_turn(huaihuai_battle)
 	assert(huaihuai_battle.pollution == 32, "猾褢破盾后下一行动应眩晕")
-	huaihuai_battle.end_turn()
+	_end_turn(huaihuai_battle)
 	assert(huaihuai_battle.pollution == 50, "眩晕后应使用繇兆并按劳役层数计算伤害")
 	assert(huaihuai_battle.player_labor == 0, "繇兆结算后应清空全部劳役")
 
 	var gudiao_shield_battle := Battle.new()
-	assert(gudiao_shield_battle.start(role, PackedStringArray(["gudiao"])))
+	assert(gudiao_shield_battle.start(role, PackedStringArray(["gudiao"]), -1, TEST_DECK.thunder_deck()))
 	assert(gudiao_shield_battle.enemy_state(0).health == 50)
 	assert(gudiao_shield_battle.enemy_intent_display_value(0) == "16")
 	gudiao_shield_battle.player_shield = 16
-	gudiao_shield_battle.end_turn()
+	_end_turn(gudiao_shield_battle)
 	assert(gudiao_shield_battle.pollution == 0)
 	assert(gudiao_shield_battle.player_bleed == 0,
 		"泣音完全被护盾抵挡时不施加流血")
 
 	var gudiao_eagle_shield_battle := Battle.new()
-	assert(gudiao_eagle_shield_battle.start(role, PackedStringArray(["gudiao"])))
-	gudiao_eagle_shield_battle.end_turn()
+	assert(gudiao_eagle_shield_battle.start(role, PackedStringArray(["gudiao"]), -1, TEST_DECK.thunder_deck()))
+	_end_turn(gudiao_eagle_shield_battle)
 	gudiao_eagle_shield_battle.player_shield = 24
-	gudiao_eagle_shield_battle.end_turn()
+	_end_turn(gudiao_eagle_shield_battle)
 	assert(gudiao_eagle_shield_battle.pollution == 20,
 		"玩家护盾完全抵挡雕袭后不增加污染")
 	assert(gudiao_eagle_shield_battle.player_bleed == 3,
@@ -130,18 +131,18 @@ func _run_test() -> void:
 	assert(gudiao_eagle_shield_battle.enemy_state(0).behavior.get_intent() == "blood_feast")
 
 	var gudiao_battle := Battle.new()
-	assert(gudiao_battle.start(role, PackedStringArray(["gudiao"])))
-	gudiao_battle.end_turn()
+	assert(gudiao_battle.start(role, PackedStringArray(["gudiao"]), -1, TEST_DECK.thunder_deck()))
+	_end_turn(gudiao_battle)
 	assert(gudiao_battle.pollution == 16)
 	assert(gudiao_battle.player_bleed == 2, "泣音造成污染后施加 2 层流血")
 	assert(gudiao_battle.enemy_state(0).behavior.get_intent() == "eagle_assault")
-	gudiao_battle.end_turn()
+	_end_turn(gudiao_battle)
 	assert(gudiao_battle.player_bleed == 3,
 		"玩家回合结算减少 1 层后，雕袭固定再施加 2 层流血")
 	assert(gudiao_battle.enemy_state(0).behavior.get_intent() == "blood_feast",
 		"达到 3 层后立即锁定下一次行动为血食")
 	gudiao_battle.enemy_state(0).health = 20
-	gudiao_battle.end_turn()
+	_end_turn(gudiao_battle)
 	assert(gudiao_battle.pollution == 74,
 		"血食行动前玩家流血在结算阶段增加污染并减少 1 层")
 	assert(gudiao_battle.player_bleed == 0, "血食结算后清空玩家流血")
@@ -151,21 +152,21 @@ func _run_test() -> void:
 		"血食后常规循环从被打断的下一招继续")
 
 	var gudiao_cap_battle := Battle.new()
-	assert(gudiao_cap_battle.start(role, PackedStringArray(["gudiao"])))
-	gudiao_cap_battle.end_turn()
-	gudiao_cap_battle.end_turn()
+	assert(gudiao_cap_battle.start(role, PackedStringArray(["gudiao"]), -1, TEST_DECK.thunder_deck()))
+	_end_turn(gudiao_cap_battle)
+	_end_turn(gudiao_cap_battle)
 	gudiao_cap_battle.enemy_state(0).health = 49
-	gudiao_cap_battle.end_turn()
+	_end_turn(gudiao_cap_battle)
 	assert(gudiao_cap_battle.enemy_state(0).health == 50,
 		"血食恢复生命不能超过 50")
 
 	var gudiao_circle_battle := Battle.new()
-	assert(gudiao_circle_battle.start(role, PackedStringArray(["gudiao"])))
+	assert(gudiao_circle_battle.start(role, PackedStringArray(["gudiao"]), -1, TEST_DECK.thunder_deck()))
 	gudiao_circle_battle.player_shield = 16
-	gudiao_circle_battle.end_turn()
-	gudiao_circle_battle.end_turn()
+	_end_turn(gudiao_circle_battle)
+	_end_turn(gudiao_circle_battle)
 	gudiao_circle_battle.enemy_state(0).bleed = 2
-	gudiao_circle_battle.end_turn()
+	_end_turn(gudiao_circle_battle)
 	assert(gudiao_circle_battle.enemy_state(0).bleed == 0,
 		"盘旋先清除 1 层流血，剩余 1 层在敌人回合结束结算")
 	assert(gudiao_circle_battle.enemy_state(0).health == 48,
@@ -174,10 +175,10 @@ func _run_test() -> void:
 		"盘旋后继续常规循环")
 
 	var player_bleed_battle := Battle.new()
-	assert(player_bleed_battle.start(role, PackedStringArray(["changyou"])))
+	assert(player_bleed_battle.start(role, PackedStringArray(["changyou"]), -1, TEST_DECK.thunder_deck()))
 	player_bleed_battle.player_bleed = 4
 	player_bleed_battle.pollution = 92
-	player_bleed_battle.end_turn()
+	_end_turn(player_bleed_battle)
 	assert(player_bleed_battle.pollution == 100,
 		"玩家流血按 4 层增加 8 点污染并触发失败")
 	assert(player_bleed_battle.player_bleed == 3,
@@ -185,7 +186,7 @@ func _run_test() -> void:
 	assert(player_bleed_battle.is_defeat())
 
 	var cleansing_battle := Battle.new()
-	assert(cleansing_battle.start(role, PackedStringArray(["changyou"])))
+	assert(cleansing_battle.start(role, PackedStringArray(["changyou"]), -1, TEST_DECK.thunder_deck()))
 	cleansing_battle.player_bleed = 2
 	var combat_rules := load("res://data/combat_rules.tres") as CombatRules
 	assert(combat_rules.negative_player_status_ids.has("bleed"))
@@ -196,7 +197,7 @@ func _run_test() -> void:
 		"静炁凝神的随机负面状态清除池应包含玩家流血")
 
 	var victory_battle := Battle.new()
-	assert(victory_battle.start(role, PackedStringArray(["changyou"])))
+	assert(victory_battle.start(role, PackedStringArray(["changyou"]), -1, TEST_DECK.thunder_deck()))
 	# 掌心雷 4 点伤害，敌人残血 4 点即可被一击击杀
 	victory_battle.enemy_state(0).health = 4
 	assert(victory_battle.begin_aim(card))
@@ -205,10 +206,17 @@ func _run_test() -> void:
 	assert(victory_battle.phase == Battle.Phase.FINISHED)
 
 	var defeat_battle := Battle.new()
-	assert(defeat_battle.start(role, PackedStringArray(["changyou"])))
+	assert(defeat_battle.start(role, PackedStringArray(["changyou"]), -1, TEST_DECK.thunder_deck()))
 	defeat_battle.pollution = 92
-	defeat_battle.end_turn()
+	_end_turn(defeat_battle)
 	assert(defeat_battle.is_defeat(), "污染达到上限应判负")
 
 	print("Enemy combat smoke test passed.")
 	quit()
+
+
+## 结束出牌阶段；弃牌阶段是可选操作，测试里一律「一张都不弃」直接确认。
+func _end_turn(battle: Battle) -> void:
+	battle.end_turn()
+	if battle.phase == Battle.Phase.PLAYER_DISCARD:
+		assert(battle.confirm_discard())

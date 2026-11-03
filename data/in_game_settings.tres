@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="InGameSettings" load_steps=64 format=3]
+[gd_resource type="Resource" script_class="InGameSettings" load_steps=68 format=3]
 
 [ext_resource type="Script" path="res://scripts/in_game_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/hud_slot_definition.gd" id="2_hud_slot"]
@@ -40,6 +40,10 @@
 [ext_resource type="Texture2D" path="res://assets/textures/state/dantian.svg" id="38_state_dantian"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/unload.svg" id="39_state_unload"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/myriad_qi_return_to_origin.svg" id="40_state_attribute_buff"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/origin_flow_attack.svg" id="42_state_origin_flow_attack"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/origin_flow_defense.svg" id="43_state_origin_flow_defense"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/five_calamities.svg" id="44_state_five_calamities"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/deck_editor_selected.svg" id="41_discard_confirm"]
 
 [sub_resource type="Resource" id="HudSlot_deck"]
 script = ExtResource("2_hud_slot")
@@ -246,6 +250,30 @@ description = "提升对应百分比的伤害与护盾，回合开始时消失�
 icon_texture = ExtResource("40_state_attribute_buff")
 category = 0
 
+[sub_resource type="Resource" id="StateIcon_origin_flow_attack"]
+script = ExtResource("28_indicator")
+indicator_id = "origin_flow_attack"
+display_name = "炁体源流·攻"
+description = "炁体源流带来的伤害增幅，随持有的炁增加。"
+icon_texture = ExtResource("42_state_origin_flow_attack")
+category = 0
+
+[sub_resource type="Resource" id="StateIcon_origin_flow_defense"]
+script = ExtResource("28_indicator")
+indicator_id = "origin_flow_defense"
+display_name = "炁体源流·防"
+description = "炁体源流带来的伤害减免，随持有的炁增加。"
+icon_texture = ExtResource("43_state_origin_flow_defense")
+category = 0
+
+[sub_resource type="Resource" id="StateIcon_five_calamities"]
+script = ExtResource("28_indicator")
+indicator_id = "five_calamities"
+display_name = "煞炁五劫"
+description = "每使用 5 点炁积累 1 层，达到 5 层时对随机敌人造成伤害并清空。"
+icon_texture = ExtResource("44_state_five_calamities")
+category = 0
+
 [sub_resource type="Resource" id="IntentIcon_stun"]
 script = ExtResource("28_indicator")
 indicator_id = "stun"
@@ -308,7 +336,7 @@ enemy_health_bar_fill_color = Color(0.701961, 0.14902, 0.12549, 1)
 enemy_health_bar_text_color = Color(0.968627, 0.945098, 0.909804, 1)
 enemy_health_bar_border_width = 1
 enemy_health_bar_font_size = 16
-status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_unload"), SubResource("StateIcon_attribute_buff")])
+status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_unload"), SubResource("StateIcon_attribute_buff"), SubResource("StateIcon_origin_flow_attack"), SubResource("StateIcon_origin_flow_defense"), SubResource("StateIcon_five_calamities")])
 intent_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("IntentIcon_attack"), SubResource("IntentIcon_defense"), SubResource("IntentIcon_buff"), SubResource("IntentIcon_debuff"), SubResource("IntentIcon_stun")])
 status_icon_size = Vector2(32, 32)
 status_icon_gap = 8.0
@@ -330,6 +358,8 @@ hand_slot_count = 5
 hand_card_scale = 0.8
 hand_hover_lift = 28.0
 aimed_card_opacity = 0.3
+energy_hold_delay_ms = 300
+energy_repeat_interval_ms = 100
 extracted_energy_icon_size = Vector2(32, 32)
 extracted_energy_orbit_radius = 64.0
 extracted_energy_orbit_speed = 2.4
@@ -355,6 +385,25 @@ pollution_value_text = "100/100"
 pollution_value_offset = Vector2(116, 12)
 pollution_value_font_size = 24
 pollution_value_color = Color(0.184314, 0.168627, 0.14902, 1)
+discard_dim_modulate = Color(0.45, 0.45, 0.45, 1)
+discard_prompt_text = "请选择要丢弃的卡牌"
+discard_prompt_rect = Rect2(560, 190, 800, 64)
+discard_prompt_font_size = 40
+discard_prompt_color = Color(0.968627, 0.945098, 0.909804, 1)
+discard_prompt_outline_color = Color(0.141176, 0.109804, 0.101961, 1)
+discard_prompt_outline_size = 6
+discard_confirm_texture = ExtResource("41_discard_confirm")
+discard_confirm_rect = Rect2(1740, 180, 120, 120)
+discard_confirm_hover_modulate = Color(1.25, 1.25, 1.25, 1)
+discard_confirm_pressed_modulate = Color(0.75, 0.75, 0.75, 1)
+discard_confirm_tooltip_text = "确认丢弃选中的卡牌"
+discard_selected_mark_texture = ExtResource("41_discard_confirm")
+discard_selected_mark_size = Vector2(48, 48)
+discard_selected_mark_inset = Vector2(6, 6)
+discard_selected_card_rect = Rect2(240, 300, 1440, 320)
+discard_selected_card_size = Vector2(176, 256)
+discard_selected_card_gap = 24.0
+discard_selected_card_opacity = 0.5
 turn_end_label_template = "第 %d 回合结束"
 victory_continue_text = "胜利 · 继续"
 victory_return_text = "胜利 · 返回地图"

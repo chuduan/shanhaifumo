@@ -42,7 +42,7 @@ func _run_test() -> void:
 	assert(battle.energy == starting_energy * 2,
 		"同一玩家回合重复触发奥义不得增加能量")
 
-	battle.end_turn()
+	_end_turn(battle)
 	assert(battle.temporary_energy == 0 and battle.energy == role.starting_energy + role.energy_per_turn,
 		"玩家回合结束应清除临时炁，再进入下一回合")
 	assert(not ultimate_button.disabled, "下一玩家回合奥义应恢复可用")
@@ -52,3 +52,10 @@ func _run_test() -> void:
 
 	print("Ultimate smoke test passed.")
 	quit()
+
+
+## 结束出牌阶段；弃牌阶段是可选操作，测试里一律「一张都不弃」直接确认。
+func _end_turn(battle: Battle) -> void:
+	battle.end_turn()
+	if battle.phase == Battle.Phase.PLAYER_DISCARD:
+		assert(battle.confirm_discard())

@@ -329,5 +329,69 @@ func _run_test() -> void:
 	assert(fallback_ratio > 0.76 and fallback_ratio < 0.81,
 		"圆形底衬的掩码应是内切圆（实测占比 %.3f）" % fallback_ratio)
 
+	# ---- 「开始战斗」必须先编辑好卡组（决策 #93） ----
+	var session := root.get_node_or_null("RunSession") as GameSession
+	assert(session != null)
+	session.clear_level()
+	screen.select_role(0)
+	await process_frame
+	assert(screen.get_current_role().role_id == "yunlan")
+	assert(start_battle.disabled, "没有编辑过卡组时「开始战斗」应是灰色不可点")
+	assert(start_battle.tooltip_text == settings.deck_incomplete_tooltip_text,
+		"灰色按钮要提示先去卡组编辑")
+	assert(not session.is_deck_ready(screen.get_current_role()))
+
+	# 存一份只选了一半的卡组：仍然不可点
+	var deck_settings := load("res://data/deck_editor_settings.tres") as DeckEditorSettings
+	var partial_deck := DeckDefinition.new()
+	partial_deck.deck_id = "yunlan"
+	partial_deck.entries = []
+	var partial_entry := DeckEntryDefinition.new()
+	partial_entry.card = _deck_card(deck_settings, "hand_thunder")
+	partial_entry.count = 1
+	partial_deck.entries.append(partial_entry)
+	partial_deck.passive_card = _deck_card(deck_settings, "qi_body_origin_flow")
+	assert(session.save_deck_for_role(screen.get_current_role(), partial_deck))
+	screen.select_role(0)
+	await process_frame
+	assert(start_battle.disabled, "卡组张数不足时仍应灰色不可点")
+
+	# 存一份完整的卡组（1 张被动 + 10 种主动）：可以开打
+	assert(session.save_deck_for_role(screen.get_current_role(),
+		_complete_deck(deck_settings)))
+	screen.select_role(0)
+	await process_frame
+	assert(session.is_deck_ready(screen.get_current_role()),
+		"1 张被动卡 + 10 种非被动卡应算编辑完成")
+	assert(not start_battle.disabled, "卡组编辑完成后「开始战斗」应可点")
+	session.clear_level()
+
 	print("Role select smoke test passed.")
 	quit()
+
+
+func _deck_card(settings: DeckEditorSettings, card_id: String) -> CardDefinition:
+	for card in settings.cards:
+		if card != null and card.card_id == card_id:
+			return card
+	assert(false, "缺少卡牌资源：%s" % card_id)
+	return null
+
+
+## 一份符合要求的卡组：1 张被动卡 + 10 种非被动卡，每种 1 张。
+func _complete_deck(settings: DeckEditorSettings) -> DeckDefinition:
+	var deck := DeckDefinition.new()
+	deck.deck_id = "yunlan"
+	deck.entries = []
+	deck.passive_card = _deck_card(settings, "qi_body_origin_flow")
+	var active_count := 0
+	for card in settings.cards:
+		if card == null or card.is_passive or active_count >= 10:
+			continue
+		var entry := DeckEntryDefinition.new()
+		entry.card = card
+		entry.count = 1
+		deck.entries.append(entry)
+		active_count += 1
+	assert(active_count == 10, "卡池里应有 10 种非被动卡")
+	return deck

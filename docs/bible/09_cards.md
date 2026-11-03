@@ -7,7 +7,7 @@
 ## 分工边界
 
 - 本模块管**牌在哪里、怎么流转**（牌堆机制）、卡牌定义与被动卡的保存边界。
-- **卡牌的费用、类型与稀有度尚未定**；主动卡效果已结构化并接入战斗，包括伤害、流血、常规 / 临时炁、延迟获得炁、降低污染、玩家护盾、卸力、属性增强与随机移除负面状态。数值按不变量 2 落 [`03_rules.md`](03_rules.md) 与 `data/`；被动卡的效果尚未接入。
+- **卡牌的费用、类型与稀有度尚未定**；主动卡效果已结构化并接入战斗，包括伤害、流血、常规 / 临时炁、延迟获得炁、降低污染、玩家护盾、卸力、属性增强与随机移除负面状态。数值按不变量 2 落 [`03_rules.md`](03_rules.md) 与 `data/`；被动卡的两条常驻效果也已接入战斗（决策 #94）。
 - 效果**触发时机的挂点**归 [`01_core_loop.md`](01_core_loop.md)（只能挂在既有阶段上）；**卡面的长相**归 [`05_ui_hud.md`](05_ui_hud.md)。
 
 ## 四个牌堆
@@ -54,7 +54,7 @@
 
 `CardEffectDefinition` 字段为 `kind`、`amount`、`inject_bonus`、`inject_threshold` 与 `inject_hits_per_point`。效果枚举依次包括 `DAMAGE`、`APPLY_BLEED`、`GAIN_ENERGY`、`GAIN_NEXT_TURN_ENERGY`、`REDUCE_POLLUTION`、`GAIN_PLAYER_SHIELD`、`APPLY_UNLOAD`、`REMOVE_PLAYER_WEAK`、`GAIN_TEMPORARY_ENERGY`、`APPLY_PLAYER_ATTRIBUTE_BUFF`、`REMOVE_RANDOM_PLAYER_NEGATIVE_STATUS`；新成员只能追加在末尾。费用、卡牌类型与稀有度仍未定。
 
-云岚的被动卡由 `DeckDefinition.passive_card` 单独保存，不计入 `entries`、`expand()` 或 `total_count()`，因此不会进入本场战斗的四个牌堆。当前被动卡可由编辑器选择并随运行期卡组保存，但其效果尚未参与战斗。
+云岚的被动卡由 `DeckDefinition.passive_card` 单独保存，不计入 `entries`、`expand()` 或 `total_count()`，因此不会进入本场战斗的四个牌堆。当前被动卡可由编辑器选择并随运行期卡组保存；`Battle.start()` 会读取它并在战斗中生效，效果按 `card_id` 判定（见下表的「效果」列）。
 
 ### 有目标的卡怎么出
 
@@ -71,8 +71,8 @@
 
 | 卡牌 | `card_id` | 类型 | 效果（结构化） | 插画 |
 |---|---|---|---|---|
-| 炁体源流 | `qi_body_origin_flow` | 被动 | 持有炁减伤 / 增伤（效果尚未接入） | `assets/textures/cards/yunlan/qi_body_origin_flow.png`（复制掌心雷插画） |
-| 煞炁五劫 | `five_calamities_of_malignant_qi` | 被动 | 使用炁累计后随机伤害（效果尚未接入） | `assets/textures/cards/yunlan/five_calamities_of_malignant_qi.png`（复制掌心雷插画） |
+| 炁体源流 | `qi_body_origin_flow` | 被动 | **每玩家回合开始、拿到本回合的炁之后**按当前炁算一次并**锁定整回合**：每 5 点炁造成伤害 +1、每 4 点炁受到的每段伤害 -1（阈值与步长见 `combat_rules.tres`）；回合内出炁 / 提取都不重算；玩家状态栏显示「炁体源流·攻 / ·防」层数 | `assets/textures/cards/yunlan/qi_body_origin_flow.png`（复制掌心雷插画） |
+| 煞炁五劫 | `five_calamities_of_malignant_qi` | 被动 | 每**使用满 5 点炁**（按卡牌实际注入的点数累计）对随机存活敌人造成 5 点伤害并清空进度；状态栏显示当前进度层数 | `assets/textures/cards/yunlan/five_calamities_of_malignant_qi.png`（复制掌心雷插画） |
 | 炁灵风刃 | `qi_spirit_wind_blade` | 主动 | `DAMAGE 5`（每注入 1 点 +2）+ `APPLY_BLEED 1`（每注入 3 点额外 +1 层）；`target = ENEMY` | `assets/textures/cards/yunlan/qi_spirit_wind_blade.png`（复制掌心雷插画） |
 | 炁行丹田 | `qi_circulating_through_dantian` | 主动 | 每注入 3 点炁，在下个玩家回合开始获得 4 点炁 | `assets/textures/cards/yunlan/qi_circulating_through_dantian.png`（复制掌心雷插画） |
 | 吐纳术 | `breathing_technique` | 主动 | 获得 1 点炁并降低 3 点污染（每注入 1 点炁额外降低 3 点）；无需目标 | `assets/textures/cards/yunlan/breathing_technique.png`（复制掌心雷插画） |
@@ -85,7 +85,7 @@
 | 万炁归元 | `myriad_qi_return_to_origin` | 主动 | 获得 20% 伤害与护盾增幅（每注入 1 点炁 +30%，向下取整）；无需目标 | `assets/textures/cards/yunlan/myriad_qi_return_to_origin.png`（复制掌心雷插画） |
 
 - **效果是数据**：`CardDefinition.effects` 是一组 `CardEffectDefinition`，按数组顺序在出牌阶段即时结算。新增已有类型的效果通常只需配置 `.tres`；增加效果类型则需追加枚举并实现结算。
-- **卡组**：云岚的默认卡组是 `data/decks/yunlan.tres`（掌心雷 × 10），由 `RoleDefinition.deck` 引用。卡组编辑确认后，`RunSession` 为本次运行保存至多 1 张被动卡和至多 10 种不重复主动卡；主动卡不足 10 种时以掌心雷补足至 10 张。战斗使用此运行期卡组覆盖默认卡组，被动卡仍独立保存、不进入牌堆。
+- **卡组**：云岚的**默认卡组是空的**（`data/decks/yunlan.tres` 无条目、无被动卡，决策 #95），由 `RoleDefinition.deck` 引用；玩家必须先在卡组编辑里组好「1 张被动 + 10 种非被动」才能开打（角色选择界面的「开始战斗」在此之前是灰色）。卡组编辑确认后，`RunSession` 为本次运行保存**正好 1 张被动卡与正好 10 种不重复主动卡**（每种 1 张，**不再自动补牌**；数量不符时编辑界面的「确定」按钮不可点）。战斗使用此运行期卡组覆盖默认卡组，被动卡仍独立保存、不进入牌堆。
 - **牌堆持有的是"卡资源的引用"**：10 张掌心雷指向**同一个** `CardDefinition` 实例。所以 `CardPile.has_card()` 只能回答"这张资源在不在堆里"，**判断张数要用 `size()`**；"再打一次同一张资源"其实是打出另一张同名副本，这是正确行为。
 - 卡牌没有独立费用字段；若提取了炁，打出任何卡时都会注入并消耗已提取炁。
 
@@ -101,8 +101,8 @@
 ## 待定
 
 - **卡牌的费用**：没有独立费用字段，费用体系与数值仍未定（`Priority_Backlog.md` 的 `CARD-1`）；提取炁的注入消耗不属于独立费用。
-- **被动卡效果**：两张被动卡的文本与数据已录入，但效果尚未接入战斗。
-- **各角色的默认卡组**：云岚默认卡组与运行期卡组编辑已接通，其余角色的默认卡组未定。
+- **被动卡效果已接入**：两张被动卡的触发点固定在「结算阶段 / 卡牌释放」上，数值全部来自 [`03_rules.md`](03_rules.md) 与 `data/combat_rules.tres`，脚本不写死数字。
+- **各角色的默认卡组**：云岚的默认卡组**有意留空**，实际卡组由运行期卡组编辑产出；其余角色的默认卡组未定。
 - **手牌上限**：抽牌数决定常态手牌量，但玩家可以靠不弃牌囤牌（见 [`01_core_loop.md`](01_core_loop.md) 的待定）；要不要独立上限未定。
 - **牌堆的界面呈现**：三个牌堆的数字已经接到界面上，但**点击查看牌堆内容**还没做（要不要能看、看什么未定）。
 - 云岚当前 12 张卡牌的插画都已配置；掌心雷插画及其余 11 张卡的同图副本均为占位素材，正式卡牌插画仍待制作（见 [`11_assets.md`](11_assets.md)）。

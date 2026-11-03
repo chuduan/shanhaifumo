@@ -87,6 +87,35 @@ var _crosshair: TextureRect
 var _aim_preview: Label
 ## 准星当前吸附到的敌人（没有则为 null）。
 var _snapped_enemy: Control
+## 弃牌阶段的覆盖层：中心偏上的提示文字 + 屏幕中心半透明的已选卡 + 右侧「√」确认按钮。
+var _discard_layer: Control
+var _discard_prompt: Label
+var _discard_confirm_button: TextureButton
+## 屏幕中心那排半透明选中卡的容器与显示实例：[{index, node}]。
+var _discard_selected_layer: Control
+var _discard_selected_cards: Array[Dictionary] = []
+## 能量圆圈的**按住 / 双击手势**状态（见 `_on_energy_press()` 一族）。
+## `_energy_gesture_button`：按下的是哪个键（0 = 没有在手势中）。
+var _energy_gesture_button: int = 0
+## 手势方向：true = 提取，false = 放回。
+var _energy_gesture_extracting: bool = true
+## 已经按住了多久（毫秒）。
+var _energy_gesture_held_ms: float = 0.0
+## 是否已经进入"连续"阶段。
+var _energy_gesture_repeating: bool = false
+## 连续阶段里距离下一次操作的累计毫秒。
+var _energy_gesture_repeat_accum_ms: float = 0.0
+
+## 弃牌阶段已选中的手牌下标（`Battle.piles.hand` 的下标）。
+var _discard_selected_indices: Array[int] = []
+## 当前是否正在按弃牌阶段变暗（避免重复设置 `modulate`）。
+var _discard_dim_active: bool = false
+## 背景 / 地面 / 战场：弃牌阶段要整片压暗的三块。
+var _background: TextureRect
+var _ground: TextureRect
+var _battlefield: Control
+## HUD 的四个分组（`HUDTopLeft` / `HUDTopRight` / `CardPiles` / `HandArea`）。
+var _hud_groups: Dictionary = {}
 
 
 func _ready() -> void:
@@ -100,6 +129,7 @@ func _ready() -> void:
 	_build_hud()
 	_show_default_enemies()
 	_setup_aim_layer()
+	_setup_discard_layer()
 	_setup_battle()
 
 
@@ -125,12 +155,16 @@ func start_battle(role: RoleDefinition,
 	_clear_extracted_energy_views()
 	_completed_stage_number = 0
 	var starting_energy_override := -1
+	var starting_pollution_override := -1
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	if session != null and session.has_current_encounter():
 		starting_energy_override = session.starting_energy_for_current_encounter(
 			role.starting_energy if role != null else 0)
+		# 污染值与炁一样跨战斗保留（决策 #97）
+		starting_pollution_override = session.starting_pollution_for_current_encounter()
 	var deck_override := session.deck_for_role(role) if session != null else null
-	if not _battle.start(role, enemy_ids, starting_energy_override, deck_override):
+	if not _battle.start(role, enemy_ids, starting_energy_override, deck_override,
+			starting_pollution_override):
 		return
 	_battle_started = true
 	_set_end_turn_button_state(false)
@@ -432,6 +466,23 @@ func _refresh_player_status_icons() -> void:
 			"id": "myriad_qi_return_to_origin",
 			"count": _battle.player_attribute_buff_percent,
 		})
+	# 被动卡带来的常驻状态（炁体源流 · 攻 / 防，煞炁五劫进度）
+	if _battle.has_passive_card(Battle.PASSIVE_QI_BODY_ORIGIN_FLOW):
+		if _battle.passive_damage_bonus() > 0:
+			active.append({
+				"id": "origin_flow_attack",
+				"count": _battle.passive_damage_bonus(),
+			})
+		if _battle.passive_damage_reduction() > 0:
+			active.append({
+				"id": "origin_flow_defense",
+				"count": _battle.passive_damage_reduction(),
+			})
+	if _battle.passive_calamity_progress() > 0:
+		active.append({
+			"id": "five_calamities",
+			"count": _battle.passive_calamity_progress(),
+		})
 	_refresh_indicator_row(status_icons, in_game_settings.status_icon_definitions,
 		active, in_game_settings.status_icon_size, in_game_settings.status_icon_gap,
 		in_game_settings.status_count_font_size)
@@ -603,6 +654,7 @@ func _build_background() -> void:
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
+	_background = background
 
 
 func _build_ground() -> void:
@@ -617,10 +669,12 @@ func _build_ground() -> void:
 	ground.position = rect.position
 	ground.size = rect.size
 	add_child(ground)
+	_ground = ground
 
 
 func _build_battlefield() -> void:
 	var battlefield := _create_layer("Battlefield")
+	_battlefield = battlefield
 
 	_player = StandingSprite.new()
 	_player.name = "Player"
@@ -652,6 +706,7 @@ func _build_hud() -> void:
 		"CardPiles": piles,
 		"HandArea": hand,
 	}
+	_hud_groups = groups
 	for definition in in_game_settings.hud_slots:
 		if definition == null:
 			continue
@@ -673,7 +728,8 @@ func _connect_energy_button() -> void:
 	if button == null:
 		push_warning("战斗场景缺少能量圆圈（slot_id = %s）。" % ENERGY_SLOT_ID)
 		return
-	button.pressed.connect(_on_energy_pressed)
+	# 能量圆圈自己收鼠标事件：单击 1 点、按住连续、双击全部（见 `_on_energy_button_input`）
+	button.gui_input.connect(_on_energy_button_input)
 
 
 func _connect_ultimate_button() -> void:
@@ -830,7 +886,13 @@ func _refresh_hand_area() -> void:
 		_hand_area.add_child(card)
 		var definition: CardDefinition = cards[card_index]
 		card.show_card(definition, _frame_for_definition(definition))
-		var entry := {"card": definition, "node": card, "home": card.position}
+		var entry := {
+			"card": definition,
+			"node": card,
+			"home": card.position,
+			"index": card_index,
+			"mark": _create_discard_mark(card, card_index),
+		}
 		_hand_cards.append(entry)
 		card.mouse_entered.connect(_on_hand_card_hover.bind(entry, true))
 		card.mouse_exited.connect(_on_hand_card_hover.bind(entry, false))
@@ -860,6 +922,23 @@ func _frame_for_definition(_definition: CardDefinition) -> Texture2D:
 	return null
 
 
+## 手牌右上角的「已选中」标记（弃牌阶段用）。标记挂在卡面节点下，跟着卡牌的缩放一起缩。
+func _create_discard_mark(card: CardView, card_index: int) -> TextureRect:
+	var mark := TextureRect.new()
+	mark.name = "DiscardMark"
+	mark.texture = in_game_settings.discard_selected_mark_texture
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.size = in_game_settings.discard_selected_mark_size
+	mark.position = Vector2(
+		card.size.x - mark.size.x - in_game_settings.discard_selected_mark_inset.x,
+		in_game_settings.discard_selected_mark_inset.y)
+	mark.visible = _discard_selected_indices.has(card_index)
+	card.add_child(mark)
+	return mark
+
+
 ## 鼠标悬浮：卡牌上浮并吸附已提取的炁；移出后卡牌与炁回到原位轨道。
 func _on_hand_card_hover(entry: Dictionary, hovered: bool) -> void:
 	var node := entry.get("node") as CardView
@@ -877,7 +956,8 @@ func _on_hand_card_hover(entry: Dictionary, hovered: bool) -> void:
 	_animate_extracted_energy_views_to_orbit()
 
 
-## 手牌被点击：无目标的卡直接结算；有目标的卡进入瞄准（左键）。
+## 手牌被点击：**先拿起**（浮到屏幕中央），再由下一次左键释放。
+## 需要目标的卡拿起后要吸附到敌人再释放；不需要目标的卡再单击一次即释放。右键取消拿起。
 func _on_hand_card_input(event: InputEvent, entry: Dictionary) -> void:
 	if _battle == null or _returning_aimed_card:
 		return
@@ -892,31 +972,20 @@ func _on_hand_card_input(event: InputEvent, entry: Dictionary) -> void:
 	var card := entry.get("card") as CardDefinition
 	if card == null:
 		return
+	if _battle.is_discard_selectable():
+		_toggle_discard_selection(int(entry.get("index", -1)))
+		return
 	if not _battle.is_playable():
 		push_warning("现在不是出牌阶段。")
 		return
-	if card.needs_target():
-		if _battle.aimed_card() != null:
-			_cancel_aim()
-			return
-		_hovered_card_view = entry.get("node") as CardView
-		if not _move_card_to_selected_layer(entry):
-			return
-		if not _battle.begin_aim(card):
-			_remove_aimed_card_view()
-	else:
-		var extracted_points := _battle.extracted_points()
-		var card_view := entry.get("node") as CardView
-		var target_position := Vector2.ZERO
-		if card_view != null:
-			target_position = card_view.get_global_transform() * (card_view.size / 2.0)
-		_preserve_energy_views_during_release = true
-		var played := _battle.play_card(card)
-		_preserve_energy_views_during_release = false
-		if played and extracted_points > 0:
-			_start_extracted_energy_flight_to(target_position)
-		else:
-			_sync_extracted_energy_views()
+	if _battle.aimed_card() != null:
+		_cancel_aim()
+		return
+	_hovered_card_view = entry.get("node") as CardView
+	if not _move_card_to_selected_layer(entry):
+		return
+	if not _battle.begin_aim(card):
+		_remove_aimed_card_view()
 	_refresh_battle_hud()
 
 
@@ -1200,15 +1269,27 @@ func _icon_mask() -> ShaderMaterial:
 	return _icon_mask_material
 
 
-## 按按钮当前的绘制状态（普通 / 悬停 / 按下）设置明暗。
+## 按按钮当前的绘制状态（普通 / 悬停 / 按下）设置明暗；弃牌阶段整体变暗时再乘上变暗色。
 func _refresh_icon_modulate(button: TextureButton) -> void:
+	var shade := Color.WHITE
 	match button.get_draw_mode():
 		BaseButton.DRAW_HOVER:
-			button.modulate = in_game_settings.hud_icon_hover_modulate
+			shade = in_game_settings.hud_icon_hover_modulate
 		BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED:
-			button.modulate = in_game_settings.hud_icon_pressed_modulate
+			shade = in_game_settings.hud_icon_pressed_modulate
 		_:
-			button.modulate = Color.WHITE
+			shade = Color.WHITE
+	if _discard_dim_active:
+		shade *= in_game_settings.discard_dim_modulate
+	button.modulate = shade
+
+
+## 变暗开关切换后，重新按绘制状态校准 HUD 里这几个按钮的明暗（它们各自的悬停反馈也走 `modulate`）。
+func _refresh_icon_modulate_opacity() -> void:
+	for slot_id in [ENERGY_SLOT_ID, ULTIMATE_SLOT_ID, END_TURN_SLOT_ID]:
+		var button := _hud_buttons.get(slot_id) as TextureButton
+		if button != null:
+			_refresh_icon_modulate(button)
 
 
 ## 建立战斗模块并（配置里有暂定角色时）立刻开一局。
@@ -1246,7 +1327,7 @@ func _on_combat_ended(victory: bool) -> void:
 	_completed_stage_number = 0
 	if session != null:
 		_completed_stage_number = session.current_stage_number()
-		session.record_combat_result(victory, _battle.energy)
+		session.record_combat_result(victory, _battle.energy, _battle.pollution)
 	if not victory:
 		_set_slot_label(END_TURN_SLOT_ID, in_game_settings.defeat_return_text)
 		_set_end_turn_button_state(false)
@@ -1277,9 +1358,179 @@ func _refresh_pollution_value() -> void:
 					_enemies.get_child(index) as Control, _enemy_states[index], index)
 
 
-## 阶段变化只用来刷新 HUD（手牌可点性、回合结束按钮等都由 `Battle` 的当前阶段决定）。
+## 阶段变化刷新 HUD（手牌可点性、回合结束按钮等都由 `Battle` 的当前阶段决定），
+## 并同步弃牌阶段的选择界面。
 func _on_phase_changed(_phase: int) -> void:
 	_refresh_battle_hud()
+	_update_discard_ui()
+
+
+## 弃牌阶段覆盖层：屏幕中心半透明的已选卡、中心偏上的提示文字与右侧「√」确认按钮。
+## 它**只管显示与收下选择**；变暗由 `_set_discard_dim_active()` 负责，选择本身交给 `Battle.confirm_discard()`。
+func _setup_discard_layer() -> void:
+	_discard_layer = _create_layer("DiscardLayer")
+	_discard_layer.visible = false
+	# 先加选中卡容器，提示与确认按钮后加，画在它上面
+	_discard_selected_layer = _create_group(_discard_layer, "SelectedCards")
+
+	_discard_prompt = _create_label("Prompt", in_game_settings.discard_prompt_text,
+		in_game_settings.discard_prompt_rect, in_game_settings.discard_prompt_font_size,
+		in_game_settings.discard_prompt_color)
+	_discard_prompt.add_theme_color_override(
+		"font_outline_color", in_game_settings.discard_prompt_outline_color)
+	_discard_prompt.add_theme_constant_override(
+		"outline_size", in_game_settings.discard_prompt_outline_size)
+	_discard_layer.add_child(_discard_prompt)
+
+	_discard_confirm_button = TextureButton.new()
+	_discard_confirm_button.name = "ConfirmButton"
+	_discard_confirm_button.texture_normal = in_game_settings.discard_confirm_texture
+	_discard_confirm_button.ignore_texture_size = true
+	_discard_confirm_button.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	_discard_confirm_button.position = in_game_settings.discard_confirm_rect.position
+	_discard_confirm_button.size = in_game_settings.discard_confirm_rect.size
+	_discard_confirm_button.custom_minimum_size = in_game_settings.discard_confirm_rect.size
+	_discard_confirm_button.tooltip_text = in_game_settings.discard_confirm_tooltip_text
+	_discard_confirm_button.mouse_entered.connect(
+		_set_discard_confirm_modulate.bind(in_game_settings.discard_confirm_hover_modulate))
+	_discard_confirm_button.mouse_exited.connect(
+		_set_discard_confirm_modulate.bind(Color.WHITE))
+	_discard_confirm_button.button_down.connect(
+		_set_discard_confirm_modulate.bind(in_game_settings.discard_confirm_pressed_modulate))
+	_discard_confirm_button.button_up.connect(
+		_set_discard_confirm_modulate.bind(in_game_settings.discard_confirm_hover_modulate))
+	_discard_confirm_button.pressed.connect(_on_discard_confirm_pressed)
+	_discard_layer.add_child(_discard_confirm_button)
+
+
+func _set_discard_confirm_modulate(shade: Color) -> void:
+	if _discard_confirm_button != null:
+		_discard_confirm_button.modulate = shade
+
+
+## 显示 / 隐藏弃牌界面，并按需要整片压暗。离开弃牌阶段时清空已选中的卡牌。
+func _update_discard_ui() -> void:
+	var selecting := _battle != null and _battle.is_discard_selectable()
+	if _discard_layer != null:
+		_discard_layer.visible = selecting
+	if not selecting:
+		_discard_selected_indices.clear()
+	_set_discard_dim_active(selecting)
+	_refresh_discard_marks()
+	_refresh_discard_selected_cards()
+
+
+## 弃牌阶段压暗：**抽牌 / 弃牌堆与手牌保持原样**，其余界面按 `discard_dim_modulate` 相乘变暗。
+## 只用 `modulate`，不挡输入——被压暗的部分照旧可交互（例如悬浮敌人仍会显示血条）。
+func _set_discard_dim_active(active: bool) -> void:
+	if _discard_dim_active == active:
+		return
+	_discard_dim_active = active
+	var shade := in_game_settings.discard_dim_modulate if active else Color.WHITE
+	for node in _discard_dim_targets():
+		node.modulate = shade
+	_refresh_icon_modulate_opacity()
+
+
+## 弃牌阶段要压暗的节点：背景、地面、战场，以及 HUD 里不可用的部分。
+## **刻意不含 `CardPiles` 与手牌**——它们在弃牌阶段仍是可交互 UI。
+func _discard_dim_targets() -> Array[CanvasItem]:
+	var targets: Array[CanvasItem] = []
+	for node in [_background, _ground, _battlefield,
+			_hud_groups.get("HUDTopLeft"), _hud_groups.get("HUDTopRight"),
+			_hud_buttons.get(ENERGY_SLOT_ID), _hud_buttons.get(ULTIMATE_SLOT_ID),
+			_hud_buttons.get(END_TURN_SLOT_ID)]:
+		var item := node as CanvasItem
+		if item != null:
+			targets.append(item)
+	return targets
+
+
+## 左键点手牌：在弃牌阶段是"选中 / 取消选中"，不是出牌。
+func _toggle_discard_selection(card_index: int) -> void:
+	if card_index < 0:
+		return
+	if _discard_selected_indices.has(card_index):
+		_discard_selected_indices.erase(card_index)
+	else:
+		_discard_selected_indices.append(card_index)
+		_discard_selected_indices.sort()
+	_refresh_discard_marks()
+	_refresh_discard_selected_cards()
+
+
+## 按当前选择刷新手牌上的「已选中」标记。
+func _refresh_discard_marks() -> void:
+	var selecting := _battle != null and _battle.is_discard_selectable()
+	for entry in _hand_cards:
+		var mark := entry.get("mark") as TextureRect
+		if mark == null:
+			continue
+		mark.visible = selecting and _discard_selected_indices.has(int(entry.get("index", -1)))
+
+
+## 按当前选择重建屏幕中心那排**半透明选中卡**（横向排列、点击可取消选中）。
+## 这些只是**显示副本**——真牌仍在手牌堆里，四堆守恒不破（同瞄准中的卡）。
+func _refresh_discard_selected_cards() -> void:
+	if _discard_selected_layer == null:
+		return
+	for child in _discard_selected_layer.get_children():
+		_discard_selected_layer.remove_child(child)
+		child.queue_free()
+	_discard_selected_cards.clear()
+	if _battle == null or not _battle.is_discard_selectable():
+		return
+	var hand := _battle.piles.hand.get_cards()
+	var indices: Array[int] = []
+	for index in _discard_selected_indices:
+		if index >= 0 and index < hand.size():
+			indices.append(index)
+	if indices.is_empty():
+		return
+	var scene := load(CARD_SCENE) as PackedScene
+	if scene == null:
+		push_error("找不到卡面场景 %s，屏幕中心无法显示选中的卡。" % CARD_SCENE)
+		return
+	var positions := in_game_settings.discard_selected_card_positions(indices.size())
+	var card_size := in_game_settings.discard_selected_card_size
+	for order in indices.size():
+		if order >= positions.size():
+			break
+		var card := scene.instantiate() as CardView
+		if card == null:
+			continue
+		card.name = "SelectedCard%d" % order
+		_discard_selected_layer.add_child(card)
+		var definition := hand[indices[order]]
+		card.show_card(definition, _frame_for_definition(definition))
+		# 卡面在 `_ready()` 里按配置落位，缩到 `discard_selected_card_size`
+		card.scale = Vector2(
+			card_size.x / card.size.x if card.size.x > 0.0 else 1.0,
+			card_size.y / card.size.y if card.size.y > 0.0 else 1.0)
+		card.position = positions[order]
+		card.modulate = Color(1, 1, 1, in_game_settings.discard_selected_card_opacity)
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		card.gui_input.connect(_on_discard_selected_card_input.bind(indices[order]))
+		_discard_selected_cards.append({"index": indices[order], "node": card})
+
+
+## 点击屏幕中心的半透明卡牌：取消这张牌的选中。
+func _on_discard_selected_card_input(event: InputEvent, card_index: int) -> void:
+	var button := event as InputEventMouseButton
+	if button == null or not button.pressed or button.button_index != MOUSE_BUTTON_LEFT:
+		return
+	_toggle_discard_selection(card_index)
+
+
+## 右侧「√」：确认丢弃选中的卡牌（可以一张都不选）并结束弃牌阶段。
+func _on_discard_confirm_pressed() -> void:
+	if _battle == null or not _battle.is_discard_selectable():
+		return
+	var indices := _discard_selected_indices.duplicate()
+	_discard_selected_indices.clear()
+	_battle.confirm_discard(indices)
+	_refresh_battle_hud()
+	_update_discard_ui()
 
 
 ## 瞄准覆盖层：准星 + 预计伤害。放在 HUD 之上，只在瞄准时可见。
@@ -1315,6 +1566,7 @@ func _setup_aim_layer() -> void:
 ## 每帧刷新准星、吸附状态、伤害预览与炁图标轨道。
 func _process(delta: float) -> void:
 	_refresh_enemy_health_bar_visibility(get_global_mouse_position())
+	_tick_energy_gesture(delta)
 	if _battle == null:
 		return
 	var aiming := _battle.aimed_card() != null
@@ -1521,6 +1773,9 @@ func _update_aim() -> void:
 		_snapped_enemy = _find_snap_target(mouse)
 
 	var half := in_game_settings.crosshair_size / 2.0
+	var needs_target := _battle.aimed_card_needs_target()
+	# 不需要目标的卡不显示准星：它不用指定敌人，再单击一次就在空中释放
+	_crosshair.visible = needs_target
 	if _snapped_enemy != null:
 		_crosshair.texture = in_game_settings.crosshair_snap_texture
 		_crosshair.position = (_enemy_center(_snapped_enemy) - half).round()
@@ -1530,13 +1785,20 @@ func _update_aim() -> void:
 
 	var damage := _battle.aimed_damage()
 	var injected := _battle.extracted_points()
-	var text := "预计伤害 %d" % damage
+	var text := ""
+	if needs_target:
+		text = "预计伤害 %d" % damage
+	else:
+		text = "单击释放"
 	if injected > 0:
 		text += "（使用时注入 %d 点）" % injected
-	if _snapped_enemy == null:
+	if not needs_target or _snapped_enemy == null:
 		text += "\n右键取消"
 	_aim_preview.text = text
-	_aim_preview.position = _crosshair.position + in_game_settings.aim_preview_offset
+	if needs_target:
+		_aim_preview.position = _crosshair.position + in_game_settings.aim_preview_offset
+	else:
+		_aim_preview.position = mouse + in_game_settings.aim_preview_offset
 	_aim_preview.reset_size()
 
 
@@ -1601,7 +1863,7 @@ func _cancel_aim() -> void:
 	_refresh_battle_hud()
 
 
-## 瞄准状态下按鼠标：右键取消；左键只有在**吸附到目标**时才释放。
+## 拿起卡牌后按鼠标：右键取消；左键释放（带目标的卡要先吸附到敌人，不带目标的卡直接释放）。
 func _input(event: InputEvent) -> void:
 	if _battle == null:
 		return
@@ -1609,11 +1871,19 @@ func _input(event: InputEvent) -> void:
 	if button == null or not button.pressed:
 		return
 	if button.button_index == MOUSE_BUTTON_RIGHT:
+		# 按在能量圆圈上时由圆圈的手势处理（单击 1 点 / 按住连续 / 双击全部）
+		if _pointer_on_energy_button():
+			return
 		if _battle.aimed_card() != null or _battle.extracted_points() > 0:
 			_cancel_aim()
 			get_viewport().set_input_as_handled()
 	elif button.button_index == MOUSE_BUTTON_LEFT:
 		if _battle.aimed_card() == null:
+			return
+		if not _battle.aimed_card_needs_target():
+			# 不需要目标的卡：再单击一次就在空中释放
+			release_aim_on(null)
+			get_viewport().set_input_as_handled()
 			return
 		if _snapped_enemy == null:
 			# 没吸附到目标：不释放、也不取消（只有右键能取消）
@@ -1622,13 +1892,15 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## 对某个目标释放正在瞄准的卡（准星吸附到目标后左键走这里）。
+## 释放拿起的卡：带目标的卡必须传入吸附到的目标（`target` 为 null 表示"没有目标的卡"）。
 func release_aim_on(target: Control) -> bool:
 	if _battle == null:
 		return false
 	var extracted_points := _battle.extracted_points()
 	_preserve_energy_views_during_release = true
-	var target_index := target.get_index() if target.get_parent() == _enemies else -1
+	var target_index := -1
+	if target != null and target.get_parent() == _enemies:
+		target_index = target.get_index()
 	var released := _battle.release_aim(target, target_index)
 	_preserve_energy_views_during_release = false
 	if not released:
@@ -1636,23 +1908,124 @@ func release_aim_on(target: Control) -> bool:
 		return false
 	_snapped_enemy = null
 	if extracted_points > 0:
-		_start_extracted_energy_flight(target)
+		if target != null:
+			_start_extracted_energy_flight(target)
+		else:
+			_start_extracted_energy_flight_to(_aimed_card_center_global())
 	else:
 		_sync_extracted_energy_views()
 	_refresh_battle_hud()
 	return true
 
 
-## 点能量圆圈：每次提取 1 点炁，成功使用有目标的卡时一次性注入。
-func _on_energy_pressed() -> void:
+## 浮在屏幕中央的那张卡的中心（全局坐标）；没有时退回屏幕中心。
+func _aimed_card_center_global() -> Vector2:
+	if _aimed_card_view != null and is_instance_valid(_aimed_card_view):
+		return _aimed_card_view.get_global_transform() * (_aimed_card_view.size / 2.0)
+	return get_global_rect().get_center()
+
+
+## 能量圆圈的鼠标手势：**左键提取、右键放回**（提取的炁在成功使用有目标的卡时一次性注入）。
+## - 单击（按下后立刻松开）：操作 1 点
+## - 按住超过 `energy_hold_delay_ms`：开始连续操作，每 `energy_repeat_interval_ms` 一次
+## - 双击：一次性提取 / 放回**全部**
+func _on_energy_button_input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button == null:
+		return
+	if button.button_index != MOUSE_BUTTON_LEFT and button.button_index != MOUSE_BUTTON_RIGHT:
+		return
 	if _battle == null:
 		return
-	if _battle.aimed_card() != null:
+	if button.pressed:
+		if button.double_click:
+			# 双击：直接全部（第一次点击已经做过 1 点，这里补齐剩下的）
+			_energy_gesture_button = 0
+			_energy_gesture_repeating = false
+			_run_energy_gesture(button.button_index, true)
+		else:
+			_begin_energy_gesture(button.button_index)
 		return
-	if _battle.extract_point():
-		_sync_extracted_energy_views()
+	_finish_energy_gesture(button.button_index)
+
+
+## 这个鼠标键是否正按在能量圆圈里（右键放回时用来决定要不要交给圆圈处理）。
+func _pointer_on_energy_button() -> bool:
+	var button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
+	if button == null or not button.visible:
+		return false
+	return button.get_global_rect().has_point(get_global_mouse_position())
+
+
+func _begin_energy_gesture(mouse_button: int) -> void:
+	_energy_gesture_button = mouse_button
+	_energy_gesture_extracting = mouse_button == MOUSE_BUTTON_LEFT
+	_energy_gesture_held_ms = 0.0
+	_energy_gesture_repeating = false
+	_energy_gesture_repeat_accum_ms = 0.0
+
+
+## 松开：短按就补一次"单击"的操作；已经进入连续状态的就不再补（免得松手多走一步）。
+func _finish_energy_gesture(mouse_button: int) -> void:
+	if _energy_gesture_button != mouse_button:
+		return
+	var was_repeating := _energy_gesture_repeating
+	_energy_gesture_button = 0
+	_energy_gesture_repeating = false
+	_energy_gesture_held_ms = 0.0
+	_energy_gesture_repeat_accum_ms = 0.0
+	if was_repeating:
+		return
+	_run_energy_gesture(mouse_button, false)
+
+
+## 执行一次操作。`all` 为真时把当前可操作的炁**全部**提取 / 放回。
+func _run_energy_gesture(mouse_button: int, all: bool) -> void:
+	var extract := mouse_button == MOUSE_BUTTON_LEFT
+	var acted := false
+	if all:
+		while _extract_or_return_step(extract):
+			acted = true
+	else:
+		acted = _extract_or_return_step(extract)
+	if acted:
+		_refresh_energy_gesture_hud()
+
+
+## 提取或放回 1 点；返回 false 表示这一步做不了（没炁 / 没待注入 / 正在瞄准）。
+func _extract_or_return_step(extract: bool) -> bool:
+	if _battle == null or _battle.aimed_card() != null:
+		return false
+	return _battle.extract_point() if extract else _battle.cancel_extraction()
+
+
+func _refresh_energy_gesture_hud() -> void:
+	_sync_extracted_energy_views()
+	_refresh_player_status_icons()
 	_set_slot_caption(ENERGY_SLOT_ID, str(_battle.energy))
 	_update_energy_button_tooltip()
+
+
+## 每帧推进按住计时的连续提取 / 放回。
+func _tick_energy_gesture(delta: float) -> void:
+	if _energy_gesture_button == 0 or _battle == null:
+		return
+	_energy_gesture_held_ms += delta * 1000.0
+	if not _energy_gesture_repeating:
+		if _energy_gesture_held_ms < float(in_game_settings.energy_hold_delay_ms):
+			return
+		_energy_gesture_repeating = true
+		_energy_gesture_repeat_accum_ms = 0.0
+		_run_energy_gesture(_energy_gesture_button, false)
+		return
+	_energy_gesture_repeat_accum_ms += delta * 1000.0
+	var interval := maxf(float(in_game_settings.energy_repeat_interval_ms), 1.0)
+	while _energy_gesture_repeat_accum_ms >= interval:
+		_energy_gesture_repeat_accum_ms -= interval
+		if not _extract_or_return_step(_energy_gesture_button == MOUSE_BUTTON_LEFT):
+			_energy_gesture_repeat_accum_ms = 0.0
+			break
+		_refresh_energy_gesture_hud()
 
 
 func _on_ultimate_pressed() -> void:

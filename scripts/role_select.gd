@@ -282,17 +282,22 @@ func _refresh() -> void:
 	if _start_battle_button != null:
 		var encounter_unconfigured := session != null and session.has_selected_level() \
 			and not session.has_current_encounter()
-		var deck := session.deck_for_role(role) if session != null else \
-			(role.deck if role != null else null)
-		var role_ready := role != null and role.pollution_max > 0 and deck != null \
-			and deck.total_count() > 0
+		# 角色自身的配置是否完整。**默认卡组是空的**（决策 #95），所以这里不再看卡组张数——
+		# 卡组是否可开打由 `deck_ready` 单独判定，避免把"还没组卡"误报成"角色未配置"。
+		var role_ready := role != null and role.pollution_max > 0
+		# 卡组必须**编辑完成**：被动卡正好 1 张、非被动卡正好 10 张
+		var deck_ready := session != null and session.is_deck_ready(role)
 		var role_unconfigured := session != null and session.has_current_encounter() \
 			and not role_ready
-		_start_battle_button.disabled = encounter_unconfigured or role_unconfigured
+		_start_battle_button.disabled = encounter_unconfigured or role_unconfigured \
+			or not deck_ready
 		if encounter_unconfigured:
 			_start_battle_button.tooltip_text = "当前关卡阶段尚未配置遭遇。"
 		elif role_unconfigured:
 			_start_battle_button.tooltip_text = "当前角色的生命上限或卡组尚未配置。"
+		elif not deck_ready:
+			_start_battle_button.tooltip_text = \
+				role_select_settings.deck_incomplete_tooltip_text
 		elif session != null and session.has_current_encounter():
 			_start_battle_button.tooltip_text = \
 				"进入第 %d 阶段。" % session.current_stage_number()

@@ -100,4 +100,5 @@ back_target_scene_path = "res://scenes/MapScreen.tscn"
 deck_edit_target_scene_path = "res://scenes/DeckEditor.tscn"
 ultimate_target_scene_path = ""
 start_battle_target_scene_path = "res://scenes/InGame.tscn"
+deck_incomplete_tooltip_text = "请先在「卡组编辑」中选好 1 张被动卡与 10 张非被动卡。"
 roles = Array[ExtResource("2_role_definition")]([ExtResource("29_yunlan_role"), SubResource("RoleDefinition_1"), SubResource("RoleDefinition_2"), SubResource("RoleDefinition_3")])

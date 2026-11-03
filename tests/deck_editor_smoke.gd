@@ -29,7 +29,9 @@ func _run_test() -> void:
 	var editor := current_scene as DeckEditor
 	assert(editor != null, "角色选择界面的卡组编辑按钮应打开编辑场景")
 	assert(editor.get_node("Panel").size != editor.size, "编辑面板不能覆盖整个屏幕")
-	assert(editor.selected_active_count() == 1, "默认掌心雷卡组应选中一种非被动卡")
+	assert(editor.selected_active_count() == 0,
+		"默认卡组是空的（决策 #95），打开编辑界面时一张都不该预选")
+	assert(editor.selected_passive_card() == null, "默认不该预选被动卡")
 	var settings := editor.deck_editor_settings
 	assert(settings.cards.size() == 12)
 	var expected_descriptions := {
@@ -83,26 +85,69 @@ func _run_test() -> void:
 
 	var origin := _card(settings, "qi_body_origin_flow")
 	var calamities := _card(settings, "five_calamities_of_malignant_qi")
-	var palm := _card(settings, "hand_thunder")
 	var wind_blade := _card(settings, "qi_spirit_wind_blade")
+	var confirm_button := editor.get_node("ConfirmButton") as Button
+	assert(not editor.is_selection_complete(), "默认卡组没有被动卡，应视为未选完")
+	assert(confirm_button.disabled, "数量不足时「确定」应变灰不可点")
+	assert(confirm_button.modulate == settings.confirm_disabled_modulate,
+		"数量不足时「确定」应套用配置的灰色")
+	assert(not editor.confirm_selection(), "数量不足时不该能确认")
+	await process_frame
+	assert(current_scene is DeckEditor, "数量不足时确认不该离开卡组编辑界面")
+
 	assert(editor.toggle_card(origin))
 	assert(editor.selected_passive_card() == origin)
+	assert(editor.selected_passive_count() == 1)
 	assert(editor.toggle_card(calamities))
 	assert(editor.selected_passive_card() == calamities, "选择新被动卡应自动替换旧卡")
+	assert(editor.selected_passive_count() == 1, "被动卡始终只占 1 张")
 	assert(editor.toggle_card(calamities))
 	assert(editor.selected_passive_card() == null, "再次选择被动卡应取消选择")
-	assert(editor.toggle_card(palm), "应能取消默认掌心雷选择")
+	assert(not editor.is_selection_complete(), "被动卡为空时不该算选完")
+	assert(confirm_button.disabled, "被动卡为空时「确定」应保持灰色")
+
+	# 非被动卡：从 0 开始自己选，凑满 10 种才亮
+	assert(editor.selected_active_count() == 0)
 	assert(editor.toggle_card(wind_blade))
 	assert(editor.toggle_card(wind_blade), "非被动卡再次点击应取消选择")
 	assert(editor.toggle_card(wind_blade))
+	var active_ids := [
+		"qi_spirit_wind_blade", "qi_circulating_through_dantian", "breathing_technique",
+		"neutralizing_force_unloading_power", "hand_thunder", "origin_flow_protection",
+		"calming_qi_focusing_spirit", "qi_blade_formless", "cloud_dew_condense_qi",
+		"myriad_qi_return_to_origin",
+	]
+	for card_id in active_ids:
+		var card := _card(settings, card_id)
+		if editor.is_card_selected(card):
+			continue
+		assert(editor.toggle_card(card), "非被动卡未到上限时应能继续选：%s" % card_id)
+	assert(editor.selected_active_count() == settings.target_active_card_count,
+		"非被动卡应正好选满 %d 种（实际 %d）" % [
+			settings.target_active_card_count, editor.selected_active_count()])
+	assert(not editor.is_selection_complete(), "还缺被动卡，不该算选完")
+	assert(confirm_button.disabled, "被动卡未选时「确定」仍应是灰色")
+
 	assert(editor.toggle_card(origin))
+	assert(editor.selected_passive_count() == 1)
+	assert(editor.is_selection_complete(), "被动卡 1 张 + 非被动卡 10 种才算选完")
+	assert(not confirm_button.disabled, "数量满足后「确定」应可点")
+	assert(confirm_button.modulate == Color.WHITE, "数量满足后「确定」应恢复正常颜色")
 
 	var deck := editor.build_selected_deck()
-	assert(deck != null and deck.total_count() == 10, "卡组应补足到 10 张")
+	assert(deck != null and deck.total_count() == 10, "卡组应正好 10 张")
 	assert(deck.passive_card == origin)
-	assert(deck.entries.size() == 2, "不应把被动卡放入战斗牌堆")
-	assert(deck.entries[0].card == wind_blade and deck.entries[0].count == 1)
-	assert(deck.entries[1].card == palm and deck.entries[1].count == 9)
+	assert(deck.entries.size() == 10, "不应把被动卡放入战斗牌堆")
+	for entry in deck.entries:
+		assert(entry.count == 1, "每张非被动卡只放 1 份（不再用掌心雷补齐）")
+		assert(not entry.card.is_passive, "被动卡不该进牌堆")
+
+	# 数量不对立刻变灰
+	assert(editor.toggle_card(wind_blade))
+	assert(not editor.is_selection_complete())
+	assert(confirm_button.disabled, "少选一张后「确定」应立即变灰")
+	assert(editor.toggle_card(wind_blade))
+	assert(editor.is_selection_complete() and not confirm_button.disabled)
 
 	assert(editor.confirm_selection(), "确认应保存并返回角色选择界面")
 	await process_frame
@@ -110,6 +155,7 @@ func _run_test() -> void:
 	var saved_deck := session.deck_for_role(role)
 	assert(saved_deck != role.deck and saved_deck.passive_card == origin)
 	assert(saved_deck.total_count() == 10)
+	assert(saved_deck.entries.size() == 10)
 
 	var returned_role_screen := current_scene as Control
 	returned_role_screen.call("_on_deck_edit_pressed")

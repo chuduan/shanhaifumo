@@ -159,6 +159,9 @@ func ultimate_color(pressed: bool, hovered: bool) -> Color:
 @export var ultimate_target_scene_path: String = ""
 ## 开始战斗按钮的目标场景：**局内界面**（局外流程第四步，见 13_outer_flow.md）。
 @export var start_battle_target_scene_path: String = "res://scenes/InGame.tscn"
+## 卡组还没编辑完成时，开始战斗按钮的提示文案。
+@export var deck_incomplete_tooltip_text: String = \
+	"请先在「卡组编辑」中选好 1 张被动卡与 10 张非被动卡。"
 
 @export_group("角色列表")
 ## 全部可选角色；顺序即切换顺序，切换是**循环**的（首尾相接）。

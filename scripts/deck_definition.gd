@@ -39,3 +39,22 @@ func total_count() -> int:
 				and entry.count > 0:
 			total += entry.count
 	return total
+
+
+## 这套卡组是否满足**选牌要求**：被动卡正好 `required_passive` 张、
+## 非被动卡正好 `required_active` 种（每种 1 张、不重复）。
+## 要求数量来自 `DeckEditorSettings`，由 `GameSession` 传进来。
+func matches_requirement(required_passive: int, required_active: int) -> bool:
+	var passive_count := 1 if passive_card != null else 0
+	if passive_count != required_passive:
+		return false
+	if total_count() != required_active:
+		return false
+	var seen := {}
+	for entry in entries:
+		if entry == null or entry.card == null or entry.card.is_passive or entry.count <= 0:
+			continue
+		if seen.has(entry.card.card_id):
+			return false
+		seen[entry.card.card_id] = true
+	return seen.size() == required_active
