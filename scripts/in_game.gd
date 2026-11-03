@@ -147,7 +147,7 @@ func battle() -> Battle:
 	return _battle
 
 
-## 战败或完成第 5 阶段后回到地图；胜利时留在局内推进下一阶段。
+## 战败或完成第 5 阶段后回到地图；胜利后自动进入下一已配置阶段。
 func finish_battle() -> void:
 	if _battle == null or _battle.phase != Battle.Phase.FINISHED:
 		return
@@ -419,6 +419,8 @@ func _refresh_player_status_icons() -> void:
 		active.append({"id": "labor", "count": _battle.player_labor})
 	if _battle.player_weak_turns > 0:
 		active.append({"id": "weak", "count": _battle.player_weak_turns})
+	if _battle.player_bleed > 0:
+		active.append({"id": "bleed", "count": _battle.player_bleed})
 	if _battle.player_shield > 0:
 		active.append({"id": "shield", "count": _battle.player_shield})
 	if _battle.player_unload_percent > 0:
@@ -1253,8 +1255,7 @@ func _on_combat_ended(victory: bool) -> void:
 		_set_end_turn_button_state(false)
 	elif session != null and session.has_current_encounter() \
 			and session.current_stage_number() == _completed_stage_number + 1:
-		_set_slot_label(END_TURN_SLOT_ID, in_game_settings.victory_continue_text)
-		_set_end_turn_button_state(false)
+		call_deferred("finish_battle")
 	else:
 		var missing_stage_number := _completed_stage_number + 1
 		_set_slot_label(END_TURN_SLOT_ID,

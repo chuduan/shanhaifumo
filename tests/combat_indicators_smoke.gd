@@ -134,10 +134,17 @@ func _run_test() -> void:
 	screen.call("_refresh_pollution_value")
 	assert(player_status_icons.get_child_count() == 2,
 		"玩家劳役和虚弱应同时显示")
+	battle.player_bleed = 2
+	screen.call("_refresh_pollution_value")
+	assert(player_status_icons.get_child_count() == 3,
+		"玩家流血应显示在状态图标中")
+	var player_bleed_icon := player_status_icons.get_child(2) as Control
+	assert(player_bleed_icon.tooltip_text.begins_with("流血\n"))
+	assert(player_bleed_icon.get_node("Count").text == "2")
 	battle.player_attribute_buff_percent = 50
 	screen.call("_refresh_pollution_value")
-	assert(player_status_icons.get_child_count() == 3)
-	var attribute_buff_icon := player_status_icons.get_child(2) as Control
+	assert(player_status_icons.get_child_count() == 4)
+	var attribute_buff_icon := player_status_icons.get_child(3) as Control
 	assert(attribute_buff_icon.tooltip_text.begins_with("万炁归元\n"))
 	assert(attribute_buff_icon.get_node("Count").text == "50")
 

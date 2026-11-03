@@ -9,3 +9,4 @@ func _init() -> void:
 		"circle",
 		"cry_strike",
 	])
+	conditional_intent_names = PackedStringArray(["blood_feast"])

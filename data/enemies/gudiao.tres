@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_cry_strike"]
+script = ExtResource("2_action")
+intent_name = "cry_strike"
+display_name = "泣音"
+description = "造成 16 点伤害；若玩家污染实际增加，施加 2 层流血。"
+intent_type = 0
+damage_per_hit = 16
+player_bleed_gain = 2
+player_bleed_requires_pollution = true
+
+[sub_resource type="Resource" id="Action_eagle_assault"]
+script = ExtResource("2_action")
+intent_name = "eagle_assault"
+display_name = "雕袭"
+description = "造成 3 段、每段 8 点伤害，并固定施加 2 层流血。"
+intent_type = 0
+damage_per_hit = 8
+hit_count = 3
+player_bleed_gain = 2
+
+[sub_resource type="Resource" id="Action_circle"]
+script = ExtResource("2_action")
+intent_name = "circle"
+display_name = "盘旋"
+description = "不造成伤害，清除自身 1 层流血。"
+intent_type = 2
+self_bleed_reduction = 1
+
+[sub_resource type="Resource" id="Action_blood_feast"]
+script = ExtResource("2_action")
+intent_name = "blood_feast"
+display_name = "血食"
+description = "造成 24 点伤害；按玩家当前流血层数每层恢复 4 点生命，然后清空玩家流血。"
+intent_type = 0
+damage_per_hit = 24
+required_player_bleed = 3
+heal_per_player_bleed = 4
+clear_player_bleed = true
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "gudiao"
+max_health = 50
+actions = Array[ExtResource("2_action")]([SubResource("Action_cry_strike"), SubResource("Action_eagle_assault"), SubResource("Action_circle"), SubResource("Action_blood_feast")])

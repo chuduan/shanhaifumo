@@ -218,7 +218,7 @@ category = 2
 script = ExtResource("28_indicator")
 indicator_id = "bleed"
 display_name = "流血"
-description = "回合结束时受到层数 × 2 点伤害。"
+description = "玩家回合结算增加层数 × 2 污染；敌人回合结束受到层数 × 2 伤害。"
 icon_texture = ExtResource("37_state_bleed")
 category = 1
 

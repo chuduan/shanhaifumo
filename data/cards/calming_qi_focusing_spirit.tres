@@ -15,6 +15,6 @@ script = ExtResource("1_card")
 card_id = "calming_qi_focusing_spirit"
 role_id = "yunlan"
 display_name = "静炁凝神"
-description = "随机移除1层劳役或1回合虚弱；每注入1点炁额外随机移除1层劳役或1回合虚弱。"
+description = "随机移除1层劳役、1回合虚弱或1层流血；每注入1点炁额外随机移除1层负面状态。"
 illustration_texture = ExtResource("3_illustration")
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_remove_weak")])

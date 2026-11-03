@@ -71,6 +71,8 @@ var pollution_max: int = 0
 var player_labor: int = 0
 ## 玩家虚弱剩余的玩家回合数。
 var player_weak_turns: int = 0
+## 玩家流血层数，在玩家回合结算阶段按层数增加污染。
+var player_bleed: int = 0
 ## 玩家护盾值，在下一玩家回合开始时清除。
 var player_shield: int = 0
 ## 玩家卸力比例，在下一玩家回合开始时清除。
@@ -128,6 +130,7 @@ func start(new_role: RoleDefinition,
 	pollution_max = role.pollution_max if role != null else 0
 	player_labor = 0
 	player_weak_turns = 0
+	player_bleed = 0
 	player_shield = 0
 	player_unload_percent = 0
 	player_attribute_buff_percent = 0
@@ -514,9 +517,19 @@ func _player_draw() -> void:
 	_enter_phase(Phase.PLAYER_PLAY)
 
 
-## 结算阶段：清除只持续到本阶段的敌人护盾，并结算虚弱时长。
+## 结算阶段：清除只持续到本阶段的敌人护盾，并结算玩家流血与虚弱时长。
 func _player_resolve() -> void:
 	_expire_enemy_shields(EnemyCombatAction.ShieldExpiry.AFTER_PLAYER_RESOLVE)
+	if player_bleed > 0:
+		var pollution_gain := player_bleed * COMBAT_RULES.player_bleed_pollution_per_layer
+		player_bleed -= 1
+		pollution += pollution_gain
+		pollution_changed.emit()
+		player_status_changed.emit()
+		_log("玩家流血增加 %d 点污染，剩余 %d 层流血（污染 %d/%d）。" % [
+			pollution_gain, player_bleed, pollution, pollution_max])
+		if _check_combat_end():
+			return
 	if player_weak_turns > 0:
 		player_weak_turns -= 1
 		player_status_changed.emit()
@@ -568,7 +581,7 @@ func _enemy_turn_end() -> void:
 		if not enemy.is_alive():
 			continue
 		if enemy.bleed > 0:
-			var bleed_damage := enemy.bleed * 2
+			var bleed_damage := enemy.bleed * COMBAT_RULES.enemy_bleed_damage_per_layer
 			enemy.bleed -= 1
 			_log("%s 流血受到 %d 点伤害，流血剩余 %d 层。" % [
 				enemy.behavior.get_display_name(), bleed_damage, enemy.bleed])
@@ -716,6 +729,8 @@ func _remove_random_player_negative_statuses(amount: int) -> int:
 				player_labor -= 1
 			"weak":
 				player_weak_turns -= 1
+			"bleed":
+				player_bleed -= 1
 			_:
 				push_error("静炁凝神配置了不支持的玩家负面状态：%s。" % selected_id)
 				break
@@ -729,6 +744,8 @@ func _player_negative_status_count(status_id: String) -> int:
 			return player_labor
 		"weak":
 			return player_weak_turns
+		"bleed":
+			return player_bleed
 		_:
 			push_error("战斗规则配置了不支持的玩家负面状态：%s。" % status_id)
 			return 0
@@ -745,11 +762,13 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		return false
 
 	var damage_per_hit := _enemy_damage_per_hit(action)
+	var caused_pollution := false
 	for _hit in maxi(action.hit_count, 1):
 		if damage_per_hit > 0:
 			var absorbed := mini(player_shield, damage_per_hit)
 			player_shield -= absorbed
 			var pollution_damage := damage_per_hit - absorbed
+			caused_pollution = caused_pollution or pollution_damage > 0
 			if absorbed > 0:
 				player_status_changed.emit()
 			pollution += pollution_damage
@@ -763,6 +782,16 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 	if action.clear_labor_after_attack:
 		player_labor = 0
 		player_status_changed.emit()
+	if action.player_bleed_gain > 0 and (
+			not action.player_bleed_requires_pollution or caused_pollution):
+		_gain_player_bleed(action.player_bleed_gain)
+	if action.self_bleed_reduction > 0:
+		var removed_enemy_bleed := mini(enemy.bleed, action.self_bleed_reduction)
+		enemy.bleed -= removed_enemy_bleed
+		if removed_enemy_bleed > 0:
+			enemy_states_changed.emit()
+			_log("%s 清除自身 %d 层流血。" % [
+				enemy.behavior.get_display_name(), removed_enemy_bleed])
 	if action.shield_gain > 0:
 		enemy.shield += action.shield_gain
 		enemy.shield_expiry = action.shield_expiry
@@ -774,8 +803,43 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		player_weak_turns = maxi(player_weak_turns, action.weak_turns)
 		player_status_changed.emit()
 		_log("玩家获得 %d 回合虚弱。" % action.weak_turns)
+	if action.heal_per_player_bleed > 0:
+		var healed := player_bleed * action.heal_per_player_bleed
+		var old_health := enemy.health
+		enemy.health = mini(enemy.definition.max_health, enemy.health + healed)
+		_log("%s 按玩家当前 %d 层流血恢复 %d 点生命（%d → %d）。" % [
+			enemy.behavior.get_display_name(), player_bleed,
+			enemy.health - old_health, old_health, enemy.health])
+	if action.clear_player_bleed and player_bleed > 0:
+		var cleared_bleed := player_bleed
+		player_bleed = 0
+		player_status_changed.emit()
+		_log("%s 清空玩家 %d 层流血。" % [
+			enemy.behavior.get_display_name(), cleared_bleed])
 	enemy_states_changed.emit()
 	return _check_combat_end()
+
+
+func _gain_player_bleed(amount: int) -> void:
+	if amount <= 0:
+		return
+	player_bleed += amount
+	player_status_changed.emit()
+	_log("玩家获得 %d 层流血（当前 %d）。" % [amount, player_bleed])
+	for enemy in enemy_states:
+		if not enemy.is_alive():
+			continue
+		for action in enemy.definition.actions:
+			if action == null or action.required_player_bleed <= 0 \
+					or player_bleed < action.required_player_bleed:
+				continue
+			if not enemy.behavior.queue_conditional_intent(action.intent_name):
+				continue
+			enemy_states_changed.emit()
+			_log("%s 的流血达到 %d 层，锁定下次行动为「%s」。" % [
+				enemy.behavior.get_display_name(), action.required_player_bleed,
+				action.display_name if not action.display_name.is_empty() else action.intent_name])
+			break
 
 
 func _enemy_damage_per_hit(action: EnemyCombatAction) -> int:
