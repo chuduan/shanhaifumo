@@ -50,6 +50,12 @@
 - **手牌区不压人物、不盖能量与奥义圆圈**：卡槽在 `hand_area_rect` 内横向居中，数量多时自动收紧间距（最小 0），永远不越出区域。
 - **HUD 元素由配置驱动**：`InGameSettings.hud_slots` 是 `HudSlotDefinition` 数组（`slot_id` 即节点名、三态贴图、位置尺寸、内部文字、下方短标签、`dimmed`、`opens_esc_menu`）。纯显示元素只改配置即可；需要交互行为的按钮还须在 `InGame` 接线。敌人血条的外观参数由 `enemy_health_bar_*` 配置。
 - **纯显示节点一律 `MOUSE_FILTER_IGNORE`**：背景、地面、容器、人物、敌人血条及其子节点、占位手牌槽都不吃鼠标；存活敌人本体接收鼠标以支持目标交互与悬浮提示；只有按钮与污染值面板处理 HUD 输入。
+- **按钮的 `modulate` 只能由状态推导，不许零散赋值**：唯一入口是 `InGame._refresh_icon_modulate()`，输入只有三个——`disabled`（按 `disabled_modulate` 压淡）、是否显示角色图案（是则按绘制状态叠悬停 / 按下明暗）、弃牌阶段是否压暗；由 `_refresh_hud_button_tints()` 在「禁用状态变化」与「压暗开关切换」两处统一调用。
+  - 带三态贴图的按钮（回合结束）**不参与**悬停明暗：它本来就靠贴图表态，再用 `modulate` 表态会在阶段切换的瞬间被写成悬停 / 按下的灰，看起来像「按钮坏了」。
+  - 离开弃牌阶段时压暗必须**无条件重新赋值**（不做「状态没变就早退」）：一旦某条路径漏了复位，按钮会停在弃牌阶段的灰上。
+- **灰（禁用）按钮必须说明「为什么点不了」**，两层提示：
+  - 立刻能看到的压淡（`disabled_modulate` / `start_battle_disabled_modulate`）——三态贴图**没有**禁用态，不自己压暗时按钮看起来和可点的一样亮。
+  - 鼠标悬浮时按钮**主文字下方**的一行小字，用 `ButtonHint`（`scripts/button_hint.gd`）挂一个 `Hint` 子 `Label`（`mouse_filter = IGNORE`），只在**禁用**时显示；文案来自配置（`end_turn_disabled_hint_text` 等），要写清缺什么，而不是重复 tooltip。
 - **绘制顺序**：背景 → 地面 → 战场（人物）→ HUD → 瞄准层（`AimLayer`）→ 炁图标层（`ExtractedEnergyLayer`）→ 弃牌层（`DiscardLayer`，最上层）。手牌压在敌人脚部之上，是为了保证卡牌**可读、可点**——设计文档的层级说明（"人物与敌人 > 当前手牌 > …"）按**视觉优先级**理解，不是渲染顺序。
 - **角色的局内贴图只有一个来源**：`RoleDefinition.ingame_texture`。配置里的 `character_texture` 是**暂定值**——「角色选择界面的结果」传进局内后改用 `InGame.show_role(role)` 按所选角色取图。
 - **关卡与阶段的传递同样未接**：`background_texture` 现在固定指向第 0 关第 1 阶段的背景。
@@ -103,7 +109,7 @@
 | 确认 | `DiscardLayer/ConfirmButton` | 屏幕右侧「√」按钮（默认 `(1740, 180) 120×120`），按下 → `Battle.confirm_discard(选中的下标)` |
 | 选中标记 | `HandCardN/DiscardMark` | 被选中的手牌右上角的「√」标记，跟着手牌缩放一起缩 |
 
-- **变暗只压不可用的部分**：进入弃牌阶段时把 `Background` / `Ground` / `Battlefield` / `HUDTopLeft` / `HUDTopRight` 与能量、奥义、回合结束三个按钮按 `discard_dim_modulate` **相乘变暗**；**`HUD/CardPiles` 与手牌保持原样**——它们是这一阶段唯一可交互的 UI。离开阶段立刻恢复。
+- **变暗只压不可用的部分**：进入弃牌阶段时把 `Background` / `Ground` / `Battlefield` / `HUDTopLeft` / `HUDTopRight` 与能量、奥义、回合结束三个按钮按 `discard_dim_modulate` **相乘变暗**；**`HUD/CardPiles` 与手牌保持原样**——它们是这一阶段唯一可交互的 UI。离开阶段立刻恢复，且**每次都重新赋值**（见「按钮的 `modulate` 只能由状态推导」）。
 - **变暗不挡交互**：用的是 `modulate` 而不是遮罩层，所以被压暗的部分照旧能点、能悬浮（悬浮敌人仍然显示名称 / 血条 / 状态图标）。
 - **点击手牌在这一阶段只切换选中**：左键单击选中、再次单击取消；不会出牌，也不会进入瞄准。可以选任意张（含 0 张）。
 - **屏幕中心那排只是显示副本**：选中卡在 `DiscardLayer/SelectedCards` 里按 `discard_selected_card_rect` 横向居中排列（默认区域 `(240, 300) 1440×320`、卡面 `176×256`、间距 24，放不下时先收紧间距）；真牌仍在手牌堆里，四堆守恒不破——和瞄准中的卡同一套处理。点这些半透明卡牌就是取消对应那张的选中，手牌上的 `DiscardMark` 会同步消失。

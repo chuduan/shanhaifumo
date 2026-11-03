@@ -412,7 +412,15 @@ func _run_test() -> void:
 		else:
 			assert(handlers.is_empty(),
 				"%s 还不该接任何战斗逻辑（占位阶段）" % definition.slot_id)
-		if definition.role_icon == HudSlotDefinition.RoleIcon.NONE or definition.dimmed:
+		if definition.slot_id == "EndTurnButton":
+			# 「回合结束」自带三态贴图，不靠 modulate 表态；但它要挂一条悬浮提示
+			# （后续阶段没配置时它是灰的，悬浮说明为什么点不了）。
+			var hint := button.get_node_or_null(ButtonHint.HINT_NODE_NAME) as Label
+			assert(hint != null, "「回合结束」应挂悬浮提示")
+			assert(not hint.visible, "可点时不该显示悬浮提示")
+			assert(button.mouse_entered.get_connections().size() == 1,
+				"「回合结束」应连着悬浮提示")
+		elif definition.role_icon == HudSlotDefinition.RoleIcon.NONE or definition.dimmed:
 			assert(button.mouse_entered.get_connections().is_empty(),
 				"%s 不该有悬停表态" % definition.slot_id)
 		else:

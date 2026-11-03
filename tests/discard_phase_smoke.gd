@@ -208,6 +208,12 @@ func _run_test() -> void:
 	assert(_center_cards(selected_layer).is_empty(), "离开弃牌阶段应清空中心那排已选卡")
 	assert(background.modulate == Color.WHITE, "离开弃牌阶段应恢复正常亮度")
 	assert(card_piles.modulate == Color.WHITE, "牌堆亮度应保持原样")
+	# 回归（决策 #101）：离开弃牌阶段后「回合结束」必须回到正常亮度、且仍可点。
+	# 它自身也列在压暗目标里，若明暗靠零散赋值复位，按钮会停在弃牌阶段的灰上。
+	assert(not end_turn_button.disabled, "新回合的出牌阶段「回合结束」应可点")
+	assert(end_turn_button.modulate == Color.WHITE,
+		"离开弃牌阶段后「回合结束」应恢复原亮度（实际 %s）"
+		% str(end_turn_button.modulate))
 
 	print("Discard phase smoke test passed.")
 	quit()

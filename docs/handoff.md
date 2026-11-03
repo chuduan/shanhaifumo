@@ -40,7 +40,7 @@ godot --path <仓库根目录> --headless --script res://tests/encounter_integra
 | `docs/bible/` | **设计权威**：分模块 + `_index.md`（入口）+ `99_decisions.md`（main 的决策记录）+ `98_branch_decisions.md`（**分支**决策记录，合并时并进 99） |
 | `docs/prompt/` | 协作流程提示：[`update_bible.md`](prompt/update_bible.md)（改完功能后怎么同步 Bible） |
 | `docs/Priority_Backlog.md` | **未完成事项总表**：优先级、现状、卡在哪个未定问题上。**动手前先看它** |
-| `docs/setting/` | 手写设定草稿（**需求输入**，不是权威定义） |
+| `docs/setting/` | 手写设定草稿（**需求输入**，不是权威定义）；入口是本目录的 [`index.md`](setting/index.md)，写明各文件的用途与**内容更新规范**（AI 不改写人写的文字、新增条目先给草案并确认） |
 | `docs/handoff.md` | 本文件 |
 | `tests/` | 冒烟测试（12 个），无窗口运行 |
 | `data/decks/` | **卡组**：`<role_id>.tres`（`DeckDefinition` = 若干「卡 + 张数」） |
@@ -346,7 +346,7 @@ assert(session.save_deck_for_role(role, TEST_DECK.thunder_deck(10)))
 1. 贴图放 `assets/textures/roles/`，**以 `role_id` 为前缀**：`<role_id>_poster.png`（海报）、`<role_id>_cut.png`（剪影）、`<role_id>_ultimate.png`（奥义图案）、`<role_id>_ingame.png`（局内形象）。
 2. 在 `data/roles/` 新建 `<role_id>.tres`（`RoleDefinition`），填 `role_id`、`display_name`、数值 `pollution_max`、显示文案 `pollution_max_text`、**`draw_count`（抽牌数）**、角色文案 / 贴图及适用的 `ultimate_*` 字段；再把资源引用加入 `data/role_select_settings.tres` 的 `roles` 数组。
 3. **不需要改脚本**——界面按配置渲染，切换是循环的。字段含义见 [`bible/14_roles.md`](bible/14_roles.md)。
-4. 角色设定草案写在 `docs/setting/roles.md`（需求输入），定下来的值再同步进配置与 Bible。
+4. 角色设定草案写在 `docs/setting/roles.md`（需求输入），定下来的值再同步进配置与 Bible。**改这个文件前先读 [`setting/index.md`](setting/index.md)**：人写的文字不许改写，新增条目先给出原文草案并问「是否这样添加」。
 
 ### 加 / 改一只敌人
 
@@ -364,7 +364,7 @@ func _init() -> void:
 
 2. 需要特殊行为时只重写现有钩子：`on_combat_start`、`prepare_enemy_intent`、`on_enemy_act`、`on_enemy_turn_end`——**别自创时机**。`prepare_enemy_intent` 在玩家回合开始阶段预选意图；敌人行动仍在敌人行动阶段结算。
 3. 在 `data/enemies/<enemy_id>.tres` 新建 `EnemyCombatDefinition`，设置 `enemy_id`、`max_health`、`starting_labor_gain`，并用 `EnemyCombatAction` 的 `intent_name` 对应脚本提供的每种意图；伤害、多段数、劳役、虚弱、护盾及条件数值都写在这里。
-4. **不要在敌人脚本里写战斗数值**：数值先填进 [`setting/enemies.md`](setting/enemies.md)（逐只怪物的生命值与行为数值，缺的写 `X`），定下后同步到 `03_rules.md` 与资源（不变量 2）；脚本负责意图和行为逻辑。
+4. **不要在敌人脚本里写战斗数值**：数值先填进 [`setting/enemies.md`](setting/enemies.md)（逐只怪物的生命值与行为数值，缺的写 `X`），定下后同步到 `03_rules.md` 与资源（不变量 2）；脚本负责意图和行为逻辑。**写这个文件前先读 [`setting/index.md`](setting/index.md)**：不许改写已有的行为描述，新增怪物 / 行为先给出原文草案并问「是否这样添加」。
 5. 在 `data/map_settings.tres` 对应关卡按钮的 `encounters` 数组里配置阶段号与 `enemy_ids`，才会进入实际遭遇。
 6. 自检：`godot --path . --headless --script res://tools/list_enemies.gd`，应看到敌人名与 4 行意图记录；再运行 `tests/enemy_combat_smoke.gd` 和 `tests/encounter_integration_smoke.gd`。
 7. 机制说明见 [`bible/10_enemy.md`](bible/10_enemy.md)；行为引擎是 `scripts/enemy_behavior.gd`（**不要改它**，改了会影响所有敌人）；示例见 `enemies/example.gd`。

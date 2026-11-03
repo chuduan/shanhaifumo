@@ -216,6 +216,15 @@ class_name InGameSettings
 ## 同上，按下时。
 @export var hud_icon_pressed_modulate: Color = Color(0.6, 0.6, 0.6, 1)
 
+@export_group("禁用按钮与悬浮提示")
+## 「回合结束」点不了时（例如后续阶段尚未配置）在按钮主文字下方显示的小字：
+## 字号、颜色，以及它贴在按钮内部下缘时的留白与高度带。
+@export var hud_hint_font_size: int = 14
+@export var hud_hint_color: Color = Color(0.929412, 0.85098, 0.658824, 1.0)
+@export var hud_hint_bottom_margin: float = 6.0
+@export var hud_hint_height: float = 24.0
+@export var end_turn_disabled_hint_text: String = "后续阶段尚未配置"
+
 
 ## 敌群在给定数量下的落位：每项 `{"foot": Vector2, "max_size": Vector2}`。
 ##

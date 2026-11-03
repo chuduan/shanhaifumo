@@ -163,6 +163,20 @@ func ultimate_color(pressed: bool, hovered: bool) -> Color:
 @export var deck_incomplete_tooltip_text: String = \
 	"请先在「卡组编辑」中选好 1 张被动卡与 10 张非被动卡。"
 
+@export_group("禁用按钮与悬浮提示")
+## 「开始战斗」点不了时的变暗颜色。三态贴图**没有**禁用态贴图，不自己压暗的话
+## 按钮看起来仍然可点（见 [`05_ui_hud.md`]）。
+@export var start_battle_disabled_modulate: Color = Color(0.5, 0.5, 0.5, 1.0)
+## 悬浮提示的小字：字号、颜色，以及它贴在按钮内部下缘时的留白与高度带（放不下会自动折行）。
+@export var button_hint_font_size: int = 18
+@export var button_hint_color: Color = Color(0.929412, 0.85098, 0.658824, 1.0)
+@export var button_hint_bottom_margin: float = 20.0
+@export var button_hint_height: float = 64.0
+## 悬浮提示的文案：按钮为什么点不了，分情况给**具体**的一句（比 tooltip 更短）。
+@export var encounter_unconfigured_hint_text: String = "关卡阶段尚未配置"
+@export var role_unconfigured_hint_text: String = "角色配置不完整"
+@export var deck_incomplete_hint_text: String = "请选择 1 张被动卡与 10 张卡牌"
+
 @export_group("角色列表")
 ## 全部可选角色；顺序即切换顺序，切换是**循环**的（首尾相接）。
 @export var roles: Array[RoleDefinition] = []

@@ -220,6 +220,11 @@ func _build_buttons() -> void:
 		role_select_settings.start_battle_texture_pressed)
 	_start_battle_button.pressed.connect(_on_start_battle_pressed)
 	_add_button_label(_start_battle_button, role_select_settings.start_battle_label_text)
+	# 它会被禁用（卡组没编辑完成 / 角色或关卡未配置），届时悬浮显示一行小字说明缺什么。
+	ButtonHint.attach(_start_battle_button, role_select_settings.button_hint_font_size,
+		role_select_settings.button_hint_color,
+		role_select_settings.button_hint_bottom_margin,
+		role_select_settings.button_hint_height)
 
 	# 奥义按钮不用三态贴图：贴图取自当前角色的奥义图案（没有就用圆形底衬），
 	# 交互一律靠 modulate 的明暗变化表示。它排在描述面板的右上角，所以挂在面板下。
@@ -291,18 +296,24 @@ func _refresh() -> void:
 			and not role_ready
 		_start_battle_button.disabled = encounter_unconfigured or role_unconfigured \
 			or not deck_ready
+		var tooltip_text := ""
+		var hint_text := ""
 		if encounter_unconfigured:
-			_start_battle_button.tooltip_text = "当前关卡阶段尚未配置遭遇。"
+			tooltip_text = "当前关卡阶段尚未配置遭遇。"
+			hint_text = role_select_settings.encounter_unconfigured_hint_text
 		elif role_unconfigured:
-			_start_battle_button.tooltip_text = "当前角色的生命上限或卡组尚未配置。"
+			tooltip_text = "当前角色的生命上限或卡组尚未配置。"
+			hint_text = role_select_settings.role_unconfigured_hint_text
 		elif not deck_ready:
-			_start_battle_button.tooltip_text = \
-				role_select_settings.deck_incomplete_tooltip_text
+			tooltip_text = role_select_settings.deck_incomplete_tooltip_text
+			hint_text = role_select_settings.deck_incomplete_hint_text
 		elif session != null and session.has_current_encounter():
-			_start_battle_button.tooltip_text = \
-				"进入第 %d 阶段。" % session.current_stage_number()
-		else:
-			_start_battle_button.tooltip_text = ""
+			tooltip_text = "进入第 %d 阶段。" % session.current_stage_number()
+		_start_battle_button.tooltip_text = tooltip_text
+		# 三态贴图没有禁用态：不自己压暗的话，禁用的按钮看起来仍和可点的一样亮。
+		_start_battle_button.modulate = role_select_settings.start_battle_disabled_modulate \
+			if _start_battle_button.disabled else Color.WHITE
+		ButtonHint.set_text(_start_battle_button, hint_text)
 
 
 ## 三个方框固定表示「上一个 / 目前 / 下一个」，切换是循环的。

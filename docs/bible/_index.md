@@ -8,7 +8,7 @@
 >
 > **你是不是 main 分支操作者，看仓库根有没有 `.main_operator`**（本机私有、不上传、已进 `.gitignore`）——不要每次问。有它 → 写 99；没有它或不在 `main` → 只写 98。
 >
-> 另有 `docs/setting/`：那是**手写的设定草稿**（角色、卡牌、怪物数值、关卡、状态），是需求输入而不是权威定义。做相关任务前，连同对应模块一起读。敌人的协作规范仍由交接单 `docs/handoff.md` 承载。
+> 另有 `docs/setting/`：那是**手写的设定草稿**（角色、卡牌、怪物数值、关卡、状态、奇遇），是需求输入而不是权威定义。做相关任务前，先读 [`../setting/index.md`](../setting/index.md)（用途 + 更新规范），再连同对应模块一起读。**那里人写的文字不许改写**，新增条目先给草案并确认。敌人的协作规范仍由交接单 `docs/handoff.md` 承载。
 >
 > **按需读 [`../Priority_Backlog.md`](../Priority_Backlog.md)**：只有任务涉及优先级、未完成事项或未定设计时才查；常规改动按下方速查表读相关模块即可。需要核对某个事项时，优先搜索其编号，不必通读整个 backlog。**标着 `❓` 的问题不要自己决定**，先问项目所有者。
 
@@ -46,7 +46,7 @@
 
 `docs/bible/` 内已无待建模块。**未完成事项集中**在 [`../Priority_Backlog.md`](../Priority_Backlog.md)（给人看也给 AI 看：优先级、现状、卡在哪个未定问题上）。`docs/` 根目录的 `Core_Loop.md`、`MVP_Scope.md` **仍待创建**；协作流程 [`../prompt/update_bible.md`](../prompt/update_bible.md) 已建立。
 
-`docs/setting/` 是**手写的设定草稿**目录（角色、卡牌、怪物数值、关卡、状态与奇遇事件），与 `bible/` 的分工见下方速查表末行：它是**需求输入**，定下的数值仍以 [`03_rules.md`](03_rules.md) 与 `data/` 为准。
+`docs/setting/` 是**手写的设定草稿**目录（角色、卡牌、怪物数值、关卡、状态与奇遇事件），与 `bible/` 的分工见下方速查表末行：它是**需求输入**，定下的数值仍以 [`03_rules.md`](03_rules.md) 与 `data/` 为准。**进这个目录前先读 [`../setting/index.md`](../setting/index.md)**——它写明各文件的用途与内容更新规范（AI **不改写人写的文字**，新增条目须先给草案并确认）。
 
 ## 不变量
 
@@ -86,7 +86,8 @@
 | 调整地图界面的关卡按钮、坐标或配色 | [`05_ui_hud/map.md`](05_ui_hud/map.md)、[`11_assets.md`](11_assets.md) 与 `data/map_settings.tres` | 关卡按钮与坐标都在配置里增删；`button_position` 是圆心坐标，不要在脚本里写死位置。 |
 | 调整地图切换、卷轴开合或阴阳鱼 | [`05_ui_hud/map.md`](05_ui_hud/map.md)、[`11_assets.md`](11_assets.md)、[`13_outer_flow.md`](13_outer_flow.md) 与 `data/map_settings.tres` | 闭卷 / 开卷、旋转与间距全部在配置里；旋转是整体 180° 并保持，首次进入默认地图（山经）不旋转，其余每次都转；阳鱼进入山经、阴鱼进入海经；阴阳鱼按切割示意拆为三态贴图，**换色要改 PNG、不是改代码**。 |
 | 新增一张地图或调整地图切换 | [`05_ui_hud/map.md`](05_ui_hud/map.md)、[`13_outer_flow.md`](13_outer_flow.md) 与 [`11_assets.md`](11_assets.md) | 一个 `MapScreen` 场景承载多张地图；每张地图有自己的背景、关卡按钮与 `entry_fish`，在 `map_settings.tres` 的 `maps` 里增删。 |
-| 调整角色选择界面的布局、按钮或奥义明暗 | [`05_ui_hud/role_select.md`](05_ui_hud/role_select.md) 与 `data/role_select_settings.tres` | 全部坐标、贴图与奥义明暗参数都在配置里；奥义**不用三态贴图**、靠 `modulate` 明暗变化，别给它加三态；奥义排在描述面板右上角、坐标是**面板内偏移**；「开始战斗」目标为 `res://scenes/InGame.tscn`。 |
+| 调整角色选择界面的布局、按钮或奥义明暗 | [`05_ui_hud/role_select.md`](05_ui_hud/role_select.md) 与 `data/role_select_settings.tres` | 全部坐标、贴图与奥义明暗参数都在配置里；奥义**不用三态贴图**、靠 `modulate` 明暗变化，别给它加三态；奥义排在描述面板右上角、坐标是**面板内偏移**；「开始战斗」目标为 `res://scenes/InGame.tscn`，禁用时用 `start_battle_disabled_modulate` 压暗并挂 `ButtonHint` 小字。 |
+| 给灰（禁用）按钮加「为什么点不了」的提示 | [`05_ui_hud/battle.md`](05_ui_hud/battle.md)、相关的 `05_ui_hud/` 子文档与 `scripts/button_hint.gd` | 三态贴图**没有**禁用态，必须自己套 `*_disabled_modulate` 压淡；小字一律用 `ButtonHint.attach()` 挂 `Hint` 子 `Label`（`mouse_filter = IGNORE`），文案写进配置，别在脚本里硬编码。 |
 | 调整卡组编辑界面、卡池或选牌规则 | [`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)、[`09_cards.md`](09_cards.md) 与 `data/deck_editor_settings.tres` | 卡池与界面参数由配置驱动；**必须**正好 1 张被动卡与 10 种主动卡，数量不符时「确定」变灰不可点；确认只保存到当前运行期。 |
 | 调整玩家角色名单、起始牌组或角色选择所需信息 | [`14_roles.md`](14_roles.md) 与 [`13_outer_flow.md`](13_outer_flow.md) | 加角色只需往 `role_select_settings.tres` 的 `roles` 数组加条目，不必改脚本；角色贴图以 `role_id` 为前缀放 `assets/textures/roles/`；共用实体约定在 [`02_entities.md`](02_entities.md)，不要给某个角色在公共流程里开分支。 |
 | 调整地图界面的关卡解锁规则 | [`12_levels.md`](12_levels.md) 与 [`13_outer_flow.md`](13_outer_flow.md) | 解锁目前明确留待后续（按钮全都可点），别当成已有设定。 |
@@ -100,5 +101,5 @@
 | 记录或核对已作出的设计决定 | [`99_decisions.md`](99_decisions.md) | 已确认的决策只追加记录，不覆盖旧条目。 |
 | **在分支上做改动，决策记到哪** | [`98_branch_decisions.md`](98_branch_decisions.md) 与 [`../prompt/update_bible.md`](../prompt/update_bible.md) | **先看分支、再看仓库根有没有 `.main_operator`**：不在 `main` 或没有该标识 → 只写 98、不碰 99；在 `main` 且有标识 → 写 99，并在 98 有未合并条目时先问是否清空。格式与 99 完全一致。 |
 | 判断功能优先级或 MVP 范围 | [`03_rules.md`](03_rules.md) | 优先级按 P0–P3 记录在 03_rules.md；MVP 清单归 `docs/MVP_Scope.md`（待建）。 |
-| 写或改角色 / 卡牌 / 怪物数值设定 | [`../setting/roles.md`](../setting/roles.md)、[`../setting/cards.md`](../setting/cards.md)、[`../setting/enemies.md`](../setting/enemies.md) | 那是**手写的设定草稿**（需求输入，不是权威定义），各文件带条目模板；定下的数值要同步进 03_rules.md 与 `data/`（不变量 2）。敌人的协作规范仍由 [`../handoff.md`](../handoff.md) 承载。 |
-| 写或改关卡 / 状态 / 奇遇设定 | [`../setting/levels.md`](../setting/levels.md)、[`../setting/states.md`](../setting/states.md)、[`../setting/events/`](../setting/events/) | 同上：**草稿**；关卡 5 阶段、状态与事件效果按格式记录；奇遇文档统一放在 `docs/setting/events/`；定下的内容同步进 [`12_levels.md`](12_levels.md)、[`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md) 与 `data/`。 |
+| 写或改角色 / 卡牌 / 怪物数值设定 | [`../setting/index.md`](../setting/index.md)、[`../setting/roles.md`](../setting/roles.md)、[`../setting/cards.md`](../setting/cards.md)、[`../setting/enemies.md`](../setting/enemies.md) | 那是**手写的设定草稿**（需求输入，不是权威定义），各文件带条目模板；**先读 [`../setting/index.md`](../setting/index.md) 的更新规范**——AI 不改写人写的文字，新增条目先给草案并确认。定下的数值要同步进 03_rules.md 与 `data/`（不变量 2）。敌人的协作规范仍由 [`../handoff.md`](../handoff.md) 承载。 |
+| 写或改关卡 / 状态 / 奇遇设定 | [`../setting/index.md`](../setting/index.md)、[`../setting/levels.md`](../setting/levels.md)、[`../setting/states.md`](../setting/states.md)、[`../setting/events/`](../setting/events/) | 同上：**草稿**，且遵守 [`../setting/index.md`](../setting/index.md) 的更新规范；关卡 5 阶段、状态与事件效果按格式记录；奇遇文档统一放在 `docs/setting/events/`；定下的内容同步进 [`12_levels.md`](12_levels.md)、[`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md) 与 `data/`。 |

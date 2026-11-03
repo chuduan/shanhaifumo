@@ -101,6 +101,21 @@ func _run_test() -> void:
 	assert(end_turn_button.disabled, "阶段 5 未配置时应阻止推进")
 	assert((end_turn_button.get_node("Label") as Label).text
 		== screen.in_game_settings.unconfigured_stage_text_template % 5)
+	# 灰按钮必须有「为什么点不了」的两层提示（决策 #101）：
+	# 立刻能看到的压暗 + 悬浮时主文字下方的小字。
+	assert(end_turn_button.modulate == screen.in_game_settings.disabled_modulate,
+		"禁用的「回合结束」应变暗（实际 %s）" % str(end_turn_button.modulate))
+	var end_turn_hint := end_turn_button.get_node(ButtonHint.HINT_NODE_NAME) as Label
+	assert(end_turn_hint != null, "「回合结束」应挂悬浮提示")
+	assert(not end_turn_hint.visible, "没悬浮时不该显示提示")
+	assert(end_turn_hint.text == screen.in_game_settings.end_turn_disabled_hint_text,
+		"禁用时应写明缺的是什么")
+	end_turn_button.mouse_entered.emit()
+	assert(end_turn_hint.visible, "悬浮灰按钮应显示小字提示")
+	assert(end_turn_hint.position.y > (end_turn_button.size.y * 0.5),
+		"提示应落在按钮主文字下方（实际 y=%.1f）" % end_turn_hint.position.y)
+	end_turn_button.mouse_exited.emit()
+	assert(not end_turn_hint.visible, "移出后提示应消失")
 	assert(screen.get_parent() == root, "阶段间推进不应离开局内场景")
 
 	screen.queue_free()

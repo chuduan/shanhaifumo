@@ -340,6 +340,23 @@ func _run_test() -> void:
 	assert(start_battle.tooltip_text == settings.deck_incomplete_tooltip_text,
 		"灰色按钮要提示先去卡组编辑")
 	assert(not session.is_deck_ready(screen.get_current_role()))
+	# 灰按钮还要「看起来是灰的」+ 悬浮时主文字下方出现一行小字（决策 #101）：
+	# 三态贴图没有禁用态，不禁用时不自己压暗就会和可点时一样亮。
+	assert(start_battle.modulate == settings.start_battle_disabled_modulate,
+		"「开始战斗」禁用时应压暗（实际 %s）" % str(start_battle.modulate))
+	var start_hint := start_battle.get_node(ButtonHint.HINT_NODE_NAME) as Label
+	assert(start_hint != null, "「开始战斗」应挂悬浮提示")
+	assert(not start_hint.visible, "没悬浮时不该显示提示")
+	assert(start_hint.text == settings.deck_incomplete_hint_text,
+		"卡组没编辑完成时提示应说明要选多少张")
+	start_battle.mouse_entered.emit()
+	assert(start_hint.visible, "悬浮灰按钮应显示小字提示")
+	assert(start_hint.position.y > (start_battle.size.y * 0.5),
+		"提示应落在按钮主文字下方（实际 y=%.1f）" % start_hint.position.y)
+	assert(start_hint.get_global_rect().end.x <= start_battle.get_global_rect().end.x,
+		"提示不该溢出按钮右边界")
+	start_battle.mouse_exited.emit()
+	assert(not start_hint.visible, "移出后提示应消失")
 
 	# 存一份只选了一半的卡组：仍然不可点
 	var deck_settings := load("res://data/deck_editor_settings.tres") as DeckEditorSettings
@@ -364,6 +381,9 @@ func _run_test() -> void:
 	assert(session.is_deck_ready(screen.get_current_role()),
 		"1 张被动卡 + 10 种非被动卡应算编辑完成")
 	assert(not start_battle.disabled, "卡组编辑完成后「开始战斗」应可点")
+	assert(start_battle.modulate == Color.WHITE, "可点的「开始战斗」不该还是灰的")
+	assert(not (start_battle.get_node(ButtonHint.HINT_NODE_NAME) as Label).visible,
+		"可点时不该显示提示小字")
 	session.clear_level()
 
 	print("Role select smoke test passed.")

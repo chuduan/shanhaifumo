@@ -45,6 +45,9 @@ var _badge: Control
 var _badge_value: Label
 ## 按 `slot_id` 索引的 HUD 按钮，用于按角色换图案（能量 / 奥义）与刷新数字。
 var _hud_buttons: Dictionary = {}
+## 显示角色图案的 HUD 元素（单态贴图）：它们的悬停 / 按下反馈靠 `modulate` 明暗，
+## 其余元素自带三态贴图，`modulate` 只表示禁用与弃牌阶段的压暗。
+var _hover_tint_buttons: Array[TextureButton] = []
 ## 圆形遮罩材质（能量 / 奥义显示方形图案时用），两个按钮共用一份。
 var _icon_mask_material: ShaderMaterial
 ## 手牌区的容器（卡面按手牌张数重建）。
@@ -783,6 +786,10 @@ func _set_end_turn_button_state(disabled: bool, tooltip_text: String = "") -> vo
 		return
 	button.disabled = disabled
 	button.tooltip_text = tooltip_text
+	# 贴图没有禁用态：变暗与「为什么点不了」的小字都得自己来。
+	ButtonHint.set_text(button,
+		in_game_settings.end_turn_disabled_hint_text if disabled else "")
+	_refresh_icon_modulate(button)
 
 
 ## 左上角的污染值面板：角色剪影 + 污染值标识，**鼠标悬浮才显示具体数值**。
@@ -1110,6 +1117,7 @@ func _refresh_battle_hud() -> void:
 	var ultimate_button := _hud_buttons.get(ULTIMATE_SLOT_ID) as TextureButton
 	if ultimate_button != null:
 		ultimate_button.disabled = not _battle.can_use_ultimate()
+		_refresh_icon_modulate(ultimate_button)
 	if _battle.phase != Battle.Phase.FINISHED:
 		_set_slot_label(END_TURN_SLOT_ID,
 			in_game_settings.turn_end_label_template % _battle.round_number)
@@ -1168,6 +1176,7 @@ func _create_hud_button(definition: HudSlotDefinition) -> TextureButton:
 	if definition.role_icon != HudSlotDefinition.RoleIcon.NONE:
 		# 角色图案是单态贴图：悬停 / 按下的反馈靠明暗变化（与角色选择界面的奥义按钮同一套）
 		if not definition.dimmed:
+			_hover_tint_buttons.append(button)
 			button.mouse_entered.connect(_refresh_icon_modulate.bind(button))
 			button.mouse_exited.connect(_refresh_icon_modulate.bind(button))
 			button.button_down.connect(_refresh_icon_modulate.bind(button))
@@ -1178,6 +1187,11 @@ func _create_hud_button(definition: HudSlotDefinition) -> TextureButton:
 	if not definition.caption_text.is_empty():
 		button.add_child(_create_label("Caption", definition.caption_text,
 			definition.caption_rect, definition.caption_font_size, definition.caption_color))
+	if definition.slot_id == END_TURN_SLOT_ID:
+		# 后续阶段没配置时它是灰的：悬浮时在文字下方说明原因。
+		ButtonHint.attach(button, in_game_settings.hud_hint_font_size,
+			in_game_settings.hud_hint_color, in_game_settings.hud_hint_bottom_margin,
+			in_game_settings.hud_hint_height)
 	return button
 
 
@@ -1269,23 +1283,30 @@ func _icon_mask() -> ShaderMaterial:
 	return _icon_mask_material
 
 
-## 按按钮当前的绘制状态（普通 / 悬停 / 按下）设置明暗；弃牌阶段整体变暗时再乘上变暗色。
+## 按按钮当前状态设置明暗。只有**显示角色图案**的元素（能量 / 奥义）靠 `modulate` 做
+## 悬停 / 按下表态（单态贴图），其余元素自带三态贴图，`modulate` 只表示「禁用」与弃牌阶段的压暗。
 func _refresh_icon_modulate(button: TextureButton) -> void:
 	var shade := Color.WHITE
-	match button.get_draw_mode():
-		BaseButton.DRAW_HOVER:
-			shade = in_game_settings.hud_icon_hover_modulate
-		BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED:
-			shade = in_game_settings.hud_icon_pressed_modulate
-		_:
-			shade = Color.WHITE
+	if button.disabled:
+		# 贴图没有禁用态，只能整体压淡；禁用时也不再按悬停 / 按下表态。
+		shade = in_game_settings.disabled_modulate
+	elif _hover_tint_buttons.has(button):
+		match button.get_draw_mode():
+			BaseButton.DRAW_HOVER:
+				shade = in_game_settings.hud_icon_hover_modulate
+			BaseButton.DRAW_PRESSED, BaseButton.DRAW_HOVER_PRESSED:
+				shade = in_game_settings.hud_icon_pressed_modulate
+			_:
+				shade = Color.WHITE
 	if _discard_dim_active:
 		shade *= in_game_settings.discard_dim_modulate
 	button.modulate = shade
 
 
-## 变暗开关切换后，重新按绘制状态校准 HUD 里这几个按钮的明暗（它们各自的悬停反馈也走 `modulate`）。
-func _refresh_icon_modulate_opacity() -> void:
+## 重算 HUD 里这几个按钮的明暗（禁用 / 悬停 / 弃牌阶段压暗的**唯一**入口）。
+## 明暗必须由状态推导、不能在别处零散赋值：一旦漏了一次复位，
+## 按钮就会停在错误的明暗上（例如回合结束后仍是弃牌阶段的灰）。
+func _refresh_hud_button_tints() -> void:
 	for slot_id in [ENERGY_SLOT_ID, ULTIMATE_SLOT_ID, END_TURN_SLOT_ID]:
 		var button := _hud_buttons.get(slot_id) as TextureButton
 		if button != null:
@@ -1467,14 +1488,15 @@ func _update_discard_ui() -> void:
 
 ## 弃牌阶段压暗：**抽牌 / 弃牌堆与手牌保持原样**，其余界面按 `discard_dim_modulate` 相乘变暗。
 ## 只用 `modulate`，不挡输入——被压暗的部分照旧可交互（例如悬浮敌人仍会显示血条）。
+##
+## **每次都重新赋值，不做「状态没变就早退」的优化**：明暗必须能从当前阶段推出来，
+## 一旦某条路径漏了复位，按钮就会停在弃牌阶段的灰色上（见 `_refresh_hud_button_tints()`）。
 func _set_discard_dim_active(active: bool) -> void:
-	if _discard_dim_active == active:
-		return
 	_discard_dim_active = active
 	var shade := in_game_settings.discard_dim_modulate if active else Color.WHITE
 	for node in _discard_dim_targets():
 		node.modulate = shade
-	_refresh_icon_modulate_opacity()
+	_refresh_hud_button_tints()
 
 
 ## 弃牌阶段要压暗的节点：背景、地面、战场，以及 HUD 里不可用的部分。
