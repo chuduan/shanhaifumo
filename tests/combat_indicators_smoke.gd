@@ -12,7 +12,7 @@ func _initialize() -> void:
 func _run_test() -> void:
 	var settings := load(IN_GAME_SETTINGS) as InGameSettings
 	assert(settings != null)
-	assert(settings.status_icon_definitions.size() == 11)
+	assert(settings.status_icon_definitions.size() == 12)
 	assert(settings.intent_icon_definitions.size() == 5)
 	for definition in settings.status_icon_definitions:
 		assert(definition.icon_texture.get_size() == Vector2(64, 64))
@@ -44,6 +44,12 @@ func _run_test() -> void:
 			== CombatIndicatorDefinition.Category.POSITIVE)
 		assert(not settings.status_icon_definitions[index].display_name.is_empty(),
 			"被动状态图标应有名称")
+	# 「能量枯竭」（决策 #105）：负面、有名称，简介说明「还能打几张」
+	assert(settings.status_icon_definitions[11].indicator_id == "energy_depletion")
+	assert(settings.status_icon_definitions[11].category
+		== CombatIndicatorDefinition.Category.NEGATIVE)
+	assert(settings.status_icon_definitions[11].display_name == "能量枯竭")
+	assert(not settings.status_icon_definitions[11].description.is_empty())
 
 	# 默认卡组是空的（决策 #95）：走界面的测试要先把一份完整卡组存进 RunSession
 	var session := root.get_node_or_null("RunSession") as GameSession
@@ -79,6 +85,23 @@ func _run_test() -> void:
 	var labor_icon := player_status_icons.get_child(0) as Control
 	assert(labor_icon.tooltip_text == "劳役\n3层时获得虚弱")
 	assert(labor_icon.get_node("Count").text == "1", "玩家状态层数显示在图标上")
+	# 玩家状态图标**竖排在角色左侧、从上到下**（决策 #108）
+	assert(player_status_icons.position.x < 0.0,
+		"状态图标列应在角色左侧（实际 x=%.1f）" % player_status_icons.position.x)
+	assert(is_equal_approx(player_status_icons.position.x,
+		-(settings.status_icon_size.x + settings.player_status_side_gap)),
+		"状态图标列左沿应距角色左沿 %.1f" % settings.player_status_side_gap)
+	var previous_bottom := -1.0
+	for index in player_status_icons.get_child_count():
+		var icon := player_status_icons.get_child(index) as Control
+		assert(icon.position.x == 0.0, "竖排时每个图标的 x 应相同")
+		assert(icon.position.y > previous_bottom, "第 %d 个图标应在上一个下方" % index)
+		previous_bottom = icon.position.y
+	assert(player_status_icons.size.y >= settings.status_icon_size.y,
+		"竖排容器高度应容纳至少一个图标")
+	var viewport_rect := Rect2(Vector2.ZERO, screen.get_viewport_rect().size)
+	assert(viewport_rect.encloses(player_status_icons.get_global_rect()),
+		"状态图标列不该越出屏幕")
 
 	var health_button := screen.get_node(
 		"HUD/HUDTopRight/EnemyHealthBarButton") as TextureButton
@@ -143,20 +166,28 @@ func _run_test() -> void:
 		== stun_intent.icon_texture, "敌人眩晕时意图图标应显示眩晕")
 	assert(huaihuai_intent.tooltip_text == "眩晕\n无法行动。",
 		"眩晕意图应显示眩晕说明而不是被覆盖意图的说明")
+	# 「能量枯竭」（决策 #105）对配了出牌数的角色常驻，所以玩家状态从它开始多一个
+	assert(player_status_icons.get_child_count() == 2,
+		"劳役 + 能量枯竭应同时显示")
+	var depletion_icon := player_status_icons.get_child(1) as Control
+	assert(depletion_icon.tooltip_text.begins_with("能量枯竭\n"))
+	assert(depletion_icon.get_node("Count").text == "3",
+		"开局能量枯竭层数应等于角色的出牌数（云岚 3）")
 	battle.player_weak_turns = 1
 	screen.call("_refresh_pollution_value")
-	assert(player_status_icons.get_child_count() == 2,
-		"玩家劳役和虚弱应同时显示")
+	assert(player_status_icons.get_child_count() == 3,
+		"玩家劳役、虚弱与能量枯竭应同时显示")
 	battle.player_bleed = 2
 	screen.call("_refresh_pollution_value")
-	assert(player_status_icons.get_child_count() == 3,
+	assert(player_status_icons.get_child_count() == 4,
 		"玩家流血应显示在状态图标中")
 	var player_bleed_icon := player_status_icons.get_child(2) as Control
 	assert(player_bleed_icon.tooltip_text.begins_with("流血\n"))
 	assert(player_bleed_icon.get_node("Count").text == "2")
 	battle.player_attribute_buff_percent = 50
 	screen.call("_refresh_pollution_value")
-	assert(player_status_icons.get_child_count() == 4)
+	assert(player_status_icons.get_child_count() == 5)
+	# 万炁归元排在能量枯竭之前：劳役 / 虚弱 / 流血 / 万炁归元 / 能量枯竭
 	var attribute_buff_icon := player_status_icons.get_child(3) as Control
 	assert(attribute_buff_icon.tooltip_text.begins_with("万炁归元\n"))
 	assert(attribute_buff_icon.get_node("Count").text == "50")

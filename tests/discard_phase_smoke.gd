@@ -135,8 +135,21 @@ func _run_test() -> void:
 	assert(prompt.get_global_rect().get_center().y < VIEWPORT.y / 2.0, "提示应在屏幕中心偏上")
 	var confirm := discard_layer.get_node_or_null("ConfirmButton") as TextureButton
 	assert(confirm != null and confirm.visible, "应有确认按钮")
-	assert(confirm.get_global_rect().get_center().x > VIEWPORT.x / 2.0 + 200.0,
-		"确认按钮应在屏幕右侧")
+	# 确认按钮放在「回合结束」按钮附近（决策 #109）：水平居中对齐、在它正上方、两者不重叠，
+	# 且不会压到手牌区 —— 弃牌阶段回合结束按钮是灰的，确认动作落在它上方那一块。
+	var confirm_rect := confirm.get_global_rect()
+	var end_turn_rect := end_turn_button.get_global_rect()
+	assert(is_equal_approx(confirm_rect.get_center().x, end_turn_rect.get_center().x),
+		"确认按钮应与「回合结束」水平居中对齐（%.1f vs %.1f）"
+		% [confirm_rect.get_center().x, end_turn_rect.get_center().x])
+	assert(confirm_rect.end.y <= end_turn_rect.position.y,
+		"确认按钮应在「回合结束」上方且不重叠")
+	assert(end_turn_rect.position.y - confirm_rect.end.y <= 64.0,
+		"确认按钮应紧邻「回合结束」（间距 %.1f）" % (end_turn_rect.position.y - confirm_rect.end.y))
+	# 手牌区容器本身铺满整屏，所以不能用它的矩形判断；用配置里的手牌区来判断。
+	var hand_area := Rect2(settings.hand_area_rect.position, settings.hand_area_rect.size)
+	assert(not confirm_rect.intersects(hand_area),
+		"确认按钮不该压住手牌区（%s vs %s）" % [str(confirm_rect), str(hand_area)])
 
 	# 变暗：场景压暗，抽牌 / 弃牌堆与手牌保持原样
 	assert(background.modulate == settings.discard_dim_modulate, "弃牌阶段整个场景应变暗")

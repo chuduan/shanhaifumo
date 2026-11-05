@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://i1xutfo28k5d"
-path="res://.godot/imported/shield.png-f2444d78672858533effb48764773d1e.ctex"
+uid="uid://cw3xv2rfc4wsi"
+path="res://.godot/imported/labor.svg-5ded6b4ffad560c655c335e37b7e78a7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/state/shield.png"
-dest_files=["res://.godot/imported/shield.png-f2444d78672858533effb48764773d1e.ctex"]
+source_file="res://assets/textures/state/labor.svg"
+dest_files=["res://.godot/imported/labor.svg-5ded6b4ffad560c655c335e37b7e78a7.ctex"]
 
 [params]
 
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

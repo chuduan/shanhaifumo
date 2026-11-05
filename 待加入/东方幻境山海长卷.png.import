@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c67gwlt1eb0v0"
-path="res://.godot/imported/stun.png-069e9aa7990ef3c9b1dc0d79303c7c51.ctex"
+uid="uid://dellifg2kybnn"
+path="res://.godot/imported/东方幻境山海长卷.png-8668a33a5b7b773739b65823f18ccab8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/state/stun.png"
-dest_files=["res://.godot/imported/stun.png-069e9aa7990ef3c9b1dc0d79303c7c51.ctex"]
+source_file="res://待加入/东方幻境山海长卷.png"
+dest_files=["res://.godot/imported/东方幻境山海长卷.png-8668a33a5b7b773739b65823f18ccab8.ctex"]
 
 [params]
 

@@ -89,10 +89,15 @@ func _run_test() -> void:
 	assert(_near(light_fish.position.x, -settings.symbol_center.x + settings.fish_open_edge_margin))
 	assert(_near(dark_fish.position.x,
 		settings.symbol_center.x - settings.dark_fish_texture_normal.get_size().x - settings.fish_open_edge_margin))
-	var lowest_button_edge := 0.0
+	# 关卡按钮按地图上的地貌散落摆放（决策 #106），不再统一贴在画卷上方那条带里；
+	# 只要每个按钮都完整落在设计画布内、且互不重叠即可（不重叠由 map_screen_smoke 断言）。
 	for child in buttons.get_children():
-		lowest_button_edge = maxf(lowest_button_edge, child.position.y + child.size.y)
-	assert(lowest_button_edge < settings.symbol_center.y - settings.dark_fish_texture_normal.get_size().y * 0.5)
+		var button_rect := Rect2(child.position, child.size)
+		assert(button_rect.position.x >= 0.0 and button_rect.position.y >= 0.0,
+			"%s 不该越出画布左上角" % child.name)
+		assert(button_rect.end.x <= settings.symbol_center.x * 2.0
+			and button_rect.end.y <= settings.symbol_center.y * 2.0,
+			"%s 不该越出画布右下角" % child.name)
 
 	# ---- 点阴鱼切到海经：卷轴并拢 → 整体旋转 180° 并换图 → 再开卷 ----
 	dark_fish.pressed.emit()

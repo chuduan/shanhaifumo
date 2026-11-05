@@ -79,6 +79,9 @@ class_name InGameSettings
 @export var intent_icon_definitions: Array[CombatIndicatorDefinition] = []
 @export var status_icon_size: Vector2 = Vector2(32, 32)
 @export var status_icon_gap: float = 8.0
+## 玩家状态图标**竖排**在角色左侧（决策 #108）：这是图标列与角色左沿的水平间距。
+@export var player_status_side_gap: float = 12.0
+## 玩家状态图标列的顶端距角色顶部的垂直偏移；0 表示从角色顶部开始往下排。
 @export var player_status_vertical_gap: float = 8.0
 @export var enemy_status_vertical_gap: float = 4.0
 @export var intent_icon_size: Vector2 = Vector2(64, 64)
@@ -179,9 +182,10 @@ class_name InGameSettings
 @export var discard_prompt_color: Color = Color("#F7F1E8")
 @export var discard_prompt_outline_color: Color = Color("#241C1A")
 @export var discard_prompt_outline_size: int = 6
-## 右侧「√」确认按钮的贴图、位置与尺寸。
+## 「√」确认按钮的贴图、位置与尺寸。位置默认放在「回合结束」按钮**正上方、水平居中**
+## （决策 #109）：弃牌阶段回合结束按钮是灰的，确认动作就落在它上方那一块，玩家视线不用来回跑。
 @export var discard_confirm_texture: Texture2D
-@export var discard_confirm_rect: Rect2 = Rect2(1740, 180, 120, 120)
+@export var discard_confirm_rect: Rect2 = Rect2(1730, 724, 120, 120)
 @export var discard_confirm_hover_modulate: Color = Color(1.25, 1.25, 1.25, 1)
 @export var discard_confirm_pressed_modulate: Color = Color(0.75, 0.75, 0.75, 1)
 @export var discard_confirm_tooltip_text: String = "确认丢弃选中的卡牌"

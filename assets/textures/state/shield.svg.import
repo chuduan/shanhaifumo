@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cfn6halklfo6a"
-path="res://.godot/imported/intent_attack.png-470ad390f5560af1b9b6e05e6651db1d.ctex"
+uid="uid://dh3e5hgec1rq1"
+path="res://.godot/imported/shield.svg-2fafd1290ff4af68c64e93eb7775f8a1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/state/intent_attack.png"
-dest_files=["res://.godot/imported/intent_attack.png-470ad390f5560af1b9b6e05e6651db1d.ctex"]
+source_file="res://assets/textures/state/shield.svg"
+dest_files=["res://.godot/imported/shield.svg-2fafd1290ff4af68c64e93eb7775f8a1.ctex"]
 
 [params]
 
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

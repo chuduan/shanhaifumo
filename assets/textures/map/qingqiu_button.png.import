@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dok1j3tw7spk3"
-path="res://.godot/imported/labor.png-0f80f9e6ac85995d81e8eaf590d7fe0f.ctex"
+uid="uid://ctd154h7vmq8y"
+path="res://.godot/imported/qingqiu_button.png-235be27f4a6d2e7b7b0c8cfce37d8167.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/state/labor.png"
-dest_files=["res://.godot/imported/labor.png-0f80f9e6ac85995d81e8eaf590d7fe0f.ctex"]
+source_file="res://assets/textures/map/qingqiu_button.png"
+dest_files=["res://.godot/imported/qingqiu_button.png-235be27f4a6d2e7b7b0c8cfce37d8167.ctex"]
 
 [params]
 

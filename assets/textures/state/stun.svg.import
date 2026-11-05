@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dyw6xijg16n87"
-path="res://.godot/imported/intent_defense.png-0d1ff2d5f18819fa89d50f0df6379506.ctex"
+uid="uid://6liwaogkolw1"
+path="res://.godot/imported/stun.svg-f9e408cbf7ff53e711854159763bf58c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/state/intent_defense.png"
-dest_files=["res://.godot/imported/intent_defense.png-0d1ff2d5f18819fa89d50f0df6379506.ctex"]
+source_file="res://assets/textures/state/stun.svg"
+dest_files=["res://.godot/imported/stun.svg-f9e408cbf7ff53e711854159763bf58c.ctex"]
 
 [params]
 
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

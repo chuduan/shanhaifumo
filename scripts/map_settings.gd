@@ -51,9 +51,9 @@ class_name MapSettings
 ## 关卡按钮按下态贴图。
 @export var button_texture_pressed: Texture2D
 ## 关卡按钮尺寸，单位：像素。画布是正方形，宽高必须相等，否则圆形会被拉成椭圆。
-@export var button_size: Vector2 = Vector2(160, 160)
+@export var button_size: Vector2 = Vector2(128, 128)
 ## 关卡按钮上数字的字号。
-@export var number_font_size: int = 48
+@export var number_font_size: int = 40
 ## 关卡按钮上数字的颜色。
 @export var number_text_color: Color = Color.WHITE
 

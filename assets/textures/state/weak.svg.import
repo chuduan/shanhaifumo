@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ddx4xs0e3cp47"
-path="res://.godot/imported/intent_buff.png-36e95107829348dbdcdfe6e2b070bdfa.ctex"
+uid="uid://cxck1y2f7h2vw"
+path="res://.godot/imported/weak.svg-0771871df8bd85cf6e8a071c02f6b222.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/state/intent_buff.png"
-dest_files=["res://.godot/imported/intent_buff.png-36e95107829348dbdcdfe6e2b070bdfa.ctex"]
+source_file="res://assets/textures/state/weak.svg"
+dest_files=["res://.godot/imported/weak.svg-0771871df8bd85cf6e8a071c02f6b222.ctex"]
 
 [params]
 
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

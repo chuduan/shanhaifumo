@@ -23,6 +23,7 @@ energy_per_turn = 1
 progress_per_damage = 1
 progress_per_energy = 10
 required_active_card_count = 10
+max_cards_per_turn = 3
 intro_text = "气功师"
 ability_text = "能量涌动：云岚获得了炁之力，每回合开始时获得1点炁"
 poster_texture = ExtResource("2_poster")

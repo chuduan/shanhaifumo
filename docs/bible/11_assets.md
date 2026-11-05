@@ -20,7 +20,7 @@
 | `enemies/` | 敌人贴图，**命名与敌人名一致**最省事 | `enemy_placeholder.png`（**占位剪影**，敌人美术尚未制作，战斗场景临时用它）。敌人**本体**见 [`10_enemy.md`](10_enemy.md)；`texture_path` 留空不影响敌人使用 |
 | `levels/` | 关卡内场景贴图：**每个关卡 5 张阶段背景** | `level0_1…level6_5_background.png`，共 7 关 × 5 阶段 = 35 张，全部是同一张纯色底（见下方逐项表与 [`12_levels.md`](12_levels.md)） |
 | `roles/` | **角色贴图**：剪影、海报、奥义图案、**能量图标**、局内形象，以及角色还没有美术时的占位；命名以 `role_id` 为前缀 | 云岚：`yunlan_poster.png`（海报）、`yunlan_cut.png`（剪影）、`yunlan_ultimate.png`（奥义图案，角色选择界面 + 战斗场景奥义圆圈）、`yunlan_energy.png`（**能量图标**，战斗场景能量圆圈）、`yunlan_ingame.png`（局内形象）；无极：`wuji_cut.png`（剪影）、`wuji_ingame.png`（局内形象），其余待补；占位：`ultimate_button.png`（奥义按钮圆形底衬）、`role_poster_placeholder.png`（海报兜底） |
-| `state/` | 战斗状态与敌人意图图标；当前为纯色占位图标，可在 `in_game_settings.tres` 更新对应 `Texture2D` | 状态：`labor.png`、`weak.png`、`shield.png`、`stun.png`、`bleed.svg`、`dantian.svg`、`unload.svg`、`myriad_qi_return_to_origin.svg`、`origin_flow_attack.svg`、`origin_flow_defense.svg`、`five_calamities.svg`；意图：`intent_attack.png`、`intent_defense.png`、`intent_buff.png`、`intent_debuff.png`；眩晕意图复用 `stun.png` |
+| `state/` | 战斗状态与敌人意图图标，**全部是 64×64 的 SVG「圆底 + 浅色图形」**（决策 #108 把最后的纯色占位也换掉了）；换图只需改 `in_game_settings.tres` 里对应的 `Texture2D` | 状态：`labor.svg`、`weak.svg`、`shield.svg`、`stun.svg`、`bleed.svg`、`dantian.svg`、`unload.svg`、`myriad_qi_return_to_origin.svg`、`origin_flow_attack.svg`、`origin_flow_defense.svg`、`five_calamities.svg`、`energy_depletion.svg`；意图：`intent_attack.svg`、`intent_defense.svg`、`intent_buff.svg`、`intent_debuff.svg`；眩晕意图复用 `stun.svg` |
 | `events/common/` | 奇遇弹窗通用面板与按钮素材 | 目录已预留，当前使用代码样式框作为占位 |
 | `events/<event_id>/` | 各奇遇独立的步骤 / 结果插画 | 鹿蜀目录已预留；分支选择、效果选择、放走结果、吃掉结果分别保留独立资源位，当前由 `EventPopup` 显示占位框 |
 
@@ -31,8 +31,9 @@
 | `mainmenu/menu_button_hover.png` | 按钮悬停态 | 400×110 | 纯色 `#423C34`（画在图片内） | `MenuSettings.button_texture_hover` → 同上 |
 | `mainmenu/menu_button_pressed.png` | 按钮按下态 | 400×110 | 纯色 `#1C1916`（画在图片内） | `MenuSettings.button_texture_pressed` → 同上 |
 | `mainmenu/esc_menu_panel.png` | **ESC 菜单的面板底**（一张贴图，不占满屏幕） | 720×560 | 纯色 `#E9E1D2`（宣纸米白，画在图片内） | `EscMenuSettings.panel_texture` → `EscMenu/Panel` |
-| `map/mountain_map_background.png` | 「山经」地图背景 | 1920×1080 | 纯色 `#E9E1D2`（画在图片内） | `MapSettings.background_texture` → `MapScreen/Background` |
-| `map/sea_map_background.png` | 「海经」地图背景 | 1920×1080 | 纯色 `#E9E1D2`（画在图片内，与山经背景逐字节相同） | **尚未接入**：多地图结构还没实现，暂无引用者 |
+| `map/mountain_map_background.png` | 「山经」地图背景：一张长卷式山海全景（上为泑泽水渊、右为太山枯壤、中为枯山荒谷、左为风岩石林、左下为青丘密林） | 1920×1080 | 用户提供的美术成品，**不做任何修改**；按原始像素居中摆放（决策 #106） | `MapDefinition.background_texture`（`map_id = "mountain"`）→ `MapScreen/Background` |
+| `map/sea_map_background.png` | 「海经」地图背景 | 1920×1080 | 纯色 `#E9E1D2`（**仍是占位**，等海经美术） | `MapDefinition.background_texture`（`map_id = "sea"`）→ `MapScreen/Background` |
+| `map/qingqiu_button.png` | **青丘密林的关卡按钮**（画卷式：左侧水墨山景 + 右侧「青丘密林 / 【南山经】」字样 + 金色箭头） | 1282×507 | 用户提供的美术成品，**背景是纸面（不是透明）**；显示时等比缩到 `448×177` | `LevelButtonDefinition.texture_normal`（`level_number = 1`）→ 山经地图的 `LevelButtons/Level1Button`（`hide_number = true`） |
 | `map/level_button_normal.png` | 关卡按钮普通态 | 160×160 | 纯色 `#2F2B26`（圆形，画在图片内） | `MapSettings.button_texture_normal` → 每个关卡按钮的 `texture_normal` |
 | `map/level_button_hover.png` | 关卡按钮悬停态 | 160×160 | 纯色 `#423C34`（圆形，画在图片内） | `MapSettings.button_texture_hover` → 每个关卡按钮的 `texture_hover` |
 | `map/level_button_pressed.png` | 关卡按钮按下态 | 160×160 | 纯色 `#1C1916`（圆形，画在图片内） | `MapSettings.button_texture_pressed` → 每个关卡按钮的 `texture_pressed` |
@@ -90,6 +91,10 @@
 | `ui_hud/deck_editor_scroll_thumb_normal.svg` | 卡组编辑滚动滑块普通态 | 22×64 | 宣纸褐色 `#E4D6BA`，褐色描边 | `DeckEditorSettings.scroll_thumb_normal_texture` → `DeckEditor/ScrollTrack/ScrollThumb` |
 | `ui_hud/deck_editor_scroll_thumb_hover.svg` | 卡组编辑滚动滑块悬停态 | 22×64 | 暖金色 `#F0CC7A`，褐色描边 | `DeckEditorSettings.scroll_thumb_hover_texture` → 同上 |
 | `ui_hud/deck_editor_scroll_thumb_pressed.svg` | 卡组编辑滚动滑块按下态 | 22×64 | 深褐色 `#BD8750`，深色描边 | `DeckEditorSettings.scroll_thumb_pressed_texture` → 同上 |
+| `state/labor.svg` | 劳役状态图标 | 64×64 | 暗红圆底 + 米色双环锁链 | `InGameSettings.status_icon_definitions` → `labor` |
+| `state/weak.svg` | 虚弱状态图标 | 64×64 | 暗紫圆底 + 浅色下箭头 | `InGameSettings.status_icon_definitions` → `weak` |
+| `state/shield.svg` | 护盾状态图标（玩家与敌人共用） | 64×64 | 青灰圆底 + 浅色盾牌与横条 | `InGameSettings.status_icon_definitions` → `shield` |
+| `state/stun.svg` | 眩晕状态图标（敌人状态行与眩晕意图共用图案） | 64×64 | 褐底 + 双弧旋转纹 + 两点星 | `InGameSettings.status_icon_definitions` / `intent_icon_definitions` → `stun` |
 | `state/bleed.svg` | 流血状态图标 | 64×64 | 暗红圆底与血滴图案 | `InGameSettings.status_icon_definitions` → 流血状态 |
 | `state/dantian.svg` | 炁行丹田延迟炁状态图标 | 64×64 | 深蓝圆底与金色内环 | `InGameSettings.status_icon_definitions` → 延迟炁状态 |
 | `state/unload.svg` | 卸力状态图标 | 64×64 | 蓝绿色圆底与浅色三角图案 | `InGameSettings.status_icon_definitions` → 卸力状态 |
@@ -97,6 +102,11 @@
 | `state/origin_flow_attack.svg` | 被动「炁体源流 · 攻」状态图标 | 64×64 | 暗红圆底与金色上箭头 | `InGameSettings.status_icon_definitions` → `origin_flow_attack` |
 | `state/origin_flow_defense.svg` | 被动「炁体源流 · 防」状态图标 | 64×64 | 深蓝圆底与浅色盾形 | `InGameSettings.status_icon_definitions` → `origin_flow_defense` |
 | `state/five_calamities.svg` | 被动「煞炁五劫」进度图标 | 64×64 | 暗紫圆底与浅色闪电 | `InGameSettings.status_icon_definitions` → `five_calamities` |
+| `state/energy_depletion.svg` | **「能量枯竭」状态图标**（占位：深褐底 + 虚线圈 + 金色裂痕） | 64×64 | 与其它状态图标同一画布与配图口径；**占位，等美术替换** | `CombatIndicatorDefinition.indicator_id = "energy_depletion"` → 玩家状态行 |
+| `state/intent_attack.svg` | 敌人「攻击」意图图标 | 64×64 | 暗红底 + 浅色长剑 | `InGameSettings.intent_icon_definitions` → `attack` |
+| `state/intent_defense.svg` | 敌人「防御」意图图标 | 64×64 | 深蓝底 + 浅色盾轮廓与加号 | `InGameSettings.intent_icon_definitions` → `defense` |
+| `state/intent_buff.svg` | 敌人「增益」意图图标 | 64×64 | 深绿底 + 浅色上箭头 | `InGameSettings.intent_icon_definitions` → `buff` |
+| `state/intent_debuff.svg` | 敌人「减益」意图图标 | 64×64 | 暗紫底 + 浅色倒三角 | `InGameSettings.intent_icon_definitions` → `debuff` |
 | `levels/level{关卡号}_{阶段号}_background.png` | 关卡内**阶段背景**：每个关卡 5 个阶段各一张（1–2 普通敌人、3 精英敌人、4 奇遇、5 领主敌人，见 [`12_levels.md`](12_levels.md)） | 1920×1080 | 纯色 `#E9E1D2`（宣纸米白，画在图片内） | `InGameSettings.background_texture` → `InGame/Background`；**当前固定用 `level0_1`**，关卡与阶段接上传递后改为按当前关卡/阶段取图 |
 | `map/dark_fish_normal.png`、`map/dark_fish_hover.png`、`map/dark_fish_pressed.png` | 深色龙纹阴鱼三态 | 288×395（三张同画布） | 按切割示意下方红圈左半圆弧分割；普通、暖金悬停、加深按下状态烘焙在图内 | `MapSettings.dark_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/DarkFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
 | `map/light_fish_normal.png`、`map/light_fish_hover.png`、`map/light_fish_pressed.png` | 浅色龙纹阳鱼三态 | 291×395（三张同画布） | 按切割示意上方红圈右半圆弧分割；普通、暖金悬停、加深按下状态烘焙在图内 | `MapSettings.light_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/LightFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
@@ -116,8 +126,11 @@
 - **拆开是为了单独改**：轴体与桌面各是一张 PNG、各是一个节点（`Axle` / `Desk`），替换其中一张不会影响另一张；两者装在同一个卷轴 `Control` 里，开合时一起移动。
 - **同一控件的多态贴图必须共用同一画布尺寸**：`menu_button_normal/hover/pressed.png` 同为 400×110，这样三态切换时按钮尺寸不会跳动。将来换正式素材时，三态也要保持同尺寸。
 - **圆形贴图用「正方形画布 + 圆形图形」**：`level_button_normal/hover/pressed.png` 同为 160×160，圆形之外的画布**四角是透明的**，这样按钮在矩形点击区域内仍呈现为圆形。换素材时不要填掉四角透明度，否则圆会变成方块。
-- **画布尺寸与显示尺寸一致**：`menu_button_*.png` 画布 400×110 与 `MenuSettings.button_size` 相同，`level_button_*.png` 画布 160×160 与 `MapSettings.button_size` 相同；按钮按配置尺寸缩放时不会产生拉伸变形。改显示尺寸时同步检查画布比例。
-- **背景画布按设计分辨率**：`menu_background.png`、`mountain_map_background.png`、`sea_map_background.png` 均为 1920×1080，与 `project.godot` 的视口尺寸一致；背景按全屏拉伸填满视口。画布恒等于设计尺寸 1920×1080（见 [`05_ui_hud.md`](05_ui_hud.md) 的「设计空间与拉伸策略」），所以背景画布正好铺满，不会在边缘露出底图。
+- **画布尺寸与显示尺寸一致**：`menu_button_*.png` 画布 400×110 与 `MenuSettings.button_size` 相同，`level_button_*.png` 画布 160×160，显示时缩到 `MapSettings.button_size`（现为 128×128） 相同；按钮按配置尺寸缩放时不会产生拉伸变形。改显示尺寸时同步检查画布比例。
+- **背景画布按设计分辨率**：`menu_background.png`、`mountain_map_background.png`、`sea_map_background.png` 均为 1920×1080，与 `project.godot` 的视口尺寸一致。画布恒等于设计尺寸 1920×1080（见 [`05_ui_hud.md`](05_ui_hud.md) 的「设计空间与拉伸策略」）。
+  - 主界面背景**拉伸填满**视口。
+  - **地图背景只居中、不缩放**（决策 #106）：`MapScreen/Background` 的尺寸恒等于贴图像素尺寸，位置按设计画布居中；如果以后换一张窄于 1920 的地图，两侧会留空——这是**有意**的，不要改成拉伸。
+- **专属按钮贴图不要求画布等于显示尺寸**：`qingqiu_button.png` 画布 1282×507，显示为 448×177（同一比例 2.53），所以不会变形。换素材时保持长宽比一致。
 
 ## 着色器（`assets/shaders/`）
 

@@ -473,6 +473,9 @@ func _refresh_player_status_icons() -> void:
 			"id": "myriad_qi_return_to_origin",
 			"count": _battle.player_attribute_buff_percent,
 		})
+	# 「能量枯竭」：层数 = 本回合还剩几张非被动卡可打出（角色配了出牌数才存在）
+	if _battle.has_energy_depletion():
+		active.append({"id": "energy_depletion", "count": _battle.player_energy_depletion})
 	# 被动卡带来的常驻状态（炁体源流 · 攻 / 防，煞炁五劫进度）
 	if _battle.has_passive_card(Battle.PASSIVE_QI_BODY_ORIGIN_FLOW):
 		if _battle.passive_damage_bonus() > 0:
@@ -490,14 +493,13 @@ func _refresh_player_status_icons() -> void:
 			"id": "five_calamities",
 			"count": _battle.passive_calamity_progress(),
 		})
-	_refresh_indicator_row(status_icons, in_game_settings.status_icon_definitions,
+	# 玩家状态图标**竖排**在角色左侧，从上到下（决策 #108）
+	_refresh_indicator_column(status_icons, in_game_settings.status_icon_definitions,
 		active, in_game_settings.status_icon_size, in_game_settings.status_icon_gap,
 		in_game_settings.status_count_font_size)
-	var row_width := float(active.size()) * in_game_settings.status_icon_size.x \
-		+ maxf(0.0, float(active.size() - 1) * in_game_settings.status_icon_gap)
 	status_icons.position = Vector2(
-		(_player.size.x - row_width) / 2.0,
-		-in_game_settings.status_icon_size.y - in_game_settings.player_status_vertical_gap)
+		-(in_game_settings.status_icon_size.x + in_game_settings.player_status_side_gap),
+		in_game_settings.player_status_vertical_gap)
 	status_icons.visible = not active.is_empty()
 
 
@@ -519,6 +521,28 @@ func _refresh_indicator_row(container: Control,
 		var icon := _create_indicator_icon(definition, int(active[index]["count"]),
 			icon_size, count_font_size)
 		icon.position.x = float(index) * (icon_size.x + gap)
+		container.add_child(icon)
+
+
+## 与 `_refresh_indicator_row()` 同样的内容，但**从上到下**排成一列（玩家状态图标用它）。
+func _refresh_indicator_column(container: Control,
+		definitions: Array[CombatIndicatorDefinition], active: Array[Dictionary],
+		icon_size: Vector2, gap: float, count_font_size: int) -> void:
+	for child in container.get_children():
+		container.remove_child(child)
+		child.queue_free()
+	var column_height := float(active.size()) * icon_size.y \
+		+ maxf(0.0, float(active.size() - 1) * gap)
+	container.size = Vector2(icon_size.x, column_height)
+	for index in active.size():
+		var indicator_id: String = active[index]["id"]
+		var definition := _find_indicator_definition(definitions, indicator_id)
+		if definition == null:
+			push_error("缺少状态图标定义：%s。" % indicator_id)
+			continue
+		var icon := _create_indicator_icon(definition, int(active[index]["count"]),
+			icon_size, count_font_size)
+		icon.position.y = float(index) * (icon_size.y + gap)
 		container.add_child(icon)
 
 

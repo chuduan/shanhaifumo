@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="InGameSettings" load_steps=68 format=3]
+[gd_resource type="Resource" script_class="InGameSettings" load_steps=70 format=3]
 
 [ext_resource type="Script" path="res://scripts/in_game_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/hud_slot_definition.gd" id="2_hud_slot"]
@@ -28,14 +28,14 @@
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/crosshair_snap_placeholder.png" id="26_crosshair_snap"]
 [ext_resource type="PackedScene" path="res://scenes/Card.tscn" id="27_card_scene"]
 [ext_resource type="Script" path="res://scripts/combat_indicator_definition.gd" id="28_indicator"]
-[ext_resource type="Texture2D" path="res://assets/textures/state/labor.png" id="29_state_labor"]
-[ext_resource type="Texture2D" path="res://assets/textures/state/weak.png" id="30_state_weak"]
-[ext_resource type="Texture2D" path="res://assets/textures/state/shield.png" id="31_state_shield"]
-[ext_resource type="Texture2D" path="res://assets/textures/state/stun.png" id="32_state_stun"]
-[ext_resource type="Texture2D" path="res://assets/textures/state/intent_attack.png" id="33_intent_attack"]
-[ext_resource type="Texture2D" path="res://assets/textures/state/intent_defense.png" id="34_intent_defense"]
-[ext_resource type="Texture2D" path="res://assets/textures/state/intent_buff.png" id="35_intent_buff"]
-[ext_resource type="Texture2D" path="res://assets/textures/state/intent_debuff.png" id="36_intent_debuff"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/labor.svg" id="29_state_labor"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/weak.svg" id="30_state_weak"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/shield.svg" id="31_state_shield"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/stun.svg" id="32_state_stun"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/intent_attack.svg" id="33_intent_attack"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/intent_defense.svg" id="34_intent_defense"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/intent_buff.svg" id="35_intent_buff"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/intent_debuff.svg" id="36_intent_debuff"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/bleed.svg" id="37_state_bleed"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/dantian.svg" id="38_state_dantian"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/unload.svg" id="39_state_unload"]
@@ -43,6 +43,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/state/origin_flow_attack.svg" id="42_state_origin_flow_attack"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/origin_flow_defense.svg" id="43_state_origin_flow_defense"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/five_calamities.svg" id="44_state_five_calamities"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/energy_depletion.svg" id="45_state_energy_depletion"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/deck_editor_selected.svg" id="41_discard_confirm"]
 
 [sub_resource type="Resource" id="HudSlot_deck"]
@@ -281,6 +282,14 @@ description = "炁体源流带来的伤害减免，随持有的炁增加。"
 icon_texture = ExtResource("43_state_origin_flow_defense")
 category = 0
 
+[sub_resource type="Resource" id="StateIcon_energy_depletion"]
+script = ExtResource("28_indicator")
+indicator_id = "energy_depletion"
+display_name = "能量枯竭"
+description = "你还能打出卡牌的数量；每打出一张非被动卡减 1 层，为 0 时无法再出牌。回合开始时恢复。"
+icon_texture = ExtResource("45_state_energy_depletion")
+category = 1
+
 [sub_resource type="Resource" id="StateIcon_five_calamities"]
 script = ExtResource("28_indicator")
 indicator_id = "five_calamities"
@@ -351,10 +360,11 @@ enemy_health_bar_fill_color = Color(0.701961, 0.14902, 0.12549, 1)
 enemy_health_bar_text_color = Color(0.968627, 0.945098, 0.909804, 1)
 enemy_health_bar_border_width = 1
 enemy_health_bar_font_size = 16
-status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_unload"), SubResource("StateIcon_attribute_buff"), SubResource("StateIcon_origin_flow_attack"), SubResource("StateIcon_origin_flow_defense"), SubResource("StateIcon_five_calamities")])
+status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_unload"), SubResource("StateIcon_attribute_buff"), SubResource("StateIcon_origin_flow_attack"), SubResource("StateIcon_origin_flow_defense"), SubResource("StateIcon_five_calamities"), SubResource("StateIcon_energy_depletion")])
 intent_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("IntentIcon_attack"), SubResource("IntentIcon_defense"), SubResource("IntentIcon_buff"), SubResource("IntentIcon_debuff"), SubResource("IntentIcon_stun")])
 status_icon_size = Vector2(32, 32)
 status_icon_gap = 8.0
+player_status_side_gap = 12.0
 player_status_vertical_gap = 8.0
 enemy_status_vertical_gap = 4.0
 intent_icon_size = Vector2(64, 64)
@@ -408,7 +418,7 @@ discard_prompt_color = Color(0.968627, 0.945098, 0.909804, 1)
 discard_prompt_outline_color = Color(0.141176, 0.109804, 0.101961, 1)
 discard_prompt_outline_size = 6
 discard_confirm_texture = ExtResource("41_discard_confirm")
-discard_confirm_rect = Rect2(1740, 180, 120, 120)
+discard_confirm_rect = Rect2(1730, 724, 120, 120)
 discard_confirm_hover_modulate = Color(1.25, 1.25, 1.25, 1)
 discard_confirm_pressed_modulate = Color(0.75, 0.75, 0.75, 1)
 discard_confirm_tooltip_text = "确认丢弃选中的卡牌"

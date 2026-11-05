@@ -19,13 +19,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/map/level_button_normal.png" id="10_button_normal"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/level_button_hover.png" id="11_button_hover"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/level_button_pressed.png" id="12_button_pressed"]
-
-[sub_resource type="Resource" id="LevelButtonDefinition_mountain_0"]
-script = ExtResource("3_level_button_definition")
-button_id = "Level0Button"
-level_number = 0
-button_position = Vector2(310, 250)
-target_scene_path = "res://scenes/RoleSelect.tscn"
+[ext_resource type="Texture2D" path="res://assets/textures/map/qingqiu_button.png" id="22_qingqiu_button"]
 
 [sub_resource type="Resource" id="Encounter_mountain_1_stage_1"]
 script = ExtResource("19_level_encounter_definition")
@@ -47,11 +41,32 @@ script = ExtResource("20_level_event_definition")
 stage_number = 4
 event = ExtResource("21_lushu_event")
 
+[sub_resource type="Resource" id="LevelButtonDefinition_sea_0"]
+script = ExtResource("3_level_button_definition")
+button_id = "SeaLevel0Button"
+level_number = 0
+button_position = Vector2(960, 540)
+target_scene_path = "res://scenes/RoleSelect.tscn"
+
+[sub_resource type="Resource" id="LevelButtonDefinition_mountain_0"]
+script = ExtResource("3_level_button_definition")
+button_id = "Level0Button"
+level_number = 0
+display_name = "太山枯壤"
+scripture_name = "东山经"
+button_position = Vector2(1560, 300)
+target_scene_path = "res://scenes/RoleSelect.tscn"
+
 [sub_resource type="Resource" id="LevelButtonDefinition_mountain_1"]
 script = ExtResource("3_level_button_definition")
 button_id = "Level1Button"
 level_number = 1
-button_position = Vector2(570, 250)
+display_name = "青丘密林"
+scripture_name = "南山经"
+button_position = Vector2(560, 810)
+texture_normal = ExtResource("22_qingqiu_button")
+button_size = Vector2(448, 177)
+hide_number = true
 target_scene_path = "res://scenes/RoleSelect.tscn"
 encounters = Array[ExtResource("19_level_encounter_definition")]([SubResource("Encounter_mountain_1_stage_1"), SubResource("Encounter_mountain_1_stage_2"), SubResource("Encounter_mountain_1_stage_3")])
 events = Array[ExtResource("20_level_event_definition")]([SubResource("Event_mountain_1_stage_4")])
@@ -60,35 +75,27 @@ events = Array[ExtResource("20_level_event_definition")]([SubResource("Event_mou
 script = ExtResource("3_level_button_definition")
 button_id = "Level2Button"
 level_number = 2
-button_position = Vector2(830, 250)
+display_name = "风岩石林"
+scripture_name = "西山经"
+button_position = Vector2(320, 250)
 target_scene_path = "res://scenes/RoleSelect.tscn"
 
 [sub_resource type="Resource" id="LevelButtonDefinition_mountain_3"]
 script = ExtResource("3_level_button_definition")
 button_id = "Level3Button"
 level_number = 3
-button_position = Vector2(1090, 250)
+display_name = "泑泽水渊"
+scripture_name = "北山经"
+button_position = Vector2(1080, 200)
 target_scene_path = "res://scenes/RoleSelect.tscn"
 
 [sub_resource type="Resource" id="LevelButtonDefinition_mountain_4"]
 script = ExtResource("3_level_button_definition")
 button_id = "Level4Button"
 level_number = 4
-button_position = Vector2(1350, 250)
-target_scene_path = "res://scenes/RoleSelect.tscn"
-
-[sub_resource type="Resource" id="LevelButtonDefinition_mountain_5"]
-script = ExtResource("3_level_button_definition")
-button_id = "Level5Button"
-level_number = 5
-button_position = Vector2(1610, 250)
-target_scene_path = "res://scenes/RoleSelect.tscn"
-
-[sub_resource type="Resource" id="LevelButtonDefinition_sea_0"]
-script = ExtResource("3_level_button_definition")
-button_id = "SeaLevel0Button"
-level_number = 0
-button_position = Vector2(960, 540)
+display_name = "枯山荒谷"
+scripture_name = "中山经"
+button_position = Vector2(900, 560)
 target_scene_path = "res://scenes/RoleSelect.tscn"
 
 [sub_resource type="Resource" id="MapDefinition_mountain"]
@@ -96,7 +103,7 @@ script = ExtResource("2_map_definition")
 map_id = "mountain"
 background_texture = ExtResource("8_mountain_background")
 entry_fish = 1
-level_buttons = Array[ExtResource("3_level_button_definition")]([SubResource("LevelButtonDefinition_mountain_0"), SubResource("LevelButtonDefinition_mountain_1"), SubResource("LevelButtonDefinition_mountain_2"), SubResource("LevelButtonDefinition_mountain_3"), SubResource("LevelButtonDefinition_mountain_4"), SubResource("LevelButtonDefinition_mountain_5")])
+level_buttons = Array[ExtResource("3_level_button_definition")]([SubResource("LevelButtonDefinition_mountain_0"), SubResource("LevelButtonDefinition_mountain_1"), SubResource("LevelButtonDefinition_mountain_2"), SubResource("LevelButtonDefinition_mountain_3"), SubResource("LevelButtonDefinition_mountain_4")])
 
 [sub_resource type="Resource" id="MapDefinition_sea"]
 script = ExtResource("2_map_definition")
@@ -125,7 +132,7 @@ fish_rotation_duration = 0.5
 button_texture_normal = ExtResource("10_button_normal")
 button_texture_hover = ExtResource("11_button_hover")
 button_texture_pressed = ExtResource("12_button_pressed")
-button_size = Vector2(160, 160)
-number_font_size = 48
+button_size = Vector2(128, 128)
+number_font_size = 40
 number_text_color = Color(0.929412, 0.901961, 0.839216, 1)
 maps = Array[ExtResource("2_map_definition")]([SubResource("MapDefinition_mountain"), SubResource("MapDefinition_sea")])

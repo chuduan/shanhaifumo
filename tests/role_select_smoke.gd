@@ -36,7 +36,7 @@ func _run_test() -> void:
 	assert(yunlan.ingame_texture != null, "云岚缺少局内形象贴图")
 	# 卡组数量是**角色属性**（决策 #103）：云岚 10 种非被动卡
 	assert(yunlan.required_active_card_count == 10, "云岚的卡组数量应是 10")
-	assert(yunlan.max_cards_per_turn == 0, "云岚没有每回合出牌上限")
+	assert(yunlan.max_cards_per_turn == 3, "云岚每回合最多打出 3 张牌（设定：出牌数 3）")
 	assert(yunlan.secondary_energy_name.is_empty(), "云岚只有一种能量（炁）")
 
 	# ---- 第 2 位：无极（wuji）----

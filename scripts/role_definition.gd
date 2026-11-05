@@ -59,8 +59,9 @@ class_name RoleDefinition
 ## （全局默认 10）。被动卡张数仍是全局的 `required_passive_count`（1 张）。
 @export var required_active_card_count: int = 0
 
-## **每个玩家回合最多打出的非被动卡张数**；0 表示不限制（无极 = 3）。
-## 打满之后手牌变灰不可出，但「回合结束」仍然可以点（见 [`04_combat.md`]）。
+## **出牌数**：每个玩家回合最多打出的非被动卡张数；0 表示不限制（不会获得「能量枯竭」状态）。
+## 它同时是「能量枯竭」状态每回合开始时恢复到的层数（见 [`02_entities.md`] 的状态约定），
+## 打满之后手牌变灰不可出，但「回合结束」仍然可以点。
 @export var max_cards_per_turn: int = 0
 
 ## 简介（模板描述面板里的「简介」）。

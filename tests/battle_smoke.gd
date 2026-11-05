@@ -240,6 +240,16 @@ func _run_test() -> void:
 	assert(dual.extracted_points_of_kind(1) == 0, "阳的待注入点数应清零")
 	assert(not dual.cancel_extraction(1), "阳已经没有待注入的点数了")
 
+	# ---- 「能量枯竭」（决策 #105）：层数 = 本回合还能打几张 ----
+	assert(dual.has_energy_depletion(), "配了出牌数的角色应带能量枯竭")
+	assert(dual.cards_per_turn() == 3, "无极的出牌数是 3")
+	assert(dual.player_energy_depletion == 3, "开局层数应等于出牌数（实际 %d）"
+		% dual.player_energy_depletion)
+	var combat_rules := load("res://data/combat_rules.tres") as CombatRules
+	assert(combat_rules != null)
+	assert(not combat_rules.negative_player_status_ids.has("energy_depletion"),
+		"能量枯竭不可移除：不在可被静炁凝神移除的负面状态列表里")
+
 	# ---- 每回合出牌上限：打满 3 张后不能再出 ----
 	assert(dual.can_play_more_cards(), "开局还能出牌")
 	for played in 3:
@@ -247,6 +257,8 @@ func _run_test() -> void:
 		assert(dual.begin_aim(next_card), "第 %d 张应能拿起" % (played + 1))
 		assert(dual.release_aim(null), "第 %d 张应能打出" % (played + 1))
 		assert(dual.played_cards_this_turn() == played + 1)
+		assert(dual.player_energy_depletion == 3 - (played + 1),
+			"每打出一张应少一层能量枯竭（实际 %d）" % dual.player_energy_depletion)
 	assert(not dual.can_play_more_cards(), "打满 3 张后本回合不能再出牌")
 	var blocked: CardDefinition = dual.piles.hand.get_cards()[0]
 	var hand_before_limit: int = dual.hand_size()
@@ -262,6 +274,8 @@ func _run_test() -> void:
 	while not dual.is_playable() and dual.phase != Battle.Phase.FINISHED:
 		break
 	assert(dual.played_cards_this_turn() == 0, "新回合的出牌计数应清零")
+	assert(dual.player_energy_depletion == 3, "回合开始时能量枯竭应恢复到出牌数（实际 %d）"
+		% dual.player_energy_depletion)
 	assert(dual.can_play_more_cards(), "新回合又可以出牌了")
 
 	print("Battle smoke test passed.")

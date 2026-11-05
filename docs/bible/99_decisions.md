@@ -857,3 +857,33 @@
 - **决策内容：**(1) 角色**剪影不做抠图**，直接用 `待加入/` 里的原图（**保留背景**的光晕 / 云纹 / 八卦纹），只缩放到 1024×1024 存成 `assets/textures/roles/<role_id>_cut.png`；此前 #103 里「剪影抠背景做真透明」的做法作废。局内形象仍保留透明底（棋盘格假透明与水印照旧去掉）。(2) `assets/textures/cards/wuji/card_frame.png` **确认是无极的卡牌外框**，接进 `RoleDefinition.card_frame_texture`，不再当作无用文件。(3) `待加入/` 目录随本次改动一并提交。
 - **理由：**用户明确要求「角色剪影直接使用待加入中的（含背景）」，并说明「待加入」一并提交、`cards/wuji/card_frame.png` 不要删——那是无极的卡牌外框。
 - **影响：**重生成 `assets/textures/roles/yunlan_cut.png`（1024×1024，含背景）、`assets/textures/roles/wuji_cut.png`（同上）；`data/roles/wuji.tres`（新增 `card_frame_texture`）；测试 `role_select_smoke`（无极现在**已有**卡牌外框的断言）；Bible 同步 `11_assets.md`（两张剪影改为「保留原背景」、新增 `cards/wuji/card_frame.png` 一行、更新 `roles/wuji.tres` 说明）、`14_roles.md`（「无极的待补项」移除卡牌外框、补上外框已就位）。验证：`--import` 后跑 `role_select` / `in_game` / `deck_editor` / `card_view` 四项，全部 `test passed`。
+
+## 决策 #105 — 2026-11-05
+
+- **决策内容：**把上一轮临时实现成「每回合出牌计数」的机制升级为正式状态 **「能量枯竭」**，并给两个角色都配上**出牌数**：① `states.md` 的「能量枯竭」X —— 负面、**不可移除**、每打出一张卡牌 X-1、X==0 时无法打出卡牌、回合开始时恢复到**出牌数**；② `roles.md` 新增「出牌数」字段，云岚 `3`、无极 `3`；③ 运行时用 `Battle.player_energy_depletion` 承载层数（= 本回合还能打几张非被动卡），由 `RoleDefinition.max_cards_per_turn` 决定开局与每回合开始恢复的层数，`can_play_more_cards()` 改为看层数，出牌成功时 `_consume_energy_depletion()` 减 1；④ 局内新增 `energy_depletion` 状态图标（占位 SVG），层数显示在图标右下角。
+- **理由：**用户在 [`../setting/roles.md`](../setting/roles.md) 增加「出牌数」（云岚 3 / 无极 3），并在 [`../setting/states.md`](../setting/states.md) 增加「能量枯竭」描述这个上限。逐项由用户确认：**只挂在玩家身上**（层数取角色出牌数，敌人不适用）；「不可移除」指**不被静炁凝神这类移除负面状态的效果移除**，但**回合开始仍按出牌数重置**；**云岚也照设定限制 3 张**（抽 4 打 3 是新的手感）；**要显示状态图标**（先出占位 SVG）。
+- **影响：**`scripts/battle.gd`（新增 `player_energy_depletion`、`cards_per_turn()` / `has_energy_depletion()` / `_cards_per_turn()` / `_consume_energy_depletion()`；`can_play_more_cards()` 改看层数；开局与玩家回合开始重置层数）、`scripts/in_game.gd`（状态图标行加入 `energy_depletion`）、`scripts/role_definition.gd`（`max_cards_per_turn` 注释改为「出牌数」并说明它是能量枯竭的层数来源）、`data/roles/yunlan.tres`（`max_cards_per_turn = 3`）、`data/in_game_settings.tres`（新增 `StateIcon_energy_depletion` 与 ext_resource）、新增 `assets/textures/state/energy_depletion.svg`（占位）；测试 `battle_smoke`（层数开局 = 出牌数、逐张递减、回合开始恢复、`energy_depletion` 不在可移除列表）、`combat_indicators_smoke`（状态图标 12 个、能量枯竭负面且有名称、玩家状态行计数随常驻状态调整）、`role_select_smoke`（云岚出牌数 3）；Bible 同步 `02_entities.md`（逐状态约定 + 实现现状）、`03_rules.md`、`14_roles.md`、`08_naming.md`、`11_assets.md`、`05_ui_hud/battle.md`、`05_ui_hud/status.md`、`_index.md`。验证：`--import` 后跑完整 19 项冒烟测试，19/19 `test passed`。`docs/setting/` 下两份草稿未被改写。
+
+## 决策 #106 — 2026-11-05
+
+- **决策内容：**(1) 「山经」地图换成用户提供的**山海长卷**（`mountain_map_background.png`，1920×1080），**不做任何修改**，按**原始像素居中**摆在画布上；贴图窄于画布时两侧留空是有意的，不改拉伸。(2) 山经关卡由 0–5 共 6 关改为 **0–4 共 5 关**，每关一个按钮，名字与分卷如下：`0` 太山枯壤【东山经】、`1` 青丘密林【南山经】、`2` 风岩石林【西山经】、`3` 泑泽水渊【北山经】、`4` 枯山荒谷【中山经】；按钮散落在画卷对应的地貌区域（右上荒原 / 左下密林 / 左上石林 / 上方水域 / 中央焦土），不再统一排成一行。(3) `LevelButtonDefinition` 新增 `display_name`、`scripture_name`、`texture_normal`、`button_size`、`hide_number` 五个字段，让**每一关都可以有自己的按钮贴图**；`texture_normal` 为空时回落通用圆圈 + 数字。(4) 关卡 `1` 用用户提供的**青丘密林画卷按钮**（`qingqiu_button.png`，1282×507 显示为 560×221，`hide_number = true`，因为贴图自带关卡名），其余四关先做占位。(5) 关卡按钮的命中掩码从「全局一份」改为按「贴图 + 显示尺寸」缓存，专属贴图各自按自己的 alpha 建掩码。
+- **理由：**用户要求「将这张图片作为山经地图，不要作任何修改，直接放在屏幕中心，两侧若有空白区域先不管」「将山经关卡改为 0-4 关」并给出五关与山海经五卷的对应关系、「为每一关添加单独按钮，先做占位，将青丘密林按钮作为 level1 按钮」。
+- **影响：**`assets/textures/map/mountain_map_background.png`（换成新美术）、新增 `assets/textures/map/qingqiu_button.png`；`data/map_settings.tres`（山经 5 个关卡按钮的名字 / 分卷 / 坐标 / 按钮贴图；删掉第 6 关）；`scripts/level_button_definition.gd`（5 个新字段）、`scripts/map_screen.gd`（`CANVAS_SIZE` + `_apply_background_layout()` 背景居中；`_create_level_button` 支持专属贴图 / 尺寸 / 隐藏数字 / 悬浮提示；`_get_button_click_mask()` 按贴图与尺寸缓存掩码）；测试 `map_screen_smoke`（5 关名单与分卷、只有第 1 关有专属贴图、掩码共用规则）与 `map_switch_smoke`（去掉「按钮整行必须在鱼上方」的旧规则，改为断言按钮完整落在画布内）；Bible 同步 `12_levels.md`（关卡名单表 + 编号表 + 待定）、`05_ui_hud/map.md`、`11_assets.md`、`08_naming.md`、`_index.md`。验证：`--import` 后跑 `map_screen` / `map_switch` 与完整 19 项冒烟测试，全部 `test passed`；另用临时截图工具核对开卷终态，画卷铺满、五个按钮落在对应地貌、青丘密林画卷显示正常（截图工具已删除）。`docs/setting/` 未改写。
+
+## 决策 #107 — 2026-11-05
+
+- **决策内容：**地图界面的关卡按钮整体**缩小 20%**：占位圆圈 `MapSettings.button_size` 由 `160×160` 改为 `128×128`、数字字号 `48` → `40`；青丘密林的画卷按钮（`btn_scale` 保持等比）由 `560×221` 改为 `448×177`。按钮的 `button_position` 是**圆心**，所以位置不变、仍落在同一块地貌上。
+- **理由：**用户看过实机截图后要求「将按钮缩小一点」——原来的牌匾与圆圈在长卷上偏大，压住了地貌细节。
+- **影响：**`data/map_settings.tres`（`button_size` / `number_font_size` / 青丘的 `button_size`）、`scripts/map_settings.gd`（两个 `@export` 的默认值同步）；`05_ui_hud/map.md`、`11_assets.md` 里记载的显示尺寸同步更新。验证：`--import` 后跑 `map_screen` / `map_switch` 两个冒烟测试通过（按钮尺寸断言都从配置派生，无需改测试）；另用临时截图工具核对开卷终态（截图工具已删除）。
+
+## 决策 #108 — 2026-11-05
+
+- **决策内容：**(1) 玩家状态图标改为**竖排在角色左侧、从上到下**（原来横排在角色上方）：图标列左沿距角色左沿 `player_status_side_gap`（新增配置，12px）、顶端距角色顶部 `player_status_vertical_gap`（8px）、图标间距仍用 `status_icon_gap`；新增 `_refresh_indicator_column()`，敌人状态仍走 `_refresh_indicator_row()` 横排。(2) `assets/textures/state/` 下最后 8 张**纯色圆占位**换成带图形的 64×64 SVG：`labor`（双环锁链）、`weak`（下箭头）、`shield`（盾牌 + 横条）、`stun`（旋转弧线 + 星）、`intent_attack`（长剑）、`intent_defense`（盾轮廓 + 加号）、`intent_buff`（上箭头）、`intent_debuff`（倒三角）。底色沿用原纯色，图形用浅色，与已有状态图标同一画风。
+- **理由：**用户要求「将玩家的状态图标改为在角色左侧从上到下排列，为 state/ 目录下的各种纯色贴图设计简单图标」——横排会压在角色上方、与奥义/能量圆圈争位置；纯色圆块也看不出是什么状态。
+- **影响：**`scripts/in_game.gd`（`_refresh_indicator_column()`、`_refresh_player_status_icons()` 改用竖排与新的左侧定位）、`scripts/in_game_settings.gd`（新增 `player_status_side_gap`，`player_status_vertical_gap` 语义改为「列顶端距角色顶部」）、`data/in_game_settings.tres`（新配置项 + 8 个 `ext_resource` 从 `.png` 改为 `.svg`）；新增 `assets/textures/state/{labor,weak,shield,stun,intent_attack,intent_defense,intent_buff,intent_debuff}.svg`，删除对应的 8 张纯色 PNG 及其 `.import`（引用只有 `in_game_settings.tres` 一处，已改完）；测试 `combat_indicators_smoke`（新增「在角色左侧 / x 相同 / 自上而下有序 / 不越出屏幕」四条断言）；Bible 同步 `05_ui_hud/battle.md`、`11_assets.md`（`state/` 目录说明 + 8 行新条目）、`08_naming.md`。验证：`--import` 后跑 `combat_indicators` / `in_game` / `enemy_health_bar` / `enemy_combat` / `card_effects` / `battle` 六项通过，最后跑完整 19 项通过；另用临时截图工具核对竖排实机效果（8 个状态图标清晰可辨，截图工具已删除）。
+
+## 决策 #109 — 2026-11-05
+
+- **决策内容：**弃牌阶段的「√」确认按钮从屏幕**右侧上方**（`(1740, 180) 120×120`）移到「回合结束」按钮**正上方、水平居中**（`(1730, 724) 120×120`，两者间距 16px，不重叠）。它仍然排在 `DiscardLayer`（最上层）里、不参与弃牌阶段的压暗。
+- **理由：**用户要求「将弃牌阶段的按钮放在回合结束按钮附近」——确认丢弃这一步和「结束回合」是同一个操作序列，放在右下角那一带视线不用来回跑；原位置在右上方，离玩家实际点击的「回合结束」很远。
+- **影响：**`data/in_game_settings.tres` 与 `scripts/in_game_settings.gd`（`discard_confirm_rect` 及其注释）；测试 `discard_phase_smoke`（原来断言「确认按钮应在屏幕右侧」，改为四条：与「回合结束」水平居中对齐 / 在它上方且不重叠 / 间距 ≤64px / 不压住 `hand_area_rect`）；`05_ui_hud/battle.md` 的弃牌阶段表格同步。验证：`--import` 后跑 `discard_phase_smoke` 通过，再跑完整 19 项通过；另用临时截图工具核对实机位置（确认按钮正好落在「第 1 回合结束」上方，截图工具已删除）。

@@ -9,12 +9,17 @@ enum MapState {
 	OPEN,
 }
 
+## 设计画布尺寸。地图背景按**原始像素**居中摆放，居中要算的就是这块画布（见 `05_ui_hud.md` 的设计空间规则）。
+const CANVAS_SIZE := Vector2(1920, 1080)
+
 @export var map_settings: MapSettings
 
 var _state: MapState = MapState.CLOSED
 var _current_map_index: int = -1
 var _is_animating: bool = false
 var _level_button_click_mask: BitMap
+## 关卡按钮的命中掩码缓存，键 = 「贴图实例 + 显示尺寸」（见 `_get_button_click_mask()`）。
+var _button_click_masks: Dictionary = {}
 
 var _background: TextureRect
 var _level_button_layer: Control
@@ -57,10 +62,20 @@ func _build_background() -> void:
 	_background = TextureRect.new()
 	_background.name = "Background"
 	_background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	# 地图按**原始像素**画：不缩放、不裁剪，只把贴图居中（见 `_apply_background_layout()`）。
 	_background.stretch_mode = TextureRect.STRETCH_SCALE
 	_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_background)
+
+
+## 地图贴图**原样摆在画布中心**：尺寸取贴图自身的像素尺寸，位置按设计画布居中。
+## 贴图比画布窄时两侧会留空——这是**有意的**（用户要求先不管空白），不要改成拉伸填满。
+func _apply_background_layout() -> void:
+	var texture_size := Vector2.ZERO
+	if _background.texture != null:
+		texture_size = _background.texture.get_size()
+	_background.size = texture_size
+	_background.position = ((CANVAS_SIZE - texture_size) * 0.5).round()
 
 
 func _build_level_button_layer() -> void:
@@ -143,11 +158,15 @@ func _create_fish(node_name: String, normal: Texture2D, hover: Texture2D,
 	return fish
 
 
-## 关卡按钮共用同一张普通态贴图，掩码只建一次并缓存；全地图切换时复用。
-func _get_level_button_click_mask() -> BitMap:
-	if _level_button_click_mask == null:
-		_level_button_click_mask = ClickMask.from_texture(map_settings.button_texture_normal)
-	return _level_button_click_mask
+## 关卡按钮的圆形占位贴图共用同一个掩码实例；专属贴图按自己的 alpha 与显示尺寸单独建。
+## 缓存键是「贴图实例 + 显示尺寸」——同一张贴图缩放成不同尺寸时采样点不同，不能复用。
+func _get_button_click_mask(texture: Texture2D, display_size: Vector2) -> BitMap:
+	if texture == null:
+		return null
+	var key := "%d|%s" % [texture.get_instance_id(), display_size]
+	if not _button_click_masks.has(key):
+		_button_click_masks[key] = ClickMask.from_texture(texture, display_size)
+	return _button_click_masks[key]
 
 
 func _fish_symbol_position(offset_in_symbol: Vector2) -> Vector2:
@@ -218,6 +237,7 @@ func _set_map_content(index: int) -> void:
 		return
 	var map_definition: MapDefinition = map_settings.maps[index]
 	_background.texture = map_definition.background_texture
+	_apply_background_layout()
 	for child in _level_button_layer.get_children():
 		_level_button_layer.remove_child(child)
 		child.queue_free()
@@ -228,18 +248,30 @@ func _set_map_content(index: int) -> void:
 func _create_level_button(definition: LevelButtonDefinition) -> TextureButton:
 	var button := TextureButton.new()
 	button.name = definition.button_id
-	button.texture_normal = map_settings.button_texture_normal
-	button.texture_hover = map_settings.button_texture_hover
-	button.texture_pressed = map_settings.button_texture_pressed
+	# 专属贴图（例如青丘密林的画卷）优先；没有就用通用占位圆圈 + 数字。
+	var has_custom_texture := definition.texture_normal != null
+	var display_size := definition.button_size if definition.button_size.x > 0.0 \
+		else map_settings.button_size
+	button.texture_normal = definition.texture_normal if has_custom_texture \
+		else map_settings.button_texture_normal
+	button.texture_hover = definition.texture_normal if has_custom_texture \
+		else map_settings.button_texture_hover
+	button.texture_pressed = definition.texture_normal if has_custom_texture \
+		else map_settings.button_texture_pressed
 	button.ignore_texture_size = true
 	button.stretch_mode = TextureButton.STRETCH_SCALE
-	button.texture_click_mask = _get_level_button_click_mask()
-	button.custom_minimum_size = map_settings.button_size
-	button.size = map_settings.button_size
+	button.texture_click_mask = _get_button_click_mask(button.texture_normal, display_size)
+	button.custom_minimum_size = display_size
+	button.size = display_size
 	# 配置里给的是圆心坐标，而节点 position 指左上角，所以左上角要往回转半个尺寸。
-	button.position = definition.button_position - map_settings.button_size * 0.5
+	button.position = definition.button_position - display_size * 0.5
+	if not definition.display_name.is_empty():
+		button.tooltip_text = "%s【%s】" % [definition.display_name,
+			definition.scripture_name] if not definition.scripture_name.is_empty() \
+			else definition.display_name
 	button.pressed.connect(_on_level_button_pressed.bind(definition))
-	button.add_child(_create_button_label(definition))
+	if not definition.hide_number:
+		button.add_child(_create_button_label(definition))
 	return button
 
 

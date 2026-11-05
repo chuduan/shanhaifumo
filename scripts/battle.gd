@@ -59,8 +59,7 @@ var temporary_energy: int = 0
 ## 角色只有一种能量时它恒为 0（见 `has_secondary_energy()`）。
 var secondary_energy: int = 0
 
-## 本回合已经打出的**非被动卡**张数；玩家回合开始时清零，用于角色的
-## 「每回合最多打 N 张」限制（`RoleDefinition.max_cards_per_turn`，0 = 不限）。
+## 本回合已经打出的**非被动卡**张数；由「能量枯竭」的剩余层数反推，玩家回合开始时清零。
 var cards_played_this_turn: int = 0
 
 ## 当前轮数，从 1 开始。
@@ -93,6 +92,12 @@ var player_unload_percent: int = 0
 var player_attribute_buff_percent: int = 0
 ## 下个玩家回合开始时获得的炁。
 var pending_energy: int = 0
+
+## **能量枯竭**的层数 = 本回合**还剩几张非被动卡可以打出**（见 [`02_entities.md`] 的状态约定）。
+## 开局与每个玩家回合开始时重置为角色的**出牌数**（`RoleDefinition.max_cards_per_turn`），
+## 每成功打出一张非被动卡减 1，减到 0 就不能再出牌。角色没有出牌数时它为 0 且**不构成限制**。
+## **不可移除**：它不在 `CombatRules.negative_player_status_ids` 里，所以「静炁凝神」不会选中它。
+var player_energy_depletion: int = 0
 
 ## 本场战斗装配的**被动卡**（来自卡组的 `passive_card`，不进入牌堆）。
 var passive_card: CardDefinition
@@ -173,6 +178,7 @@ func start(new_role: RoleDefinition,
 	temporary_energy = 0
 	secondary_energy = role.secondary_starting_energy if role != null else 0
 	cards_played_this_turn = 0
+	player_energy_depletion = _cards_per_turn()
 	_ultimate_used_round = -1
 	_active_target_index = -1
 	passive_card = starting_deck.passive_card if starting_deck != null else null
@@ -222,7 +228,7 @@ func play_card(card: CardDefinition) -> bool:
 	if not piles.play_card(card):
 		return false
 	var injected := _extracted_points
-	cards_played_this_turn += 1
+	_consume_energy_depletion()
 	last_damage = 0
 	_log("打出「%s」（注入 %d 点%s）。" % [
 		card.display_name, injected, _energy_name()])
@@ -336,7 +342,7 @@ func release_aim(target: Node = null, target_index: int = -1) -> bool:
 		return false
 	var injected := _extracted_points
 	_aimed_card = null
-	cards_played_this_turn += 1
+	_consume_energy_depletion()
 	_active_target_index = target_index
 	last_damage = 0
 	_log("对%s释放「%s」（注入 %d 点）。" % [
@@ -465,16 +471,42 @@ func extracted_points_of_kind(kind: int) -> int:
 	return _extracted_energy_kinds.count(kind)
 
 
-## 本回合还能不能再打出一张非被动卡。`RoleDefinition.max_cards_per_turn` 为 0 表示不限制。
+## 本回合还能不能再打出一张非被动卡（「能量枯竭」还有层数才行）。
 func can_play_more_cards() -> bool:
-	if role == null or role.max_cards_per_turn <= 0:
+	if _cards_per_turn() <= 0:
 		return true
-	return cards_played_this_turn < role.max_cards_per_turn
+	return player_energy_depletion > 0
 
 
 ## 本回合已经打出的非被动卡张数（玩家回合开始时清零）。
 func played_cards_this_turn() -> int:
 	return cards_played_this_turn
+
+
+## 角色的**出牌数**（每回合能打出的非被动卡张数）；0 表示不限制。
+func cards_per_turn() -> int:
+	return _cards_per_turn()
+
+
+## 角色是否带「能量枯竭」这个状态——只有配了**出牌数**的角色才有（云岚、无极都有）。
+func has_energy_depletion() -> bool:
+	return _cards_per_turn() > 0
+
+
+## 角色的出牌数（`RoleDefinition.max_cards_per_turn`，0 = 不限制）。
+func _cards_per_turn() -> int:
+	return maxi(role.max_cards_per_turn, 0) if role != null else 0
+
+
+## 用掉一层「能量枯竭」：打出一张非被动卡后调用。层数归零后本回合就不能再出牌。
+func _consume_energy_depletion() -> void:
+	cards_played_this_turn += 1
+	if _cards_per_turn() <= 0:
+		return
+	player_energy_depletion = maxi(player_energy_depletion - 1, 0)
+	player_status_changed.emit()
+	if player_energy_depletion == 0:
+		_log("能量枯竭：本回合已打出 %d 张牌，不能再出牌。" % cards_played_this_turn)
 
 
 ## 当前出牌阶段是否可以使用角色奥义。
@@ -639,7 +671,11 @@ func _player_turn_start() -> void:
 			pending_energy, _energy_name(), energy])
 		pending_energy = 0
 		status_changed = true
+	# 回合开始：能量枯竭重置为角色的出牌数（不可移除，但每回合会恢复）
 	cards_played_this_turn = 0
+	if _cards_per_turn() > 0 and player_energy_depletion != _cards_per_turn():
+		player_energy_depletion = _cards_per_turn()
+		status_changed = true
 	if status_changed:
 		player_status_changed.emit()
 	if _encounter_active:

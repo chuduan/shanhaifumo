@@ -28,14 +28,42 @@ func _run_test() -> void:
 	assert(mountain.map_id == "mountain")
 	assert(mountain.entry_fish == MapDefinition.EntryFish.LIGHT)
 	assert(mountain.background_texture != null)
-	assert(mountain.level_buttons.size() == 6)
+	# 山经 0–4 共 5 关，每关一个按钮（决策 #106）
+	assert(mountain.level_buttons.size() == 5)
+	var expected_levels := [
+		["太山枯壤", "东山经"],
+		["青丘密林", "南山经"],
+		["风岩石林", "西山经"],
+		["泑泽水渊", "北山经"],
+		["枯山荒谷", "中山经"],
+	]
+	var seen_positions := {}
 	for index in mountain.level_buttons.size():
 		var definition := mountain.level_buttons[index]
 		assert(definition.button_id == "Level%dButton" % index)
 		assert(definition.level_number == index)
 		assert(definition.target_scene_path == "res://scenes/RoleSelect.tscn")
-		# 关卡按钮整行上移到 y=250，给开卷后停在两侧的阴阳鱼让位。
-		assert(definition.button_position.y == 250.0)
+		assert(definition.display_name == expected_levels[index][0],
+			"第 %d 关的名字不对（实际 %s）" % [index, definition.display_name])
+		assert(definition.scripture_name == expected_levels[index][1],
+			"第 %d 关的山海经分卷不对（实际 %s）" % [index, definition.scripture_name])
+		# 按钮散落在画卷各处，不能重叠
+		assert(not seen_positions.has(definition.button_position))
+		seen_positions[definition.button_position] = true
+		assert(definition.button_position.x > 0.0 and definition.button_position.x < 1920.0)
+		assert(definition.button_position.y > 0.0 and definition.button_position.y < 1080.0)
+	# 只有第 1 关（青丘密林）有专属按钮贴图，其余是占位圆圈 + 数字
+	var qingqiu := mountain.level_buttons[1]
+	assert(qingqiu.texture_normal != null, "青丘密林应有自己的按钮贴图")
+	assert(qingqiu.hide_number, "贴图上已经有关卡名，不该再叠一个数字")
+	assert(qingqiu.button_size.x > 0.0 and qingqiu.button_size.y > 0.0)
+	for index in mountain.level_buttons.size():
+		if index == 1:
+			continue
+		var placeholder := mountain.level_buttons[index]
+		assert(placeholder.texture_normal == null, "其余关卡先做占位，用通用圆圈贴图")
+		assert(not placeholder.hide_number, "占位按钮要显示关卡编号")
+		assert(placeholder.button_size == Vector2.ZERO, "占位按钮用通用尺寸")
 
 	var sea := settings.maps[1]
 	assert(sea.map_id == "sea")
@@ -223,9 +251,33 @@ func _run_test() -> void:
 	assert(mask_size.x == expected_side and mask_size.y == expected_side)
 	var ratio := float(button_mask.get_true_bit_count()) / float(expected_side * expected_side)
 	assert(ratio > 0.76 and ratio < 0.81, "关卡按钮命中掩码不是内切圆（占比 %.3f）" % ratio)
-	# 6 个按钮共用同一张贴图，应当共用同一个掩码实例。
+	# 占位按钮共用同一张圆圈贴图，应当共用同一个掩码实例；
+	# 青丘密林用自己的画卷贴图，掩码按它自己的 alpha 与尺寸单独建。
+	var placeholder_mask: BitMap = null
 	for child in buttons.get_children():
-		assert((child as TextureButton).texture_click_mask == button_mask)
+		var button := child as TextureButton
+		if button == null:
+			continue
+		if button.name == "Level1Button":
+			assert(button.texture_normal == qingqiu.texture_normal,
+				"第 1 关应显示青丘密林的画卷按钮")
+			assert(button.size.is_equal_approx(qingqiu.button_size),
+				"第 1 关按钮尺寸应与配置一致")
+			assert(button.get_node_or_null("ButtonLabel") == null,
+				"贴图自带关卡名，不该再渲染数字")
+			var qingqiu_mask: BitMap = button.texture_click_mask
+			assert(qingqiu_mask != null, "青丘密林按钮也要有命中掩码")
+			assert(qingqiu_mask.get_size() == Vector2i(qingqiu.button_size),
+				"掩码尺寸应等于按钮显示尺寸")
+			assert(qingqiu_mask != button_mask, "专属贴图不该复用占位圆圈的掩码")
+			continue
+		assert(button.texture_click_mask == button_mask,
+			"%s 应共用占位圆圈的掩码" % button.name)
+		if placeholder_mask == null:
+			placeholder_mask = button.texture_click_mask
+		assert(button.get_node_or_null("ButtonLabel") != null,
+			"%s 应显示关卡编号" % button.name)
+	assert(placeholder_mask != null, "应至少有一个占位关卡按钮")
 
 	# 点击「开始」的接线仍然成立。
 	var menu_settings := load("res://data/menu_settings.tres") as MenuSettings
