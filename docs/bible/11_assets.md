@@ -19,7 +19,7 @@
 | `cards/` | **卡牌贴图**，**按角色分子目录**：该角色的**外框**（`card_frame.png`）与**卡插画**（`<card_id>.png`）都放在 `cards/<role_id>/` 下；`cards/` 根目录留给"全体共用"的贴图（现在没有） | `yunlan/card_frame.png`（云岚的外框，**同时兼作共用外框**）、`yunlan/illustration_placeholder.png`（插画占位样例）、云岚 12 张卡牌的插画 |
 | `enemies/` | 敌人贴图，**命名与敌人名一致**最省事 | `enemy_placeholder.png`（**占位剪影**，敌人美术尚未制作，战斗场景临时用它）。敌人**本体**见 [`10_enemy.md`](10_enemy.md)；`texture_path` 留空不影响敌人使用 |
 | `levels/` | 关卡内场景贴图：**每个关卡 5 张阶段背景** | `level0_1…level6_5_background.png`，共 7 关 × 5 阶段 = 35 张，全部是同一张纯色底（见下方逐项表与 [`12_levels.md`](12_levels.md)） |
-| `roles/` | **角色贴图**：剪影、海报、奥义图案、**能量图标**、局内形象，以及角色还没有美术时的占位；命名以 `role_id` 为前缀 | 云岚：`yunlan_poster.png`（海报）、`yunlan_cut.png`（剪影）、`yunlan_ultimate.png`（奥义图案，角色选择界面 + 战斗场景奥义圆圈）、`yunlan_energy.png`（**能量图标**，战斗场景能量圆圈）、`yunlan_ingame.png`（局内形象）；占位：`ultimate_button.png`（奥义按钮圆形底衬）、`role_poster_placeholder.png`（海报兜底） |
+| `roles/` | **角色贴图**：剪影、海报、奥义图案、**能量图标**、局内形象，以及角色还没有美术时的占位；命名以 `role_id` 为前缀 | 云岚：`yunlan_poster.png`（海报）、`yunlan_cut.png`（剪影）、`yunlan_ultimate.png`（奥义图案，角色选择界面 + 战斗场景奥义圆圈）、`yunlan_energy.png`（**能量图标**，战斗场景能量圆圈）、`yunlan_ingame.png`（局内形象）；无极：`wuji_cut.png`（剪影）、`wuji_ingame.png`（局内形象），其余待补；占位：`ultimate_button.png`（奥义按钮圆形底衬）、`role_poster_placeholder.png`（海报兜底） |
 | `state/` | 战斗状态与敌人意图图标；当前为纯色占位图标，可在 `in_game_settings.tres` 更新对应 `Texture2D` | 状态：`labor.png`、`weak.png`、`shield.png`、`stun.png`、`bleed.svg`、`dantian.svg`、`unload.svg`、`myriad_qi_return_to_origin.svg`、`origin_flow_attack.svg`、`origin_flow_defense.svg`、`five_calamities.svg`；意图：`intent_attack.png`、`intent_defense.png`、`intent_buff.png`、`intent_debuff.png`；眩晕意图复用 `stun.png` |
 | `events/common/` | 奇遇弹窗通用面板与按钮素材 | 目录已预留，当前使用代码样式框作为占位 |
 | `events/<event_id>/` | 各奇遇独立的步骤 / 结果插画 | 鹿蜀目录已预留；分支选择、效果选择、放走结果、吃掉结果分别保留独立资源位，当前由 `EventPopup` 显示占位框 |
@@ -48,12 +48,15 @@
 | `ui_hud/pollution_icon.png` | 角色选择界面：**污染值图标**（模板上的小圆） | 76×76 | 仅墨色描边的**圆环**（外径 = 画布边长），单态 | `RoleSelectSettings.pollution_icon_texture` → `DescriptionPanel/PollutionIcon` |
 | `roles/ultimate_button.png` | 奥义按钮占位（圆），各角色可换自己的图案 | 112×112 | 纯色 `#2F2B26`，单态；**交互靠 `modulate` 明暗变化，不用三态** | `RoleSelectSettings.ultimate_backdrop_texture` → `DescriptionPanel/UltimateButton` |
 | `roles/yunlan_poster.png` | 云岚：整屏海报（选中云岚时的背景） | 1920×1080 | 纯色 `#E9E1D2`（**内容与 `role_poster_placeholder.png` 逐字节相同**，正式美术待替换） | `RoleDefinition.poster_texture`（`role_id = "yunlan"`）→ `RoleSelect/Background` |
-| `roles/yunlan_cut.png` | 云岚：剪影（白底 + 墨色「岚」字，用在下方方框里） | 300×300 | 白 `#FFFFFF` 底 + 黑 `#000000` 字，**完全不透明** | `RoleDefinition.silhouette_texture` → `RoleSlots/Slot*/Silhouette` |
+| `roles/yunlan_cut.png` | 云岚：剪影（胸像立绘，用在下方方框里） | 1024×1024 | **保留原背景**（光晕与云纹一并保留，用户要求直接用原图，见决策 #104） | `RoleDefinition.silhouette_texture` → `RoleSlots/Slot*/Silhouette` |
 | `roles/yunlan_ultimate.png` | 云岚：奥义图案（螺旋） | 100×100 | 白底 + 黑螺旋，**完全不透明** | `RoleDefinition.ultimate_texture` → `DescriptionPanel/UltimateButton` 的 `texture_normal`（掩码按按钮尺寸重新取样，见 [`05_ui_hud.md`](05_ui_hud.md)） |
 | `roles/yunlan_energy.png` | 云岚：另一个螺旋图案，猜测是「能量灌注」的能力图标 | 100×100 | 同上 | **尚无引用者**：界面里还没有能力图标这个元素（见 [`14_roles.md`](14_roles.md) 待定） |
-| `roles/yunlan_ingame.png` | 云岚：**局内形象**（竖排「云岚」），显示在局内界面屏幕左侧 | 100×191 | 白底 + 黑字，**完全不透明** | `RoleDefinition.ingame_texture` → 局内 `InGame/Character`（`InGameSettings.character_texture` 是暂定值，见 [`05_ui_hud.md`](05_ui_hud.md)） |
+| `roles/yunlan_ingame.png` | 云岚：**局内形象**（全身立绘），显示在局内界面屏幕左侧 | 420×640 | **透明底**（已去掉棋盘格假透明与右下角生成水印） | `RoleDefinition.ingame_texture` → 局内 `InGame/Character`（`InGameSettings.character_texture` 是暂定值，见 [`05_ui_hud/battle.md`](05_ui_hud/battle.md)） |
+| `roles/wuji_cut.png` | 无极：剪影（胸像立绘，用在下方方框里） | 1024×1024 | **保留原背景**（光环与八卦纹一并保留，见决策 #104） | `RoleDefinition.silhouette_texture`（`role_id = "wuji"`）→ `RoleSlots/Slot*/Silhouette` |
+| `roles/wuji_ingame.png` | 无极：**局内形象**（全身立绘），显示在局内界面屏幕左侧 | 420×640 | **透明底**（已抠掉白底） | `RoleDefinition.ingame_texture` → 局内 `InGame/Character` |
 | `roles/role_poster_placeholder.png` | 角色海报占位（兜底背景） | 1920×1080 | 纯色 `#E9E1D2` | `RoleSelectSettings.poster_fallback_texture` → `RoleSelect/Background`（角色没有海报时用） |
 | `cards/yunlan/card_frame.png` | **云岚的卡牌外框**（按角色统一；**目前同时兼作全体共用外框**）。一张贴图里画了三样：**宣纸底 + 外框线 + 插画框线**（线宽 4px） | 220×320 | 宣纸 `#E9E1D2` 底 + 墨 `#2F2B26` 描边（画在图片内） | `RoleDefinition.card_frame_texture`（云岚）与 `CardSettings.default_frame_texture` → 卡面 `Card/Frame` |
+| `cards/wuji/card_frame.png` | **无极的卡牌外框**（按角色统一）。目前内容与 `cards/yunlan/card_frame.png` 逐字节相同（同一套画法），等无极出自己的外框时替换 | 220×320 | 同上 | `RoleDefinition.card_frame_texture`（`role_id = "wuji"`）→ 无极的每一张卡面（卡池里还没有无极的卡） |
 | `cards/yunlan/illustration_placeholder.png` | **插画占位 / 样例**：卡还没有插画时填在插画框里；也是"复制样例插画"的来源 | 196×119 | 纯色 `#C8BFB0`（淡墨，画在图片内） | `CardSettings.illustration_placeholder_texture` → 卡面 `Card/Illustration` |
 | `cards/yunlan/hand_thunder.png` | **掌心雷的插画**（暂时是上一行那张样例的**逐字节复制**）；目前其余云岚卡牌也复制了此图 | 196×119 | 同上 | `CardDefinition.illustration_texture`（`data/cards/hand_thunder.tres`）→ 卡面 `Card/Illustration` |
 | `cards/yunlan/qi_body_origin_flow.png` | 炁体源流插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/qi_body_origin_flow.tres`）→ 卡面 `Card/Illustration` |
@@ -140,6 +143,7 @@
 | `enemies/huaihuai.tres` | `EnemyCombatDefinition` | 猾褢生命值、开战施加的劳役，以及各意图对应的伤害 / 多段数 / 护盾 / 条件字段 | [`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) |
 | `enemies/changyou.tres` | `EnemyCombatDefinition` | 长右生命值与各意图对应的伤害 / 多段数 / 虚弱 / 护盾数值 | [`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) |
 | `roles/yunlan.tres` | `RoleDefinition` | 云岚的**完整定义**（文案、污染值数值上限、其他玩法数值、六张贴图、卡组引用）。**独立成文件**，这样 `role_select_settings.tres` 与 `in_game_settings.tres`（`character_role`）引用的是同一份 | [`14_roles.md`](14_roles.md) |
+| `roles/wuji.tres` | `RoleDefinition` | 无极的**定义**：文案、污染值上限、抽牌数 8、卡组数量 8、每回合出牌上限 3、阴 / 阳两池能量；贴图有剪影、局内形象与卡牌外框（奥义 / 海报 / 能量图案待补，见 [`14_roles.md`](14_roles.md)） | 同上 |
 | `decks/yunlan.tres` | `DeckDefinition` | 云岚的**默认卡组：留空**（`entries` 为空、无被动卡，决策 #95）——组卡由运行期卡组编辑完成；当前运行期编辑卡组由 `RunSession` 覆盖 | [`09_cards.md`](09_cards.md)、[`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md) |
 | `cards/hand_thunder.tres` | `CardDefinition` | **掌心雷**：卡名、卡面文字、插画、**效果**（`DAMAGE 4` + `inject_bonus 3`） | [`09_cards.md`](09_cards.md) |
 

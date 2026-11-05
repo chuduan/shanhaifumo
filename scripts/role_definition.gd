@@ -41,7 +41,27 @@ class_name RoleDefinition
 @export var progress_per_damage: int = 0
 
 ## **多少点进度换 1 点能量**（云岚 = 10）。0 表示尚未设置。
+## 角色同时有两种能量时，每攒够一次同样给**两种各 1 点**（决策 #103）。
 @export var progress_per_energy: int = 0
+
+## **第二种能量**的叫法（无极 = 「阳」）。留空表示该角色**只有一种能量**（云岚 = 只有炁）。
+## 两种能量**分开计数**：各自开局给各自的点数、各自每回合回复，提取时也只动自己那一池，
+## 注入卡牌时按提取的来源分别记账（见 [`04_combat.md`]）。
+@export var secondary_energy_name: String = ""
+## 第二种能量的**开局点数**。
+@export var secondary_starting_energy: int = 0
+## 第二种能量**每回合回复**的点数。
+@export var secondary_energy_per_turn: int = 0
+## 第二种能量的图标（战斗场景第二个能量圆圈里显示它）；留空时回落配置里的占位圆圈。
+@export var secondary_energy_texture: Texture2D
+
+## **卡组里必须携带的非被动卡种数**；0 表示沿用 `DeckEditorSettings.target_active_card_count`
+## （全局默认 10）。被动卡张数仍是全局的 `required_passive_count`（1 张）。
+@export var required_active_card_count: int = 0
+
+## **每个玩家回合最多打出的非被动卡张数**；0 表示不限制（无极 = 3）。
+## 打满之后手牌变灰不可出，但「回合结束」仍然可以点（见 [`04_combat.md`]）。
+@export var max_cards_per_turn: int = 0
 
 ## 简介（模板描述面板里的「简介」）。
 @export var intro_text: String = ""
@@ -93,6 +113,9 @@ func is_placeholder() -> bool:
 		and energy_name.is_empty() and progress_name.is_empty() \
 		and starting_energy == 0 and energy_per_turn == 0 \
 		and progress_per_damage == 0 and progress_per_energy == 0 \
+		and secondary_energy_name.is_empty() and secondary_starting_energy == 0 \
+		and secondary_energy_per_turn == 0 and secondary_energy_texture == null \
+		and required_active_card_count == 0 and max_cards_per_turn == 0 \
 		and intro_text.is_empty() and ability_text.is_empty() \
 		and poster_texture == null and silhouette_texture == null \
 		and ultimate_texture == null and ultimate_name.is_empty() \

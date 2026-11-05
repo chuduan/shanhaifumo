@@ -22,8 +22,10 @@ const ENEMIES_NODE := "Battlefield/Enemies"
 const HUD_NODE := "HUD"
 ## 「回合结束」按钮的 `slot_id`（驱动阶段机）。
 const END_TURN_SLOT_ID := "EndTurnButton"
-## 能量圆圈的 `slot_id`（每次点击提取 1 点炁）。
+## 能量圆圈的 `slot_id`（每次点击提取 1 点炁 / 阴）。
 const ENERGY_SLOT_ID := "EnergyButton"
+## 第二种能量圆圈的 `slot_id`（无极的「阳」）。角色只有一种能量时它一直隐藏。
+const SECONDARY_ENERGY_SLOT_ID := "SecondaryEnergyButton"
 ## 奥义圆圈的 `slot_id`。
 const ULTIMATE_SLOT_ID := "UltimateButton"
 ## 右上角切换敌人血条显示的 `slot_id`。
@@ -105,6 +107,8 @@ var _discard_selected_cards: Array[Dictionary] = []
 var _energy_gesture_button: int = 0
 ## 手势方向：true = 提取，false = 放回。
 var _energy_gesture_extracting: bool = true
+## 手势作用在哪一池能量：0 = 主能量（炁 / 阴），1 = 第二种能量（阳）。
+var _energy_gesture_kind: int = 0
 ## 已经按住了多久（毫秒）。
 var _energy_gesture_held_ms: float = 0.0
 ## 是否已经进入"连续"阶段。
@@ -726,13 +730,22 @@ func _build_hud() -> void:
 
 
 ## 能量圆圈：点一次提取 1 点，之后点有目标的卡时全部注入（见 `05_ui_hud.md` 的「手牌与瞄准」）。
+## 角色有两种能量时（无极的阴 / 阳）左右各一个圆圈，各管各的那一池。
 func _connect_energy_button() -> void:
-	var button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
+	_connect_energy_circle(ENERGY_SLOT_ID, 0)
+	_connect_energy_circle(SECONDARY_ENERGY_SLOT_ID, 1)
+
+
+func _connect_energy_circle(slot_id: String, kind: int) -> void:
+	var button := _hud_buttons.get(slot_id) as TextureButton
 	if button == null:
-		push_warning("战斗场景缺少能量圆圈（slot_id = %s）。" % ENERGY_SLOT_ID)
+		if kind == 0:
+			push_warning("战斗场景缺少能量圆圈（slot_id = %s）。" % slot_id)
 		return
 	# 能量圆圈自己收鼠标事件：单击 1 点、按住连续、双击全部（见 `_on_energy_button_input`）
-	button.gui_input.connect(_on_energy_button_input)
+	button.gui_input.connect(_on_energy_button_input.bind(kind))
+	button.visible = kind == 0
+
 
 
 func _connect_ultimate_button() -> void:
@@ -893,6 +906,9 @@ func _refresh_hand_area() -> void:
 		_hand_area.add_child(card)
 		var definition: CardDefinition = cards[card_index]
 		card.show_card(definition, _frame_for_definition(definition))
+		# 本回合的**出牌上限**已用满：手牌整体压淡，表示这一张现在打不出去（见 `max_cards_per_turn`）。
+		if _battle.is_playable() and not _battle.can_play_more_cards():
+			card.modulate = in_game_settings.disabled_modulate
 		var entry := {
 			"card": definition,
 			"node": card,
@@ -984,6 +1000,9 @@ func _on_hand_card_input(event: InputEvent, entry: Dictionary) -> void:
 		return
 	if not _battle.is_playable():
 		push_warning("现在不是出牌阶段。")
+		return
+	if not _battle.can_play_more_cards():
+		push_warning("本回合已经打出 %d 张，不能再出牌了。" % _battle.played_cards_this_turn())
 		return
 	if _battle.aimed_card() != null:
 		_cancel_aim()
@@ -1113,6 +1132,8 @@ func _refresh_battle_hud() -> void:
 	_set_slot_label("DiscardPile", str(sizes["discard"]))
 	_set_slot_label("ExhaustPile", str(sizes["exhaust"]))
 	_set_slot_caption("EnergyButton", str(_battle.energy))
+	_set_slot_caption(SECONDARY_ENERGY_SLOT_ID, str(_battle.secondary_energy))
+	_refresh_secondary_energy_visibility()
 	_update_energy_button_tooltip()
 	var ultimate_button := _hud_buttons.get(ULTIMATE_SLOT_ID) as TextureButton
 	if ultimate_button != null:
@@ -1124,6 +1145,14 @@ func _refresh_battle_hud() -> void:
 		_set_end_turn_button_state(false)
 
 
+## 第二种能量圆圈只在角色**有两种能量**时出现（无极的阳）；云岚只有炁，它一直隐藏。
+func _refresh_secondary_energy_visibility() -> void:
+	var button := _hud_buttons.get(SECONDARY_ENERGY_SLOT_ID) as TextureButton
+	if button == null:
+		return
+	button.visible = _battle != null and _battle.has_secondary_energy()
+
+
 func _update_energy_button_tooltip() -> void:
 	var energy_button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
 	if energy_button == null or _battle == null:
@@ -1132,6 +1161,10 @@ func _update_energy_button_tooltip() -> void:
 		and not _current_role.energy_name.is_empty() else "能量"
 	energy_button.tooltip_text = "当前可用%s：%d（临时%s：%d）" % [
 		energy_name, _battle.energy, energy_name, _battle.temporary_energy]
+	var secondary_button := _hud_buttons.get(SECONDARY_ENERGY_SLOT_ID) as TextureButton
+	if secondary_button != null and _battle.has_secondary_energy():
+		secondary_button.tooltip_text = "当前可用%s：%d" % [
+			_battle.secondary_energy_name(), _battle.secondary_energy]
 
 
 ## 改某个 HUD 元素**内部**的文字（`Label`）。
@@ -1256,6 +1289,8 @@ func _role_icon_texture(role: RoleDefinition, kind: HudSlotDefinition.RoleIcon) 
 			return role.ultimate_texture
 		HudSlotDefinition.RoleIcon.ENERGY:
 			return role.energy_texture
+		HudSlotDefinition.RoleIcon.SECONDARY_ENERGY:
+			return role.secondary_energy_texture
 		_:
 			return null
 
@@ -1267,6 +1302,8 @@ func _placeholder_icon_texture(kind: HudSlotDefinition.RoleIcon) -> Texture2D:
 			return in_game_settings.character_ultimate_texture
 		HudSlotDefinition.RoleIcon.ENERGY:
 			return in_game_settings.character_energy_texture
+		HudSlotDefinition.RoleIcon.SECONDARY_ENERGY:
+			return in_game_settings.character_secondary_energy_texture
 		_:
 			return null
 
@@ -1307,7 +1344,8 @@ func _refresh_icon_modulate(button: TextureButton) -> void:
 ## 明暗必须由状态推导、不能在别处零散赋值：一旦漏了一次复位，
 ## 按钮就会停在错误的明暗上（例如回合结束后仍是弃牌阶段的灰）。
 func _refresh_hud_button_tints() -> void:
-	for slot_id in [ENERGY_SLOT_ID, ULTIMATE_SLOT_ID, END_TURN_SLOT_ID]:
+	for slot_id in [ENERGY_SLOT_ID, SECONDARY_ENERGY_SLOT_ID, ULTIMATE_SLOT_ID,
+			END_TURN_SLOT_ID]:
 		var button := _hud_buttons.get(slot_id) as TextureButton
 		if button != null:
 			_refresh_icon_modulate(button)
@@ -1505,7 +1543,8 @@ func _discard_dim_targets() -> Array[CanvasItem]:
 	var targets: Array[CanvasItem] = []
 	for node in [_background, _ground, _battlefield,
 			_hud_groups.get("HUDTopLeft"), _hud_groups.get("HUDTopRight"),
-			_hud_buttons.get(ENERGY_SLOT_ID), _hud_buttons.get(ULTIMATE_SLOT_ID),
+			_hud_buttons.get(ENERGY_SLOT_ID), _hud_buttons.get(SECONDARY_ENERGY_SLOT_ID),
+			_hud_buttons.get(ULTIMATE_SLOT_ID),
 			_hud_buttons.get(END_TURN_SLOT_ID)]:
 		var item := node as CanvasItem
 		if item != null:
@@ -1996,7 +2035,8 @@ func _aimed_card_center_global() -> Vector2:
 ## - 单击（按下后立刻松开）：操作 1 点
 ## - 按住超过 `energy_hold_delay_ms`：开始连续操作，每 `energy_repeat_interval_ms` 一次
 ## - 双击：一次性提取 / 放回**全部**
-func _on_energy_button_input(event: InputEvent) -> void:
+## `kind` 由信号绑定传入：0 = 主能量圆圈，1 = 第二种能量圆圈（两池分开计数，各管各的）。
+func _on_energy_button_input(event: InputEvent, kind: int = 0) -> void:
 	var button := event as InputEventMouseButton
 	if button == null:
 		return
@@ -2009,32 +2049,42 @@ func _on_energy_button_input(event: InputEvent) -> void:
 			# 双击：直接全部（第一次点击已经做过 1 点，这里补齐剩下的）
 			_energy_gesture_button = 0
 			_energy_gesture_repeating = false
-			_run_energy_gesture(button.button_index, true)
+			_run_energy_gesture(button.button_index, true, kind)
 		else:
-			_begin_energy_gesture(button.button_index)
+			_begin_energy_gesture(button.button_index, kind)
 		return
-	_finish_energy_gesture(button.button_index)
+	_finish_energy_gesture(button.button_index, kind)
 
 
-## 这个鼠标键是否正按在能量圆圈里（右键放回时用来决定要不要交给圆圈处理）。
+## 鼠标当前停在哪个能量圆圈上：0 / 1 = 对应的那一池，-1 = 都不在。
+func _energy_circle_under_pointer() -> int:
+	for kind in [0, 1]:
+		var button := _hud_buttons.get(
+			ENERGY_SLOT_ID if kind == 0 else SECONDARY_ENERGY_SLOT_ID) as TextureButton
+		if button == null or not button.visible:
+			continue
+		if button.get_global_rect().has_point(get_global_mouse_position()):
+			return kind
+	return -1
+
+
+## 鼠标是否正按在**任意一个**能量圆圈里（右键放回时用来决定要不要交给圆圈处理）。
 func _pointer_on_energy_button() -> bool:
-	var button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
-	if button == null or not button.visible:
-		return false
-	return button.get_global_rect().has_point(get_global_mouse_position())
+	return _energy_circle_under_pointer() >= 0
 
 
-func _begin_energy_gesture(mouse_button: int) -> void:
+func _begin_energy_gesture(mouse_button: int, kind: int) -> void:
 	_energy_gesture_button = mouse_button
 	_energy_gesture_extracting = mouse_button == MOUSE_BUTTON_LEFT
+	_energy_gesture_kind = kind
 	_energy_gesture_held_ms = 0.0
 	_energy_gesture_repeating = false
 	_energy_gesture_repeat_accum_ms = 0.0
 
 
 ## 松开：短按就补一次"单击"的操作；已经进入连续状态的就不再补（免得松手多走一步）。
-func _finish_energy_gesture(mouse_button: int) -> void:
-	if _energy_gesture_button != mouse_button:
+func _finish_energy_gesture(mouse_button: int, kind: int) -> void:
+	if _energy_gesture_button != mouse_button or _energy_gesture_kind != kind:
 		return
 	var was_repeating := _energy_gesture_repeating
 	_energy_gesture_button = 0
@@ -2043,33 +2093,34 @@ func _finish_energy_gesture(mouse_button: int) -> void:
 	_energy_gesture_repeat_accum_ms = 0.0
 	if was_repeating:
 		return
-	_run_energy_gesture(mouse_button, false)
+	_run_energy_gesture(mouse_button, false, kind)
 
 
 ## 执行一次操作。`all` 为真时把当前可操作的炁**全部**提取 / 放回。
-func _run_energy_gesture(mouse_button: int, all: bool) -> void:
+func _run_energy_gesture(mouse_button: int, all: bool, kind: int) -> void:
 	var extract := mouse_button == MOUSE_BUTTON_LEFT
 	var acted := false
 	if all:
-		while _extract_or_return_step(extract):
+		while _extract_or_return_step(extract, kind):
 			acted = true
 	else:
-		acted = _extract_or_return_step(extract)
+		acted = _extract_or_return_step(extract, kind)
 	if acted:
 		_refresh_energy_gesture_hud()
 
 
 ## 提取或放回 1 点；返回 false 表示这一步做不了（没炁 / 没待注入 / 正在瞄准）。
-func _extract_or_return_step(extract: bool) -> bool:
+func _extract_or_return_step(extract: bool, kind: int = 0) -> bool:
 	if _battle == null or _battle.aimed_card() != null:
 		return false
-	return _battle.extract_point() if extract else _battle.cancel_extraction()
+	return _battle.extract_point(kind) if extract else _battle.cancel_extraction(kind)
 
 
 func _refresh_energy_gesture_hud() -> void:
 	_sync_extracted_energy_views()
 	_refresh_player_status_icons()
 	_set_slot_caption(ENERGY_SLOT_ID, str(_battle.energy))
+	_set_slot_caption(SECONDARY_ENERGY_SLOT_ID, str(_battle.secondary_energy))
 	_update_energy_button_tooltip()
 
 
@@ -2083,13 +2134,14 @@ func _tick_energy_gesture(delta: float) -> void:
 			return
 		_energy_gesture_repeating = true
 		_energy_gesture_repeat_accum_ms = 0.0
-		_run_energy_gesture(_energy_gesture_button, false)
+		_run_energy_gesture(_energy_gesture_button, false, _energy_gesture_kind)
 		return
 	_energy_gesture_repeat_accum_ms += delta * 1000.0
 	var interval := maxf(float(in_game_settings.energy_repeat_interval_ms), 1.0)
 	while _energy_gesture_repeat_accum_ms >= interval:
 		_energy_gesture_repeat_accum_ms -= interval
-		if not _extract_or_return_step(_energy_gesture_button == MOUSE_BUTTON_LEFT):
+		if not _extract_or_return_step(_energy_gesture_button == MOUSE_BUTTON_LEFT,
+				_energy_gesture_kind):
 			_energy_gesture_repeat_accum_ms = 0.0
 			break
 		_refresh_energy_gesture_hud()

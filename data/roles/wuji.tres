@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="RoleDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/role_definition.gd" id="1_role_definition"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/wuji_cut.png" id="2_silhouette"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/wuji_ingame.png" id="3_ingame"]
+[ext_resource type="Texture2D" path="res://assets/textures/cards/wuji/card_frame.png" id="4_card_frame"]
+
+[resource]
+script = ExtResource("1_role_definition")
+role_id = "wuji"
+display_name = "无极"
+pollution_max_text = "100"
+pollution_max = 100
+draw_count = 8
+energy_name = "阴"
+progress_name = "进度"
+starting_energy = 1
+energy_per_turn = 0
+progress_per_damage = 1
+progress_per_energy = 10
+secondary_energy_name = "阳"
+secondary_starting_energy = 1
+secondary_energy_per_turn = 0
+required_active_card_count = 8
+max_cards_per_turn = 3
+intro_text = "符道师"
+ability_text = "阴阳道法：无极拥有操控阴阳的力量，但过于强大的力量让他每回合只能打出3张牌"
+silhouette_texture = ExtResource("2_silhouette")
+ingame_texture = ExtResource("3_ingame")
+card_frame_texture = ExtResource("4_card_frame")

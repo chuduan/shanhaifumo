@@ -385,10 +385,17 @@ func _run_test() -> void:
 			assert(button.texture_pressed == definition.texture_pressed,
 				"%s 按下态贴图不符" % definition.slot_id)
 		else:
-			# 显示角色图案的元素：贴图来自角色（后面单独核对），三态必须是同一张
-			assert(button.texture_normal == button.texture_hover
-				and button.texture_hover == button.texture_pressed,
-				"%s 显示角色图案时三态应同图（状态靠明暗）" % definition.slot_id)
+			# 显示角色图案的元素：有图案时三态必须同图（状态靠明暗）；
+			# 角色还没给图案（无极的阳）时回落到本元素自己的三态占位圆圈。
+			var has_role_art := button.texture_normal != definition.texture_normal
+			if has_role_art:
+				assert(button.texture_normal == button.texture_hover
+					and button.texture_hover == button.texture_pressed,
+					"%s 显示角色图案时三态应同图（状态靠明暗）" % definition.slot_id)
+			else:
+				assert(button.texture_hover == definition.texture_hover
+					and button.texture_pressed == definition.texture_pressed,
+					"%s 没有角色图案时应回落到三态占位圆圈" % definition.slot_id)
 		assert(not _rect_of(button).intersects(CENTER_FIELD),
 			"%s 落在了中央战场" % definition.slot_id)
 		# 「只做布局」：除了设置按钮复用 ESC 菜单、能量 / 奥义接明暗表态，
@@ -433,6 +440,21 @@ func _run_test() -> void:
 				"%s 应有按下表态" % definition.slot_id)
 			assert(button.button_up.get_connections().size() == 1,
 				"%s 应有抬起表态" % definition.slot_id)
+
+	# 第二种能量圆圈只在角色**有两种能量**时出现（无极）；云岚只有炁，它必须隐藏
+	var secondary := screen.get_node_or_null(
+		"HUD/HandArea/SecondaryEnergyButton") as TextureButton
+	assert(secondary != null, "HUD 里应有第二种能量圆圈（默认隐藏）")
+	assert(not secondary.visible, "云岚只有一种能量，第二个圆圈应隐藏")
+	assert(secondary.gui_input.get_connections().size() == 1,
+		"第二种能量圆圈应连着提取 / 放回的手势处理")
+	var secondary_definition := settings.find_hud_slot("SecondaryEnergyButton")
+	var energy_definition := settings.find_hud_slot("EnergyButton")
+	assert(secondary_definition != null and energy_definition != null)
+	assert(secondary_definition.size == energy_definition.size,
+		"两个能量圆圈应同尺寸")
+	assert(secondary_definition.position.x + secondary_definition.size.x
+		<= energy_definition.position.x, "第二种能量圆圈应排在主能量圆圈左边")
 
 	# 设置按钮：复用已有的 ESC 菜单（不新造暂停系统）
 	var settings_button := screen.get_node_or_null("HUD/HUDTopRight/SettingsButton") as TextureButton

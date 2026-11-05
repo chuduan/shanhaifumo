@@ -52,6 +52,19 @@ func selected_active_count() -> int:
 	return _selected_active_ids.size()
 
 
+## 这个角色的卡组**必须选几种非被动卡**：角色自己配了（无极 = 8）就用它，
+## 否则用全局默认 `DeckEditorSettings.target_active_card_count`（云岚 = 10）。
+func required_active_card_count() -> int:
+	if _role != null and _role.required_active_card_count > 0:
+		return _role.required_active_card_count
+	return deck_editor_settings.target_active_card_count
+
+
+## 卡组里必须**被动卡**的张数（所有角色相同，来自全局配置）。
+func required_passive_card_count() -> int:
+	return deck_editor_settings.required_passive_count
+
+
 func selected_passive_card() -> CardDefinition:
 	return _selected_passive
 
@@ -74,7 +87,7 @@ func selected_passive_count() -> int:
 ## 非被动卡正好 `target_active_card_count` 种。
 func is_selection_complete() -> bool:
 	return selected_passive_count() == deck_editor_settings.required_passive_count \
-		and _selected_active_ids.size() == deck_editor_settings.target_active_card_count
+		and _selected_active_ids.size() == required_active_card_count()
 
 
 func get_scroll_offset() -> float:
@@ -103,7 +116,7 @@ func toggle_card(card: CardDefinition) -> bool:
 		_selected_active_ids.erase(card.card_id)
 		_refresh_selection()
 		return true
-	if _selected_active_ids.size() >= deck_editor_settings.target_active_card_count:
+	if _selected_active_ids.size() >= required_active_card_count():
 		return false
 	_selected_active_ids.append(card.card_id)
 	_refresh_selection()
@@ -119,7 +132,7 @@ func build_selected_deck() -> DeckDefinition:
 	if not is_selection_complete():
 		push_error("卡组要求被动卡 %d 张、非被动卡 %d 种，当前为 %d 张 / %d 种。" % [
 			deck_editor_settings.required_passive_count,
-			deck_editor_settings.target_active_card_count,
+			required_active_card_count(),
 			selected_passive_count(), _selected_active_ids.size()])
 		return null
 
@@ -176,9 +189,9 @@ func _load_card_catalog() -> bool:
 		push_error("角色「%s」的被动卡只有 %d 张，凑不满 %d 张的要求。" % [
 			_role.role_id, _passive_cards.size(), deck_editor_settings.required_passive_count])
 		return false
-	if _active_cards.size() < deck_editor_settings.target_active_card_count:
+	if _active_cards.size() < required_active_card_count():
 		push_error("角色「%s」的非被动卡只有 %d 种，凑不满 %d 种的要求。" % [
-			_role.role_id, _active_cards.size(), deck_editor_settings.target_active_card_count])
+			_role.role_id, _active_cards.size(), required_active_card_count()])
 		return false
 	return true
 
@@ -328,7 +341,7 @@ func _load_current_selection() -> void:
 				or not _cards_by_id.has(entry.card.card_id):
 			continue
 		if not _selected_active_ids.has(entry.card.card_id) \
-				and _selected_active_ids.size() < deck_editor_settings.target_active_card_count:
+				and _selected_active_ids.size() < required_active_card_count():
 			_selected_active_ids.append(entry.card.card_id)
 
 
@@ -339,8 +352,10 @@ func _build_card_content() -> void:
 			deck_editor_settings.passive_section_text, _passive_cards, cursor_y)
 		cursor_y += deck_editor_settings.section_gap
 	if not _active_cards.is_empty():
+		# 标题里的「必须选满 N 种」跟着**当前角色**的数量走（云岚 10 / 无极 8）。
 		cursor_y = _add_card_section(
-			deck_editor_settings.active_section_text, _active_cards, cursor_y)
+			deck_editor_settings.active_section_text_template % required_active_card_count(),
+			_active_cards, cursor_y)
 	_content_height = cursor_y + deck_editor_settings.content_bottom_padding
 	_content.size = Vector2(
 		deck_editor_settings.viewport_rect.size.x,
@@ -440,7 +455,7 @@ func _selection_text() -> String:
 			selected_passive_count(), deck_editor_settings.required_passive_count] \
 		+ deck_editor_settings.selection_label_separator \
 		+ deck_editor_settings.selection_count_template % [
-			_selected_active_ids.size(), deck_editor_settings.target_active_card_count]
+			_selected_active_ids.size(), required_active_card_count()]
 
 
 ## 数量不满足要求时把「确定」变灰并禁用（点不动）。
@@ -461,7 +476,7 @@ func _on_card_pressed(card: CardDefinition) -> void:
 	# 已达上限：把提示贴在计数后面（下一次刷新就会恢复成正计数）
 	if _selection_label != null:
 		_selection_label.text = "%s（已达 %d 种上限，先取消一张）" % [
-			_selection_text(), deck_editor_settings.target_active_card_count]
+			_selection_text(), required_active_card_count()]
 
 
 func _on_scroll_track_gui_input(event: InputEvent) -> void:

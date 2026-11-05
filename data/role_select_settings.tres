@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RoleSelectSettings" load_steps=27 format=3]
+[gd_resource type="Resource" script_class="RoleSelectSettings" load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://scripts/role_select_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/role_definition.gd" id="2_role_definition"]
@@ -23,10 +23,8 @@
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/start_battle_button_hover.png" id="21_start_battle_hover"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/start_battle_button_pressed.png" id="22_start_battle_pressed"]
 [ext_resource type="Resource" path="res://data/roles/yunlan.tres" id="29_yunlan_role"]
+[ext_resource type="Resource" path="res://data/roles/wuji.tres" id="30_wuji_role"]
 
-[sub_resource type="Resource" id="RoleDefinition_1"]
-script = ExtResource("2_role_definition")
-role_id = "role_1"
 
 [sub_resource type="Resource" id="RoleDefinition_2"]
 script = ExtResource("2_role_definition")
@@ -109,4 +107,4 @@ button_hint_height = 64.0
 encounter_unconfigured_hint_text = "关卡阶段尚未配置"
 role_unconfigured_hint_text = "角色配置不完整"
 deck_incomplete_hint_text = "请选择 1 张被动卡与 10 张卡牌"
-roles = Array[ExtResource("2_role_definition")]([ExtResource("29_yunlan_role"), SubResource("RoleDefinition_1"), SubResource("RoleDefinition_2"), SubResource("RoleDefinition_3")])
+roles = Array[ExtResource("2_role_definition")]([ExtResource("29_yunlan_role"), ExtResource("30_wuji_role"), SubResource("RoleDefinition_2"), SubResource("RoleDefinition_3")])

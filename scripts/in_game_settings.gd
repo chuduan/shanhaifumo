@@ -36,6 +36,9 @@ class_name InGameSettings
 @export var character_energy_texture: Texture2D
 ## 奥义图案的**暂定值**，同上；真正的来源是 `RoleDefinition.ultimate_texture`。
 @export var character_ultimate_texture: Texture2D
+## 第二种能量图标的**暂定值**，同上；真正的来源是 `RoleDefinition.secondary_energy_texture`
+## （只有无极这种「有两种能量」的角色才用得上）。
+@export var character_secondary_energy_texture: Texture2D
 ## 直接打开战斗场景时的默认角色；正常地图流程优先使用角色选择结果。
 ## 留空且没有角色选择结果时，界面保持纯布局状态。
 @export var character_role: RoleDefinition

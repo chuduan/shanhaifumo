@@ -13,9 +13,9 @@
 ## 选择与保存规则
 
 - 卡池只显示 `role_id` 与当前角色一致的卡牌。左键点击卡牌可选中，再次点击取消；选中的卡牌右上角显示 `SelectionMark`。
-- **数量固定**：被动卡**必须正好 1 张**（选另一张时自动替换；也可以点掉取消，但那样就不满足要求），非被动卡**必须正好 10 种**、每种 1 张、不能重复。两个数量分别是 `DeckEditorSettings.required_passive_count` 与 `DeckEditorSettings.target_active_card_count`。
+- **数量固定**：被动卡**必须正好 1 张**（选另一张时自动替换；也可以点掉取消，但那样就不满足要求），非被动卡**必须正好「该角色要求的种数」**、每种 1 张、不能重复。被动卡张数来自 `DeckEditorSettings.required_passive_count`；非被动卡种数**按角色走**（云岚 10、无极 8）——`DeckEditor.required_active_card_count()` 先看 `RoleDefinition.required_active_card_count`，为 0 才回落到 `DeckEditorSettings.target_active_card_count`（决策 #103）。区块标题里的「必须选满 N 种」也由它填充（`active_section_text_template`）。
 - **数量不对时「确定」变灰且点不动**：顶部 `SelectionCount` 同时显示「被动卡：N / 1　　非被动卡：N / 10」，任一数量不符就把 `ConfirmButton.disabled` 置真并套用 `confirm_disabled_modulate`；`DeckEditor.is_selection_complete()` 是这个判定的公开入口。
-- **不再自动补牌**：原先「非被动卡未满 10 种时用掌心雷补足」的规则已取消——只有玩家亲自选满 10 种才能确认，`build_selected_deck()` 在数量不符时返回 null。
+- **不再自动补牌**：原先「非被动卡未满时用掌心雷补足」的规则已取消——只有玩家亲自选满要求的种数才能确认，`build_selected_deck()` 在数量不符时返回 null。
 - 确认后把卡组保存到运行期间的 `/root/RunSession`，并返回角色选择界面；之后仍由「开始战斗」按钮进入战斗。取消只返回、不保存本次编辑。再次打开时读取当前运行期卡组。
 - 编辑后的卡组只在当前运行期间有效；新选关或清关时清空。**默认卡组是空的**（决策 #95），所以没编辑过就没有卡组、也不能开打——打开编辑界面时一张都不会预选。
 

@@ -54,6 +54,14 @@ var role: RoleDefinition
 var energy: int = 0
 ## 当前能量中的临时部分；使用或回合结束时会消失。
 var temporary_energy: int = 0
+## **第二种能量**（无极 = 「阳」）。与 `energy` **分开计数**：开局 =
+## `RoleDefinition.secondary_starting_energy`，此后每回合 +`secondary_energy_per_turn`。
+## 角色只有一种能量时它恒为 0（见 `has_secondary_energy()`）。
+var secondary_energy: int = 0
+
+## 本回合已经打出的**非被动卡**张数；玩家回合开始时清零，用于角色的
+## 「每回合最多打 N 张」限制（`RoleDefinition.max_cards_per_turn`，0 = 不限）。
+var cards_played_this_turn: int = 0
 
 ## 当前轮数，从 1 开始。
 var round_number: int = 1
@@ -106,6 +114,8 @@ var _aimed_card: CardDefinition
 var _extracted_points: int = 0
 var _extracted_temporary_points: int = 0
 var _extracted_energy_temporary_flags: Array[bool] = []
+## 每个已提取点来自哪一池能量（0 = 主能量，1 = 第二种能量），与提取顺序一一对应。
+var _extracted_energy_kinds: Array[int] = []
 var _ultimate_used_round: int = -1
 
 
@@ -159,7 +169,10 @@ func start(new_role: RoleDefinition,
 	_extracted_points = 0
 	_extracted_temporary_points = 0
 	_extracted_energy_temporary_flags.clear()
+	_extracted_energy_kinds.clear()
 	temporary_energy = 0
+	secondary_energy = role.secondary_starting_energy if role != null else 0
+	cards_played_this_turn = 0
 	_ultimate_used_round = -1
 	_active_target_index = -1
 	passive_card = starting_deck.passive_card if starting_deck != null else null
@@ -182,6 +195,9 @@ func start(new_role: RoleDefinition,
 	player_status_changed.emit()
 	_log("战斗开始：卡组 %d 张全部进抽牌堆，开局%s %d 点、污染 %d/%d，敌人 %d 名。" % [
 		deck.size(), _energy_name(), energy, pollution, pollution_max, enemy_states.size()])
+	if has_secondary_energy():
+		_log("战斗开始：开局%s %d 点。" % [
+			secondary_energy_name(), secondary_energy])
 	hand_changed.emit()
 	_enter_phase(Phase.PLAYER_TURN_START)
 	return true
@@ -194,6 +210,9 @@ func play_card(card: CardDefinition) -> bool:
 	if phase != Phase.PLAYER_PLAY:
 		_log("现在不是出牌阶段，不能出牌。")
 		return false
+	if not can_play_more_cards():
+		_log("本回合已经打出 %d 张，不能再出牌了。" % cards_played_this_turn)
+		return false
 	if card == null or not piles.hand.has_card(card):
 		_log("这张牌不在手牌里，不能出牌。")
 		return false
@@ -203,6 +222,7 @@ func play_card(card: CardDefinition) -> bool:
 	if not piles.play_card(card):
 		return false
 	var injected := _extracted_points
+	cards_played_this_turn += 1
 	last_damage = 0
 	_log("打出「%s」（注入 %d 点%s）。" % [
 		card.display_name, injected, _energy_name()])
@@ -234,9 +254,20 @@ func begin_aim(card: CardDefinition) -> bool:
 
 
 ## 从当前能量中提取 1 点，等待注入下一张瞄准的卡。
-func extract_point() -> bool:
+## `kind` 0 = 主能量（云岚的炁 / 无极的阴），1 = 第二种能量（无极的阳）——两池**分开计数**。
+func extract_point(kind: int = 0) -> bool:
 	if phase != Phase.PLAYER_PLAY or _aimed_card != null:
 		return false
+	if kind == 1:
+		if secondary_energy <= 0:
+			_log("没有%s可提取了。" % secondary_energy_name())
+			return false
+		secondary_energy -= 1
+		_extracted_points += 1
+		_extracted_energy_temporary_flags.append(false)
+		_extracted_energy_kinds.append(1)
+		_log("提取 1 点%s（待注入 %d 点）。" % [secondary_energy_name(), _extracted_points])
+		return true
 	if energy <= 0:
 		_log("没有%s可提取了。" % _energy_name())
 		return false
@@ -244,6 +275,7 @@ func extract_point() -> bool:
 	_extracted_points += 1
 	var extracted_temporary := temporary_energy > 0
 	_extracted_energy_temporary_flags.append(extracted_temporary)
+	_extracted_energy_kinds.append(0)
 	if extracted_temporary:
 		temporary_energy -= 1
 		_extracted_temporary_points += 1
@@ -252,12 +284,23 @@ func extract_point() -> bool:
 
 
 ## 退还 1 点已提取、尚未注入卡牌的能量。
-func cancel_extraction() -> bool:
+## `kind` 指定要退还给哪一池；**必须与当初提取的那一点同池**，否则会凭空造能量。
+func cancel_extraction(kind: int = 0) -> bool:
 	if _aimed_card != null or _extracted_points <= 0:
 		return false
-	energy += 1
+	if not _extracted_energy_kinds.has(kind):
+		return false
+	var restore_index := _extracted_energy_kinds.rfind(kind)
+	_extracted_energy_kinds.remove_at(restore_index)
+	var restored_temporary: bool = _extracted_energy_temporary_flags[restore_index]
+	_extracted_energy_temporary_flags.remove_at(restore_index)
 	_extracted_points -= 1
-	var restored_temporary: bool = _extracted_energy_temporary_flags.pop_back()
+	if kind == 1:
+		secondary_energy += 1
+		_log("取消提取，退回 1 点%s（剩余待注入 %d 点）。" % [
+			secondary_energy_name(), _extracted_points])
+		return true
+	energy += 1
 	if restored_temporary:
 		temporary_energy += 1
 		_extracted_temporary_points -= 1
@@ -281,6 +324,9 @@ func cancel_aim() -> void:
 func release_aim(target: Node = null, target_index: int = -1) -> bool:
 	if _aimed_card == null:
 		return false
+	if not can_play_more_cards():
+		_log("本回合已经打出 %d 张，不能再出牌了。" % cards_played_this_turn)
+		return false
 	var needs_target := _aimed_card.needs_target()
 	if needs_target and _encounter_active and not _is_live_enemy(target_index):
 		_log("释放失败：必须指定一名仍在战斗中的敌人。")
@@ -290,6 +336,7 @@ func release_aim(target: Node = null, target_index: int = -1) -> bool:
 		return false
 	var injected := _extracted_points
 	_aimed_card = null
+	cards_played_this_turn += 1
 	_active_target_index = target_index
 	last_damage = 0
 	_log("对%s释放「%s」（注入 %d 点）。" % [
@@ -394,6 +441,40 @@ func _end_discard_phase() -> void:
 ## 是否正在等玩家出牌（界面据此决定「回合结束」按钮能不能点）。
 func is_playable() -> bool:
 	return phase == Phase.PLAYER_PLAY
+
+
+## 角色是否还有**第二种能量**（无极的「阳」）。没有时第二种能量恒为 0，界面也不显示它。
+func has_secondary_energy() -> bool:
+	return role != null and not role.secondary_energy_name.is_empty()
+
+
+## 第二种能量的叫法；角色没有第二种能量时返回「能量」。
+func secondary_energy_name() -> String:
+	if role != null and not role.secondary_energy_name.is_empty():
+		return role.secondary_energy_name
+	return "能量"
+
+
+## 某一池能量当前的点数：`kind` 0 = 主能量（云岚的炁 / 无极的阴），1 = 第二种能量（无极的阳）。
+func energy_of_kind(kind: int) -> int:
+	return secondary_energy if kind == 1 else energy
+
+
+## 某一池能量里**已提取、尚未注入**的点数。
+func extracted_points_of_kind(kind: int) -> int:
+	return _extracted_energy_kinds.count(kind)
+
+
+## 本回合还能不能再打出一张非被动卡。`RoleDefinition.max_cards_per_turn` 为 0 表示不限制。
+func can_play_more_cards() -> bool:
+	if role == null or role.max_cards_per_turn <= 0:
+		return true
+	return cards_played_this_turn < role.max_cards_per_turn
+
+
+## 本回合已经打出的非被动卡张数（玩家回合开始时清零）。
+func played_cards_this_turn() -> int:
+	return cards_played_this_turn
 
 
 ## 当前出牌阶段是否可以使用角色奥义。
@@ -558,6 +639,7 @@ func _player_turn_start() -> void:
 			pending_energy, _energy_name(), energy])
 		pending_energy = 0
 		status_changed = true
+	cards_played_this_turn = 0
 	if status_changed:
 		player_status_changed.emit()
 	if _encounter_active:
@@ -571,6 +653,10 @@ func _player_turn_start() -> void:
 		energy += role.energy_per_turn
 		_log("回合开始：回复 %d 点%s，当前 %d 点。" % [
 			role.energy_per_turn, _energy_name(), energy])
+	if round_number > 1 and role != null and role.secondary_energy_per_turn > 0:
+		secondary_energy += role.secondary_energy_per_turn
+		_log("回合开始：回复 %d 点%s，当前 %d 点。" % [
+			role.secondary_energy_per_turn, secondary_energy_name(), secondary_energy])
 	_refresh_passive_qi_snapshot()
 	_enter_phase(Phase.PLAYER_DRAW)
 
@@ -1025,6 +1111,7 @@ func _clear_extracted_energy() -> void:
 	_extracted_points = 0
 	_extracted_temporary_points = 0
 	_extracted_energy_temporary_flags.clear()
+	_extracted_energy_kinds.clear()
 
 
 func _gain_labor(amount: int) -> void:

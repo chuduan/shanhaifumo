@@ -47,7 +47,7 @@ class_name HudSlotDefinition
 ## 设成非 `NONE` 时，按钮的贴图改用角色的对应图案；**角色没有图案或还没有传入角色**时
 ## 回落到本定义的 `texture_normal`（占位圆圈）。角色图案是**单态**的，
 ## 悬停 / 按下的反馈由 `InGameSettings.hud_icon_hover_modulate` / `_pressed_modulate` 的明暗变化表现。
-enum RoleIcon { NONE, ULTIMATE, ENERGY }
+enum RoleIcon { NONE, ULTIMATE, ENERGY, SECONDARY_ENERGY }
 
 ## 该 HUD 元素显示哪个角色图案。默认 `NONE` = 用本定义的贴图。
 @export var role_icon: RoleIcon = RoleIcon.NONE

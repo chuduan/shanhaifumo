@@ -27,6 +27,7 @@
 | 手牌区 | `HUD/HandArea/HandCard0…N` | 区域 `(350, 770) 1220×310`；每张手牌一个 **`Card.tscn`** 实例，`scale = hand_card_scale`（0.8）后正好 `176×256`，底边留 16。战斗没启动时退回占位卡槽 `Slot0…4` |
 | 瞄准层 | `AimLayer`、`ExtractedEnergyLayer` | `AimLayer` 铺满整屏、位于 HUD 之上，承载选中卡、准星与伤害预览；最上层的 `ExtractedEnergyLayer` 显示炁图标且忽略鼠标输入。瞄准层仅在瞄准时可见 |
 | 能量 | `HUD/HandArea/EnergyButton` | `(370, 888) 84×84`，数值显示在圆圈下方；圆圈里是**当前角色的能量图案**（`RoleDefinition.energy_texture`）。未瞄准时每次点击提取 1 点，图标环绕鼠标；选卡瞄准时图标改为围绕屏幕中心；瞄准中点击无效 |
+| 第二种能量 | `HUD/HandArea/SecondaryEnergyButton` | 主能量圆圈**左边** `(274, 888) 84×84`，图案取 `RoleDefinition.secondary_energy_texture`（没有就回落占位圆圈）。只给**有两种能量**的角色显示（无极的阳），云岚下一直隐藏；手势与主能量圆圈相同，但只动自己那一池 |
 | 奥义 | `HUD/HandArea/UltimateButton` | `(1466, 888) 84×84`，圆圈里是**当前角色的奥义图案**（`RoleDefinition.ultimate_texture`） |
 | 回合结束 | `HUD/HandArea/EndTurnButton` | `(1690, 860) 200×72`，文字「第 N 回合结束」跟着 `Battle.round_number` 变；在消耗牌堆**上方**，两者同处右下角但不相撞。**已接战斗逻辑**：点击 → `Battle.end_turn()` |
 
@@ -43,11 +44,13 @@
 - **右下角有两个元素**：回合结束按钮在消耗牌堆**正上方**（两者不相撞，中间留出短标签的高度）。
 - **能量与奥义是小圆圈**（`84×84`，正方形画布上的圆），不许变成矩形大面板。
   - `UltimateButton` 在玩家出牌阶段调用 `Battle.activate_ultimate()`；角色说明与按钮提示来自 `RoleDefinition.ultimate_*`。能量提示同时显示当前临时炁，临时炁在玩家回合结束时清除。
+  - **角色有两种能量时（无极的阴 / 阳）左右各一个圆圈**：`EnergyButton` 管主能量（阴）、`SecondaryEnergyButton` 管第二种能量（阳），两池**分开计数**，各自的单击 / 按住 / 双击手势只动自己那一池。第二个圆圈排在主圆圈**左边**（默认 `(274, 888) 84×84`），**只有一个能量的角色（云岚）时一直隐藏**（`Battle.has_secondary_energy()` 决定）。
 - **能量与奥义显示"角色图案"**：两个圆圈里的图案不是固定的占位图，而是**当前角色的** `energy_texture` / `ultimate_texture`（见 [`../14_roles.md`](../14_roles.md)），由 `HudSlotDefinition.role_icon`（`ULTIMATE` / `ENERGY`）声明，`InGame.show_role()` 时替换。取图顺序：**角色图案 → 配置里的暂定图案（`InGameSettings.character_energy_texture` / `character_ultimate_texture`）→ 该元素自己的三态占位圆圈**。
   - 角色图案是**单态贴图**，因此三态指向同一张，**悬停 / 按下的反馈靠 `modulate` 明暗**（`hud_icon_hover_modulate` / `hud_icon_pressed_modulate`），与角色选择界面的奥义按钮同一套做法。
   - 角色图案是**白底方图**，直接贴上去会盖出一个白方块，所以显示图案时套一层**圆形遮罩**（`assets/shaders/circular_mask.gdshader`）；回落到占位圆圈时不套。遮罩只作用于贴图，不影响圆圈下方的数值 / 短标签。
 - **两个圆圈靠向中间**：它们在手牌区**内侧**、紧贴手牌块两端（各留 18px），并**关于屏幕中线对称**——比贴在屏幕两侧更紧凑，也仍然不压住手牌。
 - **手牌区不压人物、不盖能量与奥义圆圈**：卡槽在 `hand_area_rect` 内横向居中，数量多时自动收紧间距（最小 0），永远不越出区域。
+- **出牌上限用满时手牌整体压淡**：角色配了 `RoleDefinition.max_cards_per_turn`（无极 = 3）时，本回合打满之后所有手牌按 `disabled_modulate` 压淡并**点不动**；「回合结束」仍然可点，下一回合开始（计数清零）手牌恢复原亮度。
 - **HUD 元素由配置驱动**：`InGameSettings.hud_slots` 是 `HudSlotDefinition` 数组（`slot_id` 即节点名、三态贴图、位置尺寸、内部文字、下方短标签、`dimmed`、`opens_esc_menu`）。纯显示元素只改配置即可；需要交互行为的按钮还须在 `InGame` 接线。敌人血条的外观参数由 `enemy_health_bar_*` 配置。
 - **纯显示节点一律 `MOUSE_FILTER_IGNORE`**：背景、地面、容器、人物、敌人血条及其子节点、占位手牌槽都不吃鼠标；存活敌人本体接收鼠标以支持目标交互与悬浮提示；只有按钮与污染值面板处理 HUD 输入。
 - **按钮的 `modulate` 只能由状态推导，不许零散赋值**：唯一入口是 `InGame._refresh_icon_modulate()`，输入只有三个——`disabled`（按 `disabled_modulate` 压淡）、是否显示角色图案（是则按绘制状态叠悬停 / 按下明暗）、弃牌阶段是否压暗；由 `_refresh_hud_button_tints()` 在「禁用状态变化」与「压暗开关切换」两处统一调用。

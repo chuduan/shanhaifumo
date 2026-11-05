@@ -157,6 +157,21 @@ caption_font_size = 24
 caption_color = Color(0.184314, 0.168627, 0.14902, 1)
 role_icon = 2
 
+[sub_resource type="Resource" id="HudSlot_secondary_energy"]
+script = ExtResource("2_hud_slot")
+slot_id = "SecondaryEnergyButton"
+group = "HandArea"
+texture_normal = ExtResource("12_circle_normal")
+texture_hover = ExtResource("13_circle_hover")
+texture_pressed = ExtResource("14_circle_pressed")
+position = Vector2(274, 888)
+size = Vector2(84, 84)
+caption_text = "1"
+caption_rect = Rect2(0, 88, 84, 28)
+caption_font_size = 24
+caption_color = Color(0.184314, 0.168627, 0.14902, 1)
+role_icon = 3
+
 [sub_resource type="Resource" id="HudSlot_ultimate"]
 script = ExtResource("2_hud_slot")
 slot_id = "UltimateButton"
@@ -410,7 +425,7 @@ victory_return_text = "胜利 · 返回地图"
 defeat_return_text = "失败 · 返回地图"
 unconfigured_stage_text_template = "第 %d 阶段尚未配置"
 unconfigured_stage_tooltip_text = "后续阶段尚未配置，暂时无法继续。"
-hud_slots = Array[ExtResource("2_hud_slot")]([SubResource("HudSlot_deck"), SubResource("HudSlot_settings"), SubResource("HudSlot_enemy_health_bar"), SubResource("HudSlot_draw_pile"), SubResource("HudSlot_discard_pile"), SubResource("HudSlot_exhaust_pile"), SubResource("HudSlot_energy"), SubResource("HudSlot_ultimate"), SubResource("HudSlot_end_turn")])
+hud_slots = Array[ExtResource("2_hud_slot")]([SubResource("HudSlot_deck"), SubResource("HudSlot_settings"), SubResource("HudSlot_enemy_health_bar"), SubResource("HudSlot_draw_pile"), SubResource("HudSlot_discard_pile"), SubResource("HudSlot_exhaust_pile"), SubResource("HudSlot_energy"), SubResource("HudSlot_secondary_energy"), SubResource("HudSlot_ultimate"), SubResource("HudSlot_end_turn")])
 disabled_modulate = Color(1, 1, 1, 0.45)
 hud_icon_hover_modulate = Color(1.7, 1.7, 1.7, 1)
 hud_icon_pressed_modulate = Color(0.6, 0.6, 0.6, 1)

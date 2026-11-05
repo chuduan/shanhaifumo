@@ -16,7 +16,7 @@ func _run_test() -> void:
 	var settings := load("res://data/role_select_settings.tres") as RoleSelectSettings
 	assert(settings != null)
 
-	# ---- 角色列表：第 1 位是已制作完成的云岚（替掉了原来的占位角色），其余 3 位仍是占位 ----
+	# ---- 角色列表：前两位是已制作完成的云岚与无极，其余 2 位仍是占位 ----
 	assert(settings.roles.size() == 4)
 	var yunlan := settings.roles[0]
 	assert(yunlan.role_id == "yunlan", "第 1 位应该是云岚（role_id = yunlan）")
@@ -34,8 +34,39 @@ func _run_test() -> void:
 	assert(yunlan.silhouette_texture != null, "云岚缺少剪影")
 	assert(yunlan.ultimate_texture != null, "云岚缺少奥义图案")
 	assert(yunlan.ingame_texture != null, "云岚缺少局内形象贴图")
-	# 其余 3 个仍是占位：文案与贴图全空
-	for index in range(1, settings.roles.size()):
+	# 卡组数量是**角色属性**（决策 #103）：云岚 10 种非被动卡
+	assert(yunlan.required_active_card_count == 10, "云岚的卡组数量应是 10")
+	assert(yunlan.max_cards_per_turn == 0, "云岚没有每回合出牌上限")
+	assert(yunlan.secondary_energy_name.is_empty(), "云岚只有一种能量（炁）")
+
+	# ---- 第 2 位：无极（wuji）----
+	var wuji := settings.roles[1]
+	assert(wuji.role_id == "wuji", "第 2 位应该是无极（role_id = wuji）")
+	assert(not wuji.is_placeholder(), "无极已有设定，不该被当成占位角色")
+	assert(wuji.display_name == "无极")
+	assert(wuji.pollution_max == 100 and wuji.pollution_max_text == "100")
+	assert(wuji.draw_count == 8, "无极的抽牌数应是 8")
+	assert(wuji.required_active_card_count == 8, "无极的卡组数量应是 8")
+	assert(wuji.energy_name == "阴", "无极的主能量叫「阴」")
+	assert(wuji.secondary_energy_name == "阳", "无极的第二种能量叫「阳」")
+	assert(wuji.starting_energy == 1 and wuji.secondary_starting_energy == 1,
+		"无极开局各有 1 点阴与阳")
+	assert(wuji.energy_per_turn == 0 and wuji.secondary_energy_per_turn == 0,
+		"无极的能量不随回合回复（靠进度换）")
+	assert(wuji.max_cards_per_turn == 3, "无极每回合最多打出 3 张牌")
+	assert(wuji.intro_text == "符道师")
+	assert(wuji.silhouette_texture != null, "无极缺少剪影")
+	assert(wuji.ingame_texture != null, "无极缺少局内形象贴图")
+	# 美术还没给的部分保持留空、回落到占位（决策 #103：奥义、海报、能量图案、卡框都还缺）
+	assert(wuji.poster_texture == null, "无极还没有海报，应回落到兜底底图")
+	assert(wuji.ultimate_texture == null and wuji.ultimate_name.is_empty(),
+		"无极的奥义还待定")
+	assert(wuji.energy_texture == null, "无极还没有能量图案")
+	assert(wuji.card_frame_texture != null, "无极已有自己的卡牌外框")
+	assert(wuji.deck == null, "无极还没有卡组")
+
+	# 其余 2 个仍是占位：文案与贴图全空
+	for index in range(2, settings.roles.size()):
 		var role := settings.roles[index]
 		assert(role.role_id == "role_%d" % index)
 		assert(role.draw_count == 0, "占位角色不该有抽牌数")
@@ -247,10 +278,14 @@ func _run_test() -> void:
 		var silhouette := slot.get_node_or_null("Silhouette") as TextureRect
 		assert(frame != null and frame.texture == settings.role_slot_frame_texture)
 		assert(silhouette != null)
-		# 中间方框是当前角色（云岚），要显示它的剪影；左右两个是占位角色，里面为空
+		# 中间方框是当前角色（云岚），要显示它的剪影；右边是「下一个」= 无极，也有剪影；
+		# 左边是「上一个」= 占位角色（循环到列表末尾），里面为空。
 		if index == 1:
 			assert(silhouette.texture == yunlan.silhouette_texture,
 				"中间方框应显示云岚的剪影（%s）" % yunlan.role_id)
+		elif index == 2:
+			assert(silhouette.texture == wuji.silhouette_texture,
+				"右侧方框应显示无极的剪影（%s）" % wuji.role_id)
 		else:
 			assert(silhouette.texture == null, "占位角色没有剪影，方框里应为空")
 
@@ -309,7 +344,10 @@ func _run_test() -> void:
 			"切换后第 %d 个方框的淡化规则不对" % index)
 
 	# ---- 切到占位角色后，角色专属内容要整体回落，不能残留云岚的东西 ----
-	# 此刻 _current_index 就是 1（占位角色）
+	# 第 3 位（下标 2）仍是占位角色
+	screen.select_role(2)
+	await process_frame
+	assert(screen.get_current_index() == 2)
 	var placeholder: RoleDefinition = screen.get_current_role()
 	assert(placeholder.is_placeholder())
 	assert((panel.get_node_or_null("NameLabel") as Label).text.is_empty(),
@@ -384,6 +422,21 @@ func _run_test() -> void:
 	assert(start_battle.modulate == Color.WHITE, "可点的「开始战斗」不该还是灰的")
 	assert(not (start_battle.get_node(ButtonHint.HINT_NODE_NAME) as Label).visible,
 		"可点时不该显示提示小字")
+
+	# ---- 卡组数量**按角色**（决策 #103）：同一个 10 种非被动卡的卡组，
+	# 云岚算编辑完成、无极（要求 8 种）不算；8 种的卡组则反过来 ----
+	assert(session.required_active_card_count(yunlan) == 10)
+	assert(session.required_active_card_count(wuji) == 8,
+		"无极的卡组数量应是 8 种非被动卡")
+	var eight_deck := _complete_deck(deck_settings, 8)
+	assert(session.save_deck_for_role(wuji, eight_deck))
+	assert(session.is_deck_ready(wuji), "8 种非被动卡应满足无极的要求")
+	assert(session.save_deck_for_role(yunlan, _complete_deck(deck_settings, 10)))
+	assert(session.is_deck_ready(yunlan))
+	# 同一套 10 种卡组塞给无极就不达标（它要 8 种）
+	assert(session.save_deck_for_role(wuji, _complete_deck(deck_settings, 10)))
+	assert(not session.is_deck_ready(wuji), "10 种不符合无极的 8 种要求")
+
 	session.clear_level()
 
 	print("Role select smoke test passed.")
@@ -398,20 +451,20 @@ func _deck_card(settings: DeckEditorSettings, card_id: String) -> CardDefinition
 	return null
 
 
-## 一份符合要求的卡组：1 张被动卡 + 10 种非被动卡，每种 1 张。
-func _complete_deck(settings: DeckEditorSettings) -> DeckDefinition:
+## 一份符合要求的卡组：1 张被动卡 + `active_count` 种非被动卡，每种 1 张。
+func _complete_deck(settings: DeckEditorSettings, active_count := 10) -> DeckDefinition:
 	var deck := DeckDefinition.new()
 	deck.deck_id = "yunlan"
 	deck.entries = []
 	deck.passive_card = _deck_card(settings, "qi_body_origin_flow")
-	var active_count := 0
+	var selected := 0
 	for card in settings.cards:
-		if card == null or card.is_passive or active_count >= 10:
+		if card == null or card.is_passive or selected >= active_count:
 			continue
 		var entry := DeckEntryDefinition.new()
 		entry.card = card
 		entry.count = 1
 		deck.entries.append(entry)
-		active_count += 1
-	assert(active_count == 10, "卡池里应有 10 种非被动卡")
+		selected += 1
+	assert(selected == active_count, "卡池里应有 %d 种非被动卡" % active_count)
 	return deck

@@ -32,7 +32,8 @@ class_name DeckEditorSettings
 @export var scroll_wheel_step: float = 72.0
 @export var scroll_thumb_minimum_height: float = 72.0
 @export var passive_section_text: String = "被动卡（必须选择 1 张）"
-@export var active_section_text: String = "其他卡牌（每种最多选择 1 张，必须选满 10 种）"
+## 非被动卡区块标题，`%d` = 当前角色必须选满的**种数**（云岚 10 / 无极 8）。
+@export var active_section_text_template: String = "其他卡牌（每种最多选择 1 张，必须选满 %d 种）"
 ## 顶部计数文案：被动卡与主动卡各一条，用分隔符拼在一起。
 @export var passive_count_template: String = "被动卡：%d / %d"
 @export var selection_count_template: String = "非被动卡：%d / %d"

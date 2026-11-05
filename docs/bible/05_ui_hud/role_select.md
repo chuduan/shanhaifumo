@@ -19,7 +19,7 @@
 
 - **按钮里的三态贴图**（普通/悬停/按下）有返回、切换角色、卡组编辑、开始战斗四类，三张必须同画布尺寸。
 - **卡组编辑流程**：点击 `DeckEditButton` 进入 `DeckEditor.tscn`；确认保存当前运行期卡组并返回本界面，取消则不保存；实际进入战斗仍由 `StartBattleButton` 负责。
-- **必须先编辑好卡组才能开打**：`GameSession.is_deck_ready(role)` 检查本次运行是否已有「1 张被动卡 + 10 种非被动卡」的卡组，不满足就把 `StartBattleButton.disabled` 置真、并显示 `deck_incomplete_tooltip_text` 的提示。
+- **必须先编辑好卡组才能开打**：`GameSession.is_deck_ready(role)` 检查本次运行是否已有「1 张被动卡 + 角色要求的非被动卡种数」的卡组（云岚 10、无极 8，见 `RoleDefinition.required_active_card_count`），不满足就把 `StartBattleButton.disabled` 置真、并显示 `deck_incomplete_tooltip_text` 的提示。
 - **灰按钮要「看起来是灰的」并说明原因**（决策 #101）：三态贴图没有禁用态，所以禁用时必须自己套 `start_battle_disabled_modulate`；同时用 `ButtonHint` 在按钮**主文字下方**渲染一行小字，鼠标悬浮才出现，文案按原因分三种——`deck_incomplete_hint_text`（卡组没选满）/ `role_unconfigured_hint_text`（角色配置不完整）/ `encounter_unconfigured_hint_text`（关卡阶段未配置）。`tooltip_text` 保留更长的说明，两者分工：小字给「缺什么」，tooltip 给「怎么做」。
 - **按钮上的文字必须用浅色**（`button_label_color`）：按钮底是墨色，若沿用描述面板的深色 `text_color`，文字会与底色完全相同、**完全看不见**。字号用 `button_label_font_size`。
 - **切换角色是循环的**（首尾相接，`wrapi` 回绕），所以两个箭头永远可用、不做禁用态；左右方框也据此取模。

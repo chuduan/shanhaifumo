@@ -53,7 +53,14 @@ func is_deck_ready(role: RoleDefinition) -> bool:
 	if deck == null:
 		return false
 	return deck.matches_requirement(
-		DECK_RULES.required_passive_count, DECK_RULES.target_active_card_count)
+		DECK_RULES.required_passive_count, required_active_card_count(role))
+
+
+## 这个角色的卡组里**必须携带几种非被动卡**：角色自己配了就用它，否则用全局默认（10）。
+func required_active_card_count(role: RoleDefinition) -> int:
+	if role != null and role.required_active_card_count > 0:
+		return role.required_active_card_count
+	return DECK_RULES.target_active_card_count
 
 
 func has_selected_level() -> bool:

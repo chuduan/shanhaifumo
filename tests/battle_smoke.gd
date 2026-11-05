@@ -208,9 +208,73 @@ func _run_test() -> void:
 	assert(empty_battle.phase == Battle.Phase.PLAYER_PLAY, "空卡组也应走到出牌阶段")
 	assert(empty_battle.hand_size() == 0, "空卡组抽不到手牌")
 	assert(empty_battle.energy == 0, "没有角色数值时能量为 0")
+	assert(not empty_battle.has_secondary_energy(), "没有第二种能量的角色不该有第二池")
+	assert(empty_battle.energy_of_kind(1) == 0)
+	assert(empty_battle.can_play_more_cards(), "max_cards_per_turn 为 0 时不限制出牌")
+
+	# ---- 两种能量：阴 / 阳分开计数、各自提取与放回（决策 #103，无极）----
+	var wuji := _role("wuji")
+	assert(wuji != null, "角色列表里应有无极")
+	assert(wuji.max_cards_per_turn == 3, "无极每回合最多打 3 张")
+	assert(wuji.required_active_card_count == 8, "无极的卡组数量应是 8")
+	var dual := Battle.new()
+	assert(dual.start(wuji, PackedStringArray(), -1, TEST_DECK.thunder_deck(12)))
+	assert(dual.has_secondary_energy(), "无极应有两种能量")
+	assert(dual.energy == 1 and dual.secondary_energy == 1, "开局各 1 点阴与阳")
+	assert(dual.secondary_energy_name() == "阳")
+	assert(dual.energy_of_kind(0) == 1 and dual.energy_of_kind(1) == 1)
+
+	# 分开提取：提取阳不动阴，反之亦然
+	assert(dual.extract_point(1), "应能从阳里提取 1 点")
+	assert(dual.energy == 1 and dual.secondary_energy == 0, "提取阳不该动阴")
+	assert(dual.extracted_points() == 1 and dual.extracted_points_of_kind(1) == 1,
+		"已提取的点数应记在阳这一池")
+	assert(not dual.extract_point(1), "阳已经空了，不能再提取")
+	assert(dual.extract_point(0), "阴还有 1 点")
+	assert(dual.extracted_points_of_kind(0) == 1 and dual.extracted_points_of_kind(1) == 1,
+		"两池的待注入点数应分别记账")
+
+	# 放回：只退还给对应那一池
+	assert(dual.cancel_extraction(1), "应能把阳的 1 点放回")
+	assert(dual.secondary_energy == 1 and dual.energy == 0, "放回阳不该给阴加能量")
+	assert(dual.extracted_points_of_kind(1) == 0, "阳的待注入点数应清零")
+	assert(not dual.cancel_extraction(1), "阳已经没有待注入的点数了")
+
+	# ---- 每回合出牌上限：打满 3 张后不能再出 ----
+	assert(dual.can_play_more_cards(), "开局还能出牌")
+	for played in 3:
+		var next_card: CardDefinition = dual.piles.hand.get_cards()[0]
+		assert(dual.begin_aim(next_card), "第 %d 张应能拿起" % (played + 1))
+		assert(dual.release_aim(null), "第 %d 张应能打出" % (played + 1))
+		assert(dual.played_cards_this_turn() == played + 1)
+	assert(not dual.can_play_more_cards(), "打满 3 张后本回合不能再出牌")
+	var blocked: CardDefinition = dual.piles.hand.get_cards()[0]
+	var hand_before_limit: int = dual.hand_size()
+	assert(not dual.begin_aim(blocked) or not dual.release_aim(null),
+		"超限的牌应打不出去")
+	assert(dual.hand_size() == hand_before_limit, "打不出去的牌应留在手牌里")
+
+	# 下一回合清零
+	dual.end_turn()
+	if dual.phase == Battle.Phase.PLAYER_DISCARD:
+		assert(dual.confirm_discard())
+	assert(dual.round_number > 1, "应进入下一回合")
+	while not dual.is_playable() and dual.phase != Battle.Phase.FINISHED:
+		break
+	assert(dual.played_cards_this_turn() == 0, "新回合的出牌计数应清零")
+	assert(dual.can_play_more_cards(), "新回合又可以出牌了")
 
 	print("Battle smoke test passed.")
 	quit()
+
+
+func _role(role_id: String) -> RoleDefinition:
+	var settings := load(ROLE_SELECT_SETTINGS) as RoleSelectSettings
+	assert(settings != null, "应有 data/role_select_settings.tres")
+	for role in settings.roles:
+		if role != null and role.role_id == role_id:
+			return role
+	return null
 
 
 ## 结束出牌阶段；弃牌阶段是可选操作，测试里一律「一张都不弃」直接确认。
