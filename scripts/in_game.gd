@@ -166,16 +166,26 @@ func start_battle(role: RoleDefinition,
 	_completed_stage_number = 0
 	var starting_energy_override := -1
 	var starting_pollution_override := -1
+	var starting_event_strength_override := -1
+	var pending_battle_option: EventOptionDefinition
+	var run_burn_per_hit := 0
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	if session != null and session.has_current_encounter():
 		starting_energy_override = session.starting_energy_for_current_encounter(
 			role.starting_energy if role != null else 0)
 		# 污染值与炁一样跨战斗保留（决策 #97）
 		starting_pollution_override = session.starting_pollution_for_current_encounter()
+		starting_event_strength_override = \
+			session.starting_event_strength_for_current_encounter()
+		pending_battle_option = session.pending_battle_option
+		run_burn_per_hit = session.run_burn_per_hit
 	var deck_override := session.deck_for_role(role) if session != null else null
 	if not _battle.start(role, enemy_ids, starting_energy_override, deck_override,
-			starting_pollution_override):
+			starting_pollution_override, pending_battle_option, run_burn_per_hit,
+			starting_event_strength_override):
 		return
+	if session != null and pending_battle_option != null:
+		session.consume_pending_battle_option()
 	_battle_started = true
 	_set_end_turn_button_state(false)
 	if _battle.has_encounter():
@@ -392,6 +402,8 @@ func _refresh_enemy_status_icons(enemy: Control, enemy_state: BattleEnemyState) 
 		active.append({"id": "shield", "count": enemy_state.shield})
 	if enemy_state.bleed > 0:
 		active.append({"id": "bleed", "count": enemy_state.bleed})
+	if enemy_state.burn > 0:
+		active.append({"id": "burn", "count": enemy_state.burn})
 	var enemy_index := enemy.get_index()
 	var intent_action := _battle.enemy_intent_action(enemy_index) if _battle != null else null
 	if intent_action != null and intent_action.skip_action:
@@ -476,6 +488,10 @@ func _refresh_player_status_icons() -> void:
 	# 「能量枯竭」：层数 = 本回合还剩几张非被动卡可打出（角色配了出牌数才存在）
 	if _battle.has_energy_depletion():
 		active.append({"id": "energy_depletion", "count": _battle.player_energy_depletion})
+	if _battle.event_strength > 0:
+		active.append({"id": "event_strength", "count": _battle.event_strength})
+	if _battle.event_thorns > 0:
+		active.append({"id": "event_thorns", "count": _battle.event_thorns})
 	# 被动卡带来的常驻状态（炁体源流 · 攻 / 防，煞炁五劫进度）
 	if _battle.has_passive_card(Battle.PASSIVE_QI_BODY_ORIGIN_FLOW):
 		if _battle.passive_damage_bonus() > 0:
@@ -1453,8 +1469,12 @@ func _show_event_stage(stage_number: int) -> void:
 func _on_event_completed(event_id: String, stage_number: int,
 		branch_id: String, option_id: String) -> void:
 	var session := get_node_or_null("/root/RunSession") as GameSession
-	if session == null or not session.complete_event_stage(stage_number):
+	if session == null or not session.complete_event_stage(
+			stage_number, event_id, branch_id, option_id):
 		return
+	if _battle != null:
+		_battle.pollution = session.carried_pollution
+		_battle.pollution_changed.emit()
 	if _event_popup != null:
 		_event_popup.queue_free()
 		_event_popup = null

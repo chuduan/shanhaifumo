@@ -12,7 +12,11 @@ var encounter_index: int = 0
 var carried_energy: int = 0
 ## 跨战斗保留的**污染值**（与炁一样，同一关的战斗之间不清零）。
 var carried_pollution: int = 0
+## 奇遇提供的力量，跨战斗保留至本关结束。
+var carried_event_strength: int = 0
 var completed_event_stages: Array[int] = []
+var pending_battle_option: EventOptionDefinition
+var run_burn_per_hit: int = 0
 var _edited_decks: Dictionary = {}
 
 
@@ -23,7 +27,10 @@ func select_level(map_id: String, level: LevelButtonDefinition) -> void:
 	encounter_index = 0
 	carried_energy = 0
 	carried_pollution = 0
+	carried_event_strength = 0
 	completed_event_stages.clear()
+	pending_battle_option = null
+	run_burn_per_hit = 0
 	_edited_decks.clear()
 
 
@@ -98,12 +105,53 @@ func event_for_stage(stage_number: int) -> EventDefinition:
 	return null
 
 
-func complete_event_stage(stage_number: int) -> bool:
-	if event_for_stage(stage_number) == null:
+func complete_event_stage(stage_number: int, event_id: String,
+		branch_id: String, option_id: String) -> bool:
+	var event := event_for_stage(stage_number)
+	if event == null or event.event_id != event_id:
 		push_error("无法完成未配置或已完成的奇遇阶段：%d" % stage_number)
 		return false
+	var selected_option: EventOptionDefinition
+	for branch in event.branches:
+		if branch == null or branch.branch_id != branch_id:
+			continue
+		for option in branch.options:
+			if option != null and option.option_id == option_id:
+				selected_option = option
+				break
+		break
+	if selected_option == null:
+		push_error("奇遇阶段 %d 中找不到选项 %s/%s。" % [stage_number, branch_id, option_id])
+		return false
+	if selected_role == null:
+		push_error("结算奇遇效果需要已选择的角色。")
+		return false
+	var pollution_after_cost := carried_pollution + selected_option.pollution_cost
+	if selected_option.pollution_cost > 0 and (
+			selected_role.pollution_max <= 0
+			or pollution_after_cost >= selected_role.pollution_max):
+		push_warning("污染代价会达到角色上限，拒绝结算奇遇选项：%s。" % option_id)
+		return false
+	carried_pollution = maxi(
+		pollution_after_cost - selected_option.immediate_pollution_recovery, 0)
+	pending_battle_option = selected_option \
+		if selected_option.has_next_battle_effect() else null
+	run_burn_per_hit = selected_option.run_burn_per_hit
 	completed_event_stages.append(stage_number)
 	return true
+
+
+func consume_pending_battle_option() -> void:
+	if pending_battle_option != null:
+		carried_event_strength += maxi(pending_battle_option.next_battle_strength, 0)
+	pending_battle_option = null
+
+
+func starting_event_strength_for_current_encounter() -> int:
+	var strength := carried_event_strength
+	if pending_battle_option != null:
+		strength += maxi(pending_battle_option.next_battle_strength, 0)
+	return strength
 
 
 func starting_energy_for_current_encounter(default_starting_energy: int) -> int:
@@ -136,5 +184,8 @@ func clear_level() -> void:
 	encounter_index = 0
 	carried_energy = 0
 	carried_pollution = 0
+	carried_event_strength = 0
 	completed_event_stages.clear()
+	pending_battle_option = null
+	run_burn_per_hit = 0
 	_edited_decks.clear()

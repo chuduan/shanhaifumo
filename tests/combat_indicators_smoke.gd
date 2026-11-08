@@ -12,7 +12,7 @@ func _initialize() -> void:
 func _run_test() -> void:
 	var settings := load(IN_GAME_SETTINGS) as InGameSettings
 	assert(settings != null)
-	assert(settings.status_icon_definitions.size() == 12)
+	assert(settings.status_icon_definitions.size() == 15)
 	assert(settings.intent_icon_definitions.size() == 5)
 	for definition in settings.status_icon_definitions:
 		assert(definition.icon_texture.get_size() == Vector2(64, 64))
@@ -50,6 +50,15 @@ func _run_test() -> void:
 		== CombatIndicatorDefinition.Category.NEGATIVE)
 	assert(settings.status_icon_definitions[11].display_name == "能量枯竭")
 	assert(not settings.status_icon_definitions[11].description.is_empty())
+	assert(settings.status_icon_definitions[12].indicator_id == "event_strength")
+	assert(settings.status_icon_definitions[12].category
+		== CombatIndicatorDefinition.Category.POSITIVE)
+	assert(settings.status_icon_definitions[13].indicator_id == "event_thorns")
+	assert(settings.status_icon_definitions[13].category
+		== CombatIndicatorDefinition.Category.POSITIVE)
+	assert(settings.status_icon_definitions[14].indicator_id == "burn")
+	assert(settings.status_icon_definitions[14].category
+		== CombatIndicatorDefinition.Category.NEGATIVE)
 
 	# 默认卡组是空的（决策 #95）：走界面的测试要先把一份完整卡组存进 RunSession
 	var session := root.get_node_or_null("RunSession") as GameSession
@@ -191,6 +200,21 @@ func _run_test() -> void:
 	var attribute_buff_icon := player_status_icons.get_child(3) as Control
 	assert(attribute_buff_icon.tooltip_text.begins_with("万炁归元\n"))
 	assert(attribute_buff_icon.get_node("Count").text == "50")
+	battle.event_strength = 1
+	battle.event_thorns = 2
+	screen.call("_refresh_pollution_value")
+	assert(player_status_icons.get_child_count() == 7,
+		"力量与荆棘应显示为玩家状态图标")
+	assert((player_status_icons.get_child(5) as Control).tooltip_text.begins_with("力量\n"))
+	assert((player_status_icons.get_child(5).get_node("Count") as Label).text == "1")
+	assert((player_status_icons.get_child(6) as Control).tooltip_text.begins_with("荆棘\n"))
+	assert((player_status_icons.get_child(6).get_node("Count") as Label).text == "2")
+	battle.enemy_state(0).burn = 2
+	screen.call("_refresh_enemy_displays")
+	var burn_icon := changyou.get_node("StatusIcons").get_child(1) as Control
+	assert(burn_icon.tooltip_text.begins_with("灼烧\n"))
+	assert(burn_icon.get_node("Count").text == "2",
+		"灼烧层数应显示在敌方状态图标上")
 
 	screen.queue_free()
 	print("Combat indicators smoke test passed.")

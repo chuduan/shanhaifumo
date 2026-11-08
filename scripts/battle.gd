@@ -92,6 +92,15 @@ var player_unload_percent: int = 0
 var player_attribute_buff_percent: int = 0
 ## 下个玩家回合开始时获得的炁。
 var pending_energy: int = 0
+## 鹿蜀奇遇带来的力量（跨战斗保留至本关结束）与荆棘（本场战斗）。
+var event_strength: int = 0
+var event_thorns: int = 0
+## 赤尾引火：本局内每段命中施加的灼烧层数。
+var run_burn_per_hit: int = 0
+## 白首夺髓的一次性污染保护。
+var event_pollution_protection_value: int = 0
+var event_double_opening_attacks: bool = false
+var _skip_first_player_turn: bool = false
 
 ## **能量枯竭**的层数 = 本回合**还剩几张非被动卡可以打出**（见 [`02_entities.md`] 的状态约定）。
 ## 开局与每个玩家回合开始时重置为角色的**出牌数**（`RoleDefinition.max_cards_per_turn`），
@@ -132,7 +141,10 @@ func start(new_role: RoleDefinition,
 		enemy_ids: PackedStringArray = PackedStringArray(),
 		starting_energy_override: int = -1,
 		deck_override: DeckDefinition = null,
-		starting_pollution_override: int = -1) -> bool:
+		starting_pollution_override: int = -1,
+		event_option: EventOptionDefinition = null,
+		new_run_burn_per_hit: int = 0,
+		starting_event_strength_override: int = -1) -> bool:
 	var starting_deck := deck_override
 	if starting_deck == null and new_role != null:
 		starting_deck = new_role.deck
@@ -167,6 +179,17 @@ func start(new_role: RoleDefinition,
 	player_unload_percent = 0
 	player_attribute_buff_percent = 0
 	pending_energy = 0
+	event_strength = starting_event_strength_override \
+		if starting_event_strength_override >= 0 \
+		else (event_option.next_battle_strength if event_option != null else 0)
+	event_thorns = event_option.next_battle_thorns if event_option != null else 0
+	run_burn_per_hit = maxi(new_run_burn_per_hit, 0)
+	_skip_first_player_turn = event_option != null \
+		and event_option.next_battle_skip_player_turn
+	event_double_opening_attacks = event_option != null \
+		and event_option.next_battle_double_opening_attacks
+	event_pollution_protection_value = event_option.next_battle_pollution_protection_value \
+		if event_option != null else 0
 	round_number = 1
 	total_damage = 0
 	last_damage = 0
@@ -551,7 +574,7 @@ func enemy_intent_damage_per_hit(index: int) -> int:
 	var action := enemy_intent_action(index)
 	if action == null or action.skip_action or player_labor < action.required_labor:
 		return 0
-	return _enemy_damage_per_hit(action)
+	return _enemy_damage_after_modifiers(action)
 
 
 func enemy_intent_display_value(index: int) -> String:
@@ -694,6 +717,11 @@ func _player_turn_start() -> void:
 		_log("回合开始：回复 %d 点%s，当前 %d 点。" % [
 			role.secondary_energy_per_turn, secondary_energy_name(), secondary_energy])
 	_refresh_passive_qi_snapshot()
+	if _skip_first_player_turn and round_number == 1:
+		_skip_first_player_turn = false
+		_log("奇遇代价：跳过第一个玩家回合，敌人照常行动。")
+		_enter_phase(Phase.ENEMY_TURN_START)
+		return
 	_enter_phase(Phase.PLAYER_DRAW)
 
 
@@ -781,6 +809,15 @@ func _enemy_turn_end() -> void:
 			_damage_enemy(index, bleed_damage)
 			if phase == Phase.FINISHED:
 				return
+		if enemy.is_alive() and enemy.burn > 0:
+			var burn_damage := enemy.burn * COMBAT_RULES.event_burn_damage_per_layer
+			enemy.burn = maxi(enemy.burn - COMBAT_RULES.event_burn_decay_per_turn, 0)
+			enemy_states_changed.emit()
+			_log("%s 灼烧受到 %d 点伤害，灼烧剩余 %d 层。" % [
+				enemy.behavior.get_display_name(), burn_damage, enemy.burn])
+			_damage_enemy(index, burn_damage)
+			if phase == Phase.FINISHED:
+				return
 		if enemy.is_alive():
 			enemy.behavior.on_enemy_turn_end(round_number)
 	enemy_states_changed.emit()
@@ -818,6 +855,7 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 				total_damage += amount
 				if _encounter_active:
 					_damage_enemy(_active_target_index, amount)
+					_apply_run_burn(_active_target_index)
 					if phase == Phase.FINISHED:
 						break
 			if hits > 1:
@@ -898,7 +936,7 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 
 
 func _player_damage_after_modifiers(base_damage: int) -> int:
-	var damage := base_damage
+	var damage := base_damage + event_strength * COMBAT_RULES.event_strength_damage_per_layer
 	if player_weak_turns > 0:
 		damage = roundi(damage * COMBAT_RULES.player_damage_multiplier_while_weak)
 	if player_attribute_buff_percent > 0:
@@ -1040,12 +1078,10 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		enemy.behavior.on_enemy_action_cancelled(action.intent_name)
 		return false
 
-	var damage_per_hit := _enemy_damage_per_hit(action)
-	if damage_per_hit > 0:
-		var reduction := passive_damage_reduction()
-		if reduction > 0:
-			damage_per_hit = maxi(damage_per_hit - reduction, 0)
-			_log("炁体源流：每段伤害减免 %d 点（本段 %d 点）。" % [reduction, damage_per_hit])
+	var damage_per_hit := _enemy_damage_after_modifiers(action)
+	if damage_per_hit > 0 and passive_damage_reduction() > 0:
+		_log("炁体源流：每段伤害减免 %d 点（本段 %d 点）。" % [
+			passive_damage_reduction(), damage_per_hit])
 	var caused_pollution := false
 	for _hit in maxi(action.hit_count, 1):
 		if damage_per_hit > 0:
@@ -1055,13 +1091,28 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 			caused_pollution = caused_pollution or pollution_damage > 0
 			if absorbed > 0:
 				player_status_changed.emit()
-			pollution += pollution_damage
+			var pollution_after_hit := pollution + pollution_damage
+			if event_pollution_protection_value > 0 \
+					and pollution_damage > 0 and pollution_after_hit >= pollution_max:
+				pollution = event_pollution_protection_value
+				event_pollution_protection_value = 0
+				_log("白首夺髓护佑生效，污染值改为 %d 并消耗护佑。" % pollution)
+			else:
+				pollution = pollution_after_hit
 			pollution_changed.emit()
 			_log("%s 对玩家造成 %d 点伤害，护盾抵消 %d 点（污染 %d/%d）。" % [
 				enemy.behavior.get_display_name(), pollution_damage, absorbed,
 				pollution, pollution_max])
-			if _check_combat_end():
+		if event_thorns > 0 and action.intent_type == EnemyCombatAction.IntentType.ATTACK \
+				and enemy.is_alive():
+			var thorns_damage := event_thorns * COMBAT_RULES.event_thorns_damage_per_layer
+			_damage_enemy_direct(enemy_states.find(enemy), thorns_damage)
+			if phase == Phase.FINISHED:
 				return true
+			if not enemy.is_alive():
+				return false
+		if _check_combat_end():
+			return true
 
 	if action.clear_labor_after_attack:
 		player_labor = 0
@@ -1136,6 +1187,27 @@ func _enemy_damage_per_hit(action: EnemyCombatAction) -> int:
 	return damage_per_hit
 
 
+func _enemy_damage_after_modifiers(action: EnemyCombatAction) -> int:
+	var damage_per_hit := _enemy_damage_per_hit(action)
+	if damage_per_hit > 0:
+		damage_per_hit = maxi(damage_per_hit - passive_damage_reduction(), 0)
+		if event_double_opening_attacks and round_number == 1 \
+				and action.intent_type == EnemyCombatAction.IntentType.ATTACK:
+			damage_per_hit = roundi(
+				damage_per_hit * COMBAT_RULES.event_opening_attack_damage_multiplier)
+	return damage_per_hit
+
+
+func _apply_run_burn(enemy_index: int) -> void:
+	var enemy := enemy_state(enemy_index)
+	if run_burn_per_hit <= 0 or enemy == null or not enemy.is_alive():
+		return
+	enemy.burn += run_burn_per_hit
+	enemy_states_changed.emit()
+	_log("%s 获得 %d 层灼烧（当前 %d）。" % [
+		enemy.behavior.get_display_name(), run_burn_per_hit, enemy.burn])
+
+
 func _effect_value(effect: CardEffectDefinition, injected: int) -> int:
 	if effect.inject_threshold > 0:
 		return effect.amount + floori(
@@ -1174,6 +1246,18 @@ func _damage_enemy(index: int, amount: int) -> void:
 		enemy.behavior.on_enemy_shield_broken()
 	enemy_states_changed.emit()
 	_log("%s 受到 %d 点伤害（生命 %d/%d，护盾 %d）。" % [
+		enemy.behavior.get_display_name(), amount, enemy.health,
+		enemy.definition.max_health, enemy.shield])
+	_check_combat_end()
+
+
+func _damage_enemy_direct(index: int, amount: int) -> void:
+	var enemy := enemy_state(index)
+	if enemy == null or not enemy.is_alive() or amount <= 0:
+		return
+	enemy.health = maxi(enemy.health - amount, 0)
+	enemy_states_changed.emit()
+	_log("%s 受到 %d 点反伤（生命 %d/%d，护盾 %d）。" % [
 		enemy.behavior.get_display_name(), amount, enemy.health,
 		enemy.definition.max_health, enemy.shield])
 	_check_combat_end()

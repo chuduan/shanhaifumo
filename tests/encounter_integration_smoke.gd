@@ -87,17 +87,22 @@ func _run_test() -> void:
 	var event_content := event_popup.get_node(
 		"DialogCenter/EventPanel/ContentMargin/EventContent") as VBoxContainer
 	var branch_buttons := event_content.get_child(3) as HBoxContainer
-	(branch_buttons.get_child(0) as Button).pressed.emit()
+	(branch_buttons.get_child(1) as Button).pressed.emit()
 	assert(event_popup.current_step() == EventPopup.Step.OPTION)
 	event_content = event_popup.get_node(
 		"DialogCenter/EventPanel/ContentMargin/EventContent") as VBoxContainer
-	(event_content.get_child(2) as Button).pressed.emit()
+	(event_content.get_child(4) as Button).pressed.emit()
 	assert(event_popup.current_step() == EventPopup.Step.RESULT)
 	(event_popup.get_node(
 		"DialogCenter/EventPanel/ContentMargin/EventContent").get_child(5) as Button
 		).pressed.emit()
 	await process_frame
 	assert(session.completed_event_stages.has(4), "确认结果后应完成奇遇阶段")
+	assert(session.carried_pollution == 2 and battle.pollution == 2,
+		"确认白首夺髓后应立即降低污染并同步战斗 HUD")
+	assert(session.pending_battle_option != null
+		and session.pending_battle_option.option_id == "white_head_marrow",
+		"阶段 5 未配置时应保留下一战奇遇效果")
 	assert(end_turn_button.disabled, "阶段 5 未配置时应阻止推进")
 	assert((end_turn_button.get_node("Label") as Label).text
 		== screen.in_game_settings.unconfigured_stage_text_template % 5)
@@ -118,11 +123,60 @@ func _run_test() -> void:
 	assert(not end_turn_hint.visible, "移出后提示应消失")
 	assert(screen.get_parent() == root, "阶段间推进不应离开局内场景")
 
+	var final_encounter := LevelEncounterDefinition.new()
+	final_encounter.stage_number = 5
+	final_encounter.enemy_ids = PackedStringArray(["changyou"])
+	level.encounters.append(final_encounter)
+	screen.call("start_battle", role, final_encounter.enemy_ids)
+	battle = screen.call("battle") as Battle
+	assert(battle.event_pollution_protection_value == 75
+		and battle.event_double_opening_attacks,
+		"阶段 5 遭遇启动后应接收白首夺髓效果")
+	assert(session.pending_battle_option == null,
+		"成功启动下一场战斗后应消费待触发奇遇效果")
+
+	session.clear_level()
+	session.select_level("mountain", level)
+	session.select_role(role)
+	assert(session.save_deck_for_role(role, TEST_DECK.thunder_deck(10)))
+	assert(session.complete_event_stage(4, "lushu", "release", "tiger_pattern"))
+	session.encounter_index = level.encounters.size() - 1
+	screen.call("start_battle", role, final_encounter.enemy_ids)
+	battle = screen.call("battle") as Battle
+	assert(battle.event_strength == 1 and session.carried_event_strength == 1,
+		"鹿蜀力量应从下一战开始生效，并在成功启动后转为关卡内保留值")
+	session.record_combat_result(true, battle.energy, battle.pollution)
+	assert(session.carried_event_strength == 1,
+		"胜利推进遭遇时应继续保留力量")
+
 	screen.queue_free()
 	session.clear_level()
 	assert(session.carried_energy == 0, "清除关卡时应清空跨战斗保留的炁")
 	assert(session.carried_pollution == 0, "清除关卡时应清空跨战斗保留的污染值")
+	assert(session.carried_event_strength == 0, "清除关卡时应清空跨战斗保留的力量")
+	assert(session.pending_battle_option == null and session.run_burn_per_hit == 0,
+		"清除关卡时应清空奇遇待触发效果与本局灼烧")
 	assert(session.starting_pollution_for_current_encounter() == 0,
 		"每关第一场战斗的污染值应从 0 开始")
+
+	var burn_session := GameSession.new()
+	burn_session.select_level("mountain", level)
+	burn_session.select_role(role)
+	burn_session.carried_pollution = 20
+	assert(burn_session.complete_event_stage(4, "lushu", "consume", "red_tail_fire"))
+	assert(burn_session.carried_pollution == 35 and burn_session.run_burn_per_hit == 1
+		and burn_session.pending_battle_option == null,
+		"赤尾引火应立即增加污染，并保存持续本局的灼烧效果")
+	burn_session.free()
+
+	var capped_session := GameSession.new()
+	capped_session.select_level("mountain", level)
+	capped_session.select_role(role)
+	capped_session.carried_pollution = 85
+	assert(not capped_session.complete_event_stage(4, "lushu", "consume", "red_tail_fire"))
+	assert(not capped_session.completed_event_stages.has(4)
+		and capped_session.carried_pollution == 85,
+		"污染代价达到上限时应拒绝结算并保留奇遇")
+	capped_session.free()
 	print("Encounter integration smoke test passed.")
 	quit()

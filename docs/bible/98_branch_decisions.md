@@ -41,6 +41,36 @@
 
 - **尚未决定的事项**不要写成决策，放在对应模块的「待定 / 待确认」小节，或本文件下方的「待确认」。
 
+## 决策 #1 — 2026-11-06
+
+- **决策内容：**鹿蜀奇遇授予的力量从下一场战斗开始生效，并跨战斗保留至本关结束。
+- **理由：**用户确认以 [`02_entities.md`](02_entities.md) 中「力量跨战斗保留，直到整关结束」的通用规则为准；鹿蜀具体选项中的力量持续时间按此规则执行。
+- **影响：**更新 `GameSession` 的关卡级力量保存与战斗启动传递；鹿蜀力量状态图标及选项说明同步持续时间；更新 [`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md)、[`04_combat.md`](04_combat.md)、[`08_naming.md`](08_naming.md)、[`11_assets.md`](11_assets.md)、[`12_levels.md`](12_levels.md)、[`13_outer_flow.md`](13_outer_flow.md)、[`15_event_ui.md`](15_event_ui.md)、[`_index.md`](_index.md)、[`../Priority_Backlog.md`](../Priority_Backlog.md) 与 [`../handoff.md`](../handoff.md)。Godot 4.7.2 下 19 项冒烟测试全部通过。
+
+## 决策 #2 — 2026-11-08
+
+- **决策内容：**朱獳作为生命值 46 的太山枯壤精英怪；恐惧可作用于玩家或敌人，使持有者下一个回合无法执行含伤害效果的整项行动，并在该回合结束时移除。
+- **理由：**用户确认恐惧应为通用状态；玩家含伤害效果的卡牌整张禁打，敌人含伤害意图整招跳过；朱獳在行动开始时依据玩家刚结束的回合是否受恐惧影响获得力量或恢复生命。
+- **影响：**新增 [`../setting/enemies.md`](../setting/enemies.md) 的朱獳设计与 [`../setting/states.md`](../setting/states.md) 的恐惧状态；更新 [`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md)、[`09_cards.md`](09_cards.md)、[`10_enemy.md`](10_enemy.md) 与 [`_index.md`](_index.md)。仅更新设计文档，运行时未接入；`git diff --check` 通过。
+
+## 决策 #3 — 2026-11-08
+
+- **决策内容：**犨（`chou`）是生命值 32 的枯山荒谷小怪；当「婴啼诱敌」回合内累计实际生命损失达到 10 点时，触发一次并获得 2 层力量，持续至本场战斗结束。
+- **理由：**玩家在该意图回合造成的伤害按实际扣除犨生命值累计，攻击牌、持续伤害、反伤、召唤物等来源均计入，护盾吸收不计；未达到阈值不触发。
+- **影响：**更新 [`../setting/enemies.md`](../setting/enemies.md)、[`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) 与 [`_index.md`](_index.md)。仅同步设计文档，运行时未接入；`git diff --check` 通过。
+
+## 决策 #4 — 2026-11-08
+
+- **决策内容：**飞鱼（`feiyu`）是生命值 26 的枯山荒谷小怪；玩家每成功打出一张主动卡，其本回合攻击伤害增加 3 点，飞鱼本次行动结算后增伤归零。
+- **理由：**增伤无上限，只对飞鱼本回合攻击意图生效；非攻击意图不造成伤害、不使用或消耗增伤，但本次行动结算后仍清零，不累积到下回合。
+- **影响：**更新 [`../setting/enemies.md`](../setting/enemies.md)、[`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) 与 [`_index.md`](_index.md)。仅同步设计文档，运行时未接入；`git diff --check` 通过。
+
+## 决策 #5 — 2026-11-08
+
+- **决策内容：**犀渠是生命值 54 的枯山荒谷精英怪；覆甲不设上限，敌人回合结束时按当前层数获得护盾并减少 1 层，降至 0 后停止；苍身厚甲生成的护盾到期时先清除旧护盾再结算新护盾。
+- **理由：**用户确认覆甲没有上限，并确认护盾到期、重新获得护盾及覆甲减少的结算顺序；覆甲为 0 时不再获得护盾或减少层数。
+- **影响：**更新 [`../setting/enemies.md`](../setting/enemies.md)、[`../setting/states.md`](../setting/states.md)、[`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) 与 [`_index.md`](_index.md)。仅同步设计文档，运行时未接入；`git diff --check` 通过。
+
 ## 合并记录
 
 每次把本文件并进 `99_decisions.md` 之后，在下面追加一行，便于追溯哪批条目是从哪个分支来的。

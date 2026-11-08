@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="InGameSettings" load_steps=70 format=3]
+[gd_resource type="Resource" script_class="InGameSettings" load_steps=76 format=3]
 
 [ext_resource type="Script" path="res://scripts/in_game_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/hud_slot_definition.gd" id="2_hud_slot"]
@@ -45,6 +45,9 @@
 [ext_resource type="Texture2D" path="res://assets/textures/state/five_calamities.svg" id="44_state_five_calamities"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/energy_depletion.svg" id="45_state_energy_depletion"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/deck_editor_selected.svg" id="41_discard_confirm"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/event_strength.svg" id="48_event_strength"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/event_thorns.svg" id="49_event_thorns"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/burn.svg" id="50_burn"]
 
 [sub_resource type="Resource" id="HudSlot_deck"]
 script = ExtResource("2_hud_slot")
@@ -298,6 +301,30 @@ description = "每使用 5 点炁积累 1 层，达到 5 层时对随机敌人�
 icon_texture = ExtResource("44_state_five_calamities")
 category = 0
 
+[sub_resource type="Resource" id="StateIcon_event_strength"]
+script = ExtResource("28_indicator")
+indicator_id = "event_strength"
+display_name = "力量"
+description = "每层使攻击牌每段基础伤害增加 1 点；跨战斗保留，直到本关结束。"
+icon_texture = ExtResource("48_event_strength")
+category = 0
+
+[sub_resource type="Resource" id="StateIcon_event_thorns"]
+script = ExtResource("28_indicator")
+indicator_id = "event_thorns"
+display_name = "荆棘"
+description = "敌人每段攻击受到等同层数的生命反伤，不消耗；无视敌人护盾。"
+icon_texture = ExtResource("49_event_thorns")
+category = 0
+
+[sub_resource type="Resource" id="StateIcon_burn"]
+script = ExtResource("28_indicator")
+indicator_id = "burn"
+display_name = "灼烧"
+description = "敌人回合结束时按当前层数受到生命伤害，然后减少 1 层。"
+icon_texture = ExtResource("50_burn")
+category = 1
+
 [sub_resource type="Resource" id="IntentIcon_stun"]
 script = ExtResource("28_indicator")
 indicator_id = "stun"
@@ -360,7 +387,7 @@ enemy_health_bar_fill_color = Color(0.701961, 0.14902, 0.12549, 1)
 enemy_health_bar_text_color = Color(0.968627, 0.945098, 0.909804, 1)
 enemy_health_bar_border_width = 1
 enemy_health_bar_font_size = 16
-status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_unload"), SubResource("StateIcon_attribute_buff"), SubResource("StateIcon_origin_flow_attack"), SubResource("StateIcon_origin_flow_defense"), SubResource("StateIcon_five_calamities"), SubResource("StateIcon_energy_depletion")])
+status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_unload"), SubResource("StateIcon_attribute_buff"), SubResource("StateIcon_origin_flow_attack"), SubResource("StateIcon_origin_flow_defense"), SubResource("StateIcon_five_calamities"), SubResource("StateIcon_energy_depletion"), SubResource("StateIcon_event_strength"), SubResource("StateIcon_event_thorns"), SubResource("StateIcon_burn")])
 intent_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("IntentIcon_attack"), SubResource("IntentIcon_defense"), SubResource("IntentIcon_buff"), SubResource("IntentIcon_debuff"), SubResource("IntentIcon_stun")])
 status_icon_size = Vector2(32, 32)
 status_icon_gap = 8.0

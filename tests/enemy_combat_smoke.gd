@@ -4,6 +4,7 @@ const ROLE_SELECT_SETTINGS := "res://data/role_select_settings.tres"
 const TEST_DECK := preload("res://tests/test_deck.gd")
 const MAP_SETTINGS := "res://data/map_settings.tres"
 const CARD := "res://data/cards/hand_thunder.tres"
+const LUSHU_EVENT := "res://data/events/lushu.tres"
 
 
 func _initialize() -> void:
@@ -24,6 +25,21 @@ func _run_test() -> void:
 	var role := _yunlan()
 	var card := load(CARD) as CardDefinition
 	assert(role.pollution_max == 100)
+	var lushu_event := load(LUSHU_EVENT) as EventDefinition
+	assert(lushu_event != null)
+	var option_strength := _event_option(lushu_event, "tiger_pattern")
+	var option_thorns := _event_option(lushu_event, "auspicious_guard")
+	var option_skip := _event_option(lushu_event, "tiger_pattern_devour")
+	var option_protection := _event_option(lushu_event, "white_head_marrow")
+	var option_burn := _event_option(lushu_event, "red_tail_fire")
+	assert(_event_option(lushu_event, "white_head_sign").immediate_pollution_recovery == 20)
+	assert(option_strength.next_battle_strength == 1)
+	assert(option_thorns.next_battle_thorns == 2)
+	assert(option_skip.next_battle_strength == 3 and option_skip.next_battle_skip_player_turn)
+	assert(option_protection.immediate_pollution_recovery == 10
+		and option_protection.next_battle_pollution_protection_value == 75
+		and option_protection.next_battle_double_opening_attacks)
+	assert(option_burn.pollution_cost == 15 and option_burn.run_burn_per_hit == 1)
 
 	var map_settings := load(MAP_SETTINGS) as MapSettings
 	assert(map_settings != null)
@@ -196,6 +212,92 @@ func _run_test() -> void:
 	assert(cleansing_battle.player_bleed == 1,
 		"静炁凝神的随机负面状态清除池应包含玩家流血")
 
+	var strength_battle := Battle.new()
+	assert(strength_battle.start(role, PackedStringArray(["changyou"]), -1,
+		TEST_DECK.thunder_deck(), -1, option_strength))
+	assert(strength_battle.damage_of(card, 0) == 5,
+		"虎纹加身应在其他伤害修正前为每段基础伤害增加 1")
+	var strength_card: CardDefinition = strength_battle.piles.hand.get_cards()[0]
+	assert(strength_battle.begin_aim(strength_card))
+	assert(strength_battle.release_aim(null, 0))
+	assert(strength_battle.enemy_state(0).health == 20,
+		"力量增益应作用于实际攻击")
+
+	var thorns_battle := Battle.new()
+	assert(thorns_battle.start(role, PackedStringArray(["changyou", "huaihuai"]), -1,
+		TEST_DECK.thunder_deck(), -1, option_thorns))
+	thorns_battle.enemy_state(0).health = 1
+	thorns_battle.player_shield = 3
+	var multi_hit_action := EnemyCombatAction.new()
+	multi_hit_action.intent_name = "test_multi_hit"
+	multi_hit_action.damage_per_hit = 1
+	multi_hit_action.hit_count = 3
+	assert(not thorns_battle._apply_enemy_action(
+		thorns_battle.enemy_state(0), multi_hit_action))
+	assert(thorns_battle.enemy_state(0).health == 0,
+		"荆棘反伤应无视敌人护盾并击杀攻击者")
+	assert(thorns_battle.player_shield == 2 and thorns_battle.pollution == 0,
+		"荆棘在玩家护盾抵挡攻击段后仍反伤，且击杀后停止剩余攻击段")
+
+	var burn_card := load("res://data/cards/qi_blade_formless.tres") as CardDefinition
+	var burn_battle := Battle.new()
+	assert(burn_battle.start(role, PackedStringArray(["changyou"]), -1,
+		TEST_DECK.single_card_deck(burn_card), -1, null, option_burn.run_burn_per_hit))
+	assert(burn_battle.extract_point())
+	assert(burn_battle.begin_aim(burn_card))
+	assert(burn_battle.release_aim(null, 0))
+	assert(burn_battle.enemy_state(0).burn == 2,
+		"赤尾引火应对多段攻击的每次命中分别施加灼烧")
+	var burn_logs: Array[String] = []
+	burn_battle.logged.connect(func(message: String) -> void:
+		burn_logs.append(message))
+	burn_battle.enemy_state(0).health = 25
+	burn_battle.enemy_state(0).bleed = 1
+	burn_battle.enemy_state(0).burn = 2
+	burn_battle._enemy_turn_end()
+	assert(burn_battle.enemy_state(0).health == 21
+		and burn_battle.enemy_state(0).burn == 1,
+		"敌人回合结束应先结算流血、再结算灼烧并减少 1 层")
+	var bleed_log_index := -1
+	var burn_log_index := -1
+	for index in burn_logs.size():
+		if burn_logs[index].contains("流血受到"):
+			bleed_log_index = index
+		if burn_logs[index].contains("灼烧受到"):
+			burn_log_index = index
+	assert(bleed_log_index >= 0 and burn_log_index > bleed_log_index,
+		"敌人回合结束的流血结算应先于灼烧")
+
+	var skipped_turn_battle := Battle.new()
+	assert(skipped_turn_battle.start(role, PackedStringArray(["changyou"]), -1,
+		TEST_DECK.thunder_deck(), -1, option_skip))
+	assert(skipped_turn_battle.round_number == 2
+		and skipped_turn_battle.energy == role.starting_energy + role.energy_per_turn,
+		"虎纹噬力应跳过第一个玩家回合后进入下一轮")
+	assert(skipped_turn_battle.piles.hand.size() == role.draw_count
+		and skipped_turn_battle.pollution == 8,
+		"跳过回合不抽牌出牌，敌人仍应照常行动")
+
+	var protected_battle := Battle.new()
+	assert(protected_battle.start(role, PackedStringArray(["changyou"]), -1,
+		TEST_DECK.thunder_deck(), -1, option_protection))
+	protected_battle.pollution = 92
+	var opening_attack := EnemyCombatAction.new()
+	opening_attack.intent_name = "test_opening_attack"
+	opening_attack.damage_per_hit = 10
+	assert(protected_battle._enemy_damage_after_modifiers(opening_attack) == 20,
+		"白首夺髓应使下一战敌人首轮攻击段伤害翻倍")
+	protected_battle._apply_enemy_action(protected_battle.enemy_state(0), opening_attack)
+	assert(protected_battle.pollution == 75
+		and protected_battle.event_pollution_protection_value == 0,
+		"污染首次达到上限时应将污染设为 75 并消耗护佑")
+	protected_battle._apply_enemy_action(protected_battle.enemy_state(0), opening_attack)
+	assert(protected_battle.pollution == 95,
+		"首轮攻击翻倍继续生效，但已消耗的护佑不应再次触发")
+	protected_battle._apply_enemy_action(protected_battle.enemy_state(0), opening_attack)
+	assert(protected_battle.is_defeat(),
+		"污染护佑消耗后仍达到上限时应正常判负")
+
 	var victory_battle := Battle.new()
 	assert(victory_battle.start(role, PackedStringArray(["changyou"]), -1, TEST_DECK.thunder_deck()))
 	# 掌心雷 4 点伤害，敌人残血 4 点即可被一击击杀
@@ -220,3 +322,14 @@ func _end_turn(battle: Battle) -> void:
 	battle.end_turn()
 	if battle.phase == Battle.Phase.PLAYER_DISCARD:
 		assert(battle.confirm_discard())
+
+
+func _event_option(event: EventDefinition, option_id: String) -> EventOptionDefinition:
+	for branch in event.branches:
+		if branch == null:
+			continue
+		for option in branch.options:
+			if option != null and option.option_id == option_id:
+				return option
+	assert(false, "鹿蜀奇遇缺少选项：%s" % option_id)
+	return null
