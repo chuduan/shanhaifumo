@@ -177,16 +177,26 @@ func start_battle(role: RoleDefinition,
 	_completed_stage_number = 0
 	var starting_energy_override := -1
 	var starting_pollution_override := -1
+	var starting_event_strength_override := -1
+	var pending_battle_option: EventOptionDefinition
+	var run_burn_per_hit := 0
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	if session != null and session.has_current_encounter():
 		starting_energy_override = session.starting_energy_for_current_encounter(
 			role.starting_energy if role != null else 0)
 		# 污染值与炁一样跨战斗保留（决策 #97）
 		starting_pollution_override = session.starting_pollution_for_current_encounter()
+		starting_event_strength_override = \
+			session.starting_event_strength_for_current_encounter()
+		pending_battle_option = session.pending_battle_option
+		run_burn_per_hit = session.run_burn_per_hit
 	var deck_override := session.deck_for_role(role) if session != null else null
 	if not _battle.start(role, enemy_ids, starting_energy_override, deck_override,
-			starting_pollution_override):
+			starting_pollution_override, pending_battle_option, run_burn_per_hit,
+			starting_event_strength_override):
 		return
+	if session != null and pending_battle_option != null:
+		session.consume_pending_battle_option()
 	_battle_started = true
 	_set_end_turn_button_state(false)
 	if _battle.has_encounter():
@@ -496,8 +506,11 @@ func _refresh_player_status_icons() -> void:
 		active.append({"id": "bleed", "count": _battle.player_bleed})
 	if _battle.player_shield > 0:
 		active.append({"id": "shield", "count": _battle.player_shield})
-	if _battle.player_strength > 0:
-		active.append({"id": "strength", "count": _battle.player_strength})
+	if _battle.player_strength + _battle.event_strength > 0:
+		active.append({"id": "strength",
+			"count": _battle.player_strength + _battle.event_strength})
+	if _battle.event_thorns > 0:
+		active.append({"id": "thorns", "count": _battle.event_thorns})
 	if _battle.player_agility > 0:
 		active.append({"id": "agility", "count": _battle.player_agility})
 	# 无极的两个标记状态：只有「有两种能量」的角色才有（云岚没有）
@@ -1500,8 +1513,12 @@ func _show_event_stage(stage_number: int) -> void:
 func _on_event_completed(event_id: String, stage_number: int,
 		branch_id: String, option_id: String) -> void:
 	var session := get_node_or_null("/root/RunSession") as GameSession
-	if session == null or not session.complete_event_stage(stage_number):
+	if session == null or not session.complete_event_stage(
+			stage_number, event_id, branch_id, option_id):
 		return
+	if _battle != null:
+		_battle.pollution = session.carried_pollution
+		_battle.pollution_changed.emit()
 	if _event_popup != null:
 		_event_popup.queue_free()
 		_event_popup = null

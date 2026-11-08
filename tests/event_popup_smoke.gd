@@ -47,8 +47,9 @@ func _run_test() -> void:
 	(content.get_child(2) as Button).pressed.emit()
 	assert(popup.current_step() == EventPopup.Step.RESULT)
 	var result_text := (content.get_child(4) as Label).text
-	assert(result_text == popup.popup_settings.preview_notice_text,
-		"结果页应明确提示奇遇效果尚未接入战斗")
+	assert(result_text == popup.popup_settings.preview_notice_text
+		and not result_text.contains("尚未接入战斗"),
+		"结果页应说明效果会在继续后结算")
 	(content.get_child(5) as Button).pressed.emit()
 	assert(completed.size() == 1)
 	assert(completed[0] == ["lushu", 4, "release", "white_head_sign"])

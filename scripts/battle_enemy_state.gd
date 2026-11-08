@@ -7,7 +7,8 @@ var health: int = 0
 var shield: int = 0
 var shield_expiry: int = EnemyCombatAction.ShieldExpiry.NONE
 var bleed: int = 0
-## 灼烧层数：持有者回合结束受到等同层数的伤害，再减 1 层（决策 #114 接入）。
+## 灼烧层数：持有者回合结束受到「层数 × `event_burn_damage_per_layer`」点伤害，
+## 再按 `event_burn_decay_per_turn` 递减（决策 #114 接入，#129 与分支合并后沿用配置口径）。
 var burn: int = 0
 ## 「数值降低」：该敌人**造成伤害**与**获得护盾**各 -X%（决策 #112），到期回合结束清除。
 var stat_reduction_percent: int = 0

@@ -989,3 +989,39 @@
 - **理由：**无极抽牌数是 8（云岚 4）。原来卡槽在整条 `hand_area_rect`（`(350,770) 1220×310`）里居中，4 张时两端留白刚好躲开两个圆圈，8 张时总宽顶满整条区域，最外侧两张正好盖住能量圈与奥义圈，导致无法点取能量。
 - **影响：**`scripts/in_game_settings.gd`（新字段 + `hand_slot_positions()` 计算方式）；`data/in_game_settings.tres`（`hand_area_side_reserve = 112.0`）；`tests/in_game_smoke.gd`（新增断言：4 / 8 / 12 张手牌时，任何卡槽都不得与能量、奥义 HUD 矩形相交）；文档 [`05_ui_hud/battle.md`](05_ui_hud/battle.md)（手牌区排列口径）。验证：完整 19 项 `test passed`。
 - **效果：**8 张手牌时实际占位 `462…1458`，能量圈在 `370…454`、奥义圈在 `1466…1550`，三者互不重叠；卡与卡之间自动叠约 59px，仍可点选。
+
+## 决策 #124 — 2026-11-06
+
+- **决策内容：**鹿蜀奇遇授予的力量从下一场战斗开始生效，并跨战斗保留至本关结束。
+- **理由：**用户确认以 [`02_entities.md`](02_entities.md) 中「力量跨战斗保留，直到整关结束」的通用规则为准；鹿蜀具体选项中的力量持续时间按此规则执行。
+- **影响：**更新 `GameSession` 的关卡级力量保存与战斗启动传递；鹿蜀力量状态图标及选项说明同步持续时间；更新 [`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md)、[`04_combat.md`](04_combat.md)、[`08_naming.md`](08_naming.md)、[`11_assets.md`](11_assets.md)、[`12_levels.md`](12_levels.md)、[`13_outer_flow.md`](13_outer_flow.md)、[`15_event_ui.md`](15_event_ui.md)、[`_index.md`](_index.md)、[`../Priority_Backlog.md`](../Priority_Backlog.md) 与 [`../handoff.md`](../handoff.md)。Godot 4.7.2 下 19 项冒烟测试全部通过。
+
+## 决策 #125 — 2026-11-08
+
+- **决策内容：**朱獳作为生命值 46 的太山枯壤精英怪；恐惧可作用于玩家或敌人，使持有者下一个回合无法执行含伤害效果的整项行动，并在该回合结束时移除。
+- **理由：**用户确认恐惧应为通用状态；玩家含伤害效果的卡牌整张禁打，敌人含伤害意图整招跳过；朱獳在行动开始时依据玩家刚结束的回合是否受恐惧影响获得力量或恢复生命。
+- **影响：**新增 [`../setting/enemies.md`](../setting/enemies.md) 的朱獳设计与 [`../setting/states.md`](../setting/states.md) 的恐惧状态；更新 [`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md)、[`09_cards.md`](09_cards.md)、[`10_enemy.md`](10_enemy.md) 与 [`_index.md`](_index.md)。仅更新设计文档，运行时未接入；`git diff --check` 通过。
+
+## 决策 #126 — 2026-11-08
+
+- **决策内容：**犨（`chou`）是生命值 32 的枯山荒谷小怪；当「婴啼诱敌」回合内累计实际生命损失达到 10 点时，触发一次并获得 2 层力量，持续至本场战斗结束。
+- **理由：**玩家在该意图回合造成的伤害按实际扣除犨生命值累计，攻击牌、持续伤害、反伤、召唤物等来源均计入，护盾吸收不计；未达到阈值不触发。
+- **影响：**更新 [`../setting/enemies.md`](../setting/enemies.md)、[`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) 与 [`_index.md`](_index.md)。仅同步设计文档，运行时未接入；`git diff --check` 通过。
+
+## 决策 #127 — 2026-11-08
+
+- **决策内容：**飞鱼（`feiyu`）是生命值 26 的枯山荒谷小怪；玩家每成功打出一张主动卡，其本回合攻击伤害增加 3 点，飞鱼本次行动结算后增伤归零。
+- **理由：**增伤无上限，只对飞鱼本回合攻击意图生效；非攻击意图不造成伤害、不使用或消耗增伤，但本次行动结算后仍清零，不累积到下回合。
+- **影响：**更新 [`../setting/enemies.md`](../setting/enemies.md)、[`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) 与 [`_index.md`](_index.md)。仅同步设计文档，运行时未接入；`git diff --check` 通过。
+
+## 决策 #128 — 2026-11-08
+
+- **决策内容：**犀渠是生命值 54 的枯山荒谷精英怪；覆甲不设上限，敌人回合结束时按当前层数获得护盾并减少 1 层，降至 0 后停止；苍身厚甲生成的护盾到期时先清除旧护盾再结算新护盾。
+- **理由：**用户确认覆甲没有上限，并确认护盾到期、重新获得护盾及覆甲减少的结算顺序；覆甲为 0 时不再获得护盾或减少层数。
+- **影响：**更新 [`../setting/enemies.md`](../setting/enemies.md)、[`../setting/states.md`](../setting/states.md)、[`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) 与 [`_index.md`](_index.md)。仅同步设计文档，运行时未接入；`git diff --check` 通过。
+
+## 决策 #129 — 2026-11-08
+
+- **决策内容：**合并远端分支 `feature/2026-11-08-updates`（鹿蜀奇遇效果接入、朱獳/犨/飞鱼/犀渠设计、事件选项定义、战斗与 UI 配套）时，对两边重叠的部分做统一：(1) **状态 id 统一**——分支为鹿蜀奇遇新增的 `event_strength` / `event_thorns` 与主线上无极卡牌新增的 `strength` / `thorns` 是同一个概念，合并后只保留通用 id `strength` / `thorns`：`Battle` 仍保留两块来源字段（`player_strength` 来自兑·夺取、`event_strength` 来自鹿蜀），状态栏显示**两者相加**；分支的 `event_strength.svg` / `event_thorns.svg` 删除。(2) **灼烧**沿用分支的配置口径（`event_burn_damage_per_layer` / `event_burn_decay_per_turn`，当前值都是 1，与主线原先「每层 1 点、减 1 层」等价），图标用主线的 `burn.svg`。(3) 分支在 `98_branch_decisions.md` 的 5 条决策改号为 #124–#128 并进本文件，98 已清空并在「合并记录」登记原编号。
+- **理由：**用户裁决「统一用通用 id」「`burn.svg` 用我们的」「现在合并进 99 并清空 98」。同一概念两套 id 会让状态栏出现两个「力量」，也会让后续来源无法归类。
+- **影响：**`scripts/battle.gd`（合并两套战斗逻辑：分支的鹿蜀力量/荆棘/灼烧/污染护佑/跳过首回合 + 主线的无极卡牌与状态结算；`_enemy_damage_after_modifiers()`、`_apply_run_burn()`、`_damage_enemy_direct()` 去重、`_player_damage_after_modifiers()` 同时计两块力量）；`scripts/battle_enemy_state.gd`（保留主线全部字段）；`scripts/in_game.gd`（力量显示相加、荆棘改用通用 id、修复合并造成的缩进错误）；`data/in_game_settings.tres`（状态图标 29 条，删掉分支的 `event_*` 定义与 ext_resource）；`assets/textures/state/`（删 `event_strength.svg` / `event_thorns.svg`，`burn.svg` 用主线的）；`tests/combat_indicators_smoke.gd`（状态数 29、力量/荆棘按提示前缀定位而不是固定下标）；文档 [`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md)、[`08_naming.md`](08_naming.md)、[`11_assets.md`](11_assets.md)、[`12_levels.md`](12_levels.md)、[`../setting/states.md`](../setting/states.md) 已双向合并。验证：合并后完整 **20 项冒烟测试全部 `test passed`**。

@@ -7,6 +7,11 @@ class_name CombatRules
 @export_range(0.0, 1.0, 0.01) var player_damage_multiplier_while_weak: float = 0.75
 @export var player_bleed_pollution_per_layer: int = 2
 @export var enemy_bleed_damage_per_layer: int = 2
+@export var event_strength_damage_per_layer: int = 1
+@export var event_thorns_damage_per_layer: int = 1
+@export var event_burn_damage_per_layer: int = 1
+@export var event_burn_decay_per_turn: int = 1
+@export var event_opening_attack_damage_multiplier: float = 2.0
 @export var negative_player_status_ids: PackedStringArray = PackedStringArray([
 	"labor",
 	"weak",

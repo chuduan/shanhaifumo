@@ -50,6 +50,16 @@ func _run_test() -> void:
 		== CombatIndicatorDefinition.Category.NEGATIVE)
 	assert(settings.status_icon_definitions[11].display_name == "能量枯竭")
 	assert(not settings.status_icon_definitions[11].description.is_empty())
+	# 力量 / 荆棘 / 灼烧：与分支合并后统一成通用 id（决策 #129）
+	assert(settings.status_icon_definitions[12].indicator_id == "strength")
+	assert(settings.status_icon_definitions[12].category
+		== CombatIndicatorDefinition.Category.POSITIVE)
+	assert(settings.status_icon_definitions[20].indicator_id == "thorns")
+	assert(settings.status_icon_definitions[20].category
+		== CombatIndicatorDefinition.Category.POSITIVE)
+	assert(settings.status_icon_definitions[21].indicator_id == "burn")
+	assert(settings.status_icon_definitions[21].category
+		== CombatIndicatorDefinition.Category.NEGATIVE)
 
 	# 默认卡组是空的（决策 #95）：走界面的测试要先把一份完整卡组存进 RunSession
 	var session := root.get_node_or_null("RunSession") as GameSession
@@ -191,6 +201,28 @@ func _run_test() -> void:
 	var attribute_buff_icon := player_status_icons.get_child(3) as Control
 	assert(attribute_buff_icon.tooltip_text.begins_with("万炁归元\n"))
 	assert(attribute_buff_icon.get_node("Count").text == "50")
+	battle.event_strength = 1
+	battle.event_thorns = 2
+	screen.call("_refresh_pollution_value")
+	assert(player_status_icons.get_child_count() == 7,
+		"力量与荆棘应显示为玩家状态图标")
+	var strength_icon: Control = null
+	var thorns_icon: Control = null
+	for child in player_status_icons.get_children():
+		if (child as Control).tooltip_text.begins_with("力量\n"):
+			strength_icon = child
+		elif (child as Control).tooltip_text.begins_with("荆棘\n"):
+			thorns_icon = child
+	assert(strength_icon != null, "力量应显示为玩家状态图标")
+	assert((strength_icon.get_node("Count") as Label).text == "1")
+	assert(thorns_icon != null, "荆棘应显示为玩家状态图标")
+	assert((thorns_icon.get_node("Count") as Label).text == "2")
+	battle.enemy_state(0).burn = 2
+	screen.call("_refresh_enemy_displays")
+	var burn_icon := changyou.get_node("StatusIcons").get_child(1) as Control
+	assert(burn_icon.tooltip_text.begins_with("灼烧\n"))
+	assert(burn_icon.get_node("Count").text == "2",
+		"灼烧层数应显示在敌方状态图标上")
 
 	screen.queue_free()
 	print("Combat indicators smoke test passed.")
