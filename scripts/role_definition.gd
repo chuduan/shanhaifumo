@@ -96,10 +96,17 @@ class_name RoleDefinition
 ## 留空时局内角色区域为空；局内目前仍先用配置里的暂定贴图（见 InGameSettings.character_texture）。
 @export var ingame_texture: Texture2D
 
-## 卡牌**外框**（见 05_ui_hud.md 的「卡面约定」）。**按角色统一**：该角色的所有卡共用这一张。
-## 贴图放 `assets/textures/cards/<role_id>/card_frame.png`，尺寸必须等于 `CardSettings.card_size`。
-## 留空时用共用外框 `CardSettings.default_frame_texture`（目前所有角色都留空，暂时共用同一张）。
-@export var card_frame_texture: Texture2D
+## 角色的**卡面**（见 05_ui_hud.md 的「卡面约定」）：**卡面状态 → 贴图**。
+##
+## 状态由卡自己的阴阳决定（`CardDefinition.frame_state()`）：`yin` / `yang` / `neutral`；
+## `default` 是这个角色所有卡都能回落的那一套。贴图放
+## `assets/textures/cards/<role_id>_cardframe_<状态>.png`，尺寸必须等于 `CardSettings.card_size`。
+## 空字典时由卡面回落到兜底卡面 `CardSettings.default_frame_texture`。
+@export var card_frame_textures: Dictionary[String, Texture2D] = {}
+
+## **跳过弃牌阶段**（决策 #116）：为真时点「回合结束」直接进入敌人回合，
+## 不停在弃牌选择界面（无极用；云岚为假，保留不变量 1 的回合末弃牌）。
+@export var skip_discard_phase: bool = false
 
 ## 这个角色的**卡组**（战斗开始时全部进抽牌堆，见 [`09_cards.md`] 规则 2）。
 ## 放 `data/decks/<role_id>.tres`（[`DeckDefinition`]）。留空 = 这个角色还没有卡组。
@@ -124,4 +131,15 @@ func is_placeholder() -> bool:
 		and ultimate_cooldown_rounds == 0 \
 		and energy_texture == null \
 		and deck == null \
-		and ingame_texture == null and card_frame_texture == null
+		and ingame_texture == null and card_frame_textures.is_empty() \
+		and not skip_discard_phase
+
+
+## 取某个**卡面状态**用的贴图：没有该状态就回落 `default`，再没有就返回 null
+## （由 `CardView` 回落到兜底卡面 `CardSettings.default_frame_texture`）。
+func card_frame_texture_for(state: String) -> Texture2D:
+	if card_frame_textures.has(state):
+		return card_frame_textures[state]
+	if card_frame_textures.has("default"):
+		return card_frame_textures["default"]
+	return null

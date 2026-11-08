@@ -1,0 +1,257 @@
+extends SceneTree
+
+## 无极卡牌冒烟测试：卡面状态、三种注入路（阳 / 阴 / 阴阳）、以及新状态与结算的挂点。
+## 运行：godot --headless --script res://tests/wuji_cards_smoke.gd
+
+const ROLE_SELECT_SETTINGS := "res://data/role_select_settings.tres"
+const DECK_EDITOR_SETTINGS := "res://data/deck_editor_settings.tres"
+
+const ACTIVE_IDS := ["qian", "kun", "xun", "zhen", "kan", "li", "gen", "dui"]
+
+
+func _initialize() -> void:
+	call_deferred("_run_test")
+
+
+func _wuji() -> RoleDefinition:
+	var settings := load(ROLE_SELECT_SETTINGS) as RoleSelectSettings
+	assert(settings != null, "应有角色选择配置")
+	for role in settings.roles:
+		if role.role_id == "wuji":
+			return role
+	assert(false, "角色列表里应有无极")
+	return null
+
+
+func _card(card_id: String) -> CardDefinition:
+	var settings := load(DECK_EDITOR_SETTINGS) as DeckEditorSettings
+	assert(settings != null)
+	for card in settings.cards:
+		if card != null and card.card_id == card_id:
+			return card
+	assert(false, "缺少卡牌资源：%s" % card_id)
+	return null
+
+
+func _deck_for(card: CardDefinition) -> DeckDefinition:
+	var deck := DeckDefinition.new()
+	deck.deck_id = "wuji"
+	deck.entries = []
+	var entry := DeckEntryDefinition.new()
+	entry.card = card
+	entry.count = 1
+	deck.entries.append(entry)
+	return deck
+
+
+func _new_battle(role: RoleDefinition, card: CardDefinition) -> Battle:
+	var battle := Battle.new()
+	assert(battle.start(role, PackedStringArray(["changyou"]), -1, _deck_for(card)),
+		"战斗应能开始：%s" % card.card_id)
+	return battle
+
+
+func _deck_with(passive: CardDefinition, actives: Array) -> DeckDefinition:
+	var deck := DeckDefinition.new()
+	deck.deck_id = "wuji"
+	deck.entries = []
+	for card in actives:
+		var entry := DeckEntryDefinition.new()
+		entry.card = card
+		entry.count = 1
+		deck.entries.append(entry)
+	deck.passive_card = passive
+	return deck
+
+
+func _run_test() -> void:
+	var role := _wuji()
+	assert(role.role_id == "wuji" and role.secondary_energy_name == "阳")
+
+	# ---- 卡池：8 张八卦主动 + 2 张被动 ----
+	for card_id in ACTIVE_IDS:
+		var card := _card(card_id)
+		assert(card != null and card.role_id == "wuji", "缺无极卡：%s" % card_id)
+		assert(not card.is_passive, "%s 应是主动卡" % card_id)
+		assert(card.polarity != CardDefinition.Polarity.NONE, "%s 应有阴阳标记" % card_id)
+		assert(card.element != CardDefinition.Element.NONE, "%s 应有五行标记" % card_id)
+	assert(_card("yinyangwuji").is_passive, "阴阳无极应是被动卡")
+	assert(_card("daohewuxing").is_passive, "道合五行应是被动卡")
+
+	# ---- 卡面状态：阴阳决定 yin / yang，被动牌是 neutral ----
+	assert(_card("qian").frame_state() == "yang", "乾是阳卡")
+	assert(_card("kun").frame_state() == "yin", "坤是阴卡")
+	assert(_card("yinyangwuji").frame_state() == "neutral", "被动牌用 neutral 卡面")
+	assert(_card("qian").element_label() == "金", "乾的五行大字是「金」")
+	assert(_card("li").element_label() == "火", "离的五行大字是「火」")
+
+	# ---- 阳路：震·雷罚 造成 8 + 4×1 = 12 点伤害 ----
+	var zhen := _card("zhen")
+	var yang_battle := _new_battle(role, zhen)
+	var target := yang_battle.enemy_state(0)
+	var hp_before := target.health
+	assert(yang_battle.extract_point(1), "应能提取 1 点阳")
+	assert(yang_battle.begin_aim(zhen))
+	assert(yang_battle.release_aim(null, 0), "震应能对目标释放")
+	assert(yang_battle.enemy_state(0).health == hp_before - 12,
+		"阳路应只结算伤害（8 + 4×1）")
+	assert(yang_battle.enemy_state(0).damage_reduction_percent == 0,
+		"阳路不该触发阴路的减伤")
+
+	# ---- 阴路：震·雷鸣 给敌人挂减伤与护盾削减 ----
+	var yin_battle := _new_battle(role, zhen)
+	assert(yin_battle.extract_point(0), "应能提取 1 点阴")
+	assert(yin_battle.begin_aim(zhen))
+	assert(yin_battle.release_aim(null, 0))
+	assert(yin_battle.enemy_state(0).damage_reduction_percent == 15,
+		"阴路：10 + 5×1 = 15% 减伤")
+	assert(yin_battle.enemy_state(0).shield_reduction_percent == 50,
+		"阴路：40 + 10×1 = 50% 护盾削减")
+
+	# ---- 阴阳路：两种都注入才走 BOTH（前 1 阴 + 1 阳是门槛） ----
+	var both_battle := _new_battle(role, zhen)
+	assert(both_battle.extract_point(0))
+	assert(both_battle.extract_point(1))
+	assert(both_battle.begin_aim(zhen))
+	assert(both_battle.release_aim(null, 0))
+	assert(both_battle.enemy_change_trigger_percent == 3,
+		"阴阳路：惊雷启蛰按 3% 触发")
+	assert(both_battle.enemy_states[0].damage_reduction_percent == 0,
+		"阴阳路不该同时走阴路的减伤")
+
+	# ---- 敏捷：先加敏捷再乘百分比 ----
+	var kan := _card("kan")
+	var shield_battle := _new_battle(role, kan)
+	shield_battle.player_agility = 2
+	assert(shield_battle.extract_point(1))
+	assert(shield_battle.begin_aim(kan))
+	assert(shield_battle.release_aim())
+	assert(shield_battle.player_shield == 11, "坎·壁海 6 + 3×1 + 敏捷 2 = 11 点护盾")
+	assert(shield_battle.retained_shield == 0, "普通护盾不跨回合保留")
+
+	# ---- 灼烧与引爆（离·灼魂） ----
+	var li := _card("li")
+	var burn_battle := _new_battle(role, li)
+	burn_battle.enemy_state(0).burn = 3
+	assert(burn_battle.extract_point(0))
+	assert(burn_battle.begin_aim(li))
+	assert(burn_battle.release_aim(null, 0))
+	assert(burn_battle.enemy_state(0).burn == 0, "引爆后灼烧应清空")
+
+	# ---- 存血（坤·黄裳 记录 / 养息 回复） ----
+	var kun := _card("kun")
+	var blood_battle := _new_battle(role, kun)
+	assert(blood_battle.extract_point(1))
+	assert(blood_battle.begin_aim(kun))
+	assert(blood_battle.release_aim())
+	assert(blood_battle.player_damage_reduction_percent == 15,
+		"坤·黄裳：10 + 5×1 = 15% 伤害减免")
+	assert(blood_battle.player_damage_reduction_turns == 3,
+		"坤·黄裳的伤害减免持续 3 回合")
+
+	# ---- 被动「阴阳无极」：相合 +25%，相反返还一半 ----
+	var yinyang := _card("yinyangwuji")
+	var match_battle := Battle.new()
+	assert(match_battle.start(role, PackedStringArray(["changyou"]), -1,
+		_deck_with(yinyang, [zhen])))
+	var match_hp := match_battle.enemy_state(0).health
+	assert(match_battle.extract_point(1))
+	assert(match_battle.begin_aim(zhen))
+	assert(match_battle.release_aim(null, 0))
+	assert(match_battle.enemy_state(0).health == match_hp - 15,
+		"阴阳无极·相合：12 点伤害 ×1.25 = 15")
+
+	var refund_battle := Battle.new()
+	assert(refund_battle.start(role, PackedStringArray(["changyou"]), -1,
+		_deck_with(yinyang, [zhen])))
+	refund_battle.energy = 5
+	assert(refund_battle.extract_point(0))
+	assert(refund_battle.extract_point(0))
+	assert(refund_battle.begin_aim(zhen))
+	assert(refund_battle.release_aim(null, 0))
+	assert(refund_battle.secondary_energy == 2,
+		"阴阳无极·相反：注入 2 点阴应返还 1 点阳（开局 1 + 1）")
+
+	# ---- 被动「道合五行」：金生水 → 伤害减免 +5%（2 回合） ----
+	var wuxing := _card("daohewuxing")
+	var five_battle := Battle.new()
+	assert(five_battle.start(role, PackedStringArray(["changyou"]), -1,
+		_deck_with(wuxing, [_card("qian"), kan])))
+	assert(five_battle.begin_aim(_card("qian")))
+	assert(five_battle.release_aim())
+	assert(five_battle.player_damage_reduction_percent == 0,
+		"第一张卡没有「上一张五行」，不触发相生")
+	assert(five_battle.begin_aim(kan))
+	assert(five_battle.release_aim())
+	assert(five_battle.player_damage_reduction_percent == 5,
+		"道合五行·生水：伤害减免 +5%")
+	assert(five_battle.player_damage_reduction_turns == 2,
+		"道合五行的增益持续 2 回合")
+
+	# ---- 残影效能随注入提高：阴阳路注入 2 阴 + 2 阳 → 额外 2 点，效能 20 + 5×2 = 30 ----
+	var clone_battle := _new_battle(role, _card("xun"))
+	clone_battle.energy = 5
+	clone_battle.secondary_energy = 5
+	assert(clone_battle.extract_point(0))
+	assert(clone_battle.extract_point(0))
+	assert(clone_battle.extract_point(1))
+	assert(clone_battle.extract_point(1))
+	assert(clone_battle.begin_aim(_card("xun")))
+	assert(clone_battle.release_aim(null, 0))
+	assert(clone_battle.clone_efficiency_percent == 30,
+		"残影效能应是 20 + 5×2 = 30%")
+	assert(clone_battle.clone_health == 16, "残影生命应是 10 + 3×2 = 16% 最大生命")
+
+	# ---- 申命：额外打出的那次附带注入点数那么多点阴 ----
+	var extra_battle := _new_battle(role, _card("xun"))
+	extra_battle.energy = 5
+	assert(extra_battle.extract_point(0))
+	assert(extra_battle.extract_point(0))
+	assert(extra_battle.begin_aim(_card("xun")))
+	assert(extra_battle.release_aim(null, 0))
+	assert(extra_battle.extra_cast_pending, "申命应让下一张卡额外打出")
+	assert(extra_battle.extra_cast_yin_bonus == 2, "额外那一次应附带 2 点阴")
+
+	# ---- 玄渊陷寂：除了立刻 30%，之后每回合再流失 5% ----
+	var decay_battle := _new_battle(role, _card("kan"))
+	decay_battle.energy = 5
+	decay_battle.secondary_energy = 5
+	assert(decay_battle.extract_point(0))
+	assert(decay_battle.extract_point(1))
+	assert(decay_battle.begin_aim(_card("kan")))
+	assert(decay_battle.release_aim())
+	assert(decay_battle.enemy_state(0).stat_reduction_percent == 30,
+		"玄渊陷寂：立刻 30% 数值降低")
+	assert(decay_battle.enemy_state(0).stat_decay_percent == 5,
+		"玄渊陷寂：每回合再流失 5%")
+
+	# ---- 兑·幻泽：夺取的力量 = 减少的百分比 × 敌人基础伤害（向下取整）----
+	var dui := _card("dui")
+	var steal_battle := _new_battle(role, dui)
+	var steal_target := steal_battle.enemy_state(0)
+	var steal_action := steal_target.definition.action_for(steal_target.behavior.get_intent())
+	assert(steal_action != null, "夺取需要一个已预告的敌人意图")
+	var steal_expected := floori(30.0 * float(steal_action.damage_per_hit) / 100.0)
+	assert(steal_battle.extract_point(1))
+	assert(steal_battle.begin_aim(dui))
+	assert(steal_battle.release_aim(null, 0))
+	assert(steal_battle.player_strength == steal_expected,
+		"夺取的力量应是 30%（20 + 10×1）× 基础伤害向下取整")
+	assert(steal_target.stat_reduction_percent == 30,
+		"夺取同时给目标 30% 数值降低")
+
+	# ---- 无极跳过弃牌阶段（决策 #116）----
+	var skip_battle := _new_battle(role, _card("kan"))
+	assert(skip_battle.phase == Battle.Phase.PLAYER_PLAY, "应在出牌阶段")
+	skip_battle.end_turn()
+	assert(skip_battle.phase != Battle.Phase.PLAYER_DISCARD,
+		"无极点回合结束后不该停在弃牌阶段")
+
+	# ---- 敌人分级 ----
+	var huaihuai := load("res://data/enemies/huaihuai.tres") as EnemyCombatDefinition
+	var gudiao := load("res://data/enemies/gudiao.tres") as EnemyCombatDefinition
+	assert(huaihuai.tier == EnemyCombatDefinition.Tier.NORMAL, "猾褢是小怪")
+	assert(gudiao.tier == EnemyCombatDefinition.Tier.ELITE, "蛊雕是精英")
+
+	print("Wuji cards smoke test passed.")
+	quit()

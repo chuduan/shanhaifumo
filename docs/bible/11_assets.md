@@ -16,11 +16,11 @@
 | `map/` | 地图界面贴图（各张地图的背景、卷轴的**轴体与桌面**、阴阳鱼） | `mountain_map_background.png`、`sea_map_background.png`、`scroll_axle.png`、`scroll_desk.png`、`level_button_normal.png`、`level_button_hover.png`、`level_button_pressed.png`、`dark_fish_normal.png`、`dark_fish_hover.png`、`dark_fish_pressed.png`、`light_fish_normal.png`、`light_fish_hover.png`、`light_fish_pressed.png` |
 | `ui_hud/` | **通用 UI 贴图**：按钮、面板底、方框外框，以及**战斗场景 HUD** 的占位按钮 / 圆圈 / 牌堆图标 / **准星** | `back_button_normal/hover/pressed.png`、`prev_button_normal/hover/pressed.png`、`next_button_normal/hover/pressed.png`、`deck_edit_button_normal/hover/pressed.png`、`start_battle_button_normal/hover/pressed.png`、`description_panel.png`、`role_slot_frame.png`、`pollution_icon.png`；战斗 HUD：`hud_square_button_normal/hover/pressed.png`、`hud_circle_normal/hover/pressed.png`、`hud_pile_normal/hover/pressed.png`、`hud_end_turn_normal/hover/pressed.png`、`hand_slot_placeholder.png`、`crosshair_placeholder.png`、`crosshair_snap_placeholder.png`；卡组编辑：`deck_editor_panel.svg`、`deck_editor_selected.svg`、`deck_editor_scroll_track.svg`、`deck_editor_scroll_thumb_normal/hover/pressed.svg` |
 | `battle/` | **战斗场景专用贴图**（不含 HUD，HUD 在 `ui_hud/`）：**每个关卡阶段一张地面**，与阶段背景一一对应 | `battle_ground_0_1…battle_ground_6_5.png`，共 7 关 × 5 阶段 = 35 张，全部是同一张（含站立线）；阶段背景仍用 `levels/` |
-| `cards/` | **卡牌贴图**，**按角色分子目录**：该角色的**外框**（`card_frame.png`）与**卡插画**（`<card_id>.png`）都放在 `cards/<role_id>/` 下；`cards/` 根目录留给"全体共用"的贴图（现在没有） | `yunlan/card_frame.png`（云岚的外框，**同时兼作共用外框**）、`yunlan/illustration_placeholder.png`（插画占位样例）、云岚 12 张卡牌的插画 |
+| `cards/` | **卡牌贴图**，**平铺、按角色命名**：`<role_id>_cardframe_<状态>.png` 是该角色的卡面（云岚 `default`；无极 `yin` / `yang` / `neutral`），`default_cardframe_default.png` 是不属于任何角色的兜底卡面；**没有角色子目录、也没有卡插画**（决策 #111 / #112） | `default_cardframe_default.png`、`yunlan_cardframe_default.png`、`wuji_cardframe_yin.png`、`wuji_cardframe_yang.png`、`wuji_cardframe_neutral.png` |
 | `enemies/` | 敌人贴图，**命名与敌人名一致**最省事 | `enemy_placeholder.png`（**占位剪影**，敌人美术尚未制作，战斗场景临时用它）。敌人**本体**见 [`10_enemy.md`](10_enemy.md)；`texture_path` 留空不影响敌人使用 |
 | `levels/` | 关卡内场景贴图：**每个关卡 5 张阶段背景** | `level0_1…level6_5_background.png`，共 7 关 × 5 阶段 = 35 张，全部是同一张纯色底（见下方逐项表与 [`12_levels.md`](12_levels.md)） |
 | `roles/` | **角色贴图**：剪影、海报、奥义图案、**能量图标**、局内形象，以及角色还没有美术时的占位；命名以 `role_id` 为前缀 | 云岚：`yunlan_poster.png`（海报）、`yunlan_cut.png`（剪影）、`yunlan_ultimate.png`（奥义图案，角色选择界面 + 战斗场景奥义圆圈）、`yunlan_energy.png`（**能量图标**，战斗场景能量圆圈）、`yunlan_ingame.png`（局内形象）；无极：`wuji_cut.png`（剪影）、`wuji_ingame.png`（局内形象），其余待补；占位：`ultimate_button.png`（奥义按钮圆形底衬）、`role_poster_placeholder.png`（海报兜底） |
-| `state/` | 战斗状态与敌人意图图标，**全部是 64×64 的 SVG「圆底 + 浅色图形」**（决策 #108 把最后的纯色占位也换掉了）；换图只需改 `in_game_settings.tres` 里对应的 `Texture2D` | 状态：`labor.svg`、`weak.svg`、`shield.svg`、`stun.svg`、`bleed.svg`、`dantian.svg`、`unload.svg`、`myriad_qi_return_to_origin.svg`、`origin_flow_attack.svg`、`origin_flow_defense.svg`、`five_calamities.svg`、`energy_depletion.svg`；意图：`intent_attack.svg`、`intent_defense.svg`、`intent_buff.svg`、`intent_debuff.svg`；眩晕意图复用 `stun.svg` |
+| `state/` | 战斗状态与敌人意图图标，**全部是 64×64 的 SVG「圆底 + 浅色图形」**（决策 #108 把最后的纯色占位也换掉了；决策 #118 补齐了无极相关状态）；换图只需改 `in_game_settings.tres` 里对应的 `Texture2D` | 状态：`labor.svg`、`weak.svg`、`shield.svg`、`stun.svg`、`bleed.svg`、`dantian.svg`、`damage_reduction.svg`、`myriad_qi_return_to_origin.svg`、`origin_flow_attack.svg`、`origin_flow_defense.svg`、`five_calamities.svg`、`energy_depletion.svg`、`strength.svg`、`agility.svg`、`temporary_strength.svg`、`temporary_agility.svg`、`powerless.svg`、`fragile.svg`、`shield_break.svg`、`stat_reduction.svg`、`thorns.svg`、`burn.svg`、`yin_yang_yang.svg`、`yin_yang_yin.svg`、`five_elements_metal.svg`、`five_elements_wood.svg`、`five_elements_water.svg`、`five_elements_fire.svg`、`five_elements_earth.svg`；意图：`intent_attack.svg`、`intent_defense.svg`、`intent_buff.svg`、`intent_debuff.svg`；眩晕意图复用 `stun.svg` |
 | `events/common/` | 奇遇弹窗通用面板与按钮素材 | 目录已预留，当前使用代码样式框作为占位 |
 | `events/<event_id>/` | 各奇遇独立的步骤 / 结果插画 | 鹿蜀目录已预留；分支选择、效果选择、放走结果、吃掉结果分别保留独立资源位，当前由 `EventPopup` 显示占位框 |
 
@@ -31,7 +31,7 @@
 | `mainmenu/menu_button_hover.png` | 按钮悬停态 | 400×110 | 纯色 `#423C34`（画在图片内） | `MenuSettings.button_texture_hover` → 同上 |
 | `mainmenu/menu_button_pressed.png` | 按钮按下态 | 400×110 | 纯色 `#1C1916`（画在图片内） | `MenuSettings.button_texture_pressed` → 同上 |
 | `mainmenu/esc_menu_panel.png` | **ESC 菜单的面板底**（一张贴图，不占满屏幕） | 720×560 | 纯色 `#E9E1D2`（宣纸米白，画在图片内） | `EscMenuSettings.panel_texture` → `EscMenu/Panel` |
-| `map/mountain_map_background.png` | 「山经」地图背景：一张长卷式山海全景（上为泑泽水渊、右为太山枯壤、中为枯山荒谷、左为风岩石林、左下为青丘密林） | 1920×1080 | 用户提供的美术成品，**不做任何修改**；按原始像素居中摆放（决策 #106） | `MapDefinition.background_texture`（`map_id = "mountain"`）→ `MapScreen/Background` |
+| `map/mountain_map_background.png` | 「山经」地图背景：一张长卷式山海全景（上为泑泽水渊、右为龙隐竹林、中为枯山荒谷、左为风岩石林、左下为青丘密林） | 1920×1080 | 用户提供的美术成品，**不做任何修改**；按原始像素居中摆放（决策 #106） | `MapDefinition.background_texture`（`map_id = "mountain"`）→ `MapScreen/Background` |
 | `map/sea_map_background.png` | 「海经」地图背景 | 1920×1080 | 纯色 `#E9E1D2`（**仍是占位**，等海经美术） | `MapDefinition.background_texture`（`map_id = "sea"`）→ `MapScreen/Background` |
 | `map/qingqiu_button.png` | **青丘密林的关卡按钮**（画卷式：左侧水墨山景 + 右侧「青丘密林 / 【南山经】」字样 + 金色箭头） | 1282×507 | 用户提供的美术成品，**背景是纸面（不是透明）**；显示时等比缩到 `448×177` | `LevelButtonDefinition.texture_normal`（`level_number = 1`）→ 山经地图的 `LevelButtons/Level1Button`（`hide_number = true`） |
 | `map/level_button_normal.png` | 关卡按钮普通态 | 160×160 | 纯色 `#2F2B26`（圆形，画在图片内） | `MapSettings.button_texture_normal` → 每个关卡按钮的 `texture_normal` |
@@ -56,21 +56,11 @@
 | `roles/wuji_cut.png` | 无极：剪影（胸像立绘，用在下方方框里） | 1024×1024 | **保留原背景**（光环与八卦纹一并保留，见决策 #104） | `RoleDefinition.silhouette_texture`（`role_id = "wuji"`）→ `RoleSlots/Slot*/Silhouette` |
 | `roles/wuji_ingame.png` | 无极：**局内形象**（全身立绘），显示在局内界面屏幕左侧 | 420×640 | **透明底**（已抠掉白底） | `RoleDefinition.ingame_texture` → 局内 `InGame/Character` |
 | `roles/role_poster_placeholder.png` | 角色海报占位（兜底背景） | 1920×1080 | 纯色 `#E9E1D2` | `RoleSelectSettings.poster_fallback_texture` → `RoleSelect/Background`（角色没有海报时用） |
-| `cards/yunlan/card_frame.png` | **云岚的卡牌外框**（按角色统一；**目前同时兼作全体共用外框**）。一张贴图里画了三样：**宣纸底 + 外框线 + 插画框线**（线宽 4px） | 220×320 | 宣纸 `#E9E1D2` 底 + 墨 `#2F2B26` 描边（画在图片内） | `RoleDefinition.card_frame_texture`（云岚）与 `CardSettings.default_frame_texture` → 卡面 `Card/Frame` |
-| `cards/wuji/card_frame.png` | **无极的卡牌外框**（按角色统一）。目前内容与 `cards/yunlan/card_frame.png` 逐字节相同（同一套画法），等无极出自己的外框时替换 | 220×320 | 同上 | `RoleDefinition.card_frame_texture`（`role_id = "wuji"`）→ 无极的每一张卡面（卡池里还没有无极的卡） |
-| `cards/yunlan/illustration_placeholder.png` | **插画占位 / 样例**：卡还没有插画时填在插画框里；也是"复制样例插画"的来源 | 196×119 | 纯色 `#C8BFB0`（淡墨，画在图片内） | `CardSettings.illustration_placeholder_texture` → 卡面 `Card/Illustration` |
-| `cards/yunlan/hand_thunder.png` | **掌心雷的插画**（暂时是上一行那张样例的**逐字节复制**）；目前其余云岚卡牌也复制了此图 | 196×119 | 同上 | `CardDefinition.illustration_texture`（`data/cards/hand_thunder.tres`）→ 卡面 `Card/Illustration` |
-| `cards/yunlan/qi_body_origin_flow.png` | 炁体源流插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/qi_body_origin_flow.tres`）→ 卡面 `Card/Illustration` |
-| `cards/yunlan/five_calamities_of_malignant_qi.png` | 煞炁五劫插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/five_calamities_of_malignant_qi.tres`）→ 卡面 `Card/Illustration` |
-| `cards/yunlan/qi_spirit_wind_blade.png` | 炁灵风刃插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/qi_spirit_wind_blade.tres`）→ 卡面 `Card/Illustration` |
-| `cards/yunlan/qi_circulating_through_dantian.png` | 炁行丹田插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/qi_circulating_through_dantian.tres`）→ 卡面 `Card/Illustration` |
-| `cards/yunlan/breathing_technique.png` | 吐纳术插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/breathing_technique.tres`）→ 卡面 `Card/Illustration` |
-| `cards/yunlan/neutralizing_force_unloading_power.png` | 化劲·卸力插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/neutralizing_force_unloading_power.tres`）→ 卡面 `Card/Illustration` |
-| `cards/yunlan/origin_flow_protection.png` | 源流护体插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/origin_flow_protection.tres`）→ 卡面 `Card/Illustration` |
-| `cards/yunlan/calming_qi_focusing_spirit.png` | 静炁凝神插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/calming_qi_focusing_spirit.tres`）→ 卡面 `Card/Illustration` |
-| `cards/yunlan/qi_blade_formless.png` | 炁刃·无形插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/qi_blade_formless.tres`）→ 卡面 `Card/Illustration` |
-| `cards/yunlan/cloud_dew_condense_qi.png` | 云露凝炁插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/cloud_dew_condense_qi.tres`）→ 卡面 `Card/Illustration` |
-| `cards/yunlan/myriad_qi_return_to_origin.png` | 万炁归元插画，占位：逐字节复制掌心雷插画 | 196×119 | 淡墨 `#C8BFB0` | `CardDefinition.illustration_texture`（`data/cards/myriad_qi_return_to_origin.tres`）→ 卡面 `Card/Illustration` |
+| `cards/default_cardframe_default.png` | **兜底卡面**：角色还没有自己的卡面时用它 | 220×320 | 宣纸 `#E9E1D2` 底 + 墨 `#2F2B26` 4px 边框（画在图片内） | `CardSettings.default_frame_texture` → 卡面 `Card/Frame` |
+| `cards/yunlan_cardframe_default.png` | **云岚的卡面**（`default` 状态） | 220×320 | 同上（所有卡面同一套画法） | `RoleDefinition.card_frame_textures["default"]`（云岚）→ 卡面 `Card/Frame` |
+| `cards/wuji_cardframe_yin.png` | **无极的卡面**（`yin` 状态：阴系卡，如坤 / 巽 / 离 / 兑） | 220×320 | 同上 | `RoleDefinition.card_frame_textures["yin"]`（`role_id = "wuji"`）→ 无极阴系卡的 `Card/Frame` |
+| `cards/wuji_cardframe_yang.png` | **无极的卡面**（`yang` 状态：阳系卡，如乾 / 震 / 坎 / 艮） | 220×320 | 同上 | `RoleDefinition.card_frame_textures["yang"]` → 无极阳系卡的 `Card/Frame` |
+| `cards/wuji_cardframe_neutral.png` | **无极的卡面**（`neutral` 状态：没有阴阳标记的牌，如两张被动） | 220×320 | 同上 | `RoleDefinition.card_frame_textures["neutral"]` → 无极被动牌的 `Card/Frame` |
 | `events/lushu/branch_selection.png` | 鹿蜀分支选择页插画 | 待美术提供 | 水墨调性；尺寸由 `EventPopupSettings.image_size` 决定 | 预留：`EventDefinition.branch_selection_texture` |
 | `events/lushu/effect_selection.png` | 鹿蜀效果选择页插画 | 待美术提供 | 水墨调性；尺寸由 `EventPopupSettings.image_size` 决定 | 预留：`EventDefinition.effect_selection_texture` |
 | `events/lushu/release_result.png` | 鹿蜀「放走灵兽」结果插画 | 待美术提供 | 水墨调性；尺寸由 `EventPopupSettings.image_size` 决定 | 预留：放走分支 `EventBranchDefinition.result_texture` |
@@ -94,15 +84,32 @@
 | `state/labor.svg` | 劳役状态图标 | 64×64 | 暗红圆底 + 米色双环锁链 | `InGameSettings.status_icon_definitions` → `labor` |
 | `state/weak.svg` | 虚弱状态图标 | 64×64 | 暗紫圆底 + 浅色下箭头 | `InGameSettings.status_icon_definitions` → `weak` |
 | `state/shield.svg` | 护盾状态图标（玩家与敌人共用） | 64×64 | 青灰圆底 + 浅色盾牌与横条 | `InGameSettings.status_icon_definitions` → `shield` |
-| `state/stun.svg` | 眩晕状态图标（敌人状态行与眩晕意图共用图案） | 64×64 | 褐底 + 双弧旋转纹 + 两点星 | `InGameSettings.status_icon_definitions` / `intent_icon_definitions` → `stun` |
+| `state/stun.svg` | 眩晕状态图标（敌人状态行与眩晕意图共用图案） | 64×64 | 褐底 + 双弧旋转纹 + 两点星 | `InGameSettings.status_icon_definitions` → `stun` |
 | `state/bleed.svg` | 流血状态图标 | 64×64 | 暗红圆底与血滴图案 | `InGameSettings.status_icon_definitions` → 流血状态 |
 | `state/dantian.svg` | 炁行丹田延迟炁状态图标 | 64×64 | 深蓝圆底与金色内环 | `InGameSettings.status_icon_definitions` → 延迟炁状态 |
-| `state/unload.svg` | 卸力状态图标 | 64×64 | 蓝绿色圆底与浅色三角图案 | `InGameSettings.status_icon_definitions` → 卸力状态 |
+|  `state/damage_reduction.svg` | 伤害减免状态图标（原「卸力」，决策 #112 改名） | 64×64 | 蓝绿色圆底与浅色三角图案 | `InGameSettings.status_icon_definitions` → 伤害减免状态 |
 | `state/myriad_qi_return_to_origin.svg` | 万炁归元状态图标 | 64×64 | 蓝绿色圆底、金色回环与浅色中心 | `InGameSettings.status_icon_definitions` → 万炁归元状态 |
 | `state/origin_flow_attack.svg` | 被动「炁体源流 · 攻」状态图标 | 64×64 | 暗红圆底与金色上箭头 | `InGameSettings.status_icon_definitions` → `origin_flow_attack` |
 | `state/origin_flow_defense.svg` | 被动「炁体源流 · 防」状态图标 | 64×64 | 深蓝圆底与浅色盾形 | `InGameSettings.status_icon_definitions` → `origin_flow_defense` |
 | `state/five_calamities.svg` | 被动「煞炁五劫」进度图标 | 64×64 | 暗紫圆底与浅色闪电 | `InGameSettings.status_icon_definitions` → `five_calamities` |
 | `state/energy_depletion.svg` | **「能量枯竭」状态图标**（占位：深褐底 + 虚线圈 + 金色裂痕） | 64×64 | 与其它状态图标同一画布与配图口径；**占位，等美术替换** | `CombatIndicatorDefinition.indicator_id = "energy_depletion"` → 玩家状态行 |
+| `state/strength.svg` | **「力量」状态图标**（深青底 + 浅青屈臂） | 64×64 | 深青 `#355b69` 底 + 浅青 `#a9d3dc` 图形 | `indicator_id = "strength"` → 玩家状态行（兑·夺取） |
+| `state/agility.svg` | **「敏捷」状态图标**（深青底 + 浅青双箭头） | 64×64 | 同上 | `indicator_id = "agility"` → 玩家状态行 |
+| `state/temporary_strength.svg` | **「临时力量」**（屈臂 + 虚线圈） | 64×64 | 同上，外加虚线环 | `indicator_id = "temporary_strength"`（状态本身尚未实现） |
+| `state/temporary_agility.svg` | **「临时敏捷」**（双箭头 + 虚线圈） | 64×64 | 同上，外加虚线环 | `indicator_id = "temporary_agility"`（尚未实现） |
+| `state/powerless.svg` | **「无力」**（深褐底 + 下垂手臂） | 64×64 | 深褐 `#3d2b2b` 底 + 浅褐 `#d9a79a` 图形 | `indicator_id = "powerless"`（尚未实现） |
+| `state/fragile.svg` | **「脆弱」**（深褐底 + 裂盾） | 64×64 | 同上 | `indicator_id = "fragile"`（尚未实现） |
+| `state/shield_break.svg` | **「破盾」**（深褐底 + 断成两半的盾） | 64×64 | 同上 | `indicator_id = "shield_break"`（尚未实现） |
+| `state/stat_reduction.svg` | **「数值降低」**（深褐底 + 下箭头） | 64×64 | 同上 | `indicator_id = "stat_reduction"` → 敌人状态行 |
+| `state/thorns.svg` | **「荆棘」**（墨绿底 + 尖刺环） | 64×64 | 墨绿 `#2f4028` 底 + 浅绿 `#a9c48c` 图形 | `indicator_id = "thorns"`（尚未实现） |
+| `state/burn.svg` | **「灼烧」**（深棕红底 + 火焰） | 64×64 | 深棕红 `#4a2a1e` 底 + 橙 `#e59a5c` 图形 | `indicator_id = "burn"` → 敌人状态行 |
+| `state/yin_yang_yang.svg` | **「阴阳·阳」**（**浅色底的太极**：米白圆底 + 墨色阴鱼与米白阳点） | 64×64 | 米白 `#f2ead8` 底 + 墨 `#2f2b26` 图形 | `indicator_id = "yin_yang_yang"` → 无极的玩家状态行（当前为阳时） |
+| `state/yin_yang_yin.svg` | **「阴阳·阴」**（**深色底的太极**：墨底 + 米白阴鱼与墨色阳点） | 64×64 | 墨 `#2f2b26` 底 + 米白 `#f2ead8` 图形 | `indicator_id = "yin_yang_yin"` → 无极的玩家状态行（当前为阴时） |
+| `state/five_elements_metal.svg` | **「五行·金」**（墨底 + 浅金菱形） | 64×64 | 墨底 + `#d8c48a` | `indicator_id = "five_elements_metal"` → 当前五行为金时 |
+| `state/five_elements_wood.svg` | **「五行·木」**（墨底 + 浅绿叶形） | 64×64 | 墨底 + `#a9c48c` | `indicator_id = "five_elements_wood"` |
+| `state/five_elements_water.svg` | **「五行·水」**（墨底 + 浅蓝水滴） | 64×64 | 墨底 + `#9fc4d8` | `indicator_id = "five_elements_water"` |
+| `state/five_elements_fire.svg` | **「五行·火」**（墨底 + 橙色火焰） | 64×64 | 墨底 + `#e59a5c` | `indicator_id = "five_elements_fire"` |
+| `state/five_elements_earth.svg` | **「五行·土」**（墨底 + 浅褐山形） | 64×64 | 墨底 + `#c9b08a` | `indicator_id = "five_elements_earth"` |
 | `state/intent_attack.svg` | 敌人「攻击」意图图标 | 64×64 | 暗红底 + 浅色长剑 | `InGameSettings.intent_icon_definitions` → `attack` |
 | `state/intent_defense.svg` | 敌人「防御」意图图标 | 64×64 | 深蓝底 + 浅色盾轮廓与加号 | `InGameSettings.intent_icon_definitions` → `defense` |
 | `state/intent_buff.svg` | 敌人「增益」意图图标 | 64×64 | 深绿底 + 浅色上箭头 | `InGameSettings.intent_icon_definitions` → `buff` |
@@ -149,7 +156,7 @@
 | `map_settings.tres` | `MapSettings` | 卷轴的**轴体 / 桌面两张贴图**与开合时长（尺寸由贴图推得）、阴阳鱼**三态贴图（6 张）**与拼合布局/开卷间距/旋转时长、关卡按钮三态贴图与尺寸/字号/颜色，以及**地图列表**（`MapDefinition`：`map_id`、`background_texture`、`entry_fish`、关卡按钮列表；每个 `LevelButtonDefinition.encounters` 配置阶段号与敌人 ID） | [`05_ui_hud.md`](05_ui_hud.md)、[`12_levels.md`](12_levels.md) |
 | `role_select_settings.tres` | `RoleSelectSettings` | 角色选择界面的全部贴图（四类三态按钮、描述面板底、方框外框、数字小圆、奥义底衬与海报兜底）、**奥义按钮的明暗参数**、全部布局坐标与尺寸、描述面板文字的字号/颜色/偏移，以及**角色列表**（`RoleDefinition`：`role_id` 与四段文案、海报/剪影/奥义图案） | [`05_ui_hud.md`](05_ui_hud.md)、[`14_roles.md`](14_roles.md) |
 | `deck_editor_settings.tres` | `DeckEditorSettings` | 卡组编辑界面的卡牌资源池、面板 / 选中标记 / 滚动条贴图、布局 / 滚动 / 字体 / 按钮参数与文案、主动卡选择数量及填充卡 ID | [`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)、[`09_cards.md`](09_cards.md) |
-| `card_settings.tres` | `CardSettings` | **卡面**尺寸（220×320）、共用外框贴图与插画占位贴图、名称/插画/描述三区的坐标与尺寸、名称与描述的字号与颜色、描述的水平对齐 | [`05_ui_hud.md`](05_ui_hud.md)（「卡面约定」）、[`09_cards.md`](09_cards.md) |
+| `card_settings.tres` | `CardSettings` | **卡面**尺寸（220×320）、兜底卡面贴图、名称/描述两区的坐标与尺寸、名称与描述的字号与颜色、描述的水平对齐 | [`05_ui_hud.md`](05_ui_hud.md)（「卡面约定」）、[`09_cards.md`](09_cards.md) |
 | `cards/*.tres` | `CardDefinition` | 云岚当前 12 张主动 / 被动卡牌的身份、描述与结构化效果；费用、类型与稀有度尚未定义 | [`09_cards.md`](09_cards.md) |
 | `in_game_settings.tres` | `InGameSettings` | **战斗场景**的全部布局：背景与地面贴图、玩家脚底中心与落位框、敌群区域 / 间距 / 纵深参数 / 默认数量、手牌区与占位卡槽、污染值面板、状态 / 意图图标定义与尺寸、**HUD 元素数组**（`HudSlotDefinition`：三态贴图、位置尺寸、文字、禁用观感），战斗结束文案与未配置阶段提示 | [`05_ui_hud.md`](05_ui_hud.md)（「战斗场景约定」） |
 | `combat_rules.tres` | `CombatRules` | 玩家劳役触发虚弱的阈值与持续时间、虚弱期间的伤害倍率 | [`03_rules.md`](03_rules.md) |
@@ -158,7 +165,7 @@
 | `roles/yunlan.tres` | `RoleDefinition` | 云岚的**完整定义**（文案、污染值数值上限、其他玩法数值、六张贴图、卡组引用）。**独立成文件**，这样 `role_select_settings.tres` 与 `in_game_settings.tres`（`character_role`）引用的是同一份 | [`14_roles.md`](14_roles.md) |
 | `roles/wuji.tres` | `RoleDefinition` | 无极的**定义**：文案、污染值上限、抽牌数 8、卡组数量 8、每回合出牌上限 3、阴 / 阳两池能量；贴图有剪影、局内形象与卡牌外框（奥义 / 海报 / 能量图案待补，见 [`14_roles.md`](14_roles.md)） | 同上 |
 | `decks/yunlan.tres` | `DeckDefinition` | 云岚的**默认卡组：留空**（`entries` 为空、无被动卡，决策 #95）——组卡由运行期卡组编辑完成；当前运行期编辑卡组由 `RunSession` 覆盖 | [`09_cards.md`](09_cards.md)、[`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md) |
-| `cards/hand_thunder.tres` | `CardDefinition` | **掌心雷**：卡名、卡面文字、插画、**效果**（`DAMAGE 4` + `inject_bonus 3`） | [`09_cards.md`](09_cards.md) |
+| `cards/hand_thunder.tres` | `CardDefinition` | **掌心雷**：卡名、卡面文字、**效果**（`DAMAGE 4` + `inject_bonus 3`） | [`09_cards.md`](09_cards.md) |
 
 界面配置资源由场景或节点的 Inspector 属性引用（如 `MainMenu.menu_settings`）；共用战斗规则由 `Battle` 预加载，敌人战斗数据按 `enemy_id` 从 `data/enemies/` 加载。奇遇插画由 `data/events/<event_id>.tres` 的图片字段引用，弹窗通用尺寸、颜色与按钮素材由 `data/event_popup_settings.tres` 管理。数值本身仍保存在配置资源中，不写在脚本里。
 

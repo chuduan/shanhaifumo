@@ -33,25 +33,30 @@ func _run_test() -> void:
 		"默认卡组是空的（决策 #95），打开编辑界面时一张都不该预选")
 	assert(editor.selected_passive_card() == null, "默认不该预选被动卡")
 	var settings := editor.deck_editor_settings
-	assert(settings.cards.size() == 12)
+	assert(settings.cards.size() == 22)
 	var expected_descriptions := {
-		"qi_body_origin_flow": "每持有4点炁，受到伤害减少1点；每持有5点炁，造成伤害增加1点。",
-		"five_calamities_of_malignant_qi": "每累计消耗5点炁，对随机敌人造成5点伤害。",
-		"qi_spirit_wind_blade":
-			"造成5点伤害，每注入1点炁增加2点；施加1层流血，持续1个敌人回合（回合结束造成2点伤害），每注入3点炁额外增加1层。",
-		"qi_circulating_through_dantian":
-			"每注入3点炁，下个玩家回合开始获得4点炁；延迟炁状态持续至该回合开始（1回合）。",
-		"breathing_technique": "获得1点炁并降低3点污染；每注入1点炁额外降低3点污染。",
-		"neutralizing_force_unloading_power":
-			"减少受到的20%伤害；每注入1点炁额外减少5%，最高100%，持续1回合（至下个玩家回合开始）。",
-		"hand_thunder": "造成4点伤害；每注入1点炁增加3点伤害。",
-		"origin_flow_protection": "获得2点护盾；每注入1点炁增加4点，持续至下回合开始。",
-		"calming_qi_focusing_spirit":
-			"随机移除1层劳役、1回合虚弱或1层流血；每注入1点炁额外随机移除1层负面状态。",
-		"qi_blade_formless": "每段造成3点伤害，基础1段；每注入1点炁增加1段。",
-		"cloud_dew_condense_qi": "获得2点临时炁；每注入1点炁额外获得2点，回合结束时清除。",
-		"myriad_qi_return_to_origin":
-			"伤害与护盾效果提升20%；每注入1点炁额外提升30%，持续1回合（至下个玩家回合开始），增幅向下取整。",
+		"qi_body_origin_flow": "被动；玩家每持有4点炁减少1点受到的伤害，每持有5点炁增加1点造成的伤害。",
+		"five_calamities_of_malignant_qi": "被动；每使用5点炁对随机敌人造成5点伤害。",
+		"qi_spirit_wind_blade": "造成5点伤害，并施加一层流血；每注入1点炁伤害增加2，每注入3点炁增加一层流血。",
+		"qi_circulating_through_dantian": "无效果；每注入3点炁下回合获得4点炁。",
+		"breathing_technique": "获得1点炁，回复3点生命；每注入1点炁增加3点生命回复。",
+		"neutralizing_force_unloading_power": "减少受到的20%伤害（向下取整）；每注入1点炁额外减少5%伤害。",
+		"hand_thunder": "造成4点伤害；每注入1点炁伤害增加3。",
+		"origin_flow_protection": "获得2点护盾；每注入1点炁增加4点护盾。",
+		"calming_qi_focusing_spirit": "随机移除自身1层负面状态；每注入1点炁增加1层。",
+		"qi_blade_formless": "造成3点伤害；每注入1点炁额外造成1次。",
+		"cloud_dew_condense_qi": "获取2点临时炁；每注入1点炁额外获得2点临时炁。",
+		"myriad_qi_return_to_origin": "本回合自身获得20%属性增强；每注入1点炁额外获得30%。",
+		"qian": "阳·君临：本回合获得30%属性增幅；每注入1点阳，额外获得20%。阴·潜龙：本回合在怪物进攻回合结束后，对所有敌人造成相当于伤害总额30%的伤害；每注入1点阴，额外造成10%。阴阳·天行昭临：对所有敌人立即造成8%最大生命值伤害。削减所有敌人10%属性，持续三回合；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外造成4%最大生命值伤害，额外削减敌人5%属性。",
+		"kun": "阳·黄裳：获得10%减伤，持续3回合，且将本回合损失的生命值记录，视作存血；每注入1点阳，额外获得5%减伤。阴·养息：回复30%的存血，并清空存血条；每注入1点阴，额外恢复10%存血。阴阳·厚土承元：获得10%减伤，持续3回合，立即回复10%已损失生命值，并获得10%当前生命值的护盾（以此方式获得的护盾可跨回合保留）；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外获得5%减伤，额外恢复5%已损失生命值，额外获得5%当前生命值的护盾。",
+		"xun": "阳·罡风：减少目标3点生命值；每注入1点阳，额外减少3点生命值。阴·申命：下一张卡额外打出一次；每注入1点阴，下一张额外打出的卡会附带1点阴。阴阳·巽风逐影：生成一个风像残影，拥有相当于你10%最大生命值，它会优先受到怪物攻击，且可以复制打出你接下来的所有卡牌，但只有20%的效能；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外获得3%最大生命值和5%效能。",
+		"zhen": "阳·雷罚：对目标造成8点伤害；每注入1点阳，额外造成4点伤害。阴·雷鸣：本回合减少所有敌人10%伤害，减少40%将要生成的护盾；每注入1点阴，额外减少5%伤害，减少10%护盾。阴阳·惊雷启蛰：每当有敌人的状态、意图或属性发生改变时，造成相当于其3%最大生命值的伤害，持续2回合；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外造成1%最大生命值伤害。",
+		"kan": "阳·壁海：获得6点护盾；每注入1点阳，额外获得3点护盾。阴·水镜：获得 4 点护盾。你受到伤害时，对来源反弹等同于本次伤害的伤害，上限为你当前护盾值；每注入1点阴，额外获得2点护盾。阴阳·玄渊陷寂：目标立刻失去30%属性，且每回合结束额外永久失去5%属性，持续2回合；除去原先1点阴和1点阳，每额外注入1点阴或阳，立刻额外失去5%属性，每回合额外永久失去1%。",
+		"li": "阳·燎原：对所有敌人造成3点伤害；每注入1点阳，额外造成1点伤害并附加1层灼烧。阴·灼魂：对目标造成4点伤害，并引爆目标身上的灼烧，每层灼烧额外造成1点伤害；每注入1点阴，额外造成1点伤害，且每层灼烧额外造成1点伤害。阴阳·离明焚曜：对所有敌人造成4点伤害，并施加3层灼烧；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外造成1点伤害，并额外施加1层灼烧。",
+		"gen": "阳·五岳：获得30%伤害减免，并获得5点护盾；每注入1点阳，额外获得5%伤害减免和1点护盾。阴·闭阙：减少目标30%伤害；每注入1点阴，额外减少5%，达到1点可让小怪眩晕1回合，达到3点可让精英怪眩晕1回合，达到4点可让BOSS眩晕1回合。阴阳·艮岳封关：获得20%伤害减免，和20%最大生命值护盾（此护盾可跨回合保留）；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外获得5%伤害减免和5%最大生命值护盾。",
+		"dui": "阳·幻泽：本回合根据目标意图夺取目标20%攻击或防御；每注入1点阳，额外夺取10%。阴·泽困：减少目标10%属性，持续3回合；每注入1点阴，额外减少5%。阴阳·泽韵凝和：随机消除2层自身的负面buff，每消除1层，回复5点生命值；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外消除1层负面buff。",
+		"yinyangwuji": "被动卡；若调用能量与八卦属性相合，则额外增强25%，若调用能量相反，则额外返还50%另一种能量。且允许同时调用两种能量转为新技能，若同时调用阴阳则不触发属性相合或相反效果。",
+		"daohewuxing": "被动卡；若上一张打出的卡的五行生当前打出卡的五行，触发当前卡对应五行效果；生木：减少3点污染值；生火：对随机目标造成5点伤害；生土：获得5点护盾；生金：获得5%伤害增幅，持续2回合；生水：获得5%伤害减免，持续2回合",
 	}
 	for card in settings.cards:
 		assert(card.description == expected_descriptions[card.card_id],
@@ -69,13 +74,15 @@ func _run_test() -> void:
 			"卡牌选择界面应显示每张卡的名称")
 		assert(card_view.get_node("Description").text == definition.description,
 			"卡牌选择界面应显示每张卡的描述")
-		assert(card_view.get_node("Illustration").texture == definition.illustration_texture,
-			"卡牌选择界面应显示卡牌资源配置的插画")
-		assert(card_view.get_node("Frame").texture == role.card_frame_texture,
-			"卡牌选择界面应显示角色卡框")
+		assert(card_view.get_node("Frame").texture == role.card_frame_texture_for(definition.frame_state()),
+			"卡牌选择界面应显示角色卡面")
 		visible_card_index += 1
-	assert(visible_card_index == settings.cards.size(),
-		"卡牌选择界面应显示卡池中的全部卡牌")
+	var expected_visible := 0
+	for card in settings.cards:
+		if card.role_id == "yunlan":
+			expected_visible += 1
+	assert(visible_card_index == expected_visible,
+		"卡牌选择界面应显示该角色卡池中的全部卡牌")
 	assert(editor.get_node("ScrollTrack/ScrollThumb") != null)
 	assert(settings.scroll_thumb_normal_texture != settings.scroll_thumb_hover_texture)
 	assert(settings.scroll_thumb_hover_texture != settings.scroll_thumb_pressed_texture)

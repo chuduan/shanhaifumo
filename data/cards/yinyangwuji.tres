@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "yinyangwuji"
+role_id = "wuji"
+display_name = "阴阳无极"
+description = "被动卡；若调用能量与八卦属性相合，则额外增强25%，若调用能量相反，则额外返还50%另一种能量。且允许同时调用两种能量转为新技能，若同时调用阴阳则不触发属性相合或相反效果。"
+is_passive = true

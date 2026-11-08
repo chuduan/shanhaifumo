@@ -45,5 +45,6 @@ clear_player_bleed = true
 [resource]
 script = ExtResource("1_definition")
 enemy_id = "gudiao"
+tier = 1
 max_health = 50
 actions = Array[ExtResource("2_action")]([SubResource("Action_cry_strike"), SubResource("Action_eagle_assault"), SubResource("Action_circle"), SubResource("Action_blood_feast")])

@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 6
+mode = 1
+amount = 30
+inject_bonus = 5
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 5
+mode = 1
+amount = 5
+inject_bonus = 1
+
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("2_effect")
+kind = 22
+mode = 2
+amount = 30
+inject_bonus = 5
+duration_turns = 1
+
+[sub_resource type="Resource" id="Effect_4"]
+script = ExtResource("2_effect")
+kind = 27
+mode = 2
+amount = 0
+inject_bonus = 1
+
+[sub_resource type="Resource" id="Effect_5"]
+script = ExtResource("2_effect")
+kind = 6
+mode = 3
+amount = 20
+inject_bonus = 5
+
+[sub_resource type="Resource" id="Effect_6"]
+script = ExtResource("2_effect")
+kind = 17
+mode = 3
+amount = 20
+inject_bonus = 5
+
+[resource]
+script = ExtResource("1_card")
+card_id = "gen"
+role_id = "wuji"
+display_name = "艮"
+description = "阳·五岳：获得30%伤害减免，并获得5点护盾；每注入1点阳，额外获得5%伤害减免和1点护盾。阴·闭阙：减少目标30%伤害；每注入1点阴，额外减少5%，达到1点可让小怪眩晕1回合，达到3点可让精英怪眩晕1回合，达到4点可让BOSS眩晕1回合。阴阳·艮岳封关：获得20%伤害减免，和20%最大生命值护盾（此护盾可跨回合保留）；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外获得5%伤害减免和5%最大生命值护盾。"
+polarity = 2
+element = 5
+target = 1
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3"), SubResource("Effect_4"), SubResource("Effect_5"), SubResource("Effect_6")])

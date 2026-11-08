@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardDefinition" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
 [ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
-[ext_resource type="Texture2D" path="res://assets/textures/cards/yunlan/qi_circulating_through_dantian.png" id="3_illustration"]
 
 [sub_resource type="Resource" id="Effect_next_energy"]
 script = ExtResource("2_effect")
@@ -15,6 +14,5 @@ script = ExtResource("1_card")
 card_id = "qi_circulating_through_dantian"
 role_id = "yunlan"
 display_name = "炁行丹田"
-description = "每注入3点炁，下个玩家回合开始获得4点炁；延迟炁状态持续至该回合开始（1回合）。"
-illustration_texture = ExtResource("3_illustration")
+description = "无效果；每注入3点炁下回合获得4点炁。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_next_energy")])

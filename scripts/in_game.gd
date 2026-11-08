@@ -44,6 +44,7 @@ var _enemies: Control
 var _enemy_states: Array[BattleEnemyState] = []
 var _show_all_enemy_health_bars: bool = false
 var _badge: Control
+var _badge_silhouette: TextureRect
 var _badge_value: Label
 ## 按 `slot_id` 索引的 HUD 按钮，用于按角色换图案（能量 / 奥义）与刷新数字。
 var _hud_buttons: Dictionary = {}
@@ -152,8 +153,18 @@ func show_role(role: RoleDefinition) -> void:
 		return
 	_current_role = role
 	_player.set_sprite(role.ingame_texture if role != null else null)
+	_refresh_badge_silhouette(role)
 	_apply_role_icons(role)
 	_refresh_hand_area()
+
+
+## 左上角污染值面板里的**角色剪影**跟着角色走：角色有自己的剪影就用它，
+## 没给（占位角色）才回落到配置里的默认剪影。
+func _refresh_badge_silhouette(role: RoleDefinition) -> void:
+	if _badge_silhouette == null:
+		return
+	var silhouette: Texture2D = role.silhouette_texture if role != null else null
+	_badge_silhouette.texture = silhouette if silhouette != null else in_game_settings.pollution_silhouette_texture
 
 
 ## **开始一局战斗**：卡组进抽牌堆、取开局能量、进入第一轮玩家回合（逻辑见 `scripts/battle.gd`）。
@@ -392,6 +403,10 @@ func _refresh_enemy_status_icons(enemy: Control, enemy_state: BattleEnemyState) 
 		active.append({"id": "shield", "count": enemy_state.shield})
 	if enemy_state.bleed > 0:
 		active.append({"id": "bleed", "count": enemy_state.bleed})
+	if enemy_state.burn > 0:
+		active.append({"id": "burn", "count": enemy_state.burn})
+	if enemy_state.stat_reduction_percent > 0:
+		active.append({"id": "stat_reduction", "count": enemy_state.stat_reduction_percent})
 	var enemy_index := enemy.get_index()
 	var intent_action := _battle.enemy_intent_action(enemy_index) if _battle != null else null
 	if intent_action != null and intent_action.skip_action:
@@ -449,6 +464,23 @@ func _intent_indicator_id(intent_type: int) -> String:
 	return ""
 
 
+## 「五行」标记 → 状态图标的 id；没有五行时返回空串（见 05_ui_hud/battle.md）。
+func _element_indicator_id(element: int) -> String:
+	match element:
+		CardDefinition.Element.METAL:
+			return "five_elements_metal"
+		CardDefinition.Element.WOOD:
+			return "five_elements_wood"
+		CardDefinition.Element.WATER:
+			return "five_elements_water"
+		CardDefinition.Element.FIRE:
+			return "five_elements_fire"
+		CardDefinition.Element.EARTH:
+			return "five_elements_earth"
+		_:
+			return ""
+
+
 func _refresh_player_status_icons() -> void:
 	if _player == null or _battle == null:
 		return
@@ -464,8 +496,21 @@ func _refresh_player_status_icons() -> void:
 		active.append({"id": "bleed", "count": _battle.player_bleed})
 	if _battle.player_shield > 0:
 		active.append({"id": "shield", "count": _battle.player_shield})
-	if _battle.player_unload_percent > 0:
-		active.append({"id": "unload", "count": _battle.player_unload_percent})
+	if _battle.player_strength > 0:
+		active.append({"id": "strength", "count": _battle.player_strength})
+	if _battle.player_agility > 0:
+		active.append({"id": "agility", "count": _battle.player_agility})
+	# 无极的两个标记状态：只有「有两种能量」的角色才有（云岚没有）
+	if _current_role != null and not _current_role.secondary_energy_name.is_empty():
+		active.append({
+			"id": "yin_yang_yin" if _battle.yin_yang_state == 1 else "yin_yang_yang",
+			"count": 1,
+		})
+		var element_id := _element_indicator_id(_battle.element_state)
+		if not element_id.is_empty():
+			active.append({"id": element_id, "count": 1})
+	if _battle.player_damage_reduction_percent > 0:
+		active.append({"id": "damage_reduction", "count": _battle.player_damage_reduction_percent})
 	if _battle.pending_energy > 0:
 		active.append({"id": "dantian", "count": _battle.pending_energy})
 	if _battle.player_attribute_buff_percent > 0:
@@ -848,6 +893,8 @@ func _build_pollution_badge(parent: Node) -> void:
 	silhouette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	silhouette.size = in_game_settings.pollution_silhouette_size
 	_badge.add_child(silhouette)
+	_badge_silhouette = silhouette
+	_refresh_badge_silhouette(_current_role)
 
 	var icon := TextureRect.new()
 	icon.name = "Icon"
@@ -962,10 +1009,10 @@ func _build_placeholder_slots(count: int) -> void:
 		_hand_area.add_child(slot)
 
 
-## 卡面外框：按角色统一（见 [`14_roles.md`]）。角色没配时返回 null，由卡面自己回落共用外框。
-func _frame_for_definition(_definition: CardDefinition) -> Texture2D:
+## 卡面贴图：按当前角色 + 这张卡的卡面状态取（见 [`14_roles.md`]）。角色没配时返回 null，由卡面回落到兜底卡面。
+func _frame_for_definition(definition: CardDefinition) -> Texture2D:
 	if _current_role != null:
-		return _current_role.card_frame_texture
+		return _current_role.card_frame_texture_for(definition.frame_state())
 	return null
 
 

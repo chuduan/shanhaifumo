@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DeckEditorSettings" load_steps=21 format=3]
+[gd_resource type="Resource" script_class="DeckEditorSettings" load_steps=31 format=3]
 
 [ext_resource type="Script" path="res://scripts/deck_editor_settings.gd" id="1_settings"]
 [ext_resource type="PackedScene" path="res://scenes/Card.tscn" id="2_card_scene"]
@@ -20,12 +20,22 @@
 [ext_resource type="Resource" path="res://data/cards/qi_blade_formless.tres" id="18_card_blade"]
 [ext_resource type="Resource" path="res://data/cards/cloud_dew_condense_qi.tres" id="19_card_cloud_dew"]
 [ext_resource type="Resource" path="res://data/cards/myriad_qi_return_to_origin.tres" id="20_card_attribute_buff"]
+[ext_resource type="Resource" path="res://data/cards/qian.tres" id="21_card_qian"]
+[ext_resource type="Resource" path="res://data/cards/kun.tres" id="22_card_kun"]
+[ext_resource type="Resource" path="res://data/cards/xun.tres" id="23_card_xun"]
+[ext_resource type="Resource" path="res://data/cards/zhen.tres" id="24_card_zhen"]
+[ext_resource type="Resource" path="res://data/cards/kan.tres" id="25_card_kan"]
+[ext_resource type="Resource" path="res://data/cards/li.tres" id="26_card_li"]
+[ext_resource type="Resource" path="res://data/cards/gen.tres" id="27_card_gen"]
+[ext_resource type="Resource" path="res://data/cards/dui.tres" id="28_card_dui"]
+[ext_resource type="Resource" path="res://data/cards/yinyangwuji.tres" id="29_card_yinyangwuji"]
+[ext_resource type="Resource" path="res://data/cards/daohewuxing.tres" id="30_card_daohewuxing"]
 
 [resource]
 script = ExtResource("1_settings")
 role_select_scene_path = "res://scenes/RoleSelect.tscn"
 card_scene = ExtResource("2_card_scene")
-cards = Array[ExtResource("9_card_origin")]([ExtResource("9_card_origin"), ExtResource("10_card_calamities"), ExtResource("11_card_wind_blade"), ExtResource("12_card_dantian"), ExtResource("13_card_breathing"), ExtResource("14_card_unload"), ExtResource("15_card_thunder"), ExtResource("16_card_protection"), ExtResource("17_card_calming"), ExtResource("18_card_blade"), ExtResource("19_card_cloud_dew"), ExtResource("20_card_attribute_buff")])
+cards = Array[ExtResource("9_card_origin")]([ExtResource("9_card_origin"), ExtResource("10_card_calamities"), ExtResource("11_card_wind_blade"), ExtResource("12_card_dantian"), ExtResource("13_card_breathing"), ExtResource("14_card_unload"), ExtResource("15_card_thunder"), ExtResource("16_card_protection"), ExtResource("17_card_calming"), ExtResource("18_card_blade"), ExtResource("19_card_cloud_dew"), ExtResource("20_card_attribute_buff"), ExtResource("21_card_qian"), ExtResource("22_card_kun"), ExtResource("23_card_xun"), ExtResource("24_card_zhen"), ExtResource("25_card_kan"), ExtResource("26_card_li"), ExtResource("27_card_gen"), ExtResource("28_card_dui"), ExtResource("29_card_yinyangwuji"), ExtResource("30_card_daohewuxing")])
 panel_texture = ExtResource("3_panel")
 selection_mark_texture = ExtResource("4_selected")
 scroll_track_texture = ExtResource("5_track")

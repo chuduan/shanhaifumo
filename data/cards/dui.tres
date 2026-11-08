@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 33
+mode = 1
+amount = 20
+inject_bonus = 10
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 21
+mode = 2
+amount = 10
+inject_bonus = 5
+duration_turns = 3
+
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("2_effect")
+kind = 32
+mode = 3
+amount = 2
+inject_bonus = 1
+
+[resource]
+script = ExtResource("1_card")
+card_id = "dui"
+role_id = "wuji"
+display_name = "兑"
+description = "阳·幻泽：本回合根据目标意图夺取目标20%攻击或防御；每注入1点阳，额外夺取10%。阴·泽困：减少目标10%属性，持续3回合；每注入1点阴，额外减少5%。阴阳·泽韵凝和：随机消除2层自身的负面buff，每消除1层，回复5点生命值；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外消除1层负面buff。"
+polarity = 1
+element = 1
+target = 1
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")])

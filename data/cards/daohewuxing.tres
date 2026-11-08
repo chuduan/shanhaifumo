@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "daohewuxing"
+role_id = "wuji"
+display_name = "道合五行"
+description = "被动卡；若上一张打出的卡的五行生当前打出卡的五行，触发当前卡对应五行效果；生木：减少3点污染值；生火：对随机目标造成5点伤害；生土：获得5点护盾；生金：获得5%伤害增幅，持续2回合；生水：获得5%伤害减免，持续2回合"
+is_passive = true

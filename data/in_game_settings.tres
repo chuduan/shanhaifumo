@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="InGameSettings" load_steps=70 format=3]
+[gd_resource type="Resource" script_class="InGameSettings" load_steps=104 format=3]
 
 [ext_resource type="Script" path="res://scripts/in_game_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/hud_slot_definition.gd" id="2_hud_slot"]
@@ -38,13 +38,30 @@
 [ext_resource type="Texture2D" path="res://assets/textures/state/intent_debuff.svg" id="36_intent_debuff"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/bleed.svg" id="37_state_bleed"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/dantian.svg" id="38_state_dantian"]
-[ext_resource type="Texture2D" path="res://assets/textures/state/unload.svg" id="39_state_unload"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/damage_reduction.svg" id="39_state_damage_reduction"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/myriad_qi_return_to_origin.svg" id="40_state_attribute_buff"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/origin_flow_attack.svg" id="42_state_origin_flow_attack"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/origin_flow_defense.svg" id="43_state_origin_flow_defense"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/five_calamities.svg" id="44_state_five_calamities"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/energy_depletion.svg" id="45_state_energy_depletion"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/deck_editor_selected.svg" id="41_discard_confirm"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/strength.svg" id="40_state_strength"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/agility.svg" id="41_state_agility"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/temporary_strength.svg" id="42_state_temporary_strength"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/temporary_agility.svg" id="43_state_temporary_agility"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/powerless.svg" id="44_state_powerless"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/fragile.svg" id="45_state_fragile"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/shield_break.svg" id="46_state_shield_break"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/stat_reduction.svg" id="47_state_stat_reduction"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/thorns.svg" id="48_state_thorns"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/burn.svg" id="49_state_burn"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/yin_yang_yang.svg" id="52_state_yin_yang_yang"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/yin_yang_yin.svg" id="53_state_yin_yang_yin"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/five_elements_metal.svg" id="54_state_five_elements_metal"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/five_elements_wood.svg" id="55_state_five_elements_wood"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/five_elements_water.svg" id="56_state_five_elements_water"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/five_elements_fire.svg" id="57_state_five_elements_fire"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/five_elements_earth.svg" id="58_state_five_elements_earth"]
 
 [sub_resource type="Resource" id="HudSlot_deck"]
 script = ExtResource("2_hud_slot")
@@ -250,12 +267,12 @@ description = "下回合获得对应数量的炁。"
 icon_texture = ExtResource("38_state_dantian")
 category = 0
 
-[sub_resource type="Resource" id="StateIcon_unload"]
+[sub_resource type="Resource" id="StateIcon_damage_reduction"]
 script = ExtResource("28_indicator")
-indicator_id = "unload"
-display_name = "卸力"
+indicator_id = "damage_reduction"
+display_name = "伤害减免"
 description = "减少受到的对应百分比伤害，回合开始时消失。"
-icon_texture = ExtResource("39_state_unload")
+icon_texture = ExtResource("39_state_damage_reduction")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_attribute_buff"]
@@ -298,13 +315,6 @@ description = "每使用 5 点炁积累 1 层，达到 5 层时对随机敌人�
 icon_texture = ExtResource("44_state_five_calamities")
 category = 0
 
-[sub_resource type="Resource" id="IntentIcon_stun"]
-script = ExtResource("28_indicator")
-indicator_id = "stun"
-display_name = "眩晕"
-description = "无法行动。"
-icon_texture = ExtResource("32_state_stun")
-
 [sub_resource type="Resource" id="IntentIcon_attack"]
 script = ExtResource("28_indicator")
 indicator_id = "attack"
@@ -333,6 +343,149 @@ display_name = "施加 debuff"
 description = " "
 icon_texture = ExtResource("36_intent_debuff")
 
+[sub_resource type="Resource" id="IntentIcon_stun"]
+script = ExtResource("28_indicator")
+indicator_id = "stun"
+display_name = "眩晕"
+description = "无法行动。"
+icon_texture = ExtResource("32_state_stun")
+
+[sub_resource type="Resource" id="StateIcon_strength"]
+script = ExtResource("28_indicator")
+indicator_id = "strength"
+display_name = "力量"
+description = "造成伤害增加X。"
+icon_texture = ExtResource("40_state_strength")
+category = 0
+
+[sub_resource type="Resource" id="StateIcon_agility"]
+script = ExtResource("28_indicator")
+indicator_id = "agility"
+display_name = "敏捷"
+description = "生成的护盾增加X。"
+icon_texture = ExtResource("41_state_agility")
+category = 0
+
+[sub_resource type="Resource" id="StateIcon_temporary_strength"]
+script = ExtResource("28_indicator")
+indicator_id = "temporary_strength"
+display_name = "临时力量"
+description = "造成伤害增加X。"
+icon_texture = ExtResource("42_state_temporary_strength")
+category = 0
+
+[sub_resource type="Resource" id="StateIcon_temporary_agility"]
+script = ExtResource("28_indicator")
+indicator_id = "temporary_agility"
+display_name = "临时敏捷"
+description = "生成的护盾增加X。"
+icon_texture = ExtResource("43_state_temporary_agility")
+category = 0
+
+[sub_resource type="Resource" id="StateIcon_powerless"]
+script = ExtResource("28_indicator")
+indicator_id = "powerless"
+display_name = "无力"
+description = "造成的伤害减少X%。"
+icon_texture = ExtResource("44_state_powerless")
+category = 1
+
+[sub_resource type="Resource" id="StateIcon_fragile"]
+script = ExtResource("28_indicator")
+indicator_id = "fragile"
+display_name = "脆弱"
+description = "减少生成的50%护盾。"
+icon_texture = ExtResource("45_state_fragile")
+category = 1
+
+[sub_resource type="Resource" id="StateIcon_shield_break"]
+script = ExtResource("28_indicator")
+indicator_id = "shield_break"
+display_name = "破盾"
+description = "减少生成的X%护盾。"
+icon_texture = ExtResource("46_state_shield_break")
+category = 1
+
+[sub_resource type="Resource" id="StateIcon_stat_reduction"]
+script = ExtResource("28_indicator")
+indicator_id = "stat_reduction"
+display_name = "数值降低"
+description = "减少了X%的属性。"
+icon_texture = ExtResource("47_state_stat_reduction")
+category = 1
+
+[sub_resource type="Resource" id="StateIcon_thorns"]
+script = ExtResource("28_indicator")
+indicator_id = "thorns"
+display_name = "荆棘"
+description = "受伤时造成X点反伤"
+icon_texture = ExtResource("48_state_thorns")
+category = 0
+
+[sub_resource type="Resource" id="StateIcon_burn"]
+script = ExtResource("28_indicator")
+indicator_id = "burn"
+display_name = "灼烧"
+description = "每回合受到X点伤害。"
+icon_texture = ExtResource("49_state_burn")
+category = 1
+
+[sub_resource type="Resource" id="StateIcon_yin_yang_yang"]
+script = ExtResource("28_indicator")
+indicator_id = "yin_yang_yang"
+display_name = "阴阳·阳"
+description = "你目前处于阳状态。"
+icon_texture = ExtResource("52_state_yin_yang_yang")
+category = 2
+
+[sub_resource type="Resource" id="StateIcon_yin_yang_yin"]
+script = ExtResource("28_indicator")
+indicator_id = "yin_yang_yin"
+display_name = "阴阳·阴"
+description = "你目前处于阴状态。"
+icon_texture = ExtResource("53_state_yin_yang_yin")
+category = 2
+
+[sub_resource type="Resource" id="StateIcon_five_elements_metal"]
+script = ExtResource("28_indicator")
+indicator_id = "five_elements_metal"
+display_name = "五行·金"
+description = "你目前处于金状态。"
+icon_texture = ExtResource("54_state_five_elements_metal")
+category = 2
+
+[sub_resource type="Resource" id="StateIcon_five_elements_wood"]
+script = ExtResource("28_indicator")
+indicator_id = "five_elements_wood"
+display_name = "五行·木"
+description = "你目前处于木状态。"
+icon_texture = ExtResource("55_state_five_elements_wood")
+category = 2
+
+[sub_resource type="Resource" id="StateIcon_five_elements_water"]
+script = ExtResource("28_indicator")
+indicator_id = "five_elements_water"
+display_name = "五行·水"
+description = "你目前处于水状态。"
+icon_texture = ExtResource("56_state_five_elements_water")
+category = 2
+
+[sub_resource type="Resource" id="StateIcon_five_elements_fire"]
+script = ExtResource("28_indicator")
+indicator_id = "five_elements_fire"
+display_name = "五行·火"
+description = "你目前处于火状态。"
+icon_texture = ExtResource("57_state_five_elements_fire")
+category = 2
+
+[sub_resource type="Resource" id="StateIcon_five_elements_earth"]
+script = ExtResource("28_indicator")
+indicator_id = "five_elements_earth"
+display_name = "五行·土"
+description = "你目前处于土状态。"
+icon_texture = ExtResource("58_state_five_elements_earth")
+category = 2
+
 [resource]
 script = ExtResource("1_settings")
 background_texture = ExtResource("3_stage_background")
@@ -360,7 +513,7 @@ enemy_health_bar_fill_color = Color(0.701961, 0.14902, 0.12549, 1)
 enemy_health_bar_text_color = Color(0.968627, 0.945098, 0.909804, 1)
 enemy_health_bar_border_width = 1
 enemy_health_bar_font_size = 16
-status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_unload"), SubResource("StateIcon_attribute_buff"), SubResource("StateIcon_origin_flow_attack"), SubResource("StateIcon_origin_flow_defense"), SubResource("StateIcon_five_calamities"), SubResource("StateIcon_energy_depletion")])
+status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_damage_reduction"), SubResource("StateIcon_attribute_buff"), SubResource("StateIcon_origin_flow_attack"), SubResource("StateIcon_origin_flow_defense"), SubResource("StateIcon_five_calamities"), SubResource("StateIcon_energy_depletion"), SubResource("StateIcon_strength"), SubResource("StateIcon_agility"), SubResource("StateIcon_temporary_strength"), SubResource("StateIcon_temporary_agility"), SubResource("StateIcon_powerless"), SubResource("StateIcon_fragile"), SubResource("StateIcon_shield_break"), SubResource("StateIcon_stat_reduction"), SubResource("StateIcon_thorns"), SubResource("StateIcon_burn"), SubResource("StateIcon_yin_yang_yang"), SubResource("StateIcon_yin_yang_yin"), SubResource("StateIcon_five_elements_metal"), SubResource("StateIcon_five_elements_wood"), SubResource("StateIcon_five_elements_water"), SubResource("StateIcon_five_elements_fire"), SubResource("StateIcon_five_elements_earth")])
 intent_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("IntentIcon_attack"), SubResource("IntentIcon_defense"), SubResource("IntentIcon_buff"), SubResource("IntentIcon_debuff"), SubResource("IntentIcon_stun")])
 status_icon_size = Vector2(32, 32)
 status_icon_gap = 8.0
@@ -378,6 +531,7 @@ hand_area_rect = Rect2(350, 770, 1220, 310)
 hand_slot_texture = ExtResource("21_hand_slot")
 hand_slot_size = Vector2(176, 256)
 hand_slot_gap = 24.0
+hand_area_side_reserve = 112.0
 hand_slot_bottom_margin = 16.0
 hand_slot_count = 5
 hand_card_scale = 0.8

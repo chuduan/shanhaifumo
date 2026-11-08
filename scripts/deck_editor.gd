@@ -418,7 +418,7 @@ func _create_card_button(card: CardDefinition) -> TextureButton:
 	card_view.scale = Vector2.ONE * deck_editor_settings.card_scale
 	card_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(card_view)
-	card_view.show_card(card, _role.card_frame_texture)
+	card_view.show_card(card, _role.card_frame_texture_for(card.frame_state()))
 
 	var mark := TextureRect.new()
 	mark.name = "SelectionMark"

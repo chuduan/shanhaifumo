@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardDefinition" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
 [ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
-[ext_resource type="Texture2D" path="res://assets/textures/cards/yunlan/qi_blade_formless.png" id="3_illustration"]
 
 [sub_resource type="Resource" id="Effect_damage"]
 script = ExtResource("2_effect")
@@ -15,7 +14,6 @@ script = ExtResource("1_card")
 card_id = "qi_blade_formless"
 role_id = "yunlan"
 display_name = "炁刃·无形"
-description = "每段造成3点伤害，基础1段；每注入1点炁增加1段。"
-illustration_texture = ExtResource("3_illustration")
+description = "造成3点伤害；每注入1点炁额外造成1次。"
 target = 1
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_damage")])

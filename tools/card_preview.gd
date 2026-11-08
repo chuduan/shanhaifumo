@@ -87,12 +87,13 @@ func _make_samples() -> Array[Dictionary]:
 	]
 
 
-## 拿第一个配了外框的角色的外框（云岚）；没有就用共用外框（由 `CardView` 自己回落）。
+## 拿第一个配了卡面的角色的 `default` 卡面；没有就用兜底卡面（由 `CardView` 自己回落）。
 func _role_frame() -> Texture2D:
 	var role_settings = load(ROLE_SETTINGS)
 	if role_settings == null:
 		return null
 	for role in role_settings.roles:
-		if role.card_frame_texture != null:
-			return role.card_frame_texture
+		var texture := role.card_frame_texture_for("default")
+		if texture != null:
+			return texture
 	return null

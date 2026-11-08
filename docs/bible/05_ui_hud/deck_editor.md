@@ -23,4 +23,4 @@
 
 节点名：`DeckEditor`、`Panel`、`SelectionCount`、`CardViewport`、`CardContent`、`ScrollTrack`、`TrackTexture`、`ScrollThumb`、`ConfirmButton`、`CancelButton`；动态卡牌按钮为 `Card0…N`，选中标记为各卡按钮的 `SelectionMark`。
 
-卡牌展示复用 [`card.md`](card.md) 的 `CardView`；每张卡的名称、描述、插画取自其 `CardDefinition`，外框取当前角色配置。编辑页面只负责选择、滚动与保存，不在 `CardView` 中实现卡组状态。
+卡牌展示复用 [`card.md`](card.md) 的 `CardView`；每张卡的名称与描述取自其 `CardDefinition`，外框取当前角色配置。编辑页面只负责选择、滚动与保存，不在 `CardView` 中实现卡组状态。

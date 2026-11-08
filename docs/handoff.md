@@ -42,7 +42,7 @@ godot --path <仓库根目录> --headless --script res://tests/encounter_integra
 | `docs/Priority_Backlog.md` | **未完成事项总表**：优先级、现状、卡在哪个未定问题上。**动手前先看它** |
 | `docs/setting/` | 手写设定草稿（**需求输入**，不是权威定义）；入口是本目录的 [`index.md`](setting/index.md)，写明各文件的用途与**内容更新规范**（AI 不改写人写的文字、新增条目先给草案并确认） |
 | `docs/handoff.md` | 本文件 |
-| `tests/` | 冒烟测试（12 个），无窗口运行 |
+| `tests/` | 冒烟测试（19 个），无窗口运行 |
 | `data/decks/` | **卡组**：`<role_id>.tres`（`DeckDefinition` = 若干「卡 + 张数」） |
 | `data/roles/` | **角色定义**：`<role_id>.tres`（`RoleDefinition`），供角色选择界面与战斗场景共同引用 |
 | `tools/` | 开发期工具，**不参与游戏运行、不打包** |
@@ -94,7 +94,7 @@ godot --path <仓库根目录> --headless --script res://tests/encounter_integra
 
 ## 5. 改完怎么验证（按范围选测试，不要默认跑全量）
 
-18 个无窗口冒烟测试，各自独立。**没有统一的测试 runner**——每个测试就是一个 `SceneTree` 脚本，
+19 个无窗口冒烟测试，各自独立。**没有统一的测试 runner**——每个测试就是一个 `SceneTree` 脚本，
 靠输出里有没有 PASS 标记判断过没过。
 
 **默认工作流是「选范围」，不是「跑全量」**：局部改动只跑受影响的测试，只有命中 §5.6 的升级条件才跑满 18 项。
@@ -228,7 +228,7 @@ Write-Output ("ran: " + $ran.Count + " | failures: " + ($fail -join ', '))
 跑全量就把 `$tests` 换成下面这一行（**18 项，不要漏项**，顺序与 §5.8 一致）：
 
 ```powershell
-$tests = @('main_menu', 'map_screen', 'map_switch', 'role_select', 'in_game', 'enemy_health_bar', 'combat_indicators', 'ultimate', 'enemy_library', 'esc_menu', 'card_piles', 'card_view', 'deck_editor', 'card_effects', 'battle', 'enemy_combat', 'encounter_integration', 'discard_phase')
+$tests = @('main_menu', 'map_screen', 'map_switch', 'role_select', 'in_game', 'enemy_health_bar', 'combat_indicators', 'ultimate', 'enemy_library', 'esc_menu', 'card_piles', 'card_view', 'deck_editor', 'card_effects', 'battle', 'enemy_combat', 'encounter_integration', 'discard_phase', 'wuji_cards')
 ```
 
 ### 5.6 三个范围与升级规则

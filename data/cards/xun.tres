@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 13
+mode = 1
+amount = 3
+inject_bonus = 3
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 28
+mode = 2
+amount = 0
+inject_bonus = 1
+
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("2_effect")
+kind = 29
+mode = 3
+amount = 10
+inject_bonus = 3
+amount2 = 20
+inject_bonus2 = 5
+
+[resource]
+script = ExtResource("1_card")
+card_id = "xun"
+role_id = "wuji"
+display_name = "巽"
+description = "阳·罡风：减少目标3点生命值；每注入1点阳，额外减少3点生命值。阴·申命：下一张卡额外打出一次；每注入1点阴，下一张额外打出的卡会附带1点阴。阴阳·巽风逐影：生成一个风像残影，拥有相当于你10%最大生命值，它会优先受到怪物攻击，且可以复制打出你接下来的所有卡牌，但只有20%的效能；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外获得3%最大生命值和5%效能。"
+polarity = 1
+element = 2
+target = 1
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")])

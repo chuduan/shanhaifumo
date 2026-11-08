@@ -12,13 +12,16 @@ enum IntentType {
 	DEFENSE,
 	BUFF,
 	DEBUFF,
+	## 眩晕：敌人被眩晕、跳过行动时显示的意图（决策 #122 恢复为独立意图）。
 	STUN,
+	## 待定：还没有归类的意图。
+	TBD,
 }
 
 @export var intent_name: String = ""
 @export var display_name: String = ""
 @export_multiline var description: String = " "
-@export_enum("攻击", "防御", "施加 buff", "施加 debuff", "眩晕")
+@export_enum("攻击", "防御", "施加 buff", "施加 debuff", "眩晕", "待定")
 var intent_type: int = IntentType.ATTACK
 @export var intent_value: int = 0
 @export var damage_per_hit: int = 0

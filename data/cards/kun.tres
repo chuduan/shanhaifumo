@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 26
+mode = 1
+amount = 10
+inject_bonus = 5
+duration_turns = 3
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 19
+mode = 1
+amount = 0
+
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("2_effect")
+kind = 20
+mode = 2
+amount = 30
+inject_bonus = 10
+
+[sub_resource type="Resource" id="Effect_4"]
+script = ExtResource("2_effect")
+kind = 26
+mode = 3
+amount = 10
+inject_bonus = 5
+duration_turns = 3
+
+[sub_resource type="Resource" id="Effect_5"]
+script = ExtResource("2_effect")
+kind = 18
+mode = 3
+amount = 10
+inject_bonus = 5
+
+[sub_resource type="Resource" id="Effect_6"]
+script = ExtResource("2_effect")
+kind = 17
+mode = 3
+amount = 10
+inject_bonus = 5
+
+[resource]
+script = ExtResource("1_card")
+card_id = "kun"
+role_id = "wuji"
+display_name = "坤"
+description = "阳·黄裳：获得10%减伤，持续3回合，且将本回合损失的生命值记录，视作存血；每注入1点阳，额外获得5%减伤。阴·养息：回复30%的存血，并清空存血条；每注入1点阴，额外恢复10%存血。阴阳·厚土承元：获得10%减伤，持续3回合，立即回复10%已损失生命值，并获得10%当前生命值的护盾（以此方式获得的护盾可跨回合保留）；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外获得5%减伤，额外恢复5%已损失生命值，额外获得5%当前生命值的护盾。"
+polarity = 1
+element = 5
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3"), SubResource("Effect_4"), SubResource("Effect_5"), SubResource("Effect_6")])

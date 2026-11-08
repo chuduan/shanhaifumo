@@ -127,6 +127,24 @@ func _run_test() -> void:
 	var crowded := settings.hand_slot_positions(12)
 	assert(hand_rect.encloses(Rect2(crowded[crowded.size() - 1], settings.hand_slot_size)),
 		"手牌很多时也该留在手牌区内")
+	# 手牌变多（无极 8 张）时不能盖住两侧的能量 / 奥义圆圈（决策 #123）
+	var energy_slot: HudSlotDefinition = null
+	var ultimate_slot: HudSlotDefinition = null
+	for definition in settings.hud_slots:
+		if definition.slot_id == "EnergyButton":
+			energy_slot = definition
+		elif definition.slot_id == "UltimateButton":
+			ultimate_slot = definition
+	assert(energy_slot != null and ultimate_slot != null, "应有能量与奥义 HUD 定义")
+	for count in [4, 8, 12]:
+		for position in settings.hand_slot_positions(count):
+			var slot_rect := Rect2(position, settings.hand_slot_size)
+			assert(not slot_rect.intersects(
+				Rect2(energy_slot.position, energy_slot.size)),
+				"%d 张手牌时不能盖住能量圆圈" % count)
+			assert(not slot_rect.intersects(
+				Rect2(ultimate_slot.position, ultimate_slot.size)),
+				"%d 张手牌时不能盖住奥义圆圈" % count)
 
 	# ---- HUD 元素定义 ----
 	var hud_ids: Array[String] = []

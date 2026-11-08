@@ -1,8 +1,7 @@
-[gd_resource type="Resource" script_class="CardDefinition" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
 [ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
-[ext_resource type="Texture2D" path="res://assets/textures/cards/yunlan/breathing_technique.png" id="3_illustration"]
 
 [sub_resource type="Resource" id="Effect_gain_energy"]
 script = ExtResource("2_effect")
@@ -20,6 +19,5 @@ script = ExtResource("1_card")
 card_id = "breathing_technique"
 role_id = "yunlan"
 display_name = "吐纳术"
-description = "获得1点炁并降低3点污染；每注入1点炁额外降低3点污染。"
-illustration_texture = ExtResource("3_illustration")
+description = "获得1点炁，回复3点生命；每注入1点炁增加3点生命回复。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_gain_energy"), SubResource("Effect_reduce_pollution")])

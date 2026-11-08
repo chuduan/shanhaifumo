@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 5
+mode = 1
+amount = 6
+inject_bonus = 3
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 5
+mode = 2
+amount = 4
+inject_bonus = 2
+
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("2_effect")
+kind = 34
+mode = 2
+amount = 1
+duration_turns = 1
+
+[sub_resource type="Resource" id="Effect_4"]
+script = ExtResource("2_effect")
+kind = 21
+mode = 3
+amount = 30
+inject_bonus = 5
+amount2 = 5
+inject_bonus2 = 1
+duration_turns = 2
+
+[resource]
+script = ExtResource("1_card")
+card_id = "kan"
+role_id = "wuji"
+display_name = "坎"
+description = "阳·壁海：获得6点护盾；每注入1点阳，额外获得3点护盾。阴·水镜：获得 4 点护盾。你受到伤害时，对来源反弹等同于本次伤害的伤害，上限为你当前护盾值；每注入1点阴，额外获得2点护盾。阴阳·玄渊陷寂：目标立刻失去30%属性，且每回合结束额外永久失去5%属性，持续2回合；除去原先1点阴和1点阳，每额外注入1点阴或阳，立刻额外失去5%属性，每回合额外永久失去1%。"
+polarity = 2
+element = 3
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3"), SubResource("Effect_4")])

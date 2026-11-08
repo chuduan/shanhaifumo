@@ -7,7 +7,7 @@
 ## 分工边界
 
 - 本模块管**牌在哪里、怎么流转**（牌堆机制）、卡牌定义与被动卡的保存边界。
-- **卡牌的费用、类型与稀有度尚未定**；主动卡效果已结构化并接入战斗，包括伤害、流血、常规 / 临时炁、延迟获得炁、降低污染、玩家护盾、卸力、属性增强与随机移除负面状态。数值按不变量 2 落 [`03_rules.md`](03_rules.md) 与 `data/`；被动卡的两条常驻效果也已接入战斗（决策 #94）。
+- **卡牌的费用、类型与稀有度尚未定**；主动卡效果已结构化并接入战斗，包括伤害、流血、常规 / 临时炁、延迟获得炁、降低污染、玩家护盾、伤害减免、属性增强与随机移除负面状态。数值按不变量 2 落 [`03_rules.md`](03_rules.md) 与 `data/`；被动卡的两条常驻效果也已接入战斗（决策 #94）。
 - 效果**触发时机的挂点**归 [`01_core_loop.md`](01_core_loop.md)（只能挂在既有阶段上）；**卡面的长相**归 [`05_ui_hud.md`](05_ui_hud.md)。
 
 ## 四个牌堆
@@ -46,10 +46,11 @@
 | `card_id` | 卡牌标识，同时用作引用键与资源文件名；蛇形小写（见 [`08_naming.md`](08_naming.md)） |
 | `role_id` | 所属角色标识 |
 | `display_name` | 卡面显示名 |
-| `description` | 卡面文字（效果说明）。**效果本身在 `effects` 里**；面向玩家的描述须写明基础数值、注炁增益 / 阈值、状态持续回合数（护盾除外）及重要上限，不能只写「注入炁可强化」 |
-| `illustration_texture` | 卡面**插画**；留空时卡面用占位纯色块。**尺寸必须是 `data/card_settings.tres` 的 `get_illustration_rect()`（196×119）** |
+| `description` | 卡面文字（效果说明）。**效果本身在 `effects` 里**；描述文字以 [`../setting/cards.md`](../setting/cards.md) 的「效果」原文为准（决策 #120）——不另行补写持续回合数、上限等附加说明，数值以实现与 `03_rules.md` 为准 |
 | `effects` | **效果列表**（`CardEffectDefinition`），按数组顺序结算 |
 | `is_passive` | 是否为被动卡；被动卡不进入四个战斗牌堆 |
+| `polarity` | **无极专属**的阴阳标记（枚举 `Polarity`：`NONE` / `YIN` / `YANG`）。决定这张卡用哪张卡面（`yin` / `yang` / `neutral`），也是「未注入能量时按当前阴阳状态结算」的依据；**不写进 `description`**（决策 #112） |
+| `element` | **无极专属**的五行标记（枚举 `Element`：`NONE` / `METAL` / `WOOD` / `WATER` / `FIRE` / `EARTH`）。卡面上那枚透明大字用它；**不写进 `description`**（决策 #112） |
 | `target` | **需不需要指定目标**（枚举 `Target`：`NONE` / `ENEMY`）。`ENEMY` = 出牌前必须先瞄准一个敌人；`needs_target()` 就是 `target != NONE` |
 
 `CardEffectDefinition` 字段为 `kind`、`amount`、`inject_bonus`、`inject_threshold` 与 `inject_hits_per_point`。效果枚举依次包括 `DAMAGE`、`APPLY_BLEED`、`GAIN_ENERGY`、`GAIN_NEXT_TURN_ENERGY`、`REDUCE_POLLUTION`、`GAIN_PLAYER_SHIELD`、`APPLY_UNLOAD`、`REMOVE_PLAYER_WEAK`、`GAIN_TEMPORARY_ENERGY`、`APPLY_PLAYER_ATTRIBUTE_BUFF`、`REMOVE_RANDOM_PLAYER_NEGATIVE_STATUS`；新成员只能追加在末尾。费用、卡牌类型与稀有度仍未定。
@@ -63,31 +64,53 @@
 - **瞄准期间这张牌仍属于手牌堆**：四堆守恒（上方规则 1）不允许把它挪到别处；卡面从手牌位置飞到屏幕中央并以 0.3 透明度显示，取消时飞回原手牌位置，随后按当前手牌重建卡面；成功释放后进入弃牌堆。
 - **`Target` 目前只有"敌人"一种**，因为场上还没有别的可选对象（没有友方、没有格子）。**新目标类型只能追加在末尾**（枚举值存进 `.tres`）。
 
-卡面**长什么样**（外框、插画区、名称与描述的位置）归 [`05_ui_hud.md`](05_ui_hud.md) 的「卡面约定」；**外框按角色统一**，存在角色身上（`RoleDefinition.card_frame_texture`，见 [`14_roles.md`](14_roles.md)）。
+卡面**长什么样**（外框、五行大字、名称与描述的位置）归 [`05_ui_hud.md`](05_ui_hud.md) 的「卡面约定」；**卡面按角色 + 卡面状态取图**，存在角色身上（`RoleDefinition.card_frame_textures` / `card_frame_texture_for()`，见 [`14_roles.md`](14_roles.md)）。卡面**只有名称 + 描述，没有插画**（决策 #111）。**卡面状态**：云岚用 `default`；无极按卡的 `polarity` 取 `yin` / `yang` / `neutral`（决策 #112）；卡面上的**五行大字**是另一层，只做标识、不进描述。
 
 ## 已有卡牌
 
 卡牌资源放 `data/cards/<card_id>.tres`（`data/cards/` 目录已建立）。云岚当前卡池有 12 张：
 
-| 卡牌 | `card_id` | 类型 | 效果（结构化） | 插画 |
-|---|---|---|---|---|
-| 炁体源流 | `qi_body_origin_flow` | 被动 | **每玩家回合开始、拿到本回合的炁之后**按当前炁算一次并**锁定整回合**：每 5 点炁造成伤害 +1、每 4 点炁受到的每段伤害 -1（阈值与步长见 `combat_rules.tres`）；回合内出炁 / 提取都不重算；玩家状态栏显示「炁体源流·攻 / ·防」层数 | `assets/textures/cards/yunlan/qi_body_origin_flow.png`（复制掌心雷插画） |
-| 煞炁五劫 | `five_calamities_of_malignant_qi` | 被动 | 每**使用满 5 点炁**（按卡牌实际注入的点数累计）对随机存活敌人造成 5 点伤害并清空进度；状态栏显示当前进度层数 | `assets/textures/cards/yunlan/five_calamities_of_malignant_qi.png`（复制掌心雷插画） |
-| 炁灵风刃 | `qi_spirit_wind_blade` | 主动 | `DAMAGE 5`（每注入 1 点 +2）+ `APPLY_BLEED 1`（每注入 3 点额外 +1 层）；`target = ENEMY` | `assets/textures/cards/yunlan/qi_spirit_wind_blade.png`（复制掌心雷插画） |
-| 炁行丹田 | `qi_circulating_through_dantian` | 主动 | 每注入 3 点炁，在下个玩家回合开始获得 4 点炁 | `assets/textures/cards/yunlan/qi_circulating_through_dantian.png`（复制掌心雷插画） |
-| 吐纳术 | `breathing_technique` | 主动 | 获得 1 点炁并降低 3 点污染（每注入 1 点炁额外降低 3 点）；无需目标 | `assets/textures/cards/yunlan/breathing_technique.png`（复制掌心雷插画） |
-| 化劲·卸力 | `neutralizing_force_unloading_power` | 主动 | 获得 20% 卸力（每注入 1 点炁 +5%，叠加上限 100%）；无需目标 | `assets/textures/cards/yunlan/neutralizing_force_unloading_power.png`（复制掌心雷插画） |
-| 掌心雷 | `hand_thunder` | 主动 | `DAMAGE 4` + `inject_bonus 3`（每注入 1 点炁 +3）；`target = ENEMY` | `assets/textures/cards/yunlan/hand_thunder.png`（暂时是占位样例图的复制） |
-| 源流护体 | `origin_flow_protection` | 主动 | 获得 2 点护盾（每注入 1 点炁 +4）；无需目标 | `assets/textures/cards/yunlan/origin_flow_protection.png`（复制掌心雷插画） |
-| 静炁凝神 | `calming_qi_focusing_spirit` | 主动 | 随机移除 1 层玩家负面状态（每注入 1 点炁额外移除 1 层）；无需目标 | `assets/textures/cards/yunlan/calming_qi_focusing_spirit.png`（复制掌心雷插画） |
-| 炁刃·无形 | `qi_blade_formless` | 主动 | 每段造成 3 点伤害（每注入 1 点炁 +1 段）；`target = ENEMY` | `assets/textures/cards/yunlan/qi_blade_formless.png`（复制掌心雷插画） |
-| 云露凝炁 | `cloud_dew_condense_qi` | 主动 | 获得 2 点临时炁（每注入 1 点炁额外获得 2 点）；无需目标 | `assets/textures/cards/yunlan/cloud_dew_condense_qi.png`（复制掌心雷插画） |
-| 万炁归元 | `myriad_qi_return_to_origin` | 主动 | 获得 20% 伤害与护盾增幅（每注入 1 点炁 +30%，向下取整）；无需目标 | `assets/textures/cards/yunlan/myriad_qi_return_to_origin.png`（复制掌心雷插画） |
+| 卡牌 | `card_id` | 类型 | 效果（结构化） |
+|---|---|---|---|
+| 炁体源流 | `qi_body_origin_flow` | 被动 | **每玩家回合开始、拿到本回合的炁之后**按当前炁算一次并**锁定整回合**：每 5 点炁造成伤害 +1、每 4 点炁受到的每段伤害 -1（阈值与步长见 `combat_rules.tres`）；回合内出炁 / 提取都不重算；玩家状态栏显示「炁体源流·攻 / ·防」层数 |
+| 煞炁五劫 | `five_calamities_of_malignant_qi` | 被动 | 每**使用满 5 点炁**（按卡牌实际注入的点数累计）对随机存活敌人造成 5 点伤害并清空进度；状态栏显示当前进度层数 |
+| 炁灵风刃 | `qi_spirit_wind_blade` | 主动 | `DAMAGE 5`（每注入 1 点 +2）+ `APPLY_BLEED 1`（每注入 3 点额外 +1 层）；`target = ENEMY` |
+| 炁行丹田 | `qi_circulating_through_dantian` | 主动 | 每注入 3 点炁，在下个玩家回合开始获得 4 点炁 |
+| 吐纳术 | `breathing_technique` | 主动 | 获得 1 点炁并降低 3 点污染（每注入 1 点炁额外降低 3 点）；无需目标 |
+| 化劲·卸力 | `neutralizing_force_unloading_power` | 主动 | 获得 20% 伤害减免（每注入 1 点炁 +5%，叠加上限 100%）；无需目标。**卡名保留「卸力」，状态名已改为「伤害减免」**（决策 #112） |
+| 掌心雷 | `hand_thunder` | 主动 | `DAMAGE 4` + `inject_bonus 3`（每注入 1 点炁 +3）；`target = ENEMY` |
+| 源流护体 | `origin_flow_protection` | 主动 | 获得 2 点护盾（每注入 1 点炁 +4）；无需目标 |
+| 静炁凝神 | `calming_qi_focusing_spirit` | 主动 | 随机移除 1 层玩家负面状态（每注入 1 点炁额外移除 1 层）；无需目标 |
+| 炁刃·无形 | `qi_blade_formless` | 主动 | 每段造成 3 点伤害（每注入 1 点炁 +1 段）；`target = ENEMY` |
+| 云露凝炁 | `cloud_dew_condense_qi` | 主动 | 获得 2 点临时炁（每注入 1 点炁额外获得 2 点）；无需目标 |
+| 万炁归元 | `myriad_qi_return_to_origin` | 主动 | 获得 20% 伤害与护盾增幅（每注入 1 点炁 +30%，向下取整）；无需目标 |
 
 - **效果是数据**：`CardDefinition.effects` 是一组 `CardEffectDefinition`，按数组顺序在出牌阶段即时结算。新增已有类型的效果通常只需配置 `.tres`；增加效果类型则需追加枚举并实现结算。
 - **卡组**：云岚的**默认卡组是空的**（`data/decks/yunlan.tres` 无条目、无被动卡，决策 #95），由 `RoleDefinition.deck` 引用；玩家必须先在卡组编辑里组好「1 张被动 + 该角色要求的非被动卡种数」才能开打（角色选择界面的「开始战斗」在此之前是灰色）。**非被动卡的种数按角色走**：云岚 10 种、无极 8 种（`RoleDefinition.required_active_card_count`，`0` 表示沿用 `DeckEditorSettings.target_active_card_count`，决策 #103）。卡组编辑确认后，`RunSession` 为本次运行保存**正好 1 张被动卡与该角色要求的种数**（每种 1 张，**不再自动补牌**；数量不符时编辑界面的「确定」按钮不可点）。战斗使用此运行期卡组覆盖默认卡组，被动卡仍独立保存、不进入牌堆。
 - **牌堆持有的是"卡资源的引用"**：10 张掌心雷指向**同一个** `CardDefinition` 实例。所以 `CardPile.has_card()` 只能回答"这张资源在不在堆里"，**判断张数要用 `size()`**；"再打一次同一张资源"其实是打出另一张同名副本，这是正确行为。
 - 卡牌没有独立费用字段；若提取了炁，打出任何卡时都会注入并消耗已提取炁。
+
+## 无极的卡牌（决策 #114）
+
+无极有 **8 张八卦主动卡 + 2 张被动卡**，全部 `role_id = "wuji"`：
+
+| 卡牌 | `card_id` | 阴阳 | 五行 | 目标 |
+|---|---|---|---|---|
+| 乾 | `qian` | 阳 | 金 | 无 |
+| 坤 | `kun` | 阴 | 土 | 无 |
+| 巽 | `xun` | 阴 | 木 | 敌人 |
+| 震 | `zhen` | 阳 | 木 | 敌人 |
+| 坎 | `kan` | 阳 | 水 | 无 |
+| 离 | `li` | 阴 | 火 | 敌人 |
+| 艮 | `gen` | 阳 | 土 | 敌人 |
+| 兑 | `dui` | 阴 | 金 | 敌人 |
+| 阴阳无极 | `yinyangwuji` | ——（`neutral` 卡面） | —— | 被动 |
+| 道合五行 | `daohewuxing` | ——（`neutral` 卡面） | —— | 被动 |
+
+- **一张牌三套效果**：每条效果带 `mode`（`YANG` / `YIN` / `BOTH`）。打牌时按这次注入的阴 / 阳点数选一路——**只注阳走阳、只注阴走阴、两种都注走阴阳**（前 1 点阴 + 1 点阳是门槛，之后的额外点数才吃加成），**一点没注就按玩家当前的阴阳状态走**。具体口径见 [`../setting/cards.md`](../setting/cards.md) 的通用约定。
+- 卡面状态与五行大字见 [`05_ui_hud/card.md`](05_ui_hud/card.md)：卡面按 `polarity` 取 `yin` / `yang` / `neutral`，五行是卡面上的一枚透明大字，**都不写进 `description`**。
+- **效果种类**：`CardEffectDefinition.Kind` 为无极追加了群体伤害、按最大生命百分比伤害、无视护盾直扣、力量 / 敏捷、跨回合护盾、存血、敌人数值降低 / 减伤 / 护盾削减、灼烧与引爆、限时减伤、按分级眩晕、额外打出、残影、回响、事件触发、消除负面并回血、夺取属性、开启反弹等成员。**新成员只能追加在末尾**。
+- **两张被动卡的效果已接入战斗**（决策 #115）：「阴阳无极」在能量与卡的五行属性相合时给本张卡 +25%、相反时返还一半注入量到另一种能量（阴阳同时注入不触发）；「道合五行」在上一张卡的五行**生**当前卡五行时，按当前卡的五行触发一次效果（生木降污染 / 生火打随机敌人 / 生土给护盾 / 生金给伤害增幅 / 生水给伤害减免）。数值在 `data/combat_rules.tres`。
 
 ## 云岚的卡牌机制：注能
 
@@ -105,4 +128,4 @@
 - **各角色的默认卡组**：云岚的默认卡组**有意留空**，实际卡组由运行期卡组编辑产出；无极的默认卡组同样未定（**卡池里还没有无极的卡牌**，所以它现在无法开打），见 [`14_roles.md`](14_roles.md) 的「无极的待补项」。
 - **手牌上限**：抽牌数决定常态手牌量，但玩家可以靠不弃牌囤牌（见 [`01_core_loop.md`](01_core_loop.md) 的待定）；要不要独立上限未定。
 - **牌堆的界面呈现**：三个牌堆的数字已经接到界面上，但**点击查看牌堆内容**还没做（要不要能看、看什么未定）。
-- 云岚当前 12 张卡牌的插画都已配置；掌心雷插画及其余 11 张卡的同图副本均为占位素材，正式卡牌插画仍待制作（见 [`11_assets.md`](11_assets.md)）。
+- 云岚当前 12 张卡牌的卡面都是「名称 + 描述」，**不配插画**（决策 #111）；插画相关字段与占位图已随这次改造删除。

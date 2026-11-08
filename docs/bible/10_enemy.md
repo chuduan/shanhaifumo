@@ -18,7 +18,7 @@
   - **可重写的阶段钩子**（需要特殊行为时）。
 - **敌人本体**放在 `enemies/` 目录，一个敌人一个 `.gd`，**文件名即敌人名**。
 - **取用**：`EnemyBehavior.load_enemy("<敌人名>")` 取一只**新实例**（状态独立，各自一场战斗一只）；`EnemyBehavior.load_all()` 取全部；`EnemyBehavior.get_enemy_ids()` 列名单。
-- **战斗数据**：每只可参战敌人还必须有 `data/enemies/<enemy_id>.tres`（`EnemyCombatDefinition`）。其中的 `EnemyCombatAction` 以 `intent_name` 将意图映射到伤害、多段数、劳役、虚弱、护盾或条件字段；`IntentType` 包含攻击、防御、buff、debuff 与眩晕，眩晕意图显示专属图标并覆盖原行动意图。`EnemyBehavior.get_combat_definition()` 负责加载。缺少定义时遭遇不会启动。
+- **战斗数据**：每只可参战敌人还必须有 `data/enemies/<enemy_id>.tres`（`EnemyCombatDefinition`）。其中的 `EnemyCombatAction` 以 `intent_name` 将意图映射到伤害、多段数、劳役、虚弱、护盾或条件字段；`IntentType` 包含攻击、防御、buff、debuff、眩晕五项，另一项「待定」留给未归类意图；眩晕意图显示专属图标并覆盖原行动意图（决策 #122）。`EnemyBehavior.get_combat_definition()` 负责加载。缺少定义时遭遇不会启动。
 - **交付方式**：新增敌人需同时提供 `enemies/<enemy_id>.gd` 与 `data/enemies/<enemy_id>.tres`；脚本只放行为/意图逻辑，具体数值只放资源。面向协作者的完整说明（模板、字段表、硬规则、自检命令）在 [`../handoff.md`](../handoff.md)。
 - **自检工具**：`godot --path <工程> --headless --script res://tools/list_enemies.gd` 会列出识别到的敌人并跑 4 个回合；敌人交付与战斗行为分别由 `tests/enemy_library_smoke.gd`、`tests/enemy_combat_smoke.gd` 覆盖。
 

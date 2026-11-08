@@ -101,6 +101,10 @@ class_name InGameSettings
 @export var hand_slot_size: Vector2 = Vector2(176, 256)
 ## 相邻手牌槽的间距。手牌多到放不下时（超出 `hand_area_rect`）自动收紧，不会越界。
 @export var hand_slot_gap: float = 24.0
+
+## 手牌区**左右各留出**的宽度（决策 #123）：这段空间不放手牌，留给左下角的能量圆圈
+## 与右下角的奥义圆圈，避免手牌多时把它们盖住。手牌最终排在中间这段可用宽度里。
+@export var hand_area_side_reserve: float = 112.0
 ## 手牌槽底边距手牌区底边的像素。
 @export var hand_slot_bottom_margin: float = 16.0
 ## 占位手牌的张数（战斗没启动时显示几张占位卡槽；启动后跟实际手牌张数走）。
@@ -263,18 +267,22 @@ func enemy_layout(count: int) -> Array[Dictionary]:
 
 
 ## 手牌槽在给定数量下的左上角坐标（设计空间绝对值）：
-## 在 `hand_area_rect` 内**横向居中**、底边距区域底边 `hand_slot_bottom_margin`。
-## 放不下时先收紧间距（最小 0），所以永远不会越出手牌区。
+## 在 `hand_area_rect` **去掉左右 `hand_area_side_reserve` 之后的中间段**里横向居中、
+## 底边距区域底边 `hand_slot_bottom_margin`。
+## 放不下时先收紧间距（可以变成负值 = 叠牌），保证不会盖住两侧的能量 / 奥义圆圈。
 func hand_slot_positions(count: int) -> Array[Vector2]:
 	var positions: Array[Vector2] = []
 	if count <= 0:
 		return positions
+	var usable_left := hand_area_rect.position.x + hand_area_side_reserve
+	var usable_width := maxf(hand_area_rect.size.x - hand_area_side_reserve * 2.0,
+		hand_slot_size.x)
 	var gap := hand_slot_gap
 	if count > 1:
-		var max_gap := (hand_area_rect.size.x - hand_slot_size.x * float(count)) / float(count - 1)
+		var max_gap := (usable_width - hand_slot_size.x * float(count)) / float(count - 1)
 		gap = minf(hand_slot_gap, max_gap)
 	var total := hand_slot_size.x * float(count) + gap * float(count - 1)
-	var left := hand_area_rect.position.x + (hand_area_rect.size.x - total) / 2.0
+	var left := usable_left + (usable_width - total) / 2.0
 	var bottom := hand_area_rect.position.y + hand_area_rect.size.y - hand_slot_bottom_margin
 	for index in count:
 		positions.append((Vector2(left + (hand_slot_size.x + gap) * float(index),

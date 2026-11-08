@@ -31,7 +31,7 @@ func _run_test() -> void:
 	# 山经 0–4 共 5 关，每关一个按钮（决策 #106）
 	assert(mountain.level_buttons.size() == 5)
 	var expected_levels := [
-		["太山枯壤", "东山经"],
+		["龙隐竹林", "龙隐竹林"],
 		["青丘密林", "南山经"],
 		["风岩石林", "西山经"],
 		["泑泽水渊", "北山经"],

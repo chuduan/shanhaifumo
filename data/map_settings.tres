@@ -52,8 +52,8 @@ target_scene_path = "res://scenes/RoleSelect.tscn"
 script = ExtResource("3_level_button_definition")
 button_id = "Level0Button"
 level_number = 0
-display_name = "太山枯壤"
-scripture_name = "东山经"
+display_name = "龙隐竹林"
+scripture_name = "龙隐竹林"
 button_position = Vector2(1560, 300)
 target_scene_path = "res://scenes/RoleSelect.tscn"
 

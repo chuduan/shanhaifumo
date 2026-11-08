@@ -91,10 +91,11 @@ project/
 │       │   └── battle_ground_0_1.png … battle_ground_6_5.png
 │       │       （7 关 × 5 阶段 = 35 张，命名 battle_ground_{关卡号}_{阶段号}.png）
 │       ├── cards/
-│       │   └── yunlan/
-│       │       ├── card_frame.png
-│       │       ├── hand_thunder.png
-│       │       └── illustration_placeholder.png
+│       │   ├── default_cardframe_default.png
+│       │   ├── yunlan_cardframe_default.png
+│       │   ├── wuji_cardframe_yin.png
+│       │   ├── wuji_cardframe_yang.png
+│       │   └── wuji_cardframe_neutral.png
 │       ├── enemies/
 │       │   └── enemy_placeholder.png
 │       ├── events/

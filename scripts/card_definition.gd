@@ -18,11 +18,6 @@ class_name CardDefinition
 ## 卡面文字（效果说明）。
 @export var description: String = ""
 
-## 卡面**插画**（见 [`05_ui_hud.md`] 的「卡面约定」）。
-## 留空时卡面用占位纯色块（`CardSettings.illustration_placeholder_texture`）。
-## 贴图尺寸必须正好等于 `CardSettings.get_illustration_rect()`（画布尺寸 = 显示尺寸）。
-@export var illustration_texture: Texture2D
-
 ## **效果列表**（见 [`CardEffectDefinition`]）。按数组顺序结算，固定在出牌阶段即时生效。
 ##
 ## 效果是**数据**，所以加一张新卡通常只需要配一条 `.tres`，不用写脚本。
@@ -44,6 +39,36 @@ enum Target {
 ## 需要选什么目标。默认不需要。
 @export var target: Target = Target.NONE
 
+## **阴阳标记**（**无极专属**，决策 #112）：决定这张卡用哪张卡面。
+##
+## 它不是全局的「属性系统」——只有无极的卡会用；云岚的卡与无极的被动牌都是 `NONE`。
+## 卡面状态名见 `frame_state()`。
+enum Polarity {
+	## 没有阴阳标记：用 `neutral` 卡面（云岚没有这个状态，会回落到 `default`）。
+	NONE,
+	## 阴：用 `yin` 卡面。
+	YIN,
+	## 阳：用 `yang` 卡面。
+	YANG,
+}
+
+## **五行标记**（**无极专属**，决策 #112）：卡面上那枚透明大字用。
+## **不写进 `description`**，也不参与任何数值结算（相生判定见「道合五行」）。
+enum Element {
+	NONE,
+	METAL,
+	WOOD,
+	WATER,
+	FIRE,
+	EARTH,
+}
+
+## 这张卡的阴阳标记。默认没有。
+@export var polarity: Polarity = Polarity.NONE
+
+## 这张卡的五行标记。默认没有。
+@export var element: Element = Element.NONE
+
 ## 被动卡在卡组中单独保存，不进入战斗牌堆。
 @export var is_passive: bool = false
 
@@ -51,10 +76,39 @@ enum Target {
 ## 用于调试与测试的说明文字：字段还没填全时算占位卡。
 func is_placeholder() -> bool:
 	return card_id.is_empty() and role_id.is_empty() and display_name.is_empty() \
-		and description.is_empty() and illustration_texture == null \
+		and description.is_empty() \
 		and effects.is_empty() and not is_passive
 
 
 ## 这张卡是否需要玩家选一个目标。
 func needs_target() -> bool:
 	return target != Target.NONE
+
+
+## 这张卡的**卡面状态**：对应 `assets/textures/cards/<role_id>_cardframe_<状态>.png`。
+## 云岚与无极的被动牌没有阴阳标记，都返回 `neutral`（云岚只有 `default`，由角色查表时回落）。
+func frame_state() -> String:
+	match polarity:
+		Polarity.YIN:
+			return "yin"
+		Polarity.YANG:
+			return "yang"
+		_:
+			return "neutral"
+
+
+## 卡面上那枚五行大字的文字；没有五行标记时返回空串（不画）。
+func element_label() -> String:
+	match element:
+		Element.METAL:
+			return "金"
+		Element.WOOD:
+			return "木"
+		Element.WATER:
+			return "水"
+		Element.FIRE:
+			return "火"
+		Element.EARTH:
+			return "土"
+		_:
+			return ""

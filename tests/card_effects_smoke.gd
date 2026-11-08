@@ -38,7 +38,7 @@ func _deck_for(card: CardDefinition) -> DeckDefinition:
 func _run_test() -> void:
 	var role := _yunlan()
 	var cards := (load(DECK_EDITOR_SETTINGS) as DeckEditorSettings).cards
-	assert(cards.size() == 12, "编辑器卡池应包含设定中的十二张云岚卡")
+	assert(cards.size() == 22, "编辑器卡池应包含 12 张云岚卡与 10 张无极卡")
 
 	var passive_deck := DeckDefinition.new()
 	passive_deck.entries = []
@@ -107,23 +107,23 @@ func _run_test() -> void:
 	assert(unload_battle.start(role, PackedStringArray(), -1, _deck_for(unload)))
 	assert(unload_battle.extract_point())
 	assert(unload_battle.play_card(unload))
-	assert(unload_battle.player_unload_percent == 25)
+	assert(unload_battle.player_damage_reduction_percent == 25)
 	var incoming_attack := EnemyCombatAction.new()
 	incoming_attack.damage_per_hit = 10
 	assert(unload_battle._enemy_damage_per_hit(incoming_attack) == 7,
-		"卸力 25% 应将 10 点伤害向下取整为 7 点")
+		"伤害减免 25% 应将 10 点伤害向下取整为 7 点")
 	var unload_effect := unload.effects[0]
 	unload_battle._apply_effect(unload_effect, 1)
-	assert(unload_battle.player_unload_percent == 50,
-		"重复施加卸力应按百分比相加")
+	assert(unload_battle.player_damage_reduction_percent == 50,
+		"重复施加伤害减免应按百分比相加")
 	assert(unload_battle._enemy_damage_per_hit(incoming_attack) == 5,
-		"卸力 50% 应将 10 点伤害向下取整为 5 点")
-	unload_battle.player_unload_percent = 95
+		"伤害减免 50% 应将 10 点伤害向下取整为 5 点")
+	unload_battle.player_damage_reduction_percent = 95
 	unload_battle._apply_effect(unload_effect, 1)
-	assert(unload_battle.player_unload_percent == 100,
-		"卸力叠加上限应为 100%")
+	assert(unload_battle.player_damage_reduction_percent == 100,
+		"伤害减免叠加上限应为 100%")
 	_end_turn(unload_battle)
-	assert(unload_battle.player_unload_percent == 0, "玩家回合开始时卸力应消失")
+	assert(unload_battle.player_damage_reduction_percent == 0, "玩家回合开始时伤害减免应消失")
 
 	var protection := _card("origin_flow_protection")
 	var shield_battle := Battle.new()

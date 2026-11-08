@@ -36,6 +36,7 @@
 | `secondary_energy_texture` | 第二种能量的**图标**（战斗场景第二个能量圆圈）；留空回落占位圆圈 | 空 | 空 |
 | `required_active_card_count` | 卡组里**必须携带的非被动卡种数**；`0` 表示沿用 `DeckEditorSettings.target_active_card_count`（全局 10） | `10` | `0` |
 | `max_cards_per_turn` | 角色**出牌数**：每个玩家回合最多打出的非被动卡张数，同时是「能量枯竭」状态每回合恢复到的层数；`0` 表示不限制（也就没有这个状态） | `3` | `3` |
+| `skip_discard_phase` | **跳过弃牌阶段**（决策 #116）：为真时点「回合结束」直接进入敌人回合，不停在弃牌选择界面 | `false`（云岚保留弃牌） | `true`（无极） |
 | `intro_text` | 简介 | 气功师 | 空 |
 | `ability_text` | 能力 | 能量灌注：能将能量注入卡牌引发特殊效果 | 空 |
 | `poster_texture` | 角色海报，选中时作整屏背景；留空则用 `RoleSelectSettings.poster_fallback_texture` 兜底 | `yunlan_poster.png` | 空（回落兜底） |
@@ -47,7 +48,7 @@
 | `ultimate_temporary_energy_multiplier` | 每点当前非临时能量转化为临时能量的倍率；`0` 表示无此奥义 | `1` | `0` |
 | `ultimate_cooldown_rounds` | 奥义再次可用前需要经过的玩家回合数；`0` 表示下一玩家回合即可再次使用 | `0` | `0` |
 | `energy_texture` | **能量图标**：战斗场景手牌区左下角圆圈里的图案；留空则回落到配置里的占位圆圈 | `yunlan_energy.png` | 空（回落占位圆圈） |
-| `card_frame_texture` | 该角色的**卡牌外框**——**按角色统一**：这个角色的所有卡共用它（见 [`05_ui_hud.md`](05_ui_hud.md) 的「卡面约定」）。留空时用共用外框 `CardSettings.default_frame_texture` | `cards/yunlan/card_frame.png`（**目前与共用外框是同一张**） | 空（回落到共用外框） |
+| `card_frame_textures` | 该角色的**卡面**：**卡面状态 → 贴图**的字典，用 `card_frame_texture_for(state)` 查（查不到回落 `default`）。状态来自卡自己的 `polarity`：云岚只有 `default`；无极有 `yin` / `yang` / `neutral`（决策 #112）。字典为空时用兜底卡面 `CardSettings.default_frame_texture` | `{ "default": cards/yunlan_cardframe_default.png }` | 空（回落到兜底卡面） |
 | `deck` | 该角色的**默认卡组**（`DeckDefinition`，放 `data/decks/<role_id>.tres`）。**云岚的默认卡组留空**（决策 #95），实际卡组由运行期卡组编辑产出；战斗开始时主动卡全部进抽牌堆（见 [`09_cards.md`](09_cards.md)） | `decks/yunlan.tres`（**空**） | 空（还没有卡组） |
 
 - **出牌机制归角色自定义**：云岚的机制是**注能 X**——往卡里注入 ≥ X 点炁后触发额外效果（见 [`09_cards.md`](09_cards.md) 的「云岚的卡牌机制：注能」）；奥义「无尽炁海」按当前未消耗的非临时炁生成临时炁，基数包含已提取但未注入的常规炁、不包含临时炁；消耗时临时炁优先，玩家回合结束时清除。各角色的能量与奥义参数由角色定义资源提供（见 [`03_rules.md`](03_rules.md)）。
@@ -58,7 +59,7 @@
 | 位次 | `role_id` | 角色 | 状态 |
 |---|---|---|---|
 | 1 | `yunlan` | 云岚 | **已接入界面与战斗**：文案、海报 / 剪影 / 奥义图案、抽牌数、出牌数 3、能量与进度、卡牌外框齐备；「无尽炁海」已接入，每玩家回合一次并生成回合末到期的临时炁；起始牌组为掌心雷 × 10 |
-| 2 | `wuji` | 无极 | **已接入界面**：文案、剪影、局内形象与卡牌外框齐备；抽牌数 8、卡组数量 8、出牌数 3、阴 / 阳两池能量都已实现。**尚不能开打**：卡池里还没有无极的卡牌，奥义、海报与能量图案也还没给（见下方「无极的待补项」）；剪影 / 局内形象 / 卡牌外框都已接入 |
+| 2 | `wuji` | 无极 | **已接入界面与卡池**：文案、剪影、局内形象与卡面齐备；抽牌数 8、卡组数量 8、出牌数 3、阴 / 阳两池能量都已实现；**8 张八卦主动卡 + 2 张被动卡已进卡池**（决策 #114），卡组编辑可用。**奥义、海报与能量图案仍未给**（见下方「无极的待补项」） |
 | 3–4 | `role_2` … `role_3` | —— | 占位：`RoleDefinition.is_placeholder()` 为真，文案全空、三个贴图全为 null，界面上看不到内容（预期状态，不是显示故障） |
 
 - 云岚与无极的设定草案在 [`../setting/roles.md`](../setting/roles.md)（**需求输入**，权威定义以本表与 `data/roles/<role_id>.tres` 为准）。
@@ -75,11 +76,11 @@
 | 奥义（名称 / 效果 / 图案） | `ultimate_*` 全空：奥义按钮显示圆形底衬、悬停提示为空、局内奥义不可用 |
 | 海报 | `poster_texture` 空 → 用 `RoleSelectSettings.poster_fallback_texture` 兜底底图 |
 | 能量图案（阴 / 阳） | 两个能量圆圈都用配置里的占位圆圈，**不共用云岚的螺旋图案** |
-| 卡牌与卡组 | 卡池里没有 `role_id = "wuji"` 的卡，卡组编辑打不开（会报「角色没有可编辑的非被动卡牌」）；`is_deck_ready()` 因此为假，「开始战斗」一直是灰的。卡牌外框已经就位（`assets/textures/cards/wuji/card_frame.png`），加卡时直接用它 |
+| 卡牌与卡组 | **已补齐（决策 #114）**：卡池有 8 张八卦主动卡（`qian` / `kun` / `xun` / `zhen` / `kan` / `li` / `gen` / `dui`，正好等于要求的 8 种）与 2 张被动卡（`yinyangwuji` / `daohewuxing`），卡组编辑可以正常选满。两张被动的效果已接入战斗（决策 #115）；`is_deck_ready()` 只解决「能不能组出卡组」 |
 
 ## 待定
 
-- **云岚被动卡效果**尚未接入战斗；无极的卡牌、起始牌组与奥义仍未定（奥义用户已确认「先不做」）。
+- **云岚被动卡效果**已接入战斗（决策 #94）；无极的两张被动也已接入（决策 #115）；无极的起始牌组与奥义仍未定（奥义用户已确认「先不做」）。
 - **能量与进度上限及溢出规则**仍待定；已提取炁会在卡牌实际打出时注入并消耗，卡牌没有独立费用字段（见 [`03_rules.md`](03_rules.md)）。
 - **进度的「攒够一次同时给两种能量」尚未实现**：无极的 `progress_per_energy = 10` 已记下口径（每攒够 10 点进度给 1 阴 + 1 阳），但进度本身还没有结算。
 - **两种能量的注入还没有消费者**：`Battle.extracted_points_of_kind()` 会分别记账（决策 #103），但现有卡牌只看注入**总点数**；无极的卡牌做出来时才会用到「注入的是阴还是阳」。
@@ -87,4 +88,4 @@
 - 每个角色的**起始牌组**见 [`09_cards.md`](09_cards.md)。
 - 角色贴图里 `yunlan_energy.png`（与奥义图案不同的另一个螺旋）**已作为「能量」图标接入**——战斗场景手牌区左下角的圆圈显示它（`energy_texture`）。`yunlan_ingame.png` 已作为**局内形象**接入（`ingame_texture`），`yunlan_ultimate.png` 同时用于角色选择界面的奥义按钮与战斗场景的奥义圆圈。
 - 卡组编辑入口已接通；奥义目标 / 行为仍未实现。角色选择与局内界面的细节见 [`05_ui_hud.md`](05_ui_hud.md) 的对应子文档。
-- **角色专属卡牌外框**：机制与接线都已就绪（`card_frame_texture` + 共用外框兜底）；云岚与无极各自指向 `assets/textures/cards/<role_id>/card_frame.png`（**云岚那张目前与共用外框是同一张**，无极那张单独一份）。等各角色出自己的外框时替换即可。
+- **角色专属卡牌外框**：机制与接线都已就绪（`card_frame_textures` + `card_frame_texture_for()` + 兜底卡面 `default_cardframe_default.png`）；云岚是 `{"default": yunlan_cardframe_default.png}`，无极是 `{"yin" / "yang" / "neutral": ...}` 三张。`default` 是**卡面状态**，后续一个角色可以有多套卡面（`<role_id>_cardframe_<状态>.png`），见 [`05_ui_hud/card.md`](05_ui_hud/card.md)。无极的三态由**每张卡的阴阳标记**决定（决策 #112 / #113）。

@@ -887,3 +887,105 @@
 - **决策内容：**弃牌阶段的「√」确认按钮从屏幕**右侧上方**（`(1740, 180) 120×120`）移到「回合结束」按钮**正上方、水平居中**（`(1730, 724) 120×120`，两者间距 16px，不重叠）。它仍然排在 `DiscardLayer`（最上层）里、不参与弃牌阶段的压暗。
 - **理由：**用户要求「将弃牌阶段的按钮放在回合结束按钮附近」——确认丢弃这一步和「结束回合」是同一个操作序列，放在右下角那一带视线不用来回跑；原位置在右上方，离玩家实际点击的「回合结束」很远。
 - **影响：**`data/in_game_settings.tres` 与 `scripts/in_game_settings.gd`（`discard_confirm_rect` 及其注释）；测试 `discard_phase_smoke`（原来断言「确认按钮应在屏幕右侧」，改为四条：与「回合结束」水平居中对齐 / 在它上方且不重叠 / 间距 ≤64px / 不压住 `hand_area_rect`）；`05_ui_hud/battle.md` 的弃牌阶段表格同步。验证：`--import` 后跑 `discard_phase_smoke` 通过，再跑完整 19 项通过；另用临时截图工具核对实机位置（确认按钮正好落在「第 1 回合结束」上方，截图工具已删除）。
+
+## 决策 #110 — 2026-11-08
+
+- **决策内容：**山经关卡 `0` 所在的地图区域由「东山」改绘为竹林（`mountain_map_background.png` 由用户直接替换，脚本与配置**不碰贴图本身**），关卡 `0` 的 `LevelButtonDefinition.display_name` 与 `scripture_name` 一并由「太山枯壤 / 东山经」改成**「龙隐竹林」**；关卡 `1`–`4` 的卷名（南山经 / 西山经 / 北山经 / 中山经）不变。
+- **理由：**用户已把画卷右上那块地貌改成竹林（龙形云雾改到画卷上方），原「东山 / 太山枯壤」的命名与画面不再对应；用户要求 Bible 与关卡数据同步改名。
+- **影响：**`data/map_settings.tres`（关卡 `0` 的 `display_name` / `scripture_name`）；`tests/map_screen_smoke.gd`（期望值表首行）；文档 [`12_levels.md`](12_levels.md)（「当前关卡名单」表首行与命名说明）、[`11_assets.md`](11_assets.md)（画卷地貌描述）。决策 #106 中「五卷命名」的表述对本关不再适用，历史条目按只追加规则保留不改。验证：`--import` 后 `map_screen_smoke`、`map_switch_smoke` 均输出 `test passed`。
+
+## 决策 #111 — 2026-11-08
+
+- **决策内容：**卡面**去掉插画**，改为「外框 + 名称 + 描述」三层：(1) `CardDefinition.illustration_texture` 删除（同时从 `is_placeholder()` 的判定里去掉）；(2) `CardSettings` 删除 `illustration_frame_rect` / `illustration_border_width` / `illustration_placeholder_texture` 与 `get_illustration_rect()`，描述区从 `(12,168) 196×140` 改成 **`(12,40) 196×268`**，占满名称以下的整块卡面（卡面仍是 220×320，名称区不变）；(3) `CardView` 只建 `Frame` / `Title` / `Description` 三层。(4) 贴图**去掉 `cards/` 下的角色子目录、删除全部卡插画与插画占位图**，只留**平铺**的三张卡面：`assets/textures/cards/<role_id>_cardframe_<状态>.png`（`default` = 默认状态，后续一个角色可以有多套），外加不属于任何角色的兜底 `default_cardframe_default.png`；三张都是本次**重新生成的占位图**（220×320、宣纸 `#E9E1D2` 底 + 墨 `#2F2B26` 4px 边框，**不再画插画框线**）。
+- **理由：**用户要求「去掉所有卡的插图，改成名字+描述的形式，去掉 `cards/` 目录下的子目录，删除所有插图文件，只保留各角色的卡面并重新命名：角色名_cardframe_default」，并说明「`default` 为卡牌状态，后续会为一个角色设置多套卡面」；外框是否重画、兜底卡面怎么定，用户在开工前的两个选择题里分别选了「重新生成占位外框」与「另做一张 `default_cardframe_default.png`」。旧的卡面 PNG 里画着插画框线，留着会在没有插画的卡面上留下一个空框，所以一并重画。
+- **影响：**`scripts/card_definition.gd`、`scripts/card_settings.gd`、`scripts/card_view.gd`；`data/card_settings.tres`；`data/cards/*.tres` × 12（去掉插画引用与对应 `load_steps`）；`data/roles/yunlan.tres` 与 `data/roles/wuji.tres`（`card_frame_texture` 改到新路径）；贴图 `assets/textures/cards/` 拍平为 3 个 PNG（删掉 14 张旧图及 `.import`、删除 `yunlan/` 与 `wuji/` 两个子目录）；测试 `tests/card_view_smoke.gd`（四层→三层、插画断言换成「每张卡都有名称与描述」）与 `tests/deck_editor_smoke.gd`（去掉 `Illustration` 断言）；文档 [`05_ui_hud/card.md`](05_ui_hud/card.md)、[`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)、[`07_file_layout.md`](07_file_layout.md)、[`08_naming.md`](08_naming.md)、[`09_cards.md`](09_cards.md)、[`11_assets.md`](11_assets.md)、[`14_roles.md`](14_roles.md)、[`_index.md`](_index.md)。验证：`--import` 后 `card_view`、`deck_editor`、`in_game`、`discard_phase`、`card_effects` 均输出 `test passed`。`docs/setting/cards.md` 的「条目模板 / 通用约定」里仍写着插画要求，那是人写的文字，等用户确认后再改。
+
+## 决策 #112 — 2026-11-08
+
+- **决策内容：**用户对无极卡牌（八卦 8 张 +「阴阳无极」「道合五行」两张被动）的一批设计问题作出裁决，并同步改名「卸力 → 伤害减免」：
+  1. **「属性」不是全局系统**，只属于无极的卡：**阴阳**体现为**卡面状态**（`yin` / `yang`，没有阴阳标记的被动牌用 `neutral`），**五行**体现为卡面上**一枚透明汉字大字**（金 / 木 / 水 / 火 / 土）；**两者都不写进 `description`**。卡面状态按**每张卡自身**固定，不随玩家状态变化。
+  2. **注入门槛只针对「同时注入」**：只注入阴 → 走阴效果、只注入阳 → 走阳效果，两种单注都**按注入点数直接吃加成、不设保底**；**阴、阳同时注入** → 走阴阳效果，且**前 1 点阴 + 1 点阳算门槛、不计入额外加成**，之后每额外注入 1 点阴或阳才按各卡的「每额外注入 1 点…」增长；**一点能量都没注入** → 按当前阴阳状态结算（每关开局为阳）。新增两个**标记状态**「阴阳」「五行」（用户已写进 [`../setting/states.md`](../setting/states.md)）：阴阳在打出注入阴 / 阳能量的卡后改变；五行在**打出一张卡后**变成该卡的五行。
+  3. **「卸力」状态改名为「伤害减免」**，与艮的「伤害减免」共用同一个状态；内部 id 一并改为 `damage_reduction`（本次已落地，见「影响」）。卡名 `化劲·卸力` 与 `card_id` 保留不动。
+  4. **巽·罡风「减少生命值」无视护盾**。
+  5. **敌人没有攻防属性**：「削减属性」直接给敌人施加「**数值降低**」debuff（造成伤害 -X%、获得护盾 -X%，回合结束消失）；「夺取属性」先按削减量给玩家**力量或敏捷**，再给敌人「数值降低」。
+  6. **「敏捷」口径**（用户已写进 `states.md`）：每次生成护盾时**直接 +X 点**，且**先于百分比增减**计算；另有「临时敏捷」，回合结束消失。
+  7. **敌人增加分级字段**（小怪 / 精英 / BOSS），供艮·闭阙的眩晕阈值判定。
+  8. **两张被动牌由玩家二选一**（卡组本来就只允许 1 张被动，不改结构）。
+  9. **其余细节**（用户「其它口子按你的来」）：五行大字放**卡面正中**、字号 `120`、墨色、alpha `0.15`；敌人分级取值为 **猾褢 / 长右 = 小怪、蛊雕 = 精英**（BOSS 暂无）；`化劲·卸力` 的**卡名保留不改**；[`../setting/cards.md`](../setting/cards.md) 里离的 `属性，阴，火` 与坤的 `养息` 两处笔误已修正，并在「通用约定」末尾补了一条**阴阳门槛**的说明（原有各卡的「除去原先 1 点阴和 1 点阳…」正好是这个门槛，未改动）。
+- **理由：**用户逐条拍板（含对我提的 4 个疑问的回答：敏捷=生成护盾直加、大关=一关指 5 个阶段、阴阳卡面按每张卡固定且被动用 neutral、卸力内部 id 一并改名）。「属性」若做成全局系统会侵入所有角色与所有卡；限定为无极专属可以只动无极的卡面与卡数据。阴阳 / 五行用**状态**而不是卡牌字段承载「当前是哪一种」，是因为它们要跨卡生效（未注入的卡要看当前状态）。敌人没有攻防数值，所以「削减 / 夺取属性」只能落到 buff/debuff 上。
+- **影响（本次已落地）：**`docs/setting/cards.md` 模板的「贴图」行改为「卡面」行、通用约定的「外框 + 插画 + 名称 + 描述」改为「外框 + 名称 + 描述」并写明卡面状态；补 `云露凝炁（cloud_dew_condense_qi）`、`万炁归元（myriad_qi_return_to_origin）` 两个 id；`yinyangwuji` / `daohewuxing` **不加下划线**（用户指定，作为 `08_naming` 蛇形小写之外的**明确例外**）。改名落地：`assets/textures/state/unload.svg` → `damage_reduction.svg`（含 `.import`）、`data/in_game_settings.tres`（贴图路径、`indicator_id`、显示名「伤害减免」、`StateIcon_*`）、`scripts/card_effect_definition.gd`（`APPLY_UNLOAD` → `APPLY_DAMAGE_REDUCTION`）、`scripts/battle.gd`（`player_unload_percent` → `player_damage_reduction_percent` 及日志）、`scripts/in_game.gd`（状态图标 id）、`tests/card_effects_smoke.gd`；文档 [`02_entities.md`](02_entities.md)（状态表改为「伤害减免」并新增敏捷 / 数值降低 / 阴阳 / 五行）、[`08_naming.md`](08_naming.md)、[`09_cards.md`](09_cards.md)（新增 `polarity` / `element` 字段）、[`05_ui_hud/card.md`](05_ui_hud/card.md)（卡面状态 + `ElementGlyph` 层）、[`05_ui_hud/battle.md`](05_ui_hud/battle.md)、[`04_combat.md`](04_combat.md)、[`11_assets.md`](11_assets.md)、[`14_roles.md`](14_roles.md)。
+- **尚未实现（后续按序推进）：**`CardDefinition.polarity` / `element` 字段与 `ElementGlyph` 层；无极 `yin` / `yang` / `neutral` 三张卡面（`RoleDefinition` 由单张改成按状态取）；阴阳 / 五行状态与「未注入按当前状态」的判定；敏捷、数值降低；敌人 `tier` 字段；8 张八卦卡与 2 张被动的数据与效果（存血、护盾跨回合、灼烧引爆、残影、伤害累计、事件触发等仍待逐条实现）。
+
+## 决策 #113 — 2026-11-08
+
+- **决策内容：**落地无极卡牌体系的**第一步：卡面体系**（决策 #112 的展示部分）。(1) `CardDefinition` 新增 `polarity`（枚举 `Polarity`：`NONE` / `YIN` / `YANG`）与 `element`（枚举 `Element`：`NONE` / `METAL` / `WOOD` / `WATER` / `FIRE` / `EARTH`），并提供 `frame_state()`（`yin` / `yang` / `neutral`）与 `element_label()`（金 / 木 / 水 / 火 / 土，无标记返回空）。(2) `CardView` 增加 `ElementGlyph` 层，层序变为 外框 → 五行大字 → 名称 → 描述；`CardSettings` 新增 `element_glyph_rect`（`(0,70) 220×180`）/ `element_glyph_font_size`（120）/ `element_glyph_color`（墨色 alpha 0.15）。(3) `RoleDefinition.card_frame_texture`（单张）改为 `card_frame_textures`（`Dictionary[String, Texture2D]`）+ `card_frame_texture_for(state)`（查不到回落 `default`，再没有返回 null 由卡面回落兜底）。(4) 新增无极三张占位卡面 `wuji_cardframe_yin / yang / neutral.png`，删除不再使用的 `wuji_cardframe_default.png`；云岚改为 `{ "default": ... }`。
+- **理由：**决策 #112 定下「阴阳走卡面状态、五行走卡面大字」，这一步先把展示层做出来，后面的无极卡数据才有地方落。`neutral` 用来接没有阴阳标记的被动牌；云岚没有阴阳标记，查 `neutral` 会回落它的 `default`，所以云岚一行数据都不用改。
+- **影响：**`scripts/card_definition.gd`、`scripts/card_settings.gd`、`scripts/card_view.gd`、`scripts/role_definition.gd`、`scripts/deck_editor.gd`、`scripts/in_game.gd`、`tools/card_preview.gd`；`data/card_settings.tres`、`data/roles/yunlan.tres`、`data/roles/wuji.tres`；贴图新增 3 张、删除 1 张；测试 `tests/card_view_smoke.gd`（四层顺序、大字显示与回落、卡面状态查表与回落）、`tests/deck_editor_smoke.gd`、`tests/role_select_smoke.gd`；文档 [`05_ui_hud/card.md`](05_ui_hud/card.md)、[`08_naming.md`](08_naming.md)、[`11_assets.md`](11_assets.md)、[`14_roles.md`](14_roles.md)、[`_index.md`](_index.md)。验证：`--import` 后跑完整 18 项，全部 `test passed`。
+
+## 决策 #114 — 2026-11-08
+
+- **决策内容：**落地无极卡牌体系的**数据与结算**：(1) `CardEffectDefinition` 新增 `mode`（枚举 `Mode`：`ANY` / `YANG` / `YIN` / `BOTH`，一条效果只在自己那一路结算）、`duration_turns`（持续回合数）与 `apply_to_all`（是否无条件作用于全体敌人）；`Kind` **追加** 24 个效果种类（群体伤害、按最大生命值百分比伤害、无视护盾直扣、力量 / 敏捷、跨回合护盾、存血、敌人数值降低 / 减伤 / 护盾削减、灼烧与引爆、限时减伤、按分级眩晕、额外打出、残影、回响、事件触发、消除负面并回血、夺取属性、开启反弹）。(2) `Battle` 新增无极的状态与结算：阴阳 / 五行标记、力量、敏捷、存血、跨回合护盾、限时伤害减免、额外打出、残影、回响、惊雷触发、水镜反弹；**注入分路**按「只注阳 → 阳、只注阴 → 阴、两种都注 → 阴阳（前 1 阴 + 1 阳是门槛）、没注 → 按当前阴阳状态」判定；`_gain_player_shield()` 统一先加敏捷再乘百分比增减。(3) `EnemyCombatDefinition` 新增 `tier`（`NORMAL` / `ELITE` / `BOSS`），蛊雕标为精英、猾褢与长右是小怪；`BattleEnemyState` 新增灼烧、数值降低、减伤、护盾削减与眩晕剩余回合。(4) 新增 `data/cards/` 下 10 张无极卡：`qian` / `kun` / `xun` / `zhen` / `kan` / `li` / `gen` / `dui`（8 张八卦主动，各带阳 / 阴 / 阴阳三套效果）与 `yinyangwuji` / `daohewuxing`（两张被动），并加入卡组编辑卡池。
+- **理由：**用户要求「做无极卡数据，状态与结算，敌人分级」。三件事互为依赖：卡数据要有分路与效果种类才能表达，眩晕阈值要有敌人分级才能判定。
+- **影响：**`scripts/card_effect_definition.gd`、`scripts/battle.gd`、`scripts/battle_enemy_state.gd`、`scripts/enemy_combat_definition.gd`；`data/enemies/gudiao.tres`（`tier = 1`）；`data/cards/` 新增 10 个资源；`data/deck_editor_settings.tres`（卡池 12 → 22）；测试新增 `tests/wuji_cards_smoke.gd`（卡池、卡面状态、三路判定、敏捷、灼烧引爆、存血、敌人分级），并更新 `tests/deck_editor_smoke.gd`（卡池 22、按角色过滤可见卡）。验证：完整 19 项冒烟测试全部 `test passed`。
+- **本次的化简（后续再细化）：**残影固定 20% 效能（`+5%/点` 未接）、申命「附带 1 点阴」未接、坎·玄渊陷寂的「每回合再失去」并为一次数值降低、惊雷启蛰只在生命变化时触发、两张被动（阴阳无极 / 道合五行）**效果尚未接入战斗**（数据已在，`has_passive_card` 分支还没写）。
+
+## 决策 #115 — 2026-11-08
+
+- **决策内容：**接入无极的**两张被动卡**（补上决策 #114 里唯一悬空的一环）：(1) **阴阳无极**：注入的能量与这张卡的阴阳**相合**时，本张卡的效果 `+25%`（伤害与护盾走 `_cast_bonus_percent`，只影响这一张卡）；**相反**时把注入量的 `50%` 返还到另一种能量池；**阴阳同时注入不触发**这两条。(2) **道合五行**：记录**上一张带五行标记的卡**，若它的五行**生**当前卡的五行（木 → 火 → 土 → 金 → 水 → 木），按**当前卡**的五行触发一次效果：生木降 `3` 点污染、生火对随机敌人 `5` 点伤害、生土 `5` 点护盾、生金 `5%` 伤害与护盾增幅（`2` 回合）、生水 `5%` 伤害减免（`2` 回合）。(3) 为「金」那一条把玩家属性增幅加上**剩余回合数** `player_attribute_buff_turns`：>0 时回合开始递减而不是直接清除（万炁归元仍是 0 → 行为不变）。(4) 所有数值进 `data/combat_rules.tres` 的新分组「被动卡：阴阳无极 / 道合五行」，脚本不写死。
+- **理由：**用户要求「继续做」，而 #114 明确把这两张列为未完成；它们决定无极的「合 / 反」与「五行相生」两条核心循环，缺了它们八张八卦卡的收益链条不闭合。
+- **影响：**`scripts/battle.gd`（`PASSIVE_YINYANG_WUJI` / `PASSIVE_DAOHE_WUXING`、`_apply_yinyang_wuji()`、`_apply_daohe_wuxing()`、`_element_generates()`、`_trigger_five_elements()`、`_cast_bonus_percent`、`last_card_element`、`player_attribute_buff_turns`，`_strike_random_enemy()` 增加来源标签）；`scripts/combat_rules.gd` 与 `data/combat_rules.tres`（8 个新参数）；`tests/wuji_cards_smoke.gd`（相合 +25%、相反返还、金生水 +5% 减伤 2 回合）；文档 [`03_rules.md`](03_rules.md)（新增两张被动的数值表）、[`09_cards.md`](09_cards.md)、[`14_roles.md`](14_roles.md)。验证：完整 19 项 `test passed`。
+- **仍未做（下一步候选）：**残影效能随注入提高、申命「附带 1 点阴」、坎·玄渊陷寂的每回合持续流失、惊雷启蛰对「状态 / 意图变化」的触发。
+
+## 决策 #116 — 2026-11-08
+
+- **决策内容：**两处修复：(1) **无极跳过弃牌阶段**——`RoleDefinition` 新增 `skip_discard_phase`（默认 `false`），无极的 `data/roles/wuji.tres` 置 `true`：点「回合结束」后 `Battle._player_discard()` 直接走 `_end_discard_phase()` 进入敌人回合，**不停在弃牌选择界面**；云岚保持原样（不变量 1 的回合末弃牌不变）。(2) **局内左上角污染值面板的角色剪影跟随所选角色**——改为优先取 `RoleDefinition.silhouette_texture`，角色没给（占位角色）才回落到 `InGameSettings.pollution_silhouette_texture`；`show_role()` 与面板构建时都会刷新，换角色不再残留上一名角色的剪影。
+- **理由：**用户要求「跳过无极的弃牌阶段，让其点击回合结束直接进入下一回合」，以及「局内无极左上角角色剪影显示的是云岚的」——后者是因为该面板固定用配置里的默认剪影（云岚的图），没有接角色的 `silhouette_texture`。
+- **影响：**`scripts/role_definition.gd`（新字段，计入 `is_placeholder()`）、`scripts/battle.gd`（`_player_discard()` 提前返回）、`scripts/in_game.gd`（`_badge_silhouette` + `_refresh_badge_silhouette()`，`show_role()` 与 `_build_pollution_badge()` 各刷新一次）、`data/roles/wuji.tres`；测试 `tests/wuji_cards_smoke.gd`（无极 `end_turn()` 后不再停在 `PLAYER_DISCARD`）；文档 [`01_core_loop.md`](01_core_loop.md)（弃牌阶段说明）、[`14_roles.md`](14_roles.md)（字段表）、[`05_ui_hud/battle.md`](05_ui_hud/battle.md)（剪影来源）。验证：完整 19 项 `test passed`。
+
+## 决策 #117 — 2026-11-08
+
+- **决策内容：**清掉无极卡牌里三处「先化简、后补」的欠账：(1) **残影效能随注入提高**——`CardEffectDefinition` 新增 `amount2` / `inject_bonus2`（第二条数值），巽·巽风逐影改成「生命 10% +3%/点、效能 20% +5%/点」，`SUMMON_CLONE` 按它们算出残影生命与复制效能。(2) **申命「附带 1 点阴」**——`EXTRA_CAST_NEXT` 记下这次注入的阴点数（`extra_cast_yin_bonus`），下一张卡**额外打出的那一次**把这些点加进注入量再结算，额外那次因此吃得到加成。(3) **坎·玄渊陷寂的每回合流失**——`BattleEnemyState` 新增 `stat_decay_percent` / `stat_decay_turns`，`APPLY_ENEMY_STAT_REDUCTION` 用 `amount2` / `inject_bonus2` 记下每回合再流失的比例，敌人回合结束时叠加到「数值降低」上并按回合递减。
+- **理由：**这三条是决策 #114 / #115 里明确写成「化简」的项，卡面文字本来就有对应描述（「每额外 1 点阴或阳，生命 +3%、效能 +5%」「每注入 1 点阴，额外打出的卡附带 1 点阴」「每回合结束再流失 5%」），实现补齐后卡面文字与效果才一致。
+- **影响：**`scripts/card_effect_definition.gd`（`amount2` / `inject_bonus2`）、`scripts/battle.gd`（`extra_cast_yin_bonus`、`SUMMON_CLONE` 与 `EXTRA_CAST_NEXT` 的结算、`_apply_enemy_stat_reduction()` 增加衰减参数、敌人回合结束叠加衰减）、`scripts/battle_enemy_state.gd`（两个新字段）；`data/cards/xun.tres`、`data/cards/kan.tres`（数值 + 卡面描述）；`tests/deck_editor_smoke.gd`（描述表同步）；`tests/wuji_cards_smoke.gd`（残影效能 30% / 生命 16%、申命附带 2 点阴、玄渊陷寂每回合 5%）；文档 [`03_rules.md`](03_rules.md)（巽 / 坎两行）。验证：完整 19 项 `test passed`。
+- **仍未做：**惊雷启蛰对「状态 / 意图变化」的触发（现在只在生命变化时触发）；六种新状态的 HUD 接线（缺图标，用户已决定图标先搁置）；临时力量 / 临时敏捷 / 无力 / 脆弱 / 破盾 / 荆棘这些状态本身仍未实现。
+
+## 决策 #118 — 2026-11-08
+
+- **决策内容：**用**矢量图标**补齐没有贴图的状态（12 张）：`strength`、`agility`、`temporary_strength`、`temporary_agility`、`powerless`、`fragile`、`shield_break`、`stat_reduction`、`thorns`、`burn`、`yin_yang`、`five_elements`，全部 64×64 SVG，沿用现有「圆底 + 浅色图形」画法与调色板（正面深青 `#355b69` + 浅青 `#a9d3dc`、负面深褐 `#3d2b2b` + 浅褐 `#d9a79a`、墨绿 / 深棕红 / 墨色各一套）。同时在 `data/in_game_settings.tres` 里补了 12 条 `CombatIndicatorDefinition`（名称取 `setting/states.md` 的简介），并把 `in_game.gd` 的状态列表接上：玩家侧新增力量 / 敏捷 / 阴阳 / 五行（阴阳 / 五行只在有第二种能量的角色出现），敌人侧新增灼烧 / 数值降低。
+- **理由：**用户要求「直接使用矢量图」。此前用本地 ComfyUI 试过两条路都不成立：文生图模型做不出准确的几何符号（出了 App 图标质感、乱叠箭头、纯环）；图生图在 denoise 0.45 时完全不上质感、0.85 时把底图语义整个覆盖（变成羽毛、鸟），且 ComfyUI 里没有装 ControlNet 模型，无法锁形状。64×64 的 UI 图标本来就更适合矢量。
+- **影响：**`assets/textures/state/` 新增 12 个 SVG（+ `.import`）；`data/in_game_settings.tres`（12 个 ext_resource、12 个 sub_resource、`status_icon_definitions` 12 → 24、`load_steps` 70 → 94）；`scripts/in_game.gd`（`_refresh_player_status_icons()` 与 `_refresh_enemy_status_icons()` 增加条目）；`tests/combat_indicators_smoke.gd`（定义数 12 → 24）；文档 [`11_assets.md`](11_assets.md)（`state/` 清单与 12 行逐项表）、[`05_ui_hud/battle.md`](05_ui_hud/battle.md)（状态图标顺序与敌人显示项）。验证：`--import` 后完整 19 项 `test passed`。
+- **说明：**`temporary_*` / `powerless` / `fragile` / `shield_break` / `thorns` 这 5 类状态本身还没实现，图标先备着；它们不会显示，直到对应状态接进战斗。
+
+## 决策 #119 — 2026-11-08
+
+- **决策内容：**「阴阳」「五行」两个标记状态**按当前状态拆成多张图标**，不再用一张通用图：(1) 阴阳拆成 `yin_yang_yang`（阳：墨底 + 金色太阳）与 `yin_yang_yin`（阴：墨底 + 浅蓝月亮）；(2) 五行拆成 `five_elements_metal` / `_wood` / `_water` / `_fire` / `_earth`（墨底 + 各自颜色的菱形 / 叶形 / 水滴 / 火焰 / 山形）。(3) `in_game.gd` 按 `Battle.yin_yang_state`（0 阳 / 1 阴）与 `Battle.element_state`（`CardDefinition.Element`）选出对应 id 再显示，**悬停提示与图标一致**：描述是「你目前处于阳状态。」「你目前处于金状态。」这种**只有当前那一种**的写法，不是「（阴或阳）」「（金木水火土）」的全量列举。
+- **理由：**用户指出「阴阳做阴、阳两个图标随当前状态显示；描述里的（阴或阳）是显示当前状态，不是两个都显示，五行同理」。原来一张通用图 + 「（阴或阳）」的写法看不出玩家此刻到底在哪一态。
+- **影响：**`assets/textures/state/` 删除 `yin_yang.svg` / `five_elements.svg`，新增 7 个 SVG（+ `.import`）；`data/in_game_settings.tres`（去掉 2 条定义、加 7 条，`status_icon_definitions` 24 → 29，`load_steps` 94 → 104）；`scripts/in_game.gd`（`_element_indicator_id()`、阴阳按状态取 id）；`tests/combat_indicators_smoke.gd`（定义数 24 → 29）；文档 [`11_assets.md`](11_assets.md)（7 行逐项表 + `state/` 清单）、[`05_ui_hud/battle.md`](05_ui_hud/battle.md)（按状态换图标与提示）。验证：`--import` 后完整 19 项 `test passed`。
+- **未改：**`docs/setting/states.md` 里「简介：你目前处于（阴或阳）状态。」是用户手写的原文，按规矩没有改写；游戏内实际显示的是 `in_game_settings.tres` 里那 7 条各自的具体描述。
+
+## 决策 #120 — 2026-11-08
+
+- **决策内容：**三处调整：(1) **阴阳图标改成太极的黑白两式**——`yin_yang_yang` 用**米白圆底 + 墨色阴鱼与米白阳点**，`yin_yang_yin` 用**墨色圆底 + 米白阴鱼与墨色阳点**，靠底色黑白直观区分当前处于哪一态（替换掉原来的太阳 / 月亮）。(2) **兑·幻泽的夺取公式**：`夺取的力量 = 减少的百分比 × 敌人当前意图的基础伤害（向下取整）`，即 `floor(percent/100 × action.damage_per_hit)`，同时照旧给目标挂同数值的「数值降低」；删掉原来「攻击意图给力量、防御意图给敏捷」的分支。(3) **所有卡牌的 `description` 改成 [`../setting/cards.md`](../setting/cards.md) 的「效果」原文**：云岚 12 张按条目里的效果行串联；无极 10 张按「阳·技名：…／阴·技名：…／阴阳·技名：…」组织；不再由实现方另行补写持续回合数与上限。
+- **理由：**用户要求「阴阳改成太极阴阳鱼的阴阳，用黑白直观区分」「兑的夺取规则是减少的百分比 × 敌人基础伤害 = 夺取的力量（向下取整）」「所有卡牌的效果描述改成 card.md 里的效果描述」。
+- **影响：**`assets/textures/state/yin_yang_yang.svg`、`yin_yang_yin.svg`；`scripts/battle.gd`（`_steal_stat()` 改为按基础伤害折算力量）；`data/cards/*.tres` × 22（`description` 全部改写）；`tests/deck_editor_smoke.gd`（逐字比对的描述表按 .tres 重建）；`tests/wuji_cards_smoke.gd`（夺取 = 30% × 基础伤害向下取整、目标获得 30% 数值降低）；文档 [`03_rules.md`](03_rules.md)（兑那一行）、[`09_cards.md`](09_cards.md)（`description` 字段口径）、[`11_assets.md`](11_assets.md)（两张太极图标的描述）。验证：完整 19 项 `test passed`。
+- **需要用户留意：**`docs/setting/cards.md` 里兑·幻泽的原文仍写着「夺取目标 20% 攻击或防御」，与新公式（按基础伤害折算力量）措辞不一致；那是手写原文，我没有改——要同步的话说一声。
+
+## 决策 #121 — 2026-11-08
+
+- **决策内容：**敌人**意图只保留四种**：攻击、防御、施加 buff、施加 debuff；`EnemyCombatAction.IntentType` 的第五项由 `STUN`（眩晕）改为 `TBD`（**待定**，留给未归类的意图），导出标签也从「眩晕」改成「待定」。(1) 删除 `intent_icon_definitions` 里那条 `stun`（只留 attack / defense / buff / debuff 四张），`load_steps` 104 → 103。(2) **敌人被眩晕时不再显示意图图标**：`_refresh_enemy_intent_display()` 遇到 `action.skip_action` 直接隐藏意图，跳过行动改由状态行的「眩晕」图标表达；同时删掉意图图标里「眩晕时覆盖原意图」的那段特判。(3) 猾褢的 `Action_stunned` 保留 `intent_type = 4`（即「待定」），它本来就是 `skip_action = true` 的跳过行动。
+- **理由：**用户指出「意图只有攻击、防御、施加 buff、施加 debuff、待定，目前敌人所有意图都可以由这四种结合而成，删除额外的意图图标」。眩晕是**状态**（见 [`02_entities.md`](02_entities.md)）而不是一种意图，单独给它一张意图图标属于把状态混进了意图分类。
+- **澄清：**这不是本轮新增的。对照 git HEAD，`in_game_settings.tres` 在此之前就已经有 5 条 `IntentIcon_*`（含 `stun`）、`IntentType` 也有 `STUN`，是更早的敌人设计留下的；本轮只是按用户要求把它删掉。
+- **影响：**`data/in_game_settings.tres`（删 `IntentIcon_stun` 与数组项，`load_steps` 103）；`scripts/enemy_combat_action.gd`（`STUN` → `TBD`、标注「待定」）；`scripts/in_game.gd`（跳过行动的敌人隐藏意图、删除眩晕特判与 `stun` 映射）；`tests/combat_indicators_smoke.gd`（意图定义数 5 → 4，眩晕断言改为「意图类型是待定且意图图标隐藏」）；文档 [`02_entities.md`](02_entities.md)（眩晕不再是意图）、[`05_ui_hud/battle.md`](05_ui_hud/battle.md)、[`10_enemy.md`](10_enemy.md)、[`11_assets.md`](11_assets.md)（意图图标只剩四种）。验证：完整 19 项 `test passed`。
+
+## 决策 #122 — 2026-11-08
+
+- **决策内容：**把**眩晕恢复为一种独立的敌人意图**（推翻决策 #121）：`IntentType` 变成 `ATTACK` / `DEFENSE` / `BUFF` / `DEBUFF` / **`STUN`** / **`TBD`（待定）** 六项——去掉「待定」正好是**五种意图**。(1) `intent_icon_definitions` 重新加入 `IntentIcon_stun`（图标复用 `stun.svg`，显示名「眩晕」、简介「无法行动。」），意图图标回到 5 条，`load_steps` 103 → 104。(2) `_refresh_enemy_intent_display()` 恢复「眩晕意图**覆盖**原本行动意图」的行为：敌人被眩晕时意图图标显示眩晕，悬停提示用眩晕的名称与简介，不再隐藏。(3) 猾褢的 `Action_stunned` 仍是 `intent_type = 4`，现在对应 `STUN`。
+- **理由：**用户改口径：「将眩晕改成意图，现在除去待定有五个意图」——即攻击 / 防御 / 施加 buff / 施加 debuff / 眩晕五种，外加一格待定留给未归类意图。决策 #121 的删除不符合这个口径，故原地恢复。
+- **影响：**`data/in_game_settings.tres`（恢复 `IntentIcon_stun`，数组 4 → 5，`load_steps` 104）；`scripts/enemy_combat_action.gd`（枚举加回 `STUN`，导出标签「攻击 / 防御 / 施加 buff / 施加 debuff / 眩晕 / 待定」）；`scripts/in_game.gd`（恢复眩晕意图的取图与提示覆盖）；`tests/combat_indicators_smoke.gd`（意图定义数 4 → 5，眩晕断言恢复为「意图类型 STUN、显示眩晕图标与简介」）；文档 [`02_entities.md`](02_entities.md)、[`05_ui_hud/battle.md`](05_ui_hud/battle.md)、[`10_enemy.md`](10_enemy.md)、[`11_assets.md`](11_assets.md)。验证：完整 19 项 `test passed`。
+
+## 决策 #123 — 2026-11-08
+
+- **决策内容：**修复「无极战斗界面里手牌把能量 UI 和奥义 UI 挡住」：`InGameSettings` 新增 `hand_area_side_reserve`（默认 `112`），`hand_slot_positions(count)` 改为**在手牌区去掉左右各 112px 之后的中间段**里横向居中；手牌放不下时允许间距变成**负值（叠牌）**，保证最左 / 最右的卡不会压到左下角能量圆圈（`(370,888) 84×84`）与右下角奥义圆圈（`(1466,888) 84×84`）。
+- **理由：**无极抽牌数是 8（云岚 4）。原来卡槽在整条 `hand_area_rect`（`(350,770) 1220×310`）里居中，4 张时两端留白刚好躲开两个圆圈，8 张时总宽顶满整条区域，最外侧两张正好盖住能量圈与奥义圈，导致无法点取能量。
+- **影响：**`scripts/in_game_settings.gd`（新字段 + `hand_slot_positions()` 计算方式）；`data/in_game_settings.tres`（`hand_area_side_reserve = 112.0`）；`tests/in_game_smoke.gd`（新增断言：4 / 8 / 12 张手牌时，任何卡槽都不得与能量、奥义 HUD 矩形相交）；文档 [`05_ui_hud/battle.md`](05_ui_hud/battle.md)（手牌区排列口径）。验证：完整 19 项 `test passed`。
+- **效果：**8 张手牌时实际占位 `462…1458`，能量圈在 `370…454`、奥义圈在 `1466…1550`，三者互不重叠；卡与卡之间自动叠约 59px，仍可点选。
