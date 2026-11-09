@@ -28,6 +28,10 @@ func _run_test() -> void:
 	assert(mountain.map_id == "mountain")
 	assert(mountain.entry_fish == MapDefinition.EntryFish.LIGHT)
 	assert(mountain.background_texture != null)
+	# 山经背景是用户提供的美术成品（2026-11-09 换成 1520×1080 版本，决策 #130）：
+	# 只校尺寸，确保它没有被缩放或改写。
+	assert(mountain.background_texture.get_size() == Vector2(1520, 1080),
+		"山经背景应按原始像素 1520×1080 使用，不做任何缩放")
 	# 山经 0–4 共 5 关，每关一个按钮（决策 #106）
 	assert(mountain.level_buttons.size() == 5)
 	var expected_levels := [

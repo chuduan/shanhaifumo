@@ -1025,3 +1025,10 @@
 - **决策内容：**合并远端分支 `feature/2026-11-08-updates`（鹿蜀奇遇效果接入、朱獳/犨/飞鱼/犀渠设计、事件选项定义、战斗与 UI 配套）时，对两边重叠的部分做统一：(1) **状态 id 统一**——分支为鹿蜀奇遇新增的 `event_strength` / `event_thorns` 与主线上无极卡牌新增的 `strength` / `thorns` 是同一个概念，合并后只保留通用 id `strength` / `thorns`：`Battle` 仍保留两块来源字段（`player_strength` 来自兑·夺取、`event_strength` 来自鹿蜀），状态栏显示**两者相加**；分支的 `event_strength.svg` / `event_thorns.svg` 删除。(2) **灼烧**沿用分支的配置口径（`event_burn_damage_per_layer` / `event_burn_decay_per_turn`，当前值都是 1，与主线原先「每层 1 点、减 1 层」等价），图标用主线的 `burn.svg`。(3) 分支在 `98_branch_decisions.md` 的 5 条决策改号为 #124–#128 并进本文件，98 已清空并在「合并记录」登记原编号。
 - **理由：**用户裁决「统一用通用 id」「`burn.svg` 用我们的」「现在合并进 99 并清空 98」。同一概念两套 id 会让状态栏出现两个「力量」，也会让后续来源无法归类。
 - **影响：**`scripts/battle.gd`（合并两套战斗逻辑：分支的鹿蜀力量/荆棘/灼烧/污染护佑/跳过首回合 + 主线的无极卡牌与状态结算；`_enemy_damage_after_modifiers()`、`_apply_run_burn()`、`_damage_enemy_direct()` 去重、`_player_damage_after_modifiers()` 同时计两块力量）；`scripts/battle_enemy_state.gd`（保留主线全部字段）；`scripts/in_game.gd`（力量显示相加、荆棘改用通用 id、修复合并造成的缩进错误）；`data/in_game_settings.tres`（状态图标 29 条，删掉分支的 `event_*` 定义与 ext_resource）；`assets/textures/state/`（删 `event_strength.svg` / `event_thorns.svg`，`burn.svg` 用主线的）；`tests/combat_indicators_smoke.gd`（状态数 29、力量/荆棘按提示前缀定位而不是固定下标）；文档 [`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md)、[`08_naming.md`](08_naming.md)、[`11_assets.md`](11_assets.md)、[`12_levels.md`](12_levels.md)、[`../setting/states.md`](../setting/states.md) 已双向合并。验证：合并后完整 **20 项冒烟测试全部 `test passed`**。
+
+## 决策 #130 — 2026-11-09
+
+- **决策内容：**用户把「山经」地图背景 `assets/textures/map/mountain_map_background.png` 换成 **1520×1080** 的新版，并明确要求**不对这张图做任何修改**。`MapScreen/Background` 本来就是「按贴图原始像素、居中摆放、不缩放不裁剪」（决策 #106），所以**代码零改动**：1520 宽在 1920 画布上居中，两侧各留 200px。
+- **理由：**用户原话「我修改了 mountainmap，是一张 1520*1080 的图片，不要对其做任何修改」。既有布局规则正好满足要求，不需要为它引入缩放或裁剪。
+- **影响：**贴图更新（内容由用户提供，未改动）；`--import` 重新导入；测试 `tests/map_screen_smoke.gd` 新增一条断言（山经背景贴图尺寸必须是 1520×1080，防止被缩放或改写）；文档 [`11_assets.md`](11_assets.md) 的逐项表与「背景画布按设计分辨率」一条改为注明这张是例外。验证：`map_screen_smoke` 通过。
+- **附带提醒：**关卡按钮的位置是 `LevelButtonDefinition.button_position`（设计空间绝对坐标），此前是按 1920 宽的美术调的。新图变窄后若按钮与画面对不上，只需改 `data/map_settings.tres` 里的坐标，**仍然不动图片**。

@@ -31,7 +31,7 @@
 | `mainmenu/menu_button_hover.png` | 按钮悬停态 | 400×110 | 纯色 `#423C34`（画在图片内） | `MenuSettings.button_texture_hover` → 同上 |
 | `mainmenu/menu_button_pressed.png` | 按钮按下态 | 400×110 | 纯色 `#1C1916`（画在图片内） | `MenuSettings.button_texture_pressed` → 同上 |
 | `mainmenu/esc_menu_panel.png` | **ESC 菜单的面板底**（一张贴图，不占满屏幕） | 720×560 | 纯色 `#E9E1D2`（宣纸米白，画在图片内） | `EscMenuSettings.panel_texture` → `EscMenu/Panel` |
-| `map/mountain_map_background.png` | 「山经」地图背景：一张长卷式山海全景（上为泑泽水渊、右为龙隐竹林、中为枯山荒谷、左为风岩石林、左下为青丘密林） | 1920×1080 | 用户提供的美术成品，**不做任何修改**；按原始像素居中摆放（决策 #106） | `MapDefinition.background_texture`（`map_id = "mountain"`）→ `MapScreen/Background` |
+| `map/mountain_map_background.png` | 「山经」地图背景：一张长卷式山海全景（上为泑泽水渊、右为龙隐竹林、中为枯山荒谷、左为风岩石林、左下为青丘密林） | **1520×1080**（用户后来换的版本；原为 1920×1080） | 用户提供的美术成品，**不做任何修改**；按原始像素**居中**摆放（不缩放、不裁剪，两侧各留 200px 空白） | `MapDefinition.background_texture`（`map_id = "mountain"`）→ `MapScreen/Background` |
 | `map/sea_map_background.png` | 「海经」地图背景 | 1920×1080 | 纯色 `#E9E1D2`（**仍是占位**，等海经美术） | `MapDefinition.background_texture`（`map_id = "sea"`）→ `MapScreen/Background` |
 | `map/qingqiu_button.png` | **青丘密林的关卡按钮**（画卷式：左侧水墨山景 + 右侧「青丘密林 / 【南山经】」字样 + 金色箭头） | 1282×507 | 用户提供的美术成品，**背景是纸面（不是透明）**；显示时等比缩到 `448×177` | `LevelButtonDefinition.texture_normal`（`level_number = 1`）→ 山经地图的 `LevelButtons/Level1Button`（`hide_number = true`） |
 | `map/level_button_normal.png` | 关卡按钮普通态 | 160×160 | 纯色 `#2F2B26`（圆形，画在图片内） | `MapSettings.button_texture_normal` → 每个关卡按钮的 `texture_normal` |
@@ -137,7 +137,7 @@
 - **同一控件的多态贴图必须共用同一画布尺寸**：`menu_button_normal/hover/pressed.png` 同为 400×110，这样三态切换时按钮尺寸不会跳动。将来换正式素材时，三态也要保持同尺寸。
 - **圆形贴图用「正方形画布 + 圆形图形」**：`level_button_normal/hover/pressed.png` 同为 160×160，圆形之外的画布**四角是透明的**，这样按钮在矩形点击区域内仍呈现为圆形。换素材时不要填掉四角透明度，否则圆会变成方块。
 - **画布尺寸与显示尺寸一致**：`menu_button_*.png` 画布 400×110 与 `MenuSettings.button_size` 相同，`level_button_*.png` 画布 160×160，显示时缩到 `MapSettings.button_size`（现为 128×128） 相同；按钮按配置尺寸缩放时不会产生拉伸变形。改显示尺寸时同步检查画布比例。
-- **背景画布按设计分辨率**：`menu_background.png`、`mountain_map_background.png`、`sea_map_background.png` 均为 1920×1080，与 `project.godot` 的视口尺寸一致。画布恒等于设计尺寸 1920×1080（见 [`05_ui_hud.md`](05_ui_hud.md) 的「设计空间与拉伸策略」）。
+- **背景画布按设计分辨率**：`menu_background.png`、`sea_map_background.png` 为 1920×1080，与 `project.godot` 的视口尺寸一致。**`mountain_map_background.png` 是例外**：用户后换的版本是 **1520×1080**，按原始像素**居中**摆放、**不缩放也不修改图片**（决策 #130）。
   - 主界面背景**拉伸填满**视口。
   - **地图背景只居中、不缩放**（决策 #106）：`MapScreen/Background` 的尺寸恒等于贴图像素尺寸，位置按设计画布居中；如果以后换一张窄于 1920 的地图，两侧会留空——这是**有意**的，不要改成拉伸。
 - **专属按钮贴图不要求画布等于显示尺寸**：`qingqiu_button.png` 画布 1282×507，显示为 448×177（同一比例 2.53），所以不会变形。换素材时保持长宽比一致。
