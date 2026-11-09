@@ -141,17 +141,17 @@ func complete_event_stage(stage_number: int, event_id: String,
 	return true
 
 
+## 奇遇的「下一场战斗」效果在开局时已被读走，这里只负责清掉待触发项。
+## 力量只保留到战斗结束（决策 #136），不再跨战斗累积。
 func consume_pending_battle_option() -> void:
-	if pending_battle_option != null:
-		carried_event_strength += maxi(pending_battle_option.next_battle_strength, 0)
 	pending_battle_option = null
 
 
+## 本场战斗开局应获得的奇遇力量：只取「待触发的下一场战斗效果」，不累计历史战斗。
 func starting_event_strength_for_current_encounter() -> int:
-	var strength := carried_event_strength
 	if pending_battle_option != null:
-		strength += maxi(pending_battle_option.next_battle_strength, 0)
-	return strength
+		return maxi(pending_battle_option.next_battle_strength, 0)
+	return 0
 
 
 func starting_energy_for_current_encounter(default_starting_energy: int) -> int:

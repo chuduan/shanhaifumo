@@ -143,11 +143,12 @@ func _run_test() -> void:
 	session.encounter_index = level.encounters.size() - 1
 	screen.call("start_battle", role, final_encounter.enemy_ids)
 	battle = screen.call("battle") as Battle
-	assert(battle.event_strength == 1 and session.carried_event_strength == 1,
-		"鹿蜀力量应从下一战开始生效，并在成功启动后转为关卡内保留值")
+	assert(battle.event_strength == 1, "鹿蜀力量应从下一场战斗开始生效")
+	assert(session.carried_event_strength == 0,
+		"力量只保留到战斗结束，不跨战斗累积（决策 #136）")
 	session.record_combat_result(true, battle.energy, battle.pollution)
-	assert(session.carried_event_strength == 1,
-		"胜利推进遭遇时应继续保留力量")
+	assert(session.carried_event_strength == 0,
+		"战斗结束后力量不应累积到下一场")
 
 	screen.queue_free()
 	session.clear_level()
