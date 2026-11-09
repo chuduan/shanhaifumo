@@ -51,6 +51,14 @@ func _new_battle(role: RoleDefinition, card: CardDefinition) -> Battle:
 	return battle
 
 
+func _new_battle_with_passive(role: RoleDefinition, card: CardDefinition) -> Battle:
+	var battle := Battle.new()
+	assert(battle.start(role, PackedStringArray(["changyou"]), -1,
+		_deck_with(_card("yinyangwuji"), [card])),
+		"战斗应能开始：%s" % card.card_id)
+	return battle
+
+
 func _deck_with(passive: CardDefinition, actives: Array) -> DeckDefinition:
 	var deck := DeckDefinition.new()
 	deck.deck_id = "wuji"
@@ -109,7 +117,7 @@ func _run_test() -> void:
 		"阴路：40 + 10×1 = 50% 护盾削减")
 
 	# ---- 阴阳路：两种都注入才走 BOTH（前 1 阴 + 1 阳是门槛） ----
-	var both_battle := _new_battle(role, zhen)
+	var both_battle := _new_battle_with_passive(role, zhen)
 	assert(both_battle.extract_point(0))
 	assert(both_battle.extract_point(1))
 	assert(both_battle.begin_aim(zhen))
@@ -183,13 +191,13 @@ func _run_test() -> void:
 		"第一张卡没有「上一张五行」，不触发相生")
 	assert(five_battle.begin_aim(kan))
 	assert(five_battle.release_aim())
-	assert(five_battle.player_damage_reduction_percent == 5,
-		"道合五行·生水：伤害减免 +5%")
-	assert(five_battle.player_damage_reduction_turns == 2,
-		"道合五行的增益持续 2 回合")
+	assert(five_battle.metal_water_turns == 2,
+		"道合五行·金生水：获得 2 层「金生水」（每层 5% 减伤，层数=持续回合）")
+	assert(five_battle.player_damage_reduction_percent == 0,
+		"「金生水」是独立状态，不再写进通用的伤害减免")
 
 	# ---- 残影效能随注入提高：阴阳路注入 2 阴 + 2 阳 → 额外 2 点，效能 20 + 5×2 = 30 ----
-	var clone_battle := _new_battle(role, _card("xun"))
+	var clone_battle := _new_battle_with_passive(role, _card("xun"))
 	clone_battle.energy = 5
 	clone_battle.secondary_energy = 5
 	assert(clone_battle.extract_point(0))
@@ -213,7 +221,7 @@ func _run_test() -> void:
 	assert(extra_battle.extra_cast_yin_bonus == 2, "额外那一次应附带 2 点阴")
 
 	# ---- 玄渊陷寂：除了立刻 30%，之后每回合再流失 5% ----
-	var decay_battle := _new_battle(role, _card("kan"))
+	var decay_battle := _new_battle_with_passive(role, _card("kan"))
 	decay_battle.energy = 5
 	decay_battle.secondary_energy = 5
 	assert(decay_battle.extract_point(0))

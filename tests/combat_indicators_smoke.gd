@@ -9,10 +9,20 @@ func _initialize() -> void:
 	call_deferred("_run_test")
 
 
+func _hover_status_name(screen: Control, icon: Control) -> String:
+	icon.mouse_entered.emit()
+	var tip := screen.get("_status_tip") as Control
+	assert(tip != null and tip.visible, "悬停状态图标应弹出圆角提示")
+	var name_label := screen.get("_status_tip_name") as Label
+	var result := name_label.text
+	icon.mouse_exited.emit()
+	return result
+
+
 func _run_test() -> void:
 	var settings := load(IN_GAME_SETTINGS) as InGameSettings
 	assert(settings != null)
-	assert(settings.status_icon_definitions.size() == 29)
+	assert(settings.status_icon_definitions.size() == 31)
 	assert(settings.intent_icon_definitions.size() == 5)
 	for definition in settings.status_icon_definitions:
 		assert(definition.icon_texture.get_size() == Vector2(64, 64))
@@ -88,12 +98,13 @@ func _run_test() -> void:
 	assert(changyou_intent.visible, "敌人意图应常驻显示")
 	assert(changyou_icon.texture == settings.intent_icon_definitions[0].icon_texture)
 	assert(changyou_value.text == "8", "单段攻击显示实际伤害数值")
-	assert(changyou_intent.tooltip_text == "悲鸣\n ")
+	assert(changyou_intent.tooltip_text.is_empty(), "意图不再使用系统 tooltip")
 
 	var player_status_icons := screen.get_node("Battlefield/Player/StatusIcons") as Control
 	assert(player_status_icons.visible, "玩家已有状态时应常驻显示")
 	var labor_icon := player_status_icons.get_child(0) as Control
-	assert(labor_icon.tooltip_text == "劳役\n3层时获得虚弱")
+	assert(labor_icon.tooltip_text.is_empty(), "状态图标不再使用系统 tooltip")
+	assert(_hover_status_name(screen, labor_icon) == "劳役")
 	assert(labor_icon.get_node("Count").text == "1", "玩家状态层数显示在图标上")
 	# 玩家状态图标**竖排在角色左侧、从上到下**（决策 #108）
 	assert(player_status_icons.position.x < 0.0,
@@ -138,7 +149,7 @@ func _run_test() -> void:
 	assert(changyou_statuses.visible)
 	assert(changyou_statuses.get_child_count() == 1, "敌人护盾应显示为一个状态图标")
 	var shield_icon := changyou_statuses.get_child(0) as Control
-	assert(shield_icon.tooltip_text == "护盾\n抵挡伤害，回合开始时消失")
+	assert(_hover_status_name(screen, shield_icon) == "护盾")
 	assert(shield_icon.get_node("Count").text == "16",
 		"敌人状态层数显示在图标右下角")
 
@@ -166,7 +177,7 @@ func _run_test() -> void:
 	assert(huaihuai_behavior.get_intent() == "stunned")
 	assert(huaihuai_statuses.get_child_count() == 1)
 	var stun_icon := huaihuai_statuses.get_child(0) as Control
-	assert(stun_icon.tooltip_text == "眩晕\n无法行动。")
+	assert(_hover_status_name(screen, stun_icon) == "眩晕")
 	assert(stun_icon.get_node("Count").text == "1")
 	var huaihuai_intent := huaihuai.get_node("Intent") as Control
 	var stun_intent := settings.intent_icon_definitions[4]
@@ -174,13 +185,12 @@ func _run_test() -> void:
 		"眩晕应作为独立的敌人意图类型")
 	assert((huaihuai_intent.get_node("Icon") as TextureRect).texture
 		== stun_intent.icon_texture, "敌人眩晕时意图图标应显示眩晕")
-	assert(huaihuai_intent.tooltip_text == "眩晕\n无法行动。",
-		"眩晕意图应显示眩晕说明而不是被覆盖意图的说明")
+	assert(huaihuai_intent.tooltip_text.is_empty(), "意图不再使用系统 tooltip")
 	# 「能量枯竭」（决策 #105）对配了出牌数的角色常驻，所以玩家状态从它开始多一个
 	assert(player_status_icons.get_child_count() == 2,
 		"劳役 + 能量枯竭应同时显示")
 	var depletion_icon := player_status_icons.get_child(1) as Control
-	assert(depletion_icon.tooltip_text.begins_with("能量枯竭\n"))
+	assert(_hover_status_name(screen, depletion_icon) == "能量枯竭")
 	assert(depletion_icon.get_node("Count").text == "3",
 		"开局能量枯竭层数应等于角色的出牌数（云岚 3）")
 	battle.player_weak_turns = 1
@@ -192,14 +202,14 @@ func _run_test() -> void:
 	assert(player_status_icons.get_child_count() == 4,
 		"玩家流血应显示在状态图标中")
 	var player_bleed_icon := player_status_icons.get_child(2) as Control
-	assert(player_bleed_icon.tooltip_text.begins_with("流血\n"))
+	assert(_hover_status_name(screen, player_bleed_icon) == "流血")
 	assert(player_bleed_icon.get_node("Count").text == "2")
 	battle.player_attribute_buff_percent = 50
 	screen.call("_refresh_pollution_value")
 	assert(player_status_icons.get_child_count() == 5)
 	# 万炁归元排在能量枯竭之前：劳役 / 虚弱 / 流血 / 万炁归元 / 能量枯竭
 	var attribute_buff_icon := player_status_icons.get_child(3) as Control
-	assert(attribute_buff_icon.tooltip_text.begins_with("万炁归元\n"))
+	assert(_hover_status_name(screen, attribute_buff_icon) == "万炁归元")
 	assert(attribute_buff_icon.get_node("Count").text == "50")
 	battle.event_strength = 1
 	battle.event_thorns = 2
@@ -209,9 +219,9 @@ func _run_test() -> void:
 	var strength_icon: Control = null
 	var thorns_icon: Control = null
 	for child in player_status_icons.get_children():
-		if (child as Control).tooltip_text.begins_with("力量\n"):
+		if (child as Control).name == "Status_strength":
 			strength_icon = child
-		elif (child as Control).tooltip_text.begins_with("荆棘\n"):
+		elif (child as Control).name == "Status_thorns":
 			thorns_icon = child
 	assert(strength_icon != null, "力量应显示为玩家状态图标")
 	assert((strength_icon.get_node("Count") as Label).text == "1")
@@ -220,7 +230,7 @@ func _run_test() -> void:
 	battle.enemy_state(0).burn = 2
 	screen.call("_refresh_enemy_displays")
 	var burn_icon := changyou.get_node("StatusIcons").get_child(1) as Control
-	assert(burn_icon.tooltip_text.begins_with("灼烧\n"))
+	assert(_hover_status_name(screen, burn_icon) == "灼烧")
 	assert(burn_icon.get_node("Count").text == "2",
 		"灼烧层数应显示在敌方状态图标上")
 

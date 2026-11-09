@@ -666,31 +666,24 @@ func _run_test() -> void:
 	assert(absf(cancelled_orbit_distance - settings.extracted_energy_orbit_radius) < 1.0,
 		"取消使用后炁图标应回到鼠标轨道")
 
-	# 未瞄准时右键每次只返还 1 点，并让该图标飞回能量按钮。
+	# 未瞄准时右键：**把已提取的能量全部退回**（决策 #137）
 	var active_energy_icons: Array = screen.get("_extracted_energy_views")
 	var refund_icon := active_energy_icons.back() as TextureRect
 	var refund_start_distance := (
 		refund_icon.global_position + refund_icon.size / 2.0
 	).distance_to(energy_button_center)
 	screen._input(right)
-	assert(battle.energy == energy_before - 1 and battle.extracted_points() == 1,
-		"未瞄准时单次右键只能返还 1 点炁")
+	assert(battle.energy == energy_before and battle.extracted_points() == 0,
+		"未瞄准时右键应一次性退回全部已提取能量")
 	await create_timer(settings.extracted_energy_transition_duration * 0.5).timeout
 	await process_frame
 	assert((refund_icon.global_position + refund_icon.size / 2.0).distance_to(energy_button_center)
 		< refund_start_distance, "退款图标应飞回能量按钮")
 	await create_timer(settings.extracted_energy_transition_duration).timeout
 	await process_frame
-	assert(extracted_layer.get_child_count() == 1,
-		"返还 1 点后应只剩下 1 个炁图标")
-	screen._input(right)
-	assert(battle.energy == energy_before and battle.extracted_points() == 0,
-		"第二次右键才返还剩余 1 点炁")
-	await create_timer(settings.extracted_energy_transition_duration).timeout
-	await process_frame
 	await process_frame
 	assert(not extracted_layer.visible and extracted_layer.get_child_count() == 0,
-		"逐点取消提取后应清除所有环绕与返还图标")
+		"右键退回后应清除所有环绕与返还图标")
 
 	# 敌人可被吸附（可释放目标），再走一次完整的瞄准 → 注入 → 释放
 	var enemies_node := screen.get_node_or_null("Battlefield/Enemies")
@@ -940,6 +933,37 @@ func _run_test() -> void:
 	assert(lift_battle.aimed_card() == null, "在空中再单击一次应释放这张卡")
 	assert(lift_battle.hand_size() == 1, "释放后手牌少一张")
 	assert(lift_selected.get_child_count() == 0, "释放后浮动卡面应消失")
+	session.clear_level()
+
+	# ---- 无极：能量角标「阳：X　阴：Y」与按分色贴图 alpha 的精确命中（决策 #140）----
+	var wuji: RoleDefinition = null
+	for role in role_settings.roles:
+		if role != null and role.role_id == "wuji":
+			wuji = role
+	assert(wuji != null, "角色列表里应有无极")
+	assert(wuji.energy_kind_textures.size() >= 2,
+		"无极应有阴 / 阳两张分色贴图（energy_kind_textures[0]=阴、[1]=阳）")
+	assert(session.save_deck_for_role(wuji, TEST_DECK.thunder_deck(10)))
+	screen.start_battle(wuji, PackedStringArray())
+	await process_frame
+	var wuji_battle: Battle = screen.battle()
+	assert(wuji_battle != null and wuji_battle.is_playable(), "无极的战斗应能进入出牌阶段")
+	var wuji_energy_button := screen.get_node("HUD/HandArea/EnergyButton") as TextureButton
+	var wuji_caption := wuji_energy_button.get_node_or_null("Caption") as Label
+	assert(wuji_caption != null, "能量圆圈应有下方角标")
+	assert(wuji_caption.text == "阳：%d　阴：%d" % [
+			wuji_battle.secondary_energy, wuji_battle.energy],
+		"无极的能量角标应为「阳：X　阴：Y」（实际「%s」）" % wuji_caption.text)
+	# 命中判定读两张分色贴图同一像素的 alpha：左 = 阳鱼 → 1，右 = 阴鱼 → 0，透明角落 → 回落阴 0
+	var wuji_button_size := wuji_energy_button.size
+	assert(screen.call("_energy_pair_kind_at",
+			Vector2(wuji_button_size.x * 0.2, wuji_button_size.y * 0.5)) == 1,
+		"点阴阳鱼左侧（阳鱼）应判为阳（1）")
+	assert(screen.call("_energy_pair_kind_at",
+			Vector2(wuji_button_size.x * 0.8, wuji_button_size.y * 0.5)) == 0,
+		"点阴阳鱼右侧（阴鱼）应判为阴（0）")
+	assert(screen.call("_energy_pair_kind_at", Vector2.ZERO) == 0,
+		"点透明角落应回落到阴（0）")
 	session.clear_level()
 
 	print("In game smoke test passed.")

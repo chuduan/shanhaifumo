@@ -34,6 +34,9 @@ func _run_test() -> void:
 	# 卡面没有插画区：名称以下整块都留给描述
 	assert(settings.description_rect == Rect2(12, 40, 196, 268),
 		"描述区应占满名称以下的整块卡面")
+	# 描述字号 17、行距 -2（决策 #141）
+	assert(settings.description_font_size == 17, "卡面描述字号应为 17")
+	assert(settings.description_line_spacing == -2, "卡面描述行距配置应为 -2")
 	var deck_editor_settings := load("res://data/deck_editor_settings.tres") as DeckEditorSettings
 	assert(deck_editor_settings != null, "应有卡组编辑器卡池配置")
 	for definition in deck_editor_settings.cards:
@@ -51,9 +54,20 @@ func _run_test() -> void:
 	var frame := card.get_node_or_null("Frame") as TextureRect
 	var glyph := card.get_node_or_null("ElementGlyph") as Label
 	var title := card.get_node_or_null("Title") as Label
-	var description := card.get_node_or_null("Description") as Label
+	var description := card.get_node_or_null("Description") as RichTextLabel
 	assert(frame != null and glyph != null and title != null and description != null,
 		"卡面应有 Frame / ElementGlyph / Title / Description 四层")
+	# 字号与行距要真正应用到 Description（RichTextLabel），而不只是改配置（决策 #141）
+	assert(description.get_theme_font_size("normal_font_size")
+		== settings.description_font_size,
+		"描述字号应应用 CardSettings.description_font_size（实际 %d，期望 %d）" % [
+			description.get_theme_font_size("normal_font_size"),
+			settings.description_font_size])
+	assert(description.get_theme_constant("line_separation")
+		== settings.description_line_spacing,
+		"描述行距应应用 CardSettings.description_line_spacing（实际 %d，期望 %d）" % [
+			description.get_theme_constant("line_separation"),
+			settings.description_line_spacing])
 
 	# 分层顺序：外框在最下面，五行大字压在名称与描述下面（后加的在上面）
 	var order: Array[String] = []
@@ -65,14 +79,16 @@ func _run_test() -> void:
 	# 空卡：名称、描述与五行大字都为空，卡面用兜底
 	card.show_card(null)
 	assert(card.size == settings.card_size, "卡面尺寸应来自 CardSettings")
-	assert(title.text.is_empty() and description.text.is_empty(), "空卡不该有文案")
+	assert(title.text.is_empty() and description.get_parsed_text().is_empty(),
+		"空卡不该有文案")
 	assert(not glyph.visible and glyph.text.is_empty(), "空卡不该有五行大字")
 	assert(frame.texture == settings.default_frame_texture, "空卡应用共用兜底卡面")
 
 	# 有内容的卡：名称与描述来自 CardDefinition
 	var sample := _make_card("sample")
 	card.show_card(sample)
-	assert(title.text == "测试卡" and description.text == "测试描述", "卡面文字应来自卡的定义")
+	assert(title.text == "测试卡" and description.get_parsed_text() == "测试描述",
+		"卡面文字应来自卡的定义")
 	# 没有角色卡面时退回兜底卡面
 	assert(frame.texture == settings.default_frame_texture, "角色没有卡面时应退回兜底卡面")
 

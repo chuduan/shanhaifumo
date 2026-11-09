@@ -102,6 +102,10 @@ var element_state: int = 0
 var player_strength: int = 0
 ## 敏捷：每点使生成的护盾 +1，**先于百分比增减**（决策 #112）。
 var player_agility: int = 0
+## 「土生金」剩余回合数：>0 时造成的伤害 +5%（**每层不叠加**，层数 = 持续回合数，决策 #137）。
+var earth_metal_turns: int = 0
+## 「金生水」剩余回合数：>0 时受到的伤害 -5%（同上，层数 = 持续回合数）。
+var metal_water_turns: int = 0
 ## 存血：坤·黄裳记录的本回合损失的生命值。
 var stored_blood: int = 0
 var _storing_blood: bool = false
@@ -350,6 +354,14 @@ func begin_aim(card: CardDefinition) -> bool:
 func extract_point(kind: int = 0) -> bool:
 	if phase != Phase.PLAYER_PLAY or _aimed_card != null:
 		return false
+	# 没有「阴阳无极」被动卡时，阴 / 阳**不能同时提取**：切换种类会先退回另一种已提取的点数（决策 #137）。
+	if not has_passive_card(PASSIVE_YINYANG_WUJI):
+		var other_kind := 1 - kind
+		if _extracted_energy_kinds.has(other_kind):
+			while cancel_extraction(other_kind):
+				pass
+			_log("没有「阴阳无极」：已退回全部%s，改为提取%s。" % [
+				energy_name_of_kind(other_kind), energy_name_of_kind(kind)])
 	if kind == 1:
 		if secondary_energy <= 0:
 			_log("没有%s可提取了。" % secondary_energy_name())
@@ -555,6 +567,34 @@ func energy_of_kind(kind: int) -> int:
 ## 某一池能量里**已提取、尚未注入**的点数。
 func extracted_points_of_kind(kind: int) -> int:
 	return _extracted_energy_kinds.count(kind)
+
+
+## 某种能量的叫法：`kind` 0 = 主能量，1 = 第二种能量。
+func energy_name_of_kind(kind: int) -> String:
+	return secondary_energy_name() if kind == 1 else _energy_name()
+
+
+## 第 `index` 个已提取的点数属于哪一池（0 = 主能量，1 = 第二种能量）。
+func extracted_kind_at(index: int) -> int:
+	if index < 0 or index >= _extracted_energy_kinds.size():
+		return 0
+	return _extracted_energy_kinds[index]
+
+
+## 手牌卡面该显示**哪一路描述**（决策 #137）：有已提取的点数就按提取的种类（阴 / 阳 / 阴阳），
+## 一点都没提取就按玩家当前的阴阳状态。云岚的卡（没有阴阳标记）返回 `default`。
+func card_display_mode(definition: CardDefinition) -> String:
+	if definition == null or definition.polarity == CardDefinition.Polarity.NONE:
+		return "default"
+	var yin_points := extracted_points_of_kind(0)
+	var yang_points := extracted_points_of_kind(1)
+	if yin_points > 0 and yang_points > 0:
+		return "both"
+	if yin_points > 0:
+		return "yin"
+	if yang_points > 0:
+		return "yang"
+	return "yin" if yin_yang_state == 1 else "yang"
 
 
 ## 本回合还能不能再打出一张非被动卡（「能量枯竭」还有层数才行）。
@@ -837,6 +877,13 @@ func _player_resolve() -> void:
 	if player_weak_turns > 0:
 		player_weak_turns -= 1
 		player_status_changed.emit()
+	# 「土生金」「金生水」：持有者（玩家）回合结束时各减 1 层（决策 #137）
+	if earth_metal_turns > 0:
+		earth_metal_turns -= 1
+		player_status_changed.emit()
+	if metal_water_turns > 0:
+		metal_water_turns -= 1
+		player_status_changed.emit()
 	_log("结算阶段结束。")
 	_enter_phase(Phase.PLAYER_DISCARD)
 
@@ -1074,24 +1121,17 @@ func _trigger_five_elements(element: int) -> void:
 			var shield_gain := _gain_player_shield(COMBAT_RULES.five_elements_earth_shield)
 			_log("道合五行·生土：获得 %d 点护盾（当前 %d）。" % [shield_gain, player_shield])
 		CardDefinition.Element.METAL:
-			player_attribute_buff_percent += maxi(
-				COMBAT_RULES.five_elements_metal_bonus_percent, 0)
-			player_attribute_buff_turns = maxi(
-				player_attribute_buff_turns, maxi(COMBAT_RULES.five_elements_buff_turns, 1))
+			earth_metal_turns = maxi(earth_metal_turns,
+				maxi(COMBAT_RULES.five_elements_buff_turns, 1))
 			player_status_changed.emit()
-			_log("道合五行·生金：伤害与护盾增幅 +%d%%，持续 %d 回合。" % [
-				COMBAT_RULES.five_elements_metal_bonus_percent,
-				COMBAT_RULES.five_elements_buff_turns])
+			_log("道合五行·土生金：获得「土生金」%d 层（造成伤害 +%d%%）。" % [
+				earth_metal_turns, COMBAT_RULES.five_elements_metal_bonus_percent])
 		CardDefinition.Element.WATER:
-			player_damage_reduction_percent = mini(
-				player_damage_reduction_percent
-					+ maxi(COMBAT_RULES.five_elements_water_reduction_percent, 0), 100)
-			player_damage_reduction_turns = maxi(
-				player_damage_reduction_turns, maxi(COMBAT_RULES.five_elements_buff_turns, 1))
+			metal_water_turns = maxi(metal_water_turns,
+				maxi(COMBAT_RULES.five_elements_buff_turns, 1))
 			player_status_changed.emit()
-			_log("道合五行·生水：伤害减免 +%d%%，持续 %d 回合。" % [
-				COMBAT_RULES.five_elements_water_reduction_percent,
-				COMBAT_RULES.five_elements_buff_turns])
+			_log("道合五行·金生水：获得「金生水」%d 层（受到伤害 -%d%%）。" % [
+				metal_water_turns, COMBAT_RULES.five_elements_water_reduction_percent])
 	enemy_states_changed.emit()
 
 
@@ -1396,6 +1436,9 @@ func _player_damage_after_modifiers(base_damage: int) -> int:
 	damage += passive_damage_bonus()
 	if _cast_bonus_percent > 0:
 		damage = floori(float(damage) * (100.0 + float(_cast_bonus_percent)) / 100.0)
+	if earth_metal_turns > 0:
+		damage = floori(float(damage)
+			* (100.0 + float(COMBAT_RULES.five_elements_metal_bonus_percent)) / 100.0)
 	return damage
 
 
@@ -1667,6 +1710,9 @@ func _enemy_damage_per_hit(action: EnemyCombatAction) -> int:
 	if player_damage_reduction_percent > 0:
 		damage_per_hit = floori(
 			damage_per_hit * (100.0 - clampi(player_damage_reduction_percent, 0, 100)) / 100.0)
+	if metal_water_turns > 0:
+		damage_per_hit = floori(damage_per_hit
+			* (100.0 - float(COMBAT_RULES.five_elements_water_reduction_percent)) / 100.0)
 	return damage_per_hit
 
 
@@ -1953,6 +1999,8 @@ func _finish_combat(result: CombatResult) -> void:
 	player_attribute_buff_percent = 0
 	player_strength = 0
 	player_agility = 0
+	earth_metal_turns = 0
+	metal_water_turns = 0
 	retained_shield = 0
 	clone_health = 0
 	clone_efficiency_percent = 0

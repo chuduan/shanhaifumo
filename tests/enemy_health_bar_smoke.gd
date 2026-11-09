@@ -67,8 +67,7 @@ func _run_test() -> void:
 	assert(status_icons.visible and status_icons.get_child_count() == 1,
 		"敌人悬停时应显示其状态图标")
 	var shield_icon := status_icons.get_child(0) as Control
-	assert(shield_icon.tooltip_text == "护盾\n抵挡伤害，回合开始时消失",
-		"状态图标悬停提示应显示状态名称和 setting 简介")
+	assert(shield_icon.tooltip_text.is_empty(), "状态图标不再使用系统 tooltip")
 	assert(shield_icon.mouse_filter == Control.MOUSE_FILTER_PASS,
 		"状态图标应接收悬停以显示状态提示")
 	var enemy_rect: Rect2 = screen.call("_enemy_rect", first_enemy)

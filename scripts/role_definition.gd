@@ -143,3 +143,12 @@ func card_frame_texture_for(state: String) -> Texture2D:
 	if card_frame_textures.has("default"):
 		return card_frame_textures["default"]
 	return null
+
+## 这个角色的**非被动卡固定**为卡池里的全部非被动卡（决策 #140）：
+## 卡组编辑里它们默认选中、不可取消，玩家只能选被动卡。无极 = true。
+@export var fixed_active_cards: bool = false
+
+## 两种能量的**分色贴图**：[0] = 第一种（阴），[1] = 第二种（阳）。
+## 设了它以后，已提取的能量图标会分别用对应的那条鱼（决策 #140）。
+@export var energy_kind_textures: Array[Texture2D] = []
+

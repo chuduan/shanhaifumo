@@ -13,6 +13,7 @@
 ## 选择与保存规则
 
 - 卡池只显示 `role_id` 与当前角色一致的卡牌。左键点击卡牌可选中，再次点击取消；选中的卡牌右上角显示 `SelectionMark`。
+- **无极的主动卡固定**（决策 #140）：`RoleDefinition.fixed_active_cards = true` 时，卡池里的**全部非被动卡一律预选、不可取消**，玩家只能更换被动卡；`is_selection_complete()` 对这类角色只检查被动卡。
 - **数量固定**：被动卡**必须正好 1 张**（选另一张时自动替换；也可以点掉取消，但那样就不满足要求），非被动卡**必须正好「该角色要求的种数」**、每种 1 张、不能重复。被动卡张数来自 `DeckEditorSettings.required_passive_count`；非被动卡种数**按角色走**（云岚 10、无极 8）——`DeckEditor.required_active_card_count()` 先看 `RoleDefinition.required_active_card_count`，为 0 才回落到 `DeckEditorSettings.target_active_card_count`（决策 #103）。区块标题里的「必须选满 N 种」也由它填充（`active_section_text_template`）。
 - **数量不对时「确定」变灰且点不动**：顶部 `SelectionCount` 同时显示「被动卡：N / 1　　非被动卡：N / 10」，任一数量不符就把 `ConfirmButton.disabled` 置真并套用 `confirm_disabled_modulate`；`DeckEditor.is_selection_complete()` 是这个判定的公开入口。
 - **不再自动补牌**：原先「非被动卡未满时用掌心雷补足」的规则已取消——只有玩家亲自选满要求的种数才能确认，`build_selected_deck()` 在数量不符时返回 null。
@@ -24,3 +25,13 @@
 节点名：`DeckEditor`、`Panel`、`SelectionCount`、`CardViewport`、`CardContent`、`ScrollTrack`、`TrackTexture`、`ScrollThumb`、`ConfirmButton`、`CancelButton`；动态卡牌按钮为 `Card0…N`，选中标记为各卡按钮的 `SelectionMark`。
 
 卡牌展示复用 [`card.md`](card.md) 的 `CardView`；每张卡的名称与描述取自其 `CardDefinition`，外框取当前角色配置。编辑页面只负责选择、滚动与保存，不在 `CardView` 中实现卡组状态。
+
+## 简化描述与「特殊名词」介绍（决策 #138 / #139）
+
+无极的卡有三路描述（阳 / 阴 / 阴阳），全部塞进卡面会溢出。卡组编辑因此改成「**简洁描述 + 详情介绍**」：
+
+- **卡面只显示 `CardDefinition.description_short`**（留空回落到 `description`），且描述里的**特殊名词加粗**（`CardSettings.description_bold_terms` → BBCode）。
+- 鼠标在卡上**停留约 0.3s**（`term_panel_show_delay`）后，才在**卡牌右侧紧贴着**竖向列出介绍框；移开立即隐藏。
+- **一个名词一块圆角矩形**：上方**居中**显示较大的名词，下方**左对齐**显示简介；框是不透明 `StyleBoxFlat`（颜色 / 边框 / 圆角 / 宽 / 字号全在 `DeckEditorSettings` 的 `term_panel_*` / `term_*_font_size`）。
+- 只列这张卡**当前显示的那条描述**里出现的名词，条目来自 `term_glossary`（注能、流血、灼烧、力量、残影、阴阳、五行……）。
+- 所有介绍框 `mouse_filter = IGNORE`，不挡点击；卡牌按钮本身**不再设置 `tooltip_text`**。

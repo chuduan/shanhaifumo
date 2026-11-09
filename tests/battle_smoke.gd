@@ -224,21 +224,38 @@ func _run_test() -> void:
 	assert(dual.secondary_energy_name() == "阳")
 	assert(dual.energy_of_kind(0) == 1 and dual.energy_of_kind(1) == 1)
 
-	# 分开提取：提取阳不动阴，反之亦然
+	# 分开提取：没有「阴阳无极」时，两种能量**不能同时**提取（决策 #137）
 	assert(dual.extract_point(1), "应能从阳里提取 1 点")
 	assert(dual.energy == 1 and dual.secondary_energy == 0, "提取阳不该动阴")
 	assert(dual.extracted_points() == 1 and dual.extracted_points_of_kind(1) == 1,
 		"已提取的点数应记在阳这一池")
 	assert(not dual.extract_point(1), "阳已经空了，不能再提取")
 	assert(dual.extract_point(0), "阴还有 1 点")
-	assert(dual.extracted_points_of_kind(0) == 1 and dual.extracted_points_of_kind(1) == 1,
-		"两池的待注入点数应分别记账")
+	assert(dual.extracted_points_of_kind(0) == 1 and dual.extracted_points_of_kind(1) == 0,
+		"没有「阴阳无极」时，提取阴应先退回已提取的阳")
+	assert(dual.secondary_energy == 1 and dual.energy == 0, "退回的阳应回到阳池")
 
 	# 放回：只退还给对应那一池
-	assert(dual.cancel_extraction(1), "应能把阳的 1 点放回")
-	assert(dual.secondary_energy == 1 and dual.energy == 0, "放回阳不该给阴加能量")
-	assert(dual.extracted_points_of_kind(1) == 0, "阳的待注入点数应清零")
-	assert(not dual.cancel_extraction(1), "阳已经没有待注入的点数了")
+	assert(dual.cancel_extraction(0), "应能把阴的 1 点放回")
+	assert(dual.extracted_points_of_kind(0) == 0, "阴的待注入点数应清零")
+	assert(not dual.cancel_extraction(0), "阴已经没有待注入的点数了")
+
+	# 带「阴阳无极」时可以同时提取两种能量
+	var dual_deck := DeckDefinition.new()
+	dual_deck.deck_id = "wuji"
+	dual_deck.entries = []
+	var dual_entry := DeckEntryDefinition.new()
+	dual_entry.card = load("res://data/cards/qian.tres")
+	dual_entry.count = 1
+	dual_deck.entries.append(dual_entry)
+	dual_deck.passive_card = load("res://data/cards/yinyangwuji.tres")
+	var dual_passive := Battle.new()
+	assert(dual_passive.start(wuji, PackedStringArray(), -1, dual_deck))
+	assert(dual_passive.extract_point(1) and dual_passive.extract_point(0),
+		"带「阴阳无极」时应能同时提取阴与阳")
+	assert(dual_passive.extracted_points_of_kind(0) == 1
+		and dual_passive.extracted_points_of_kind(1) == 1,
+		"两池的待注入点数应分别记账")
 
 	# ---- 「能量枯竭」（决策 #105）：层数 = 本回合还能打几张 ----
 	assert(dual.has_energy_depletion(), "配了出牌数的角色应带能量枯竭")

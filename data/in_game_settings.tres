@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="InGameSettings" load_steps=104 format=3]
+[gd_resource type="Resource" script_class="InGameSettings" load_steps=106 format=3]
 
 [ext_resource type="Script" path="res://scripts/in_game_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/hud_slot_definition.gd" id="2_hud_slot"]
@@ -486,6 +486,22 @@ description = "你目前处于土状态。"
 icon_texture = ExtResource("58_state_five_elements_earth")
 category = 2
 
+[sub_resource type="Resource" id="StateIcon_earth_metal"]
+script = ExtResource("28_indicator")
+indicator_id = "earth_metal"
+display_name = "土生金"
+description = "金之力使你获得5%伤害增幅。"
+icon_texture = ExtResource("40_state_strength")
+category = 0
+
+[sub_resource type="Resource" id="StateIcon_metal_water"]
+script = ExtResource("28_indicator")
+indicator_id = "metal_water"
+display_name = "金生水"
+description = "水之力使你获得5%受伤减免。"
+icon_texture = ExtResource("39_state_damage_reduction")
+category = 0
+
 [resource]
 script = ExtResource("1_settings")
 background_texture = ExtResource("3_stage_background")
@@ -513,7 +529,7 @@ enemy_health_bar_fill_color = Color(0.701961, 0.14902, 0.12549, 1)
 enemy_health_bar_text_color = Color(0.968627, 0.945098, 0.909804, 1)
 enemy_health_bar_border_width = 1
 enemy_health_bar_font_size = 16
-status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_damage_reduction"), SubResource("StateIcon_attribute_buff"), SubResource("StateIcon_origin_flow_attack"), SubResource("StateIcon_origin_flow_defense"), SubResource("StateIcon_five_calamities"), SubResource("StateIcon_energy_depletion"), SubResource("StateIcon_strength"), SubResource("StateIcon_agility"), SubResource("StateIcon_temporary_strength"), SubResource("StateIcon_temporary_agility"), SubResource("StateIcon_powerless"), SubResource("StateIcon_fragile"), SubResource("StateIcon_shield_break"), SubResource("StateIcon_stat_reduction"), SubResource("StateIcon_thorns"), SubResource("StateIcon_burn"), SubResource("StateIcon_yin_yang_yang"), SubResource("StateIcon_yin_yang_yin"), SubResource("StateIcon_five_elements_metal"), SubResource("StateIcon_five_elements_wood"), SubResource("StateIcon_five_elements_water"), SubResource("StateIcon_five_elements_fire"), SubResource("StateIcon_five_elements_earth")])
+status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_damage_reduction"), SubResource("StateIcon_attribute_buff"), SubResource("StateIcon_origin_flow_attack"), SubResource("StateIcon_origin_flow_defense"), SubResource("StateIcon_five_calamities"), SubResource("StateIcon_energy_depletion"), SubResource("StateIcon_strength"), SubResource("StateIcon_agility"), SubResource("StateIcon_temporary_strength"), SubResource("StateIcon_temporary_agility"), SubResource("StateIcon_powerless"), SubResource("StateIcon_fragile"), SubResource("StateIcon_shield_break"), SubResource("StateIcon_stat_reduction"), SubResource("StateIcon_thorns"), SubResource("StateIcon_burn"), SubResource("StateIcon_yin_yang_yang"), SubResource("StateIcon_yin_yang_yin"), SubResource("StateIcon_five_elements_metal"), SubResource("StateIcon_five_elements_wood"), SubResource("StateIcon_five_elements_water"), SubResource("StateIcon_five_elements_fire"), SubResource("StateIcon_five_elements_earth"), SubResource("StateIcon_earth_metal"), SubResource("StateIcon_metal_water")])
 intent_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("IntentIcon_attack"), SubResource("IntentIcon_defense"), SubResource("IntentIcon_buff"), SubResource("IntentIcon_debuff"), SubResource("IntentIcon_stun")])
 status_icon_size = Vector2(32, 32)
 status_icon_gap = 8.0
@@ -598,3 +614,11 @@ hud_hint_color = Color(0.929412, 0.85098, 0.658824, 1)
 hud_hint_bottom_margin = 6.0
 hud_hint_height = 24.0
 end_turn_disabled_hint_text = "后续阶段尚未配置"
+status_tip_color = Color(0.16, 0.15, 0.13, 0.96)
+status_tip_border_color = Color(0.72, 0.64, 0.5, 1)
+status_tip_corner_radius = 12
+status_tip_width = 220.0
+status_tip_name_font_size = 20
+status_tip_desc_font_size = 14
+status_tip_text_color = Color(0.94, 0.9, 0.82, 1)
+status_tip_offset = 8.0

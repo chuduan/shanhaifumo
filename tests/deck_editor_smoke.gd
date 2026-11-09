@@ -55,8 +55,8 @@ func _run_test() -> void:
 		"li": "阳·燎原：对所有敌人造成3点伤害；每注入1点阳，额外造成1点伤害并附加1层灼烧。阴·灼魂：对目标造成4点伤害，并引爆目标身上的灼烧，每层灼烧额外造成1点伤害；每注入1点阴，额外造成1点伤害，且每层灼烧额外造成1点伤害。阴阳·离明焚曜：对所有敌人造成4点伤害，并施加3层灼烧；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外造成1点伤害，并额外施加1层灼烧。",
 		"gen": "阳·五岳：获得30%伤害减免，并获得5点护盾；每注入1点阳，额外获得5%伤害减免和1点护盾。阴·闭阙：减少目标30%伤害；每注入1点阴，额外减少5%，达到1点可让小怪眩晕1回合，达到3点可让精英怪眩晕1回合，达到4点可让BOSS眩晕1回合。阴阳·艮岳封关：获得20%伤害减免，和20%最大生命值护盾（此护盾可跨回合保留）；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外获得5%伤害减免和5%最大生命值护盾。",
 		"dui": "阳·幻泽：本回合根据目标意图夺取目标20%攻击或防御；每注入1点阳，额外夺取10%。阴·泽困：减少目标10%属性，持续3回合；每注入1点阴，额外减少5%。阴阳·泽韵凝和：随机消除2层自身的负面buff，每消除1层，回复5点生命值；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外消除1层负面buff。",
-		"yinyangwuji": "被动卡；若调用能量与八卦属性相合，则额外增强25%，若调用能量相反，则额外返还50%另一种能量。且允许同时调用两种能量转为新技能，若同时调用阴阳则不触发属性相合或相反效果。",
-		"daohewuxing": "被动卡；若上一张打出的卡的五行生当前打出卡的五行，触发当前卡对应五行效果；生木：减少3点污染值；生火：对随机目标造成5点伤害；生土：获得5点护盾；生金：获得5%伤害增幅，持续2回合；生水：获得5%伤害减免，持续2回合",
+		"yinyangwuji": "允许同时调用阴与阳。若只调用一种且与卡牌属性相合则增强25%卡牌效果，相反则额外返还50%另一种能量。",
+		"daohewuxing": "若连续打出的两张卡牌存在相生关系，触发特殊效果；水生木：减少3点污染值；木生火：对随机目标造成5点伤害；火生土：获得5点护盾；土生金：获得5%伤害增幅，持续2回合；金生水：获得5%伤害减免，持续2回合。",
 	}
 	for card in settings.cards:
 		assert(card.description == expected_descriptions[card.card_id],
@@ -72,8 +72,12 @@ func _run_test() -> void:
 		assert(card_view != null, "卡组编辑中的每张卡都应使用 CardView")
 		assert(card_view.get_node("Title").text == definition.display_name,
 			"卡牌选择界面应显示每张卡的名称")
-		assert(card_view.get_node("Description").text == definition.description,
-			"卡牌选择界面应显示每张卡的描述")
+		var expected_short := definition.description_short
+		if expected_short.is_empty():
+			expected_short = definition.description
+		assert((card_view.get_node("Description") as RichTextLabel).get_parsed_text()
+			== expected_short,
+			"卡牌选择界面应显示每张卡的简化描述")
 		assert(card_view.get_node("Frame").texture == role.card_frame_texture_for(definition.frame_state()),
 			"卡牌选择界面应显示角色卡面")
 		visible_card_index += 1

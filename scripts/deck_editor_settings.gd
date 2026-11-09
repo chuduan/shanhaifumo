@@ -11,6 +11,24 @@ class_name DeckEditorSettings
 @export var scroll_thumb_hover_texture: Texture2D
 @export var scroll_thumb_pressed_texture: Texture2D
 
+@export_group("特殊名词介绍框")
+## 卡面里用到的特殊名词 → 解释。鼠标在卡上停留后，右侧会**一个名词一个圆角矩形**列出来（决策 #139）。
+@export var term_glossary: Dictionary[String, String] = {}
+## 悬停多久后才出现介绍框（秒）。
+@export var term_panel_show_delay: float = 0.3
+## 介绍框与卡牌右边缘的水平间距、竖排时两块之间的间距。
+@export var term_panel_offset: float = 10.0
+@export var term_panel_gap: float = 6.0
+## 每块介绍框的宽度（高度按内容自适应）。
+@export var term_panel_width: float = 240.0
+## 不透明圆角矩形的外观。
+@export var term_panel_color: Color = Color(0.16, 0.15, 0.13, 0.96)
+@export var term_panel_border_color: Color = Color(0.72, 0.64, 0.5, 1)
+@export var term_panel_corner_radius: int = 12
+@export var term_name_font_size: int = 22
+@export var term_desc_font_size: int = 15
+@export var term_panel_text_color: Color = Color(0.94, 0.9, 0.82, 1)
+
 @export_group("布局")
 @export var panel_rect: Rect2 = Rect2(100, 70, 1460, 900)
 @export var viewport_rect: Rect2 = Rect2(32, 72, 1300, 800)

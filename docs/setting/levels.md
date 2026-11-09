@@ -7,26 +7,31 @@
 奇遇事件的完整内容见 [`events/lushu.md`](events/lushu.md)；后续奇遇文档统一放在 `events/` 目录。
 
 ```text
+龙隐竹林
 level0-1: ;
 level0-2: ;
 level0-3: ;
 level0-4: ;
 level0-5: ;
+青丘密林
 level1-1: 长右+长右;
 level1-2: 长右+猾褢;
 level1-3: 蛊雕;
 level1-4: 鹿蜀（lushu）;
 level1-5: ;
+风岩石林
 level2-1: ;
 level2-2: ;
 level2-3: ;
 level2-4: ;
 level2-5: ;
+泑泽水渊
 level3-1: ;
 level3-2: ;
 level3-3: ;
 level3-4: ;
 level3-5: ;
+枯山荒谷
 level4-1: ;
 level4-2: ;
 level4-3: ;
@@ -37,9 +42,4 @@ level5-2: ;
 level5-3: ;
 level5-4: ;
 level5-5: ;
-level6-1: ;
-level6-2: ;
-level6-3: ;
-level6-4: ;
-level6-5: ;
 ```

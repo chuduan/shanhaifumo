@@ -7,5 +7,6 @@ script = ExtResource("1_card")
 card_id = "yinyangwuji"
 role_id = "wuji"
 display_name = "阴阳无极"
-description = "被动卡；若调用能量与八卦属性相合，则额外增强25%，若调用能量相反，则额外返还50%另一种能量。且允许同时调用两种能量转为新技能，若同时调用阴阳则不触发属性相合或相反效果。"
+description_short = "允许同时提取阴与阳；能量与卡牌属性相合时卡牌效果 +25%，相反时返还 50% 另一种能量。"
+description = "允许同时调用阴与阳。若只调用一种且与卡牌属性相合则增强25%卡牌效果，相反则额外返还50%另一种能量。"
 is_passive = true

@@ -1,0 +1,19 @@
+# 统一行尾：文本文件一律 LF（决策 #142）。
+# 背景：HEAD 存的是 LF，但 Windows 编辑器/工具把工作区写成了 CRLF，
+# 导致每次 `git diff` 都像整文件重写、`git diff --check` 满屏 trailing whitespace。
+* text=auto eol=lf
+
+# 二进制资源：不做行尾转换、不做 diff
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ogg binary
+*.wav binary
+*.mp3 binary
+*.ttf binary
+*.otf binary
+*.ctex binary
+*.res binary
+*.scn binary

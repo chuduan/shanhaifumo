@@ -317,3 +317,15 @@ func find_hud_slot(slot_id: String) -> HudSlotDefinition:
 		if definition != null and definition.slot_id == slot_id:
 			return definition
 	return null
+
+@export_group("状态图标悬停简介")
+## 鼠标停在状态图标上时弹出的圆角矩形（决策 #139）：居中大名词 + 左对齐简介。
+@export var status_tip_color: Color = Color(0.16, 0.15, 0.13, 0.96)
+@export var status_tip_border_color: Color = Color(0.72, 0.64, 0.5, 1)
+@export var status_tip_corner_radius: int = 12
+@export var status_tip_width: float = 220.0
+@export var status_tip_name_font_size: int = 20
+@export var status_tip_desc_font_size: int = 14
+@export var status_tip_text_color: Color = Color(0.94, 0.9, 0.82, 1)
+@export var status_tip_offset: float = 8.0
+

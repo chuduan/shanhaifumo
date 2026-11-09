@@ -89,3 +89,9 @@
 - 角色贴图里 `yunlan_energy.png`（与奥义图案不同的另一个螺旋）**已作为「能量」图标接入**——战斗场景手牌区左下角的圆圈显示它（`energy_texture`）。`yunlan_ingame.png` 已作为**局内形象**接入（`ingame_texture`），`yunlan_ultimate.png` 同时用于角色选择界面的奥义按钮与战斗场景的奥义圆圈。
 - 卡组编辑入口已接通；奥义目标 / 行为仍未实现。角色选择与局内界面的细节见 [`05_ui_hud.md`](05_ui_hud.md) 的对应子文档。
 - **角色专属卡牌外框**：机制与接线都已就绪（`card_frame_textures` + `card_frame_texture_for()` + 兜底卡面 `default_cardframe_default.png`）；云岚是 `{"default": yunlan_cardframe_default.png}`，无极是 `{"yin" / "yang" / "neutral": ...}` 三张。`default` 是**卡面状态**，后续一个角色可以有多套卡面（`<role_id>_cardframe_<状态>.png`），见 [`05_ui_hud/card.md`](05_ui_hud/card.md)。无极的三态由**每张卡的阴阳标记**决定（决策 #112 / #113）。
+
+## 无极的能量图案与固定卡组（决策 #140）
+
+- `energy_texture` = `assets/textures/roles/wuji_energy.png`（整条阴阳鱼，透明背景，1280×1280；= 阴 / 阳两张分色图的严格合并、位置不变），**不套圆形遮罩**。
+- `energy_kind_textures` = [`wuji_energy_yin.png`, `wuji_energy_yang.png`]：已提取的阴 / 阳图标分别用这两条鱼。两张图是**重新拆分后的干净版本**（去水印 / 补洞 / 去噪，只在两鱼交界带做平滑），**1280×1280 同画布对齐、alpha 零重叠**；点击能量圆圈时按这两张图的 alpha（≥ 0.35）精确判定点在哪条鱼上（决策 #141，判定流程见 [`05_ui_hud/battle.md`](05_ui_hud/battle.md)）。
+- `fixed_active_cards = true`：卡组编辑里 8 张八卦卡**固定为选中**，玩家只能选被动卡。

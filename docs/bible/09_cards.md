@@ -46,7 +46,9 @@
 | `card_id` | 卡牌标识，同时用作引用键与资源文件名；蛇形小写（见 [`08_naming.md`](08_naming.md)） |
 | `role_id` | 所属角色标识 |
 | `display_name` | 卡面显示名 |
-| `description` | 卡面文字（效果说明）。**效果本身在 `effects` 里**；描述文字以 [`../setting/cards.md`](../setting/cards.md) 的「效果」原文为准（决策 #120）——不另行补写持续回合数、上限等附加说明，数值以实现与 `03_rules.md` 为准 |
+| `description` | 卡面文字（效果说明）。**效果本身在 `effects` 里**；描述文字以 [`../setting/cards.md`](../setting/cards.md) 的「效果」原文为准（决策 #120）——不另行补写持续回合数、上限等附加说明，数值以实现与 `03_rules.md` 为准。无极的卡把它当作**兜底描述** |
+| `description_short` | **简化描述**：卡组编辑里卡面只显示这一条（决策 #138），鼠标悬停时右侧弹出「特殊名词」介绍框；留空时回落到 `description` |
+| `description_yang` / `description_yin` / `description_both` | **无极专属**：只注入阳 / 只注入阴 / 阴阳同时注入时各自显示的卡面描述（决策 #137）。局内手牌按「当前要打出的那一路」取其中一条（`Battle.card_display_mode()` + `description_for_mode()`）；缺哪一条就回落到 `description` |
 | `effects` | **效果列表**（`CardEffectDefinition`），按数组顺序结算 |
 | `is_passive` | 是否为被动卡；被动卡不进入四个战斗牌堆 |
 | `polarity` | **无极专属**的阴阳标记（枚举 `Polarity`：`NONE` / `YIN` / `YANG`）。决定这张卡用哪张卡面（`yin` / `yang` / `neutral`），也是「未注入能量时按当前阴阳状态结算」的依据；**不写进 `description`**（决策 #112） |

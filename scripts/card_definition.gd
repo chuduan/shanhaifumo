@@ -15,8 +15,22 @@ class_name CardDefinition
 ## 卡面显示名。
 @export var display_name: String = ""
 
-## 卡面文字（效果说明）。
+## 卡面文字（效果说明）。**无极的卡用它作为「阴阳同时注入」或未标注时的默认描述**；
+## 云岚的卡只有这一条。
 @export var description: String = ""
+
+## **简化描述**：卡组编辑里卡面只显示这一条（决策 #138），鼠标悬停时右侧弹出特殊名词介绍框。
+## 留空时回落到 `description`。
+@export var description_short: String = ""
+
+## 无极的卡：**只注入阳**时的卡面描述（决策 #137）。
+@export var description_yang: String = ""
+
+## 无极的卡：**只注入阴**时的卡面描述（决策 #137）。
+@export var description_yin: String = ""
+
+## 无极的卡：**阴、阳同时注入**时的卡面描述（决策 #137）。
+@export var description_both: String = ""
 
 ## **效果列表**（见 [`CardEffectDefinition`]）。按数组顺序结算，固定在出牌阶段即时生效。
 ##
@@ -83,6 +97,20 @@ func is_placeholder() -> bool:
 ## 这张卡是否需要玩家选一个目标。
 func needs_target() -> bool:
 	return target != Target.NONE
+
+
+## 按**当前显示的那一路**取卡面描述（决策 #137）：`"yang"` / `"yin"` / `"both"` / `"default"`。
+## 缺哪一路就回落到 `description`。
+func description_for_mode(mode: String) -> String:
+	match mode:
+		"yang":
+			return description_yang if not description_yang.is_empty() else description
+		"yin":
+			return description_yin if not description_yin.is_empty() else description
+		"both":
+			return description_both if not description_both.is_empty() else description
+		_:
+			return description
 
 
 ## 这张卡的**卡面状态**：对应 `assets/textures/cards/<role_id>_cardframe_<状态>.png`。

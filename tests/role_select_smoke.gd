@@ -61,7 +61,8 @@ func _run_test() -> void:
 	assert(wuji.poster_texture == null, "无极还没有海报，应回落到兜底底图")
 	assert(wuji.ultimate_texture == null and wuji.ultimate_name.is_empty(),
 		"无极的奥义还待定")
-	assert(wuji.energy_texture == null, "无极还没有能量图案")
+	assert(wuji.energy_texture != null, "无极的能量图案应是整条阴阳鱼（决策 #140）")
+	assert(wuji.energy_kind_textures.size() == 2, "无极应有阴 / 阳两条鱼的图标")
 	assert(not wuji.card_frame_textures.is_empty(), "无极已有自己的卡牌卡面")
 	assert(wuji.deck == null, "无极还没有卡组")
 

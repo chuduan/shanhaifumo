@@ -13,6 +13,11 @@ var _selected_active_ids: Array[String] = []
 var _card_buttons: Dictionary = {}
 
 var _panel: TextureRect
+## 悬停卡牌后出现的「特殊名词」介绍框：一个名词一个圆角矩形（决策 #139）。
+var _term_timer: Timer
+var _term_panels: Array[PanelContainer] = []
+var _pending_term_button: TextureButton
+var _pending_term_card: CardDefinition
 var _selection_label: Label
 var _confirm_button: Button
 var _viewport: Control
@@ -43,6 +48,7 @@ func _ready() -> void:
 	_build_scroll_view()
 	_build_scrollbar()
 	_build_action_buttons()
+	_build_term_layer()
 	_load_current_selection()
 	_build_card_content()
 	_refresh_selection()
@@ -86,8 +92,12 @@ func selected_passive_count() -> int:
 ## 选择是否已满足卡组要求：被动卡正好 `required_passive_count` 张、
 ## 非被动卡正好 `target_active_card_count` 种。
 func is_selection_complete() -> bool:
-	return selected_passive_count() == deck_editor_settings.required_passive_count \
-		and _selected_active_ids.size() == required_active_card_count()
+	if selected_passive_count() != deck_editor_settings.required_passive_count:
+		return false
+	# 主动卡固定的角色（无极）：卡池里的非被动卡恒为选中，不需要玩家凑数（决策 #140）
+	if _role != null and _role.fixed_active_cards:
+		return true
+	return _selected_active_ids.size() == required_active_card_count()
 
 
 func get_scroll_offset() -> float:
@@ -112,6 +122,9 @@ func toggle_card(card: CardDefinition) -> bool:
 			_selected_passive = card
 		_refresh_selection()
 		return true
+	if _role != null and _role.fixed_active_cards:
+		# 主动卡固定：点击不改变选择（决策 #140）
+		return false
 	if _selected_active_ids.has(card.card_id):
 		_selected_active_ids.erase(card.card_id)
 		_refresh_selection()
@@ -238,6 +251,110 @@ func _build_panel() -> void:
 	add_child(_selection_label)
 
 
+## 悬停卡牌时的「特殊名词」介绍：**每个名词一个圆角矩形**，居中大名词 + 左对齐简介；
+## 悬停约 0.3s 后才出现，并紧贴卡牌右侧竖向排列（决策 #139）。
+func _build_term_layer() -> void:
+	_term_timer = Timer.new()
+	_term_timer.name = "TermPanelTimer"
+	_term_timer.one_shot = true
+	_term_timer.wait_time = maxf(deck_editor_settings.term_panel_show_delay, 0.01)
+	_term_timer.timeout.connect(_populate_term_panels)
+	add_child(_term_timer)
+
+
+func _on_card_hover_start(button: TextureButton, card: CardDefinition) -> void:
+	_pending_term_button = button
+	_pending_term_card = card
+	_clear_term_panels()
+	_term_timer.start(maxf(deck_editor_settings.term_panel_show_delay, 0.01))
+
+
+func _on_card_hover_end() -> void:
+	if _term_timer != null:
+		_term_timer.stop()
+	_pending_term_button = null
+	_pending_term_card = null
+	_clear_term_panels()
+
+
+func _clear_term_panels() -> void:
+	for panel in _term_panels:
+		if is_instance_valid(panel):
+			panel.queue_free()
+	_term_panels.clear()
+
+
+## 计时到了才真正铺开介绍框。
+func _populate_term_panels() -> void:
+	_clear_term_panels()
+	if _pending_term_card == null or _pending_term_button == null:
+		return
+	var text := _pending_term_card.description_short
+	if text.is_empty():
+		text = _pending_term_card.description
+	var terms: Array[String] = []
+	for term in deck_editor_settings.term_glossary.keys():
+		if term.length() >= 2 and text.contains(term):
+			terms.append(term)
+	if terms.is_empty():
+		return
+	var card_rect := _pending_term_button.get_global_rect()
+	var x := card_rect.end.x + deck_editor_settings.term_panel_offset
+	var y := card_rect.position.y
+	for term in terms:
+		var panel := _create_term_panel(term, deck_editor_settings.term_glossary[term])
+		panel.position = Vector2(x, y) - global_position
+		add_child(panel)
+		panel.size = panel.get_combined_minimum_size()
+		panel.move_to_front()
+		_term_panels.append(panel)
+		y += panel.size.y + deck_editor_settings.term_panel_gap
+
+
+## 单个名词的圆角矩形：上方居中大名词，下方左对齐简介。
+func _create_term_panel(term: String, description: String) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = deck_editor_settings.term_panel_color
+	style.set_corner_radius_all(deck_editor_settings.term_panel_corner_radius)
+	style.border_width_left = 2
+	style.border_width_top = 2
+	style.border_width_right = 2
+	style.border_width_bottom = 2
+	style.border_color = deck_editor_settings.term_panel_border_color
+	style.content_margin_left = 14.0
+	style.content_margin_right = 14.0
+	style.content_margin_top = 10.0
+	style.content_margin_bottom = 10.0
+	panel.add_theme_stylebox_override("panel", style)
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 6)
+	panel.add_child(box)
+	var name_label := Label.new()
+	name_label.text = term
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.add_theme_font_size_override("font_size",
+		deck_editor_settings.term_name_font_size)
+	name_label.add_theme_color_override("font_color",
+		deck_editor_settings.term_panel_text_color)
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(name_label)
+	var desc_label := Label.new()
+	desc_label.text = description
+	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	desc_label.custom_minimum_size = Vector2(deck_editor_settings.term_panel_width, 0)
+	desc_label.add_theme_font_size_override("font_size",
+		deck_editor_settings.term_desc_font_size)
+	desc_label.add_theme_color_override("font_color",
+		deck_editor_settings.term_panel_text_color)
+	desc_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(desc_label)
+	return panel
+
+
 func _build_scroll_view() -> void:
 	_viewport = Control.new()
 	_viewport.name = "CardViewport"
@@ -336,6 +453,13 @@ func _load_current_selection() -> void:
 	if deck.passive_card != null and deck.passive_card.is_passive \
 			and _cards_by_id.has(deck.passive_card.card_id):
 		_selected_passive = deck.passive_card
+	if _role != null and _role.fixed_active_cards:
+		# 固定主动卡：卡池里所有非被动卡一律选中，玩家不可改（决策 #140）
+		for card in _cards_by_id.values():
+			if card != null and not card.is_passive \
+					and not _selected_active_ids.has(card.card_id):
+				_selected_active_ids.append(card.card_id)
+		return
 	for entry in deck.entries:
 		if entry == null or entry.card == null or entry.card.is_passive \
 				or not _cards_by_id.has(entry.card.card_id):
@@ -405,9 +529,10 @@ func _create_card_button(card: CardDefinition) -> TextureButton:
 	button.ignore_texture_size = true
 	button.stretch_mode = TextureButton.STRETCH_SCALE
 	button.size = deck_editor_settings.card_display_size
-	button.tooltip_text = "%s\n%s" % [card.display_name, card.description]
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	button.pressed.connect(_on_card_pressed.bind(card))
+	button.mouse_entered.connect(_on_card_hover_start.bind(button, card))
+	button.mouse_exited.connect(_on_card_hover_end)
 	_card_buttons[card.card_id] = button
 
 	var card_view := deck_editor_settings.card_scene.instantiate() as CardView
@@ -418,7 +543,11 @@ func _create_card_button(card: CardDefinition) -> TextureButton:
 	card_view.scale = Vector2.ONE * deck_editor_settings.card_scale
 	card_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(card_view)
-	card_view.show_card(card, _role.card_frame_texture_for(card.frame_state()))
+	var short_description := card.description_short
+	if short_description.is_empty():
+		short_description = card.description
+	card_view.show_card(card, _role.card_frame_texture_for(card.frame_state()),
+		short_description)
 
 	var mark := TextureRect.new()
 	mark.name = "SelectionMark"

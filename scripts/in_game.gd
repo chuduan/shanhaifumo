@@ -28,6 +28,8 @@ const ENERGY_SLOT_ID := "EnergyButton"
 const SECONDARY_ENERGY_SLOT_ID := "SecondaryEnergyButton"
 ## 奥义圆圈的 `slot_id`。
 const ULTIMATE_SLOT_ID := "UltimateButton"
+## 阴阳鱼点击命中判定：分色贴图该像素的 alpha 达到这个值才算点在鱼身上（决策 #140）。
+const ENERGY_KIND_ALPHA_THRESHOLD := 0.35
 ## 右上角切换敌人血条显示的 `slot_id`。
 const ENEMY_HEALTH_BAR_SLOT_ID := "EnemyHealthBarButton"
 ## 一关完成或战败后返回地图界面。
@@ -44,6 +46,14 @@ var _enemies: Control
 var _enemy_states: Array[BattleEnemyState] = []
 var _show_all_enemy_health_bars: bool = false
 var _badge: Control
+## 状态图标悬停简介（圆角矩形，决策 #139）。
+## 无极：能量显示成一整条阴阳鱼，点阴鱼 / 阳鱼分别提取（决策 #140）。
+var _energy_pair_mode: bool = false
+## 阴阳鱼的分色贴图缓存：[0] = 阴，[1] = 阳；角色切换时清空，点击时懒加载。
+var _energy_pair_kind_images: Array[Image] = []
+var _status_tip: PanelContainer
+var _status_tip_name: Label
+var _status_tip_desc: Label
 var _badge_silhouette: TextureRect
 var _badge_value: Label
 ## 按 `slot_id` 索引的 HUD 按钮，用于按角色换图案（能量 / 奥义）与刷新数字。
@@ -293,9 +303,6 @@ func _refresh_enemy_displays() -> void:
 		_refresh_enemy_health_bar(enemy, enemy_state)
 		_refresh_enemy_status_icons(enemy, enemy_state)
 		_refresh_enemy_intent_display(enemy, enemy_state, index)
-		enemy.tooltip_text = "%s · 意图 %s · 生命 %d/%d · 护盾 %d" % [
-			enemy_state.behavior.get_display_name(), enemy_state.behavior.get_intent(),
-			enemy_state.health, enemy_state.definition.max_health, enemy_state.shield]
 	_refresh_enemy_health_bar_visibility(get_global_mouse_position())
 
 
@@ -454,8 +461,6 @@ func _refresh_enemy_intent_display(enemy: Control, enemy_state: BattleEnemyState
 	if action.intent_type == EnemyCombatAction.IntentType.STUN:
 		display_name = definition.display_name
 		description = definition.description
-	intent.tooltip_text = "%s\n%s" % [
-		display_name, description]
 	value.text = _battle.enemy_intent_display_value(enemy_index)
 
 
@@ -513,6 +518,10 @@ func _refresh_player_status_icons() -> void:
 		active.append({"id": "thorns", "count": _battle.event_thorns})
 	if _battle.player_agility > 0:
 		active.append({"id": "agility", "count": _battle.player_agility})
+	if _battle.earth_metal_turns > 0:
+		active.append({"id": "earth_metal", "count": _battle.earth_metal_turns})
+	if _battle.metal_water_turns > 0:
+		active.append({"id": "metal_water", "count": _battle.metal_water_turns})
 	# 无极的两个标记状态：只有「有两种能量」的角色才有（云岚没有）
 	if _current_role != null and not _current_role.secondary_energy_name.is_empty():
 		active.append({
@@ -604,13 +613,81 @@ func _refresh_indicator_column(container: Control,
 		container.add_child(icon)
 
 
+## 状态图标的悬停简介：圆角矩形 + 居中大名词 + 左对齐简介（决策 #139）。
+func _show_status_tip(definition: CombatIndicatorDefinition, icon: Control) -> void:
+	if _status_tip == null:
+		_build_status_tip()
+	if _status_tip == null or definition == null:
+		return
+	_status_tip_name.text = definition.display_name
+	_status_tip_desc.text = definition.description
+	_status_tip.visible = true
+	_status_tip.size = _status_tip.get_combined_minimum_size()
+	var rect := icon.get_global_rect()
+	var target := Vector2(rect.end.x + in_game_settings.status_tip_offset,
+		rect.position.y)
+	target.x = minf(target.x, size.x - _status_tip.size.x)
+	target.y = clampf(target.y, 0.0, size.y - _status_tip.size.y)
+	_status_tip.position = target - global_position
+	_status_tip.move_to_front()
+
+
+func _hide_status_tip() -> void:
+	if _status_tip != null:
+		_status_tip.visible = false
+
+
+func _build_status_tip() -> void:
+	_status_tip = PanelContainer.new()
+	_status_tip.name = "StatusTip"
+	_status_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = in_game_settings.status_tip_color
+	style.set_corner_radius_all(in_game_settings.status_tip_corner_radius)
+	style.border_width_left = 2
+	style.border_width_top = 2
+	style.border_width_right = 2
+	style.border_width_bottom = 2
+	style.border_color = in_game_settings.status_tip_border_color
+	style.content_margin_left = 14.0
+	style.content_margin_right = 14.0
+	style.content_margin_top = 10.0
+	style.content_margin_bottom = 10.0
+	_status_tip.add_theme_stylebox_override("panel", style)
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 6)
+	_status_tip.add_child(box)
+	_status_tip_name = Label.new()
+	_status_tip_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status_tip_name.add_theme_font_size_override("font_size",
+		in_game_settings.status_tip_name_font_size)
+	_status_tip_name.add_theme_color_override("font_color",
+		in_game_settings.status_tip_text_color)
+	_status_tip_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_status_tip_name)
+	_status_tip_desc = Label.new()
+	_status_tip_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status_tip_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_status_tip_desc.custom_minimum_size = Vector2(in_game_settings.status_tip_width, 0)
+	_status_tip_desc.add_theme_font_size_override("font_size",
+		in_game_settings.status_tip_desc_font_size)
+	_status_tip_desc.add_theme_color_override("font_color",
+		in_game_settings.status_tip_text_color)
+	_status_tip_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(_status_tip_desc)
+	_status_tip.visible = false
+	add_child(_status_tip)
+
+
 func _create_indicator_icon(definition: CombatIndicatorDefinition, count: int,
 		icon_size: Vector2, count_font_size: int) -> Control:
 	var indicator := Control.new()
 	indicator.name = "Status_%s" % definition.indicator_id
 	indicator.size = icon_size
 	indicator.mouse_filter = Control.MOUSE_FILTER_PASS
-	indicator.tooltip_text = "%s\n%s" % [definition.display_name, definition.description]
+	indicator.mouse_entered.connect(_show_status_tip.bind(definition, indicator))
+	indicator.mouse_exited.connect(_hide_status_tip)
 	var icon := _create_indicator_texture("Icon", icon_size)
 	icon.texture = definition.icon_texture
 	indicator.add_child(icon)
@@ -989,7 +1066,9 @@ func _refresh_hand_area() -> void:
 		card.position = positions[display_index]
 		_hand_area.add_child(card)
 		var definition: CardDefinition = cards[card_index]
-		card.show_card(definition, _frame_for_definition(definition))
+		var display_mode := _battle.card_display_mode(definition) if _battle != null else "default"
+		card.show_card(definition, _frame_for_definition(definition),
+			definition.description_for_mode(display_mode))
 		# 本回合的**出牌上限**已用满：手牌整体压淡，表示这一张现在打不出去（见 `max_cards_per_turn`）。
 		if _battle.is_playable() and not _battle.can_play_more_cards():
 			card.modulate = in_game_settings.disabled_modulate
@@ -1046,7 +1125,7 @@ func _create_discard_mark(card: CardView, card_index: int) -> TextureRect:
 	return mark
 
 
-## 鼠标悬浮：卡牌上浮并吸附已提取的炁；移出后卡牌与炁回到原位轨道。
+## 鼠标悬浮：卡牌上浮、**两侧卡牌向外让开**（避免被相邻卡压住），移出后全部归位（决策 #137）。
 func _on_hand_card_hover(entry: Dictionary, hovered: bool) -> void:
 	var node := entry.get("node") as CardView
 	if node == null:
@@ -1054,13 +1133,72 @@ func _on_hand_card_hover(entry: Dictionary, hovered: bool) -> void:
 	if node == _aimed_card_view or (_battle != null and _battle.aimed_card() != null):
 		return
 	var home: Vector2 = entry.get("home", Vector2.ZERO)
-	node.position = home - Vector2(0, in_game_settings.hand_hover_lift) if hovered else home
 	if hovered:
 		_hovered_card_view = node
+		_apply_hand_hover_push(node)
+		_tween_card_position(node, home - Vector2(0, in_game_settings.hand_hover_lift))
 	else:
 		if _hovered_card_view == node:
 			_hovered_card_view = null
+		_tween_card_position(node, home)
+		_restore_hand_positions()
 	_animate_extracted_energy_views_to_orbit()
+
+
+## 悬浮某张手牌时：把它的邻居向两侧推开，并把它提到最上层，保证不会被盖住。
+func _apply_hand_hover_push(hovered: CardView) -> void:
+	var count := _hand_cards.size()
+	if count <= 1:
+		return
+	var homes: Array[Vector2] = []
+	for entry in _hand_cards:
+		homes.append(entry.get("home", Vector2.ZERO))
+	var hovered_index := 0
+	for index in count:
+		if _hand_cards[index].get("node") == hovered:
+			hovered_index = index
+			break
+	var base_step := absf(homes[1].x - homes[0].x) if count > 1 else 0.0
+	var overlap := maxf(in_game_settings.hand_slot_size.x - base_step, 0.0)
+	var push := minf(overlap, 96.0)
+	var band_left := in_game_settings.hand_area_rect.position.x \
+		+ in_game_settings.hand_area_side_reserve
+	var band_right := in_game_settings.hand_area_rect.position.x \
+		+ in_game_settings.hand_area_rect.size.x \
+		- in_game_settings.hand_area_side_reserve
+	for index in count:
+		var entry := _hand_cards[index]
+		var node := entry.get("node") as CardView
+		if node == null or node == hovered:
+			continue
+		var target: Vector2 = entry.get("home", Vector2.ZERO)
+		target.x = target.x - push if index < hovered_index else target.x + push
+		target.x = clampf(target.x, band_left,
+			band_right - in_game_settings.hand_slot_size.x)
+		_tween_card_position(node, target)
+	_hand_area.move_child(hovered, _hand_area.get_child_count() - 1)
+
+
+## 取消悬浮后，其他手牌回到各自的基准位置。
+func _restore_hand_positions() -> void:
+	for entry in _hand_cards:
+		var node := entry.get("node") as CardView
+		if node == null or node == _hovered_card_view:
+			continue
+		_tween_card_position(node, entry.get("home", Vector2.ZERO))
+
+
+## 卡牌位置补间；重复调用时先停掉上一条补间，避免互相拉扯。
+func _tween_card_position(node: CardView, target: Vector2) -> void:
+	# 不能写成 get_meta("move_tween", null)：Godot 4 把 null 当成没给默认值，缺 key 会报 ERROR。
+	var previous: Tween = null
+	if node.has_meta("move_tween"):
+		previous = node.get_meta("move_tween") as Tween
+	if previous != null and previous.is_valid():
+		previous.kill()
+	var tween := node.create_tween()
+	tween.tween_property(node, "position", target, 0.12).set_trans(Tween.TRANS_QUAD)
+	node.set_meta("move_tween", tween)
 
 
 ## 手牌被点击：**先拿起**（浮到屏幕中央），再由下一次左键释放。
@@ -1215,8 +1353,12 @@ func _refresh_battle_hud() -> void:
 	_set_slot_label("DrawPile", str(sizes["draw"]))
 	_set_slot_label("DiscardPile", str(sizes["discard"]))
 	_set_slot_label("ExhaustPile", str(sizes["exhaust"]))
-	_set_slot_caption("EnergyButton", str(_battle.energy))
-	_set_slot_caption(SECONDARY_ENERGY_SLOT_ID, str(_battle.secondary_energy))
+	if _energy_pair_mode:
+		_set_slot_caption("EnergyButton", "阳：%d　阴：%d" % [
+			_battle.secondary_energy, _battle.energy])
+	else:
+		_set_slot_caption("EnergyButton", str(_battle.energy))
+		_set_slot_caption(SECONDARY_ENERGY_SLOT_ID, str(_battle.secondary_energy))
 	_refresh_secondary_energy_visibility()
 	_update_energy_button_tooltip()
 	var ultimate_button := _hud_buttons.get(ULTIMATE_SLOT_ID) as TextureButton
@@ -1233,6 +1375,10 @@ func _refresh_battle_hud() -> void:
 func _refresh_secondary_energy_visibility() -> void:
 	var button := _hud_buttons.get(SECONDARY_ENERGY_SLOT_ID) as TextureButton
 	if button == null:
+		return
+	# 阴阳鱼模式：阴 / 阳合成一张图，第二个圆圈不显示（决策 #140）
+	if _energy_pair_mode:
+		button.visible = false
 		return
 	button.visible = _battle != null and _battle.has_secondary_energy()
 
@@ -1327,6 +1473,8 @@ func _open_esc_menu() -> void:
 ## （`character_ultimate_texture` / `character_energy_texture`）；
 ## 再没有就回落到该元素自己的三态贴图（占位圆圈）。
 func _apply_role_icons(role: RoleDefinition) -> void:
+	_energy_pair_mode = role != null and not role.secondary_energy_name.is_empty()
+	_energy_pair_kind_images.clear()
 	for definition in in_game_settings.hud_slots:
 		if definition == null or definition.role_icon == HudSlotDefinition.RoleIcon.NONE:
 			continue
@@ -1338,6 +1486,15 @@ func _apply_role_icons(role: RoleDefinition) -> void:
 		var icon := _role_icon_texture(role, definition.role_icon)
 		if icon == null:
 			icon = _placeholder_icon_texture(definition.role_icon)
+		# 无极：整条阴阳鱼直接当能量图标（贴图自带透明背景，不需要圆形遮罩）
+		if _energy_pair_mode and definition.role_icon == HudSlotDefinition.RoleIcon.ENERGY \
+				and icon != null:
+			button.texture_normal = icon
+			button.texture_hover = icon
+			button.texture_pressed = icon
+			button.material = null
+			_refresh_icon_modulate(button)
+			continue
 		if icon == null:
 			button.texture_normal = definition.texture_normal
 			button.texture_hover = definition.texture_hover
@@ -1540,9 +1697,6 @@ func _show_unconfigured_stage(stage_number: int) -> void:
 func _refresh_pollution_value() -> void:
 	if _badge_value != null and _battle != null:
 		_badge_value.text = "%d/%d" % [_battle.pollution, _battle.pollution_max]
-		_badge.tooltip_text = "污染 %d/%d · 劳役 %d · 虚弱 %d" % [
-			_battle.pollution, _battle.pollution_max,
-			_battle.player_labor, _battle.player_weak_turns]
 		_refresh_player_status_icons()
 		if _enemies != null:
 			for index in mini(_enemy_states.size(), _enemies.get_child_count()):
@@ -1804,8 +1958,25 @@ func _sync_extracted_energy_views() -> void:
 		)
 		changed = true
 	if changed:
+		_apply_extracted_energy_kinds()
 		_animate_extracted_energy_views_to_orbit()
 	_update_extracted_energy_layer_visibility()
+
+
+## 阴阳鱼模式：每个已提取的图标换成对应的那条鱼（阴 / 阳），并去掉圆形遮罩（决策 #140）。
+func _apply_extracted_energy_kinds() -> void:
+	if not _energy_pair_mode or _current_role == null \
+			or _current_role.energy_kind_textures.size() < 2:
+		return
+	for index in _extracted_energy_views.size():
+		var view := _extracted_energy_views[index]
+		if view == null:
+			continue
+		var kind := _battle.extracted_kind_at(index) if _battle != null else 0
+		var texture := _current_role.energy_kind_textures[1 if kind == 1 else 0]
+		if texture != null:
+			view.texture = texture
+		view.material = null
 
 
 func _create_extracted_energy_view() -> TextureRect:
@@ -1821,7 +1992,7 @@ func _create_extracted_energy_view() -> TextureRect:
 	icon.stretch_mode = TextureRect.STRETCH_SCALE
 	icon.size = in_game_settings.extracted_energy_icon_size
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.material = _icon_mask()
+	icon.material = null if _energy_pair_mode else _icon_mask()
 	_extracted_energy_layer.add_child(icon)
 	icon.position = _energy_layer_position(_energy_button_center_global()) - icon.size / 2.0
 	return icon
@@ -2050,9 +2221,16 @@ func _cancel_aim() -> void:
 		_return_aimed_card_to_hand()
 		_animate_extracted_energy_views_to_orbit()
 	else:
-		if not _battle.cancel_extraction():
+		# 未瞄准时右键：**两种能量一次性全部退回**（决策 #137）
+		var returned := false
+		while _battle.cancel_extraction(0):
+			returned = true
+		while _battle.cancel_extraction(1):
+			returned = true
+		if not returned:
 			return
 		_sync_extracted_energy_views()
+		_refresh_energy_gesture_hud()
 	_snapped_enemy = null
 	_refresh_battle_hud()
 
@@ -2125,6 +2303,9 @@ func _aimed_card_center_global() -> Vector2:
 ## - 双击：一次性提取 / 放回**全部**
 ## `kind` 由信号绑定传入：0 = 主能量圆圈，1 = 第二种能量圆圈（两池分开计数，各管各的）。
 func _on_energy_button_input(event: InputEvent, kind: int = 0) -> void:
+	if _energy_pair_mode:
+		_handle_energy_pair_input(event)
+		return
 	var button := event as InputEventMouseButton
 	if button == null:
 		return
@@ -2142,6 +2323,90 @@ func _on_energy_button_input(event: InputEvent, kind: int = 0) -> void:
 			_begin_energy_gesture(button.button_index, kind)
 		return
 	_finish_energy_gesture(button.button_index, kind)
+
+
+## 阴阳鱼：左键点哪条鱼就提取哪种能量，双击取空；右键一次把两池全部退回（决策 #140）。
+func _handle_energy_pair_input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button == null or _battle == null:
+		return
+	if button.button_index == MOUSE_BUTTON_RIGHT:
+		if not button.pressed:
+			return
+		var refunded := false
+		while _battle.cancel_extraction(0):
+			refunded = true
+		while _battle.cancel_extraction(1):
+			refunded = true
+		if refunded:
+			_refresh_battle_hud()
+		get_viewport().set_input_as_handled()
+		return
+	if button.button_index != MOUSE_BUTTON_LEFT or not button.pressed:
+		return
+	if _battle.aimed_card() != null:
+		return
+	var pair_kind := _energy_pair_kind_at(button.position)
+	if button.double_click:
+		while _battle.extract_point(pair_kind):
+			pass
+	else:
+		_battle.extract_point(pair_kind)
+	_refresh_battle_hud()
+	get_viewport().set_input_as_handled()
+
+
+## 点在阴阳鱼的哪个位置：按阴 / 阳两张**分色贴图**在同一像素的 alpha 精确判定（决策 #140）。
+## 先判阴（kind 0），再判阳（kind 1）；两张都没覆盖到（点在透明处）时回落到阴。
+func _energy_pair_kind_at(local_position: Vector2) -> int:
+	var button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
+	if button == null:
+		return 0
+	_ensure_energy_pair_kind_images()
+	if _energy_pair_kind_images.is_empty():
+		return 0
+	for kind in [0, 1]:
+		if _energy_pair_kind_alpha_at(kind, local_position, button.size):
+			return kind
+	return 0
+
+
+## 缓存阴 / 阳两张分色贴图的 `Image`（[0] = 阴，[1] = 阳）；角色切换时由
+## `_apply_role_icons()` 清空。没有分色贴图时保持空数组，点击回落到阴。
+func _ensure_energy_pair_kind_images() -> void:
+	if not _energy_pair_kind_images.is_empty():
+		return
+	if _current_role == null or _current_role.energy_kind_textures.is_empty():
+		return
+	_energy_pair_kind_images.resize(_current_role.energy_kind_textures.size())
+	for index in _current_role.energy_kind_textures.size():
+		var texture := _current_role.energy_kind_textures[index]
+		if texture == null:
+			continue
+		_energy_pair_kind_images[index] = texture.get_image()
+
+
+## 把点击的**局部**坐标换算到分色贴图的像素，返回该像素 alpha 是否达到命中阈值。
+## 贴图按按钮矩形整体缩放（与 TextureButton 的显示一致），所以用比例换算而不是平移。
+func _energy_pair_kind_alpha_at(kind: int, local_position: Vector2,
+		button_size: Vector2) -> bool:
+	if kind < 0 or kind >= _energy_pair_kind_images.size():
+		return false
+	var image: Image = _energy_pair_kind_images[kind]
+	if image == null:
+		return false
+	var image_width := image.get_width()
+	var image_height := image.get_height()
+	if image_width <= 0 or image_height <= 0:
+		return false
+	var ratio := Vector2(local_position.x / maxf(button_size.x, 1.0),
+		local_position.y / maxf(button_size.y, 1.0))
+	if ratio.x < 0.0 or ratio.y < 0.0 or ratio.x > 1.0 or ratio.y > 1.0:
+		return false
+	var pixel := Vector2i(
+		clampi(int(ratio.x * float(image_width)), 0, image_width - 1),
+		clampi(int(ratio.y * float(image_height)), 0, image_height - 1))
+	return image.get_pixelv(pixel).a >= ENERGY_KIND_ALPHA_THRESHOLD
 
 
 ## 鼠标当前停在哪个能量圆圈上：0 / 1 = 对应的那一池，-1 = 都不在。
@@ -2207,6 +2472,20 @@ func _extract_or_return_step(extract: bool, kind: int = 0) -> bool:
 func _refresh_energy_gesture_hud() -> void:
 	_sync_extracted_energy_views()
 	_refresh_player_status_icons()
+	_refresh_hand_descriptions()
+
+
+## 提取 / 退还能量后，手牌描述按**当前要打出的那一路**刷新（阴 / 阳 / 阴阳，见决策 #137）。
+func _refresh_hand_descriptions() -> void:
+	if _battle == null:
+		return
+	for entry in _hand_cards:
+		var node := entry.get("node") as CardView
+		var definition := entry.get("card") as CardDefinition
+		if node == null or definition == null:
+			continue
+		node.set_description(
+			definition.description_for_mode(_battle.card_display_mode(definition)))
 	_set_slot_caption(ENERGY_SLOT_ID, str(_battle.energy))
 	_set_slot_caption(SECONDARY_ENERGY_SLOT_ID, str(_battle.secondary_energy))
 	_update_energy_button_tooltip()

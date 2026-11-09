@@ -31,11 +31,17 @@ class_name CardSettings
 ## 描述区（卡面内坐标）。文字自动换行、从顶部开始排。
 @export var description_rect: Rect2 = Rect2(12, 40, 196, 268)
 ## 描述字号。
-@export var description_font_size: int = 16
+@export var description_font_size: int = 18
+## 描述的行距（像素）。负数收紧行距，正数拉开；RichTextLabel 的 `line_separation`。
+@export var description_line_spacing: int = -2
 ## 描述文字色。默认墨色。
 @export var description_color: Color = Color("#2F2B26")
 ## 描述文字的水平对齐。默认居中；换成左对齐只改这一项。
 @export var description_alignment: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER
+
+@export_group("描述里的特殊名词")
+## 这些词在卡面描述里会**加粗**显示（决策 #139）。只放多字词，不要放单个「阴 / 阳」之类的字。
+@export var description_bold_terms: PackedStringArray = PackedStringArray()
 
 @export_group("五行大字")
 ## 五行大字的区域（卡面内坐标），文字在其中居中。**只有无极的卡**有这一层（决策 #112）；

@@ -11,7 +11,7 @@
 | 外框 | `Frame` | 铺满整张卡面 `(0, 0) 220×320` |
 | 五行大字 | `ElementGlyph` | `(0, 70) 220×180`，文字居中；字号 120、墨色 alpha 0.15（参数在 `CardSettings`）；**仅无极的卡**有这层（决策 #112） |
 | 名称 | `Title` | `(4, 0) 212×34`，**横向与纵向都居中** |
-| 描述 | `Description` | `(12, 40) 196×268`，自动换行、从顶部排、默认居中 |
+| 描述 | `Description` | `(12, 40) 196×268`，**`RichTextLabel`**（BBCode）、自动换行、从顶部排、默认居中；字号 17、行距 -2（`CardSettings.description_font_size` / `CardSettings.description_line_spacing`，后者覆盖 `RichTextLabel` 的 `line_separation`）；`CardSettings.description_bold_terms` 里的**特殊名词会加粗**（决策 #139 / #141） |
 
 - **卡面状态**：`assets/textures/cards/<role_id>_cardframe_<状态>.png`。云岚只有 `default`；**无极按每张卡的阴阳**取 `yin` / `yang`，没有阴阳标记的被动牌用 `neutral`（决策 #112）。同一角色的多套卡面只是同一套布局换图，几何不变。角色侧是 `RoleDefinition.card_frame_textures`（状态 → 贴图）与 `card_frame_texture_for()`（查不到回落 `default`，再没有就回落兜底卡面）。
 - **阴阳 / 五行不进描述文字**：阴阳体现在卡面状态，五行体现在 `ElementGlyph` 那枚大字上；`CardDefinition.description` 只写效果（决策 #112）。
