@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="InGameSettings" load_steps=114 format=3]
+[gd_resource type="Resource" script_class="InGameSettings" load_steps=130 format=3]
 
 [ext_resource type="Script" path="res://scripts/in_game_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/hud_slot_definition.gd" id="2_hud_slot"]
@@ -62,6 +62,15 @@
 [ext_resource type="Texture2D" path="res://assets/textures/state/five_elements_water.svg" id="56_state_five_elements_water"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/five_elements_fire.svg" id="57_state_five_elements_fire"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/five_elements_earth.svg" id="58_state_five_elements_earth"]
+
+[ext_resource type="Texture2D" path="res://assets/textures/state/huangshang.svg" id="59_state_huangshang"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/stored_blood.svg" id="60_state_stored_blood"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/water_mirror.svg" id="61_state_water_mirror"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/shenming.svg" id="62_state_shenming"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/hidden_dragon_guard.svg" id="63_state_hidden_dragon_guard"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/hidden_dragon_attack.svg" id="64_state_hidden_dragon_attack"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/thunder_dormancy.svg" id="65_state_thunder_dormancy"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/thunder_dormancy_count.svg" id="66_state_thunder_dormancy_count"]
 
 [sub_resource type="Resource" id="HudSlot_deck"]
 script = ExtResource("2_hud_slot")
@@ -566,6 +575,63 @@ description = "相繇剩余的九首层数。每砍下一头，九首齐出的�
 icon_texture = ExtResource("35_intent_buff")
 category = 0
 
+[sub_resource type="Resource" id="StateIcon_huangshang"]
+script = ExtResource("28_indicator")
+indicator_id = "huangshang"
+display_name = "黄裳"
+description = "受到的伤害转为存血，回合开始时层数 -1。"
+icon_texture = ExtResource("59_state_huangshang")
+category = 0
+[sub_resource type="Resource" id="StateIcon_stored_blood"]
+script = ExtResource("28_indicator")
+indicator_id = "stored_blood"
+display_name = "存血"
+description = "记录受到的伤害，可被回复类效果消耗。"
+icon_texture = ExtResource("60_state_stored_blood")
+category = 2
+[sub_resource type="Resource" id="StateIcon_water_mirror"]
+script = ExtResource("28_indicator")
+indicator_id = "water_mirror"
+display_name = "水镜"
+description = "损失护盾时对伤害来源造成等量伤害。"
+icon_texture = ExtResource("61_state_water_mirror")
+category = 0
+[sub_resource type="Resource" id="StateIcon_shenming"]
+script = ExtResource("28_indicator")
+indicator_id = "shenming"
+display_name = "申命"
+description = "状态存在时，打出的卡额外结算一次。"
+icon_texture = ExtResource("62_state_shenming")
+category = 0
+[sub_resource type="Resource" id="StateIcon_hidden_dragon_guard"]
+script = ExtResource("28_indicator")
+indicator_id = "hidden_dragon_guard"
+display_name = "潜龙·守"
+description = "受伤时所有敌人获得等量的潜龙·攻。"
+icon_texture = ExtResource("63_state_hidden_dragon_guard")
+category = 0
+[sub_resource type="Resource" id="StateIcon_hidden_dragon_attack"]
+script = ExtResource("28_indicator")
+indicator_id = "hidden_dragon_attack"
+display_name = "潜龙·攻"
+description = "回合结束时受到等量伤害并清零。"
+icon_texture = ExtResource("64_state_hidden_dragon_attack")
+category = 1
+[sub_resource type="Resource" id="StateIcon_thunder_dormancy"]
+script = ExtResource("28_indicator")
+indicator_id = "thunder_dormancy"
+display_name = "惊雷启蛰"
+description = "获得 / 回合结束 / 移除时受到最大生命值 X% 的伤害。"
+icon_texture = ExtResource("65_state_thunder_dormancy")
+category = 1
+[sub_resource type="Resource" id="StateIcon_thunder_dormancy_count"]
+script = ExtResource("28_indicator")
+indicator_id = "thunder_dormancy_count"
+display_name = "惊雷启蛰·计数"
+description = "归零时移除所有敌人的惊雷启蛰。"
+icon_texture = ExtResource("66_state_thunder_dormancy_count")
+category = 2
+
 [resource]
 script = ExtResource("1_settings")
 background_texture = ExtResource("3_stage_background")
@@ -593,7 +659,7 @@ enemy_health_bar_fill_color = Color(0.701961, 0.14902, 0.12549, 1)
 enemy_health_bar_text_color = Color(0.968627, 0.945098, 0.909804, 1)
 enemy_health_bar_border_width = 1
 enemy_health_bar_font_size = 16
-status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_damage_reduction"), SubResource("StateIcon_attribute_buff"), SubResource("StateIcon_origin_flow_attack"), SubResource("StateIcon_origin_flow_defense"), SubResource("StateIcon_five_calamities"), SubResource("StateIcon_energy_depletion"), SubResource("StateIcon_strength"), SubResource("StateIcon_agility"), SubResource("StateIcon_temporary_strength"), SubResource("StateIcon_temporary_agility"), SubResource("StateIcon_powerless"), SubResource("StateIcon_fragile"), SubResource("StateIcon_shield_break"), SubResource("StateIcon_stat_reduction"), SubResource("StateIcon_thorns"), SubResource("StateIcon_burn"), SubResource("StateIcon_yin_yang_yang"), SubResource("StateIcon_yin_yang_yin"), SubResource("StateIcon_five_elements_metal"), SubResource("StateIcon_five_elements_wood"), SubResource("StateIcon_five_elements_water"), SubResource("StateIcon_five_elements_fire"), SubResource("StateIcon_five_elements_earth"), SubResource("StateIcon_earth_metal"), SubResource("StateIcon_metal_water"), SubResource("StateIcon_armor"), SubResource("StateIcon_wind_pressure"), SubResource("StateIcon_poison"), SubResource("StateIcon_tangle"), SubResource("StateIcon_drought"), SubResource("StateIcon_fear"), SubResource("StateIcon_morale"), SubResource("StateIcon_heads")])
+status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_damage_reduction"), SubResource("StateIcon_attribute_buff"), SubResource("StateIcon_origin_flow_attack"), SubResource("StateIcon_origin_flow_defense"), SubResource("StateIcon_five_calamities"), SubResource("StateIcon_energy_depletion"), SubResource("StateIcon_strength"), SubResource("StateIcon_agility"), SubResource("StateIcon_temporary_strength"), SubResource("StateIcon_temporary_agility"), SubResource("StateIcon_powerless"), SubResource("StateIcon_fragile"), SubResource("StateIcon_shield_break"), SubResource("StateIcon_stat_reduction"), SubResource("StateIcon_thorns"), SubResource("StateIcon_burn"), SubResource("StateIcon_yin_yang_yang"), SubResource("StateIcon_yin_yang_yin"), SubResource("StateIcon_five_elements_metal"), SubResource("StateIcon_five_elements_wood"), SubResource("StateIcon_five_elements_water"), SubResource("StateIcon_five_elements_fire"), SubResource("StateIcon_five_elements_earth"), SubResource("StateIcon_earth_metal"), SubResource("StateIcon_metal_water"), SubResource("StateIcon_armor"), SubResource("StateIcon_wind_pressure"), SubResource("StateIcon_poison"), SubResource("StateIcon_tangle"), SubResource("StateIcon_drought"), SubResource("StateIcon_fear"), SubResource("StateIcon_morale"), SubResource("StateIcon_heads"), SubResource("StateIcon_huangshang"), SubResource("StateIcon_stored_blood"), SubResource("StateIcon_water_mirror"), SubResource("StateIcon_shenming"), SubResource("StateIcon_hidden_dragon_guard"), SubResource("StateIcon_hidden_dragon_attack"), SubResource("StateIcon_thunder_dormancy"), SubResource("StateIcon_thunder_dormancy_count")])
 intent_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("IntentIcon_attack"), SubResource("IntentIcon_defense"), SubResource("IntentIcon_buff"), SubResource("IntentIcon_debuff"), SubResource("IntentIcon_stun")])
 status_icon_size = Vector2(32, 32)
 status_icon_gap = 8.0
