@@ -1251,6 +1251,12 @@ func _apply_effects(card: CardDefinition, injected: int) -> void:
 			extra_cast_pending = false
 			extra_cast_yin_bonus = 0
 			_log("申命：这张卡额外打出一次。")
+		# 三接口：申命状态（APPLY_STATUS "shenming"）也提供一次额外打出，并把注入的阴作为附带
+		if shenming_layers > 0:
+			casts += 1
+			shenming_layers -= 1
+			extra_injected += extracted_points_of_kind(0)
+			_log("申命：这张卡额外打出一次（剩余 %d 张）。" % shenming_layers)
 		for cast_index in casts:
 			var cast_injected := mode_injected
 			if cast_index > 0 and extra_injected > 0:

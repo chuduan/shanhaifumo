@@ -12,10 +12,10 @@ inject_bonus = 3
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
-kind = 28
+kind = 37
+status_id = "shenming"
+amount = 1
 mode = 2
-amount = 0
-inject_bonus = 1
 
 [sub_resource type="Resource" id="Effect_3"]
 script = ExtResource("2_effect")

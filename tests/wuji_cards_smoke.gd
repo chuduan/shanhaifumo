@@ -219,8 +219,8 @@ func _run_test() -> void:
 	assert(extra_battle.extract_point(0))
 	assert(extra_battle.begin_aim(_card("xun")))
 	assert(extra_battle.release_aim(null, 0))
-	assert(extra_battle.extra_cast_pending, "申命应让下一张卡额外打出")
-	assert(extra_battle.extra_cast_yin_bonus == 2, "额外那一次应附带 2 点阴")
+	assert(extra_battle.shenming_layers == 1,
+		"巽·阴应给予 1 层申命状态，让下一张卡额外打出")
 
 	# ---- 玄渊陷寂：除了立刻 30%，之后每回合再流失 5% ----
 	var decay_battle := _new_battle_with_passive(role, _card("kan"))
