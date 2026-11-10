@@ -447,6 +447,14 @@ func _button_style(fill_color: Color) -> StyleBoxFlat:
 
 
 func _load_current_selection() -> void:
+	# 固定主动卡：卡池里所有非被动卡一律选中，玩家不可改（决策 #140）。
+	# 这一步**不依赖角色有没有默认卡组**——无极的 `role.deck` 是 null，但主动卡照样是固定的，
+	# 所以必须放在下面的 null 检查之前，否则会显示「非被动卡 0/8」且「确定」是灰的。
+	if _role != null and _role.fixed_active_cards:
+		for card in _cards_by_id.values():
+			if card != null and not card.is_passive \
+					and not _selected_active_ids.has(card.card_id):
+				_selected_active_ids.append(card.card_id)
 	var deck := _session.deck_for_role(_role)
 	if deck == null:
 		return
@@ -454,11 +462,6 @@ func _load_current_selection() -> void:
 			and _cards_by_id.has(deck.passive_card.card_id):
 		_selected_passive = deck.passive_card
 	if _role != null and _role.fixed_active_cards:
-		# 固定主动卡：卡池里所有非被动卡一律选中，玩家不可改（决策 #140）
-		for card in _cards_by_id.values():
-			if card != null and not card.is_passive \
-					and not _selected_active_ids.has(card.card_id):
-				_selected_active_ids.append(card.card_id)
 		return
 	for entry in deck.entries:
 		if entry == null or entry.card == null or entry.card.is_passive \

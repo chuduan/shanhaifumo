@@ -93,9 +93,10 @@ func _run_test() -> void:
 		var button := button_list.get_child(index) as TextureButton
 		assert(button != null)
 		assert(button.name == settings.buttons[index].button_id)
+		assert(button is SmartButton, "%s 应改成单贴图 SmartButton" % button.name)
 		assert(button.texture_normal == settings.button_texture_normal)
-		assert(button.texture_hover == settings.button_texture_hover)
-		assert(button.texture_pressed == settings.button_texture_pressed)
+		assert(button.texture_hover == null and button.texture_pressed == null,
+			"%s 不该再设悬停 / 按下态贴图" % button.name)
 		var label := button.get_node_or_null("ButtonLabel") as Label
 		assert(label != null, "%s 缺少文字" % button.name)
 		assert(label.text == settings.buttons[index].text)

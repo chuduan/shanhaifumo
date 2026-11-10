@@ -228,7 +228,7 @@ func _run_test() -> void:
 	assert(hand_rect.encloses(ultimate_rect), "奥义圆圈应在手牌区内（右下角）")
 	assert(energy.size == ultimate.size, "能量与奥义应同尺寸（都是小圆圈）")
 	assert(energy.size.x == energy.size.y, "能量图标应是正方形画布上的圆")
-	assert(energy.size.x <= 96.0, "能量圆圈不该变成大面板")
+	assert(energy.size == Vector2(118, 118), "能量圆圈应放大到 118×118")
 	assert(not energy_rect.intersects(ultimate_rect))
 	for slot_rect in [energy_rect, ultimate_rect]:
 		for index in hand_positions.size():
@@ -394,26 +394,20 @@ func _run_test() -> void:
 		assert(button != null, "缺少 HUD 节点 %s" % parent_path)
 		assert(button.position == definition.position, "%s 位置与配置不符" % definition.slot_id)
 		assert(button.size == definition.size, "%s 尺寸与配置不符" % definition.slot_id)
+		# 全部 HUD 元素都改成单贴图 SmartButton：悬停 / 按下由组件程序化表态（单贴图按钮改造）。
+		assert(button is SmartButton, "%s 应改成单贴图 SmartButton" % definition.slot_id)
+		assert(button.texture_hover == null and button.texture_pressed == null,
+			"%s 不该再设悬停 / 按下态贴图" % definition.slot_id)
 		if definition.role_icon == HudSlotDefinition.RoleIcon.NONE:
-			# 普通元素用配置里的三态贴图
+			# 普通元素只给一张普通态贴图
 			assert(button.texture_normal == definition.texture_normal,
 				"%s 普通态贴图不符" % definition.slot_id)
-			assert(button.texture_hover == definition.texture_hover,
-				"%s 悬停态贴图不符" % definition.slot_id)
-			assert(button.texture_pressed == definition.texture_pressed,
-				"%s 按下态贴图不符" % definition.slot_id)
 		else:
-			# 显示角色图案的元素：有图案时三态必须同图（状态靠明暗）；
-			# 角色还没给图案（无极的阳）时回落到本元素自己的三态占位圆圈。
+			# 显示角色图案的元素同样只给一张贴图：有图案时用图案，没图案回落到占位圆圈
 			var has_role_art := button.texture_normal != definition.texture_normal
-			if has_role_art:
-				assert(button.texture_normal == button.texture_hover
-					and button.texture_hover == button.texture_pressed,
-					"%s 显示角色图案时三态应同图（状态靠明暗）" % definition.slot_id)
-			else:
-				assert(button.texture_hover == definition.texture_hover
-					and button.texture_pressed == definition.texture_pressed,
-					"%s 没有角色图案时应回落到三态占位圆圈" % definition.slot_id)
+			if not has_role_art:
+				assert(button.texture_normal == definition.texture_normal,
+					"%s 没有角色图案时应回落到占位圆圈" % definition.slot_id)
 		assert(not _rect_of(button).intersects(CENTER_FIELD),
 			"%s 落在了中央战场" % definition.slot_id)
 		# 「只做布局」：除了设置按钮复用 ESC 菜单、能量 / 奥义接明暗表态，
@@ -438,26 +432,29 @@ func _run_test() -> void:
 			assert(handlers.is_empty(),
 				"%s 还不该接任何战斗逻辑（占位阶段）" % definition.slot_id)
 		if definition.slot_id == "EndTurnButton":
-			# 「回合结束」自带三态贴图，不靠 modulate 表态；但它要挂一条悬浮提示
+			# 「回合结束」的悬停 / 按下由 SmartButton 表态，另外挂一条悬浮提示
 			# （后续阶段没配置时它是灰的，悬浮说明为什么点不了）。
 			var hint := button.get_node_or_null(ButtonHint.HINT_NODE_NAME) as Label
 			assert(hint != null, "「回合结束」应挂悬浮提示")
 			assert(not hint.visible, "可点时不该显示悬浮提示")
-			assert(button.mouse_entered.get_connections().size() == 1,
-				"「回合结束」应连着悬浮提示")
+			assert(button.mouse_entered.get_connections().size() == 2,
+				"「回合结束」应连着悬浮提示（另有 SmartButton 自己那条悬停连接）")
 		elif definition.role_icon == HudSlotDefinition.RoleIcon.NONE or definition.dimmed:
-			assert(button.mouse_entered.get_connections().is_empty(),
-				"%s 不该有悬停表态" % definition.slot_id)
-		else:
-			# 单态贴图靠 modulate 表态：进入 / 离开 / 按下 / 抬起 各一条
+			# 外观交给 SmartButton：它自己接了悬停 / 离开 / 按下 / 抬起各一条
 			assert(button.mouse_entered.get_connections().size() == 1,
-				"%s 应有悬停表态" % definition.slot_id)
+				"%s 的悬停表态应只由 SmartButton 自己接" % definition.slot_id)
 			assert(button.mouse_exited.get_connections().size() == 1,
-				"%s 应有离开表态" % definition.slot_id)
-			assert(button.button_down.get_connections().size() == 1,
-				"%s 应有按下表态" % definition.slot_id)
-			assert(button.button_up.get_connections().size() == 1,
-				"%s 应有抬起表态" % definition.slot_id)
+				"%s 的离开表态应只由 SmartButton 自己接" % definition.slot_id)
+		else:
+			# 角色图案是单态贴图：SmartButton 负责缩放，另有一条 modulate 明暗表态
+			assert(button.mouse_entered.get_connections().size() == 2,
+				"%s 应有 SmartButton + 明暗两条悬停连接" % definition.slot_id)
+			assert(button.mouse_exited.get_connections().size() == 2,
+				"%s 应有 SmartButton + 明暗两条离开连接" % definition.slot_id)
+			assert(button.button_down.get_connections().size() == 2,
+				"%s 应有 SmartButton + 明暗两条按下连接" % definition.slot_id)
+			assert(button.button_up.get_connections().size() == 2,
+				"%s 应有 SmartButton + 明暗两条抬起连接" % definition.slot_id)
 
 	# 第二种能量圆圈只在角色**有两种能量**时出现（无极）；云岚只有炁，它必须隐藏
 	var secondary := screen.get_node_or_null(
@@ -792,8 +789,9 @@ func _run_test() -> void:
 	assert(energy_button.texture_normal == yunlan.energy_texture, "能量圆圈应显示角色的能量图案")
 	assert(ultimate_button.texture_normal == yunlan.ultimate_texture, "奥义圆圈应显示角色的奥义图案")
 	for icon_button in [energy_button, ultimate_button]:
-		assert(icon_button.texture_hover == icon_button.texture_normal, "角色图案是单态，三态应同图")
-		assert(icon_button.texture_pressed == icon_button.texture_normal, "角色图案是单态，三态应同图")
+		assert(icon_button is SmartButton, "能量 / 奥义圆圈应改成单贴图 SmartButton")
+		assert(icon_button.texture_hover == null and icon_button.texture_pressed == null,
+			"角色图案只设普通态贴图，悬停 / 按下由 SmartButton 表态")
 		assert(not icon_button.disabled, "占位阶段不该禁用")
 
 	# 角色没有该图案时（占位角色）应回落到配置里的暂定图案，而不是显示上一个角色的图案
@@ -935,35 +933,88 @@ func _run_test() -> void:
 	assert(lift_selected.get_child_count() == 0, "释放后浮动卡面应消失")
 	session.clear_level()
 
-	# ---- 无极：能量角标「阳：X　阴：Y」与按分色贴图 alpha 的精确命中（决策 #140）----
+	# ---- 「进度」HUD：云岚显示「进度 X/10」，阈值 0 的角色隐藏（03_rules.md）----
+	assert(session.save_deck_for_role(yunlan, TEST_DECK.thunder_deck(10)))
+	screen.start_battle(yunlan, PackedStringArray(["changyou"]))
+	await process_frame
+	var progress_battle: Battle = screen.battle()
+	assert(progress_battle != null and progress_battle.is_playable(),
+		"进度用例的战斗应能开始")
+	var progress_label := screen.get_node_or_null("HUD/ProgressLabel") as Label
+	assert(progress_label != null, "HUD 层应有进度标签")
+	assert(progress_label.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"进度标签是纯显示，不该吃鼠标")
+	assert(progress_label.visible, "云岚有进度，进度标签应显示")
+	assert(progress_label.text == "进度 0/10",
+		"进度标签应是「进度 0/10」（实际「%s」）" % progress_label.text)
+	progress_battle._gain_progress(3)
+	await process_frame
+	assert(progress_battle.progress == 3, "造成 / 受到 3 点伤害应攒 3 点进度")
+	assert(progress_label.text == "进度 3/10",
+		"进度标签应随伤害刷新（实际「%s」）" % progress_label.text)
+	# 阈值 0 的角色完全不显示进度条
+	screen.start_battle(RoleDefinition.new(), PackedStringArray())
+	await process_frame
+	assert(not progress_label.visible, "阈值 0 的角色不该显示进度标签")
+	assert(progress_label.text.is_empty(), "阈值 0 时进度标签应为空")
+	session.clear_level()
+
+	# ---- 无极：一整条缓慢旋转的阴阳鱼，点红区=阳、点深色区=阴（决策 #151）----
 	var wuji: RoleDefinition = null
 	for role in role_settings.roles:
 		if role != null and role.role_id == "wuji":
 			wuji = role
 	assert(wuji != null, "角色列表里应有无极")
-	assert(wuji.energy_kind_textures.size() >= 2,
-		"无极应有阴 / 阳两张分色贴图（energy_kind_textures[0]=阴、[1]=阳）")
+	assert(wuji.energy_texture != null, "无极应有整条阴阳鱼贴图")
+	assert(wuji.energy_kind_textures.size() >= 2, "无极应有阴 / 阳两张提取图标")
 	assert(session.save_deck_for_role(wuji, TEST_DECK.thunder_deck(10)))
 	screen.start_battle(wuji, PackedStringArray())
 	await process_frame
 	var wuji_battle: Battle = screen.battle()
 	assert(wuji_battle != null and wuji_battle.is_playable(), "无极的战斗应能进入出牌阶段")
+	var wuji_progress_label := screen.get_node_or_null("HUD/ProgressLabel") as Label
+	assert(wuji_progress_label != null and wuji_progress_label.visible,
+		"无极也有进度，HUD 进度标签应显示")
 	var wuji_energy_button := screen.get_node("HUD/HandArea/EnergyButton") as TextureButton
+	var wuji_secondary_button := screen.get_node(
+		"HUD/HandArea/SecondaryEnergyButton") as TextureButton
+	assert(wuji_energy_button != null and wuji_secondary_button != null)
+	assert(wuji_energy_button.visible, "无极的整鱼能量按钮应显示")
+	assert(not wuji_secondary_button.visible, "无极只显示一个能量按钮（阴阳鱼）")
+	assert(wuji_energy_button.texture_normal == wuji.energy_texture,
+		"能量按钮应显示整条阴阳鱼")
+	assert(wuji_energy_button.material == null, "整鱼贴图自带透明底，不该套圆形遮罩")
+	assert(wuji_energy_button.size == Vector2(118, 118),
+		"能量按钮应放大到 118×118（实际 %s）" % wuji_energy_button.size)
+	assert(screen.has_method("_energy_pair_kind_at"),
+		"应按点击位置的红 / 黑分区判定阴 / 阳")
+	var angle_before := wuji_energy_button.rotation
+	await create_timer(0.25).timeout
+	assert(not is_equal_approx(wuji_energy_button.rotation, angle_before),
+		"阴阳鱼应缓慢旋转")
+	wuji_energy_button.mouse_entered.emit()
+	await process_frame
+	var angle_hover := wuji_energy_button.rotation
+	await create_timer(0.25).timeout
+	assert(is_equal_approx(wuji_energy_button.rotation, angle_hover),
+		"鼠标悬停时阴阳鱼应暂停旋转")
+	wuji_energy_button.mouse_exited.emit()
+	await process_frame
+	screen.set("_energy_spin_paused", true)
+	wuji_energy_button.rotation = 0.0
+	var energy_size := wuji_energy_button.size
+	var yang_point := Vector2(0.335 * energy_size.x, 0.565 * energy_size.y)
+	var yin_point := Vector2(0.648 * energy_size.x, 0.455 * energy_size.y)
+	assert(screen.call("_energy_pair_kind_at", yang_point) == 1,
+		"点红色区域应判定为阳")
+	assert(screen.call("_energy_pair_kind_at", yin_point) == 0,
+		"点深色区域应判定为阴")
 	var wuji_caption := wuji_energy_button.get_node_or_null("Caption") as Label
-	assert(wuji_caption != null, "能量圆圈应有下方角标")
-	assert(wuji_caption.text == "阳：%d　阴：%d" % [
-			wuji_battle.secondary_energy, wuji_battle.energy],
-		"无极的能量角标应为「阳：X　阴：Y」（实际「%s」）" % wuji_caption.text)
-	# 命中判定读两张分色贴图同一像素的 alpha：左 = 阳鱼 → 1，右 = 阴鱼 → 0，透明角落 → 回落阴 0
-	var wuji_button_size := wuji_energy_button.size
-	assert(screen.call("_energy_pair_kind_at",
-			Vector2(wuji_button_size.x * 0.2, wuji_button_size.y * 0.5)) == 1,
-		"点阴阳鱼左侧（阳鱼）应判为阳（1）")
-	assert(screen.call("_energy_pair_kind_at",
-			Vector2(wuji_button_size.x * 0.8, wuji_button_size.y * 0.5)) == 0,
-		"点阴阳鱼右侧（阴鱼）应判为阴（0）")
-	assert(screen.call("_energy_pair_kind_at", Vector2.ZERO) == 0,
-		"点透明角落应回落到阴（0）")
+	assert(wuji_caption != null, "能量按钮应有角标")
+	assert(wuji_caption.text == "%s%d　%s%d" % [
+		wuji_battle.energy_name_of_kind(0), wuji_battle.energy,
+		wuji_battle.energy_name_of_kind(1), wuji_battle.secondary_energy],
+		"角标应同时显示阴 / 阳点数（实际「%s」）" % wuji_caption.text)
 	session.clear_level()
 
 	print("In game smoke test passed.")

@@ -35,6 +35,7 @@
 - **叠加**：可叠加的状态一律同源相加，**不设层数上限**；是否衰减见各自条目。
 - **分类只用于显示与筛选**：正面 / 负面 / 特殊（`CombatIndicatorDefinition.Category`）只影响图标颜色与「随机移除负面状态」的候选池，
   **不影响能否施加到某类角色身上**。
+- **进度不是状态**：它是**角色级资源**（`RoleDefinition.progress_name` / `progress_per_damage` / `progress_per_energy`），战斗里由 `Battle.progress` 记账，显示在 HUD 的 `ProgressLabel`（`InGameSettings.progress_label_*`）；`progress_per_energy = 0` 的角色隐藏该标签。累积 / 兑换口径见 [`03_rules.md`](03_rules.md)。
 
 ### 3. 逐状态约定
 

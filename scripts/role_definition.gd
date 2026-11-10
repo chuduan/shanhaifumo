@@ -152,3 +152,8 @@ func card_frame_texture_for(state: String) -> Texture2D:
 ## 设了它以后，已提取的能量图标会分别用对应的那条鱼（决策 #140）。
 @export var energy_kind_textures: Array[Texture2D] = []
 
+## 拼成**一条完整阴阳鱼的两半**：[0] = 阴（原图右半）、[1] = 阳（原图左半）。
+## 只用于把两个能量按钮并排拼回整鱼（`in_game` 的阴 / 阳按钮布局）；
+## 空数组表示这个角色不做拼图，已提取图标仍走 `energy_kind_textures`。
+@export var energy_pair_halves: Array[Texture2D] = []
+

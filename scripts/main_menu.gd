@@ -42,11 +42,10 @@ func _build_button_list() -> void:
 
 
 func _create_button(definition: MenuButtonDefinition) -> TextureButton:
-	var button := TextureButton.new()
+	# 单贴图按钮：悬停 / 按下由 SmartButton 程序化表态，不再需要三态贴图。
+	var button := SmartButton.new()
 	button.name = definition.button_id
 	button.texture_normal = menu_settings.button_texture_normal
-	button.texture_hover = menu_settings.button_texture_hover
-	button.texture_pressed = menu_settings.button_texture_pressed
 	button.ignore_texture_size = true
 	button.stretch_mode = TextureButton.STRETCH_SCALE
 	button.custom_minimum_size = menu_settings.button_size

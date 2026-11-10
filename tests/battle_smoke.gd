@@ -295,6 +295,92 @@ func _run_test() -> void:
 		% dual.player_energy_depletion)
 	assert(dual.can_play_more_cards(), "新回合又可以出牌了")
 
+	# ---- 「进度」（03_rules.md）：造成伤害 1:1 累积，攒够阈值换能量、余数保留 ----
+	var progress_battle := Battle.new()
+	assert(progress_battle.start(_yunlan(), PackedStringArray(["changyou"]), -1, test_deck))
+	assert(progress_battle.progress == 0, "进度每场战斗应从 0 开始")
+	assert(progress_battle.progress_name() == "进度")
+	assert(progress_battle.progress_threshold() == 10, "云岚每 10 点进度换 1 点炁")
+	assert(progress_battle.progress_ratio_text() == "0/10", "HUD 比例文本应是「0/10」")
+	var progress_enemy := progress_battle.enemy_state(0)
+	var progress_card: CardDefinition = progress_battle.piles.hand.get_cards()[0]
+	var progress_health_before := progress_enemy.health
+	assert(progress_battle.begin_aim(progress_card), "进度用例应能拿起第一张手牌")
+	assert(progress_battle.release_aim(null, 0), "进度用例应能把牌打到敌人身上")
+	var progress_dealt := progress_health_before - progress_enemy.health
+	assert(progress_dealt > 0, "打出一张掌心雷应造成实际伤害")
+	assert(progress_battle.progress == progress_dealt,
+		"云岚造成 %d 点伤害应攒 %d 点进度（实际 %d）"
+			% [progress_dealt, progress_dealt, progress_battle.progress])
+
+	# 推到 9 点再造成伤害：攒够 10 点即兑换 1 点炁，余数保留
+	progress_battle.progress = 9
+	progress_battle.energy = 3
+	var progress_energy_before := progress_battle.energy
+	var progress_health_before_second := progress_battle.enemy_state(0).health
+	var progress_card_second: CardDefinition = progress_battle.piles.hand.get_cards()[0]
+	assert(progress_battle.begin_aim(progress_card_second))
+	assert(progress_battle.release_aim(null, 0))
+	var progress_dealt_second := progress_health_before_second \
+		- progress_battle.enemy_state(0).health
+	assert(progress_dealt_second > 0)
+	var progress_total := 9 + progress_dealt_second
+	var progress_exchanges := progress_total / 10
+	assert(progress_exchanges == 1, "9 点基础上再造成 %d 点伤害应只跨过 1 个阈值"
+		% progress_dealt_second)
+	assert(progress_battle.energy == progress_energy_before + 1,
+		"攒够 10 点应换 1 点炁（实际 %d，兑换前 %d）" % [
+			progress_battle.energy, progress_energy_before])
+	assert(progress_battle.progress == progress_total - 10,
+		"兑换后进度应保留余数（实际 %d，期望 %d）" % [
+			progress_battle.progress, progress_total - 10])
+	assert(progress_battle.progress_ratio_text() == "%d/10" % (progress_total - 10))
+
+	# 新一场战斗从 0 开始（不跨战斗保留）
+	var progress_reset_probe := Battle.new()
+	assert(progress_reset_probe.start(_yunlan(), PackedStringArray(), -1, test_deck))
+	assert(progress_reset_probe.progress == 0, "新一场战斗的进度应从 0 开始")
+
+	# 无极：一次兑换**阴、阳各 +1**
+	var progress_wuji := Battle.new()
+	assert(progress_wuji.start(wuji, PackedStringArray(["changyou"]), -1,
+		TEST_DECK.thunder_deck(12)))
+	assert(progress_wuji.has_secondary_energy(), "无极应有两种能量")
+	assert(progress_wuji.progress == 0 and progress_wuji.progress_threshold() == 10)
+	progress_wuji.progress = 9
+	var progress_wuji_energy_before := progress_wuji.energy
+	var progress_wuji_secondary_before := progress_wuji.secondary_energy
+	var progress_wuji_health_before := progress_wuji.enemy_state(0).health
+	var progress_wuji_card: CardDefinition = progress_wuji.piles.hand.get_cards()[0]
+	assert(progress_wuji.begin_aim(progress_wuji_card))
+	assert(progress_wuji.release_aim(null, 0))
+	var progress_wuji_dealt := progress_wuji_health_before \
+		- progress_wuji.enemy_state(0).health
+	assert(progress_wuji_dealt > 0)
+	var progress_wuji_total := 9 + progress_wuji_dealt
+	var progress_wuji_exchanges := progress_wuji_total / 10
+	assert(progress_wuji_exchanges == 1, "无极在 9 点基础上再受伤应只兑换 1 次")
+	assert(progress_wuji.energy == progress_wuji_energy_before + 1,
+		"无极一次兑换应给阴 +1（实际 %d，兑换前 %d）" % [
+			progress_wuji.energy, progress_wuji_energy_before])
+	assert(progress_wuji.secondary_energy == progress_wuji_secondary_before + 1,
+		"无极一次兑换应给阳 +1（实际 %d，兑换前 %d）" % [
+			progress_wuji.secondary_energy, progress_wuji_secondary_before])
+	assert(progress_wuji.progress == progress_wuji_total - 10,
+		"无极兑换后进度同样保留余数（实际 %d，期望 %d）" % [
+			progress_wuji.progress, progress_wuji_total - 10])
+
+	# 阈值为 0 的角色完全不启用进度
+	var no_progress_role := RoleDefinition.new()
+	var no_progress_battle := Battle.new()
+	assert(no_progress_battle.start(no_progress_role, PackedStringArray(), -1, test_deck))
+	assert(no_progress_battle.progress_threshold() == 0)
+	assert(no_progress_battle.progress_ratio_text() == "",
+		"不启用进度时 HUD 比例文本应为空")
+	no_progress_battle._gain_progress(5)
+	assert(no_progress_battle.progress == 0 and no_progress_battle.energy == 0,
+		"阈值为 0 的角色不该累积 / 兑换进度")
+
 	print("Battle smoke test passed.")
 	quit()
 

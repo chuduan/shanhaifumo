@@ -398,7 +398,7 @@ func _init() -> void:
 - **跨战斗保留**：同一关的多场战斗之间，**常规炁与污染值都保留**（`GameSession.carried_energy` / `carried_pollution`，换关时 `clear_level()` 清零）；临时炁不保留。
 - 数值都在**角色定义资源**里（`data/roles/<role_id>.tres`），`data/role_select_settings.tres` 只保存角色列表；**改数值不用改脚本**：`pollution_max`（战斗使用的污染值数值上限）、`pollution_max_text`（上限的显示文案）、`draw_count`（抽牌数）、`energy_name` / `progress_name`（叫法，云岚 = 「炁」/「进度」）、`starting_energy`、`energy_per_turn`、`progress_per_damage`、`progress_per_energy`。未填写数值用 `0`，未填写文案用空字符串。
 - 能量的**规则与挂点**见 [`bible/03_rules.md`](bible/03_rules.md) 与 [`bible/01_core_loop.md`](bible/01_core_loop.md)：每关首场战斗按角色初始值开局；同关后续战斗保留剩余常规炁并增加 `CombatRules.energy_per_encounter`，临时炁不跨战斗保留；每场战斗第 2 轮起在玩家回合开始阶段回复；伤害换进度在伤害结算时。**别自己发明新时机**。
-- 能量**怎么花**已定一条：卡牌实际打出时注入已提取炁（每点扣 1 点）；瞄准取消保留已提取炁，未瞄准时右键逐点退还。**上限、一张牌能注几次、进度换炁的溢出**都还没定。
+- 能量**怎么花**已定一条：卡牌实际打出时注入已提取炁（每点扣 1 点）；瞄准取消保留已提取炁，未瞄准时右键退还能量的规则见 [`bible/03_rules.md`](bible/03_rules.md)。**能量上限、一张牌能注几次**都还没定；**进度换炁已实现**（伤害累积、攒够扣阈值、余数保留，无极一次阴 / 阳各 +1、每场战斗清零）。
 - 云岚的卡牌机制是**注能 X**（见 [`bible/09_cards.md`](bible/09_cards.md)）；注入已接入多种主动卡效果，不限于伤害。
 
 ### 加 / 改卡面（一张卡的图像）
@@ -412,7 +412,7 @@ func _init() -> void:
 ### 改战斗场景的布局 / HUD
 
 - 全部布局在 `data/in_game_settings.tres`（`InGameSettings`）：地面矩形、**玩家脚底中心点**（`character_foot`，注意是脚底不是左上角）、敌群区域与纵深参数、手牌区与卡面缩放 / 悬浮上浮量、准星与瞄准半径、污染值面板、以及 HUD 元素数组 `hud_slots`。
-- **要加一个纯显示 HUD 元素**：往 `hud_slots` 加一条 `HudSlotDefinition`（`slot_id` 即节点名、`group` 选 `HUDTopLeft` / `HUDTopRight` / `CardPiles` / `HandArea`、三态贴图、位置尺寸、`label_text` / `caption_text`）。若需要交互行为，还需在 `scripts/in_game.gd` 接线。
+- **要加一个纯显示 HUD 元素**：往 `hud_slots` 加一条 `HudSlotDefinition`（`slot_id` 即节点名、`group` 选 `HUDTopLeft` / `HUDTopRight` / `CardPiles` / `HandArea`、单张贴图（悬停 / 按下由 `SmartButton` 程序化表态，见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md#按钮交互规范)）、位置尺寸、`label_text` / `caption_text`）。若需要交互行为，还需在 `scripts/in_game.gd` 接线。
 - **人物必须脚底贴地**：用 `StandingSprite`（`scripts/standing_sprite.gd`），它把贴图底边压到 `foot_center.y`。别改成 `STRETCH_KEEP_ASPECT_CENTERED` 居中放置——那样脚底会随画布留白上下飘。
 - **能量 / 奥义圆圈显示角色图案**：`RoleDefinition.energy_texture`（云岚 = `yunlan_energy.png`）/ `ultimate_texture`（`yunlan_ultimate.png`）。取图顺序是 **角色图案 → `InGameSettings.character_energy_texture` / `character_ultimate_texture`（暂定值）→ 元素自己的占位圆圈**。图案是单态贴图，状态靠 `modulate` 明暗；显示图案时会套 `assets/shaders/circular_mask.gdshader` 把白底方图裁成圆形。
 - 战斗中的 `UltimateButton` 在玩家出牌阶段调用 `Battle.activate_ultimate()`；奥义名称与说明来自角色资源，能量提示显示临时炁数量。云岚「无尽炁海」按当前未消耗的非临时炁计量（包括已提取但未注入的常规炁），每玩家回合最多一次；卡牌消耗时临时炁优先，剩余临时炁在玩家回合结束时清除。
@@ -453,6 +453,6 @@ func _init() -> void:
 
 - **可运行**：主界面、地图界面（含地图切换）、角色选择界面（含运行期卡组编辑）、战斗场景（布局完整，**可抽牌、出牌、瞄准、注入能量；敌人会行动并受伤，污染值与胜负判定已接通**）、ESC 菜单。
 - **已实现但仍缺交互 / 内容**：弃牌阶段的选择交互已接上（决策 #90）；当前配置了山经关卡号 `1` 的阶段 1–3；敌人美术仍为占位剪影，阶段背景 / 地面尚未按所选关卡切换。
-- **角色数值已齐、玩法还没实现**：云岚的污染值上限、抽牌数、能量（炁）与进度都进了角色条目；**主动卡效果已接入，被动卡效果、能量上限与进度换炁仍未定 / 未实现**。
-- **仍待实现或拍板**：奇遇与更多关卡阶段；能量上限与进度换炁规则仍待决定。
+- **角色数值已齐、玩法还没实现**：云岚的污染值上限、抽牌数、能量（炁）与进度都进了角色条目；**主动卡效果与进度换炁已接入；被动卡效果、能量上限仍未定 / 未实现**。
+- **仍待实现或拍板**：奇遇与更多关卡阶段；能量上限仍待决定（进度换炁已实现）。
 - **明确待定**：见 [`Priority_Backlog.md`](Priority_Backlog.md) 第 10 节"需要项目所有者拍板的问题"——**别自己决定**。

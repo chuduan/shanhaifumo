@@ -28,8 +28,6 @@ const ENERGY_SLOT_ID := "EnergyButton"
 const SECONDARY_ENERGY_SLOT_ID := "SecondaryEnergyButton"
 ## 奥义圆圈的 `slot_id`。
 const ULTIMATE_SLOT_ID := "UltimateButton"
-## 阴阳鱼点击命中判定：分色贴图该像素的 alpha 达到这个值才算点在鱼身上（决策 #140）。
-const ENERGY_KIND_ALPHA_THRESHOLD := 0.35
 ## 右上角切换敌人血条显示的 `slot_id`。
 const ENEMY_HEALTH_BAR_SLOT_ID := "EnemyHealthBarButton"
 ## 一关完成或战败后返回地图界面。
@@ -47,19 +45,29 @@ var _enemy_states: Array[BattleEnemyState] = []
 var _show_all_enemy_health_bars: bool = false
 var _badge: Control
 ## 状态图标悬停简介（圆角矩形，决策 #139）。
-## 无极：能量显示成一整条阴阳鱼，点阴鱼 / 阳鱼分别提取（决策 #140）。
+## 无极：阴 / 阳**各一个能量按钮**，分别用分色贴图显示自己那条鱼（决策 #140）。
+## 该标记只表示「这个角色的能量有阴 / 阳分色贴图」——已提取的炁图标要按 kind 换成对应的鱼。
 var _energy_pair_mode: bool = false
-## 阴阳鱼的分色贴图缓存：[0] = 阴，[1] = 阳；角色切换时清空，点击时懒加载。
-var _energy_pair_kind_images: Array[Image] = []
+## 无极能量按钮当前旋转角度（弧度）。
+var _energy_spin_angle: float = 0.0
+## 鼠标悬停在能量按钮上时暂停旋转。
+var _energy_spin_paused: bool = false
+## 无极能量按钮的贴图缓存：点击时按颜色判定红（阳）/ 黑（阴）。
+var _energy_spin_image: Image
+var _energy_spin_ready: bool = false
+## 无极把阴 / 阳两半拼成整鱼时，两个半按钮的 SmartButton 反馈参数备份（切回不分半角色时恢复）。
+var _energy_half_feedback_backup: Dictionary = {}
 var _status_tip: PanelContainer
 var _status_tip_name: Label
 var _status_tip_desc: Label
 var _badge_silhouette: TextureRect
 var _badge_value: Label
+## HUD 上的「进度」文字（角色属性，见 `03_rules.md`）；阈值为 0 的角色整条隐藏。
+var _progress_label: Label
 ## 按 `slot_id` 索引的 HUD 按钮，用于按角色换图案（能量 / 奥义）与刷新数字。
 var _hud_buttons: Dictionary = {}
 ## 显示角色图案的 HUD 元素（单态贴图）：它们的悬停 / 按下反馈靠 `modulate` 明暗，
-## 其余元素自带三态贴图，`modulate` 只表示禁用与弃牌阶段的压暗。
+## 其余元素的悬停 / 按下交给 `SmartButton` 程序化表态，`modulate` 只表示禁用与弃牌阶段的压暗。
 var _hover_tint_buttons: Array[TextureButton] = []
 ## 圆形遮罩材质（能量 / 奥义显示方形图案时用），两个按钮共用一份。
 var _icon_mask_material: ShaderMaterial
@@ -878,6 +886,7 @@ func _build_hud() -> void:
 	var hand := _create_group(hud, "HandArea")
 
 	_build_pollution_badge(top_left)
+	_build_progress_label(hud)
 	_build_hand_slots(hand)
 
 	var groups := {
@@ -900,6 +909,38 @@ func _build_hud() -> void:
 	_connect_energy_button()
 	_connect_ultimate_button()
 	_connect_enemy_health_bar_button()
+
+
+## 「进度」文字：挂在 HUD 层，位置与样式取自 `InGameSettings`。
+## 进度是**角色属性**（造成 / 受到伤害累积、攒够阈值换能量），不走状态图标体系。
+func _build_progress_label(parent: Node) -> void:
+	_progress_label = Label.new()
+	_progress_label.name = "ProgressLabel"
+	_progress_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_progress_label.position = in_game_settings.progress_label_rect.position
+	_progress_label.size = in_game_settings.progress_label_rect.size
+	_progress_label.add_theme_font_size_override("font_size",
+		in_game_settings.progress_label_font_size)
+	_progress_label.add_theme_color_override("font_color",
+		in_game_settings.progress_label_color)
+	parent.add_child(_progress_label)
+	_refresh_progress_label()
+
+
+## 刷新进度文字（例如「进度 3/10」）。`progress_threshold() = 0` 的角色完全不启用，整条隐藏。
+func _refresh_progress_label() -> void:
+	if _progress_label == null:
+		return
+	var threshold := 0
+	if _battle != null:
+		threshold = _battle.progress_threshold()
+	if threshold <= 0:
+		_progress_label.visible = false
+		_progress_label.text = ""
+		return
+	_progress_label.visible = true
+	_progress_label.text = in_game_settings.progress_label_template % [
+		_battle.progress_name(), _battle.progress_ratio_text()]
 
 
 ## 能量圆圈：点一次提取 1 点，之后点有目标的卡时全部注入（见 `05_ui_hud.md` 的「手牌与瞄准」）。
@@ -1075,6 +1116,7 @@ func _refresh_hand_area() -> void:
 		if card == null:
 			continue
 		card.name = "HandCard%d" % display_index
+		card.z_index = 0
 		# 卡面 220×320，缩到 hand_slot_size（176×256）正好放进手牌区
 		card.scale = Vector2.ONE * in_game_settings.hand_card_scale
 		card.position = positions[display_index]
@@ -1180,17 +1222,21 @@ func _apply_hand_hover_push(hovered: CardView) -> void:
 	var band_right := in_game_settings.hand_area_rect.position.x \
 		+ in_game_settings.hand_area_rect.size.x \
 		- in_game_settings.hand_area_side_reserve
+	hovered.z_index = 1
 	for index in count:
 		var entry := _hand_cards[index]
 		var node := entry.get("node") as CardView
 		if node == null or node == hovered:
 			continue
+		node.z_index = 0
 		var target: Vector2 = entry.get("home", Vector2.ZERO)
 		target.x = target.x - push if index < hovered_index else target.x + push
 		target.x = clampf(target.x, band_left,
 			band_right - in_game_settings.hand_slot_size.x)
 		_tween_card_position(node, target)
-	_hand_area.move_child(hovered, _hand_area.get_child_count() - 1)
+	# 用 z_index 把悬浮卡提到最上层；不要 move_child 改子节点顺序，
+	# 否则退出悬浮后叠放顺序就变了，手牌会看起来「堆叠不一致」（决策 #151）。
+	hovered.z_index = 1
 
 
 ## 取消悬浮后，其他手牌回到各自的基准位置。
@@ -1199,6 +1245,7 @@ func _restore_hand_positions() -> void:
 		var node := entry.get("node") as CardView
 		if node == null or node == _hovered_card_view:
 			continue
+		node.z_index = 0
 		_tween_card_position(node, entry.get("home", Vector2.ZERO))
 
 
@@ -1367,12 +1414,15 @@ func _refresh_battle_hud() -> void:
 	_set_slot_label("DrawPile", str(sizes["draw"]))
 	_set_slot_label("DiscardPile", str(sizes["discard"]))
 	_set_slot_label("ExhaustPile", str(sizes["exhaust"]))
+	# 无极：能量是一整条旋转的阴阳鱼，两池点数合并成一个角标；其它角色各显示自己的点数。
 	if _energy_pair_mode:
-		_set_slot_caption("EnergyButton", "阳：%d　阴：%d" % [
-			_battle.secondary_energy, _battle.energy])
+		_set_slot_caption(ENERGY_SLOT_ID, "%s%d　%s%d" % [
+			_battle.energy_name_of_kind(0), _battle.energy,
+			_battle.energy_name_of_kind(1), _battle.secondary_energy])
 	else:
-		_set_slot_caption("EnergyButton", str(_battle.energy))
+		_set_slot_caption(ENERGY_SLOT_ID, str(_battle.energy))
 		_set_slot_caption(SECONDARY_ENERGY_SLOT_ID, str(_battle.secondary_energy))
+	_refresh_progress_label()
 	_refresh_secondary_energy_visibility()
 	_update_energy_button_tooltip()
 	var ultimate_button := _hud_buttons.get(ULTIMATE_SLOT_ID) as TextureButton
@@ -1385,12 +1435,12 @@ func _refresh_battle_hud() -> void:
 		_set_end_turn_button_state(false)
 
 
-## 第二种能量圆圈只在角色**有两种能量**时出现（无极的阳）；云岚只有炁，它一直隐藏。
+## 第二种能量圆圈只在角色**有两种能量**时出现（无极的阳，排在阴左边）；云岚只有炁，它一直隐藏。
 func _refresh_secondary_energy_visibility() -> void:
 	var button := _hud_buttons.get(SECONDARY_ENERGY_SLOT_ID) as TextureButton
 	if button == null:
 		return
-	# 阴阳鱼模式：阴 / 阳合成一张图，第二个圆圈不显示（决策 #140）
+	# 无极：阴 / 阳合成一整条旋转的阴阳鱼，第二个圆圈不显示（决策 #151）。
 	if _energy_pair_mode:
 		button.visible = false
 		return
@@ -1431,15 +1481,13 @@ func _set_slot_caption(slot_id: String, text: String) -> void:
 		label.text = text
 
 
-## HUD 元素：三态贴图 + 内部文字 + 下方短标签。**不接战斗逻辑**，
-## 例外有三个：`opens_esc_menu`（复用已有的 ESC 菜单）、「回合结束」（驱动阶段机）、
-## 「能量」（每次点击提取 1 点炁，见 `_on_energy_pressed`）。
+## HUD 元素：单张贴图 + 内部文字 + 下方短标签；悬停 / 按下由 `SmartButton` 程序化表态。
+## **不接战斗逻辑**，例外有三个：`opens_esc_menu`（复用已有的 ESC 菜单）、
+## 「回合结束」（驱动阶段机）、「能量」（每次点击提取 1 点炁，见 `_on_energy_pressed`）。
 func _create_hud_button(definition: HudSlotDefinition) -> TextureButton:
-	var button := TextureButton.new()
+	var button := SmartButton.new()
 	button.name = definition.slot_id
 	button.texture_normal = definition.texture_normal
-	button.texture_hover = definition.texture_hover
-	button.texture_pressed = definition.texture_pressed
 	button.ignore_texture_size = true
 	button.stretch_mode = TextureButton.STRETCH_SCALE
 	button.position = definition.position
@@ -1451,6 +1499,11 @@ func _create_hud_button(definition: HudSlotDefinition) -> TextureButton:
 	if definition.opens_esc_menu:
 		button.pressed.connect(_open_esc_menu)
 	if definition.role_icon != HudSlotDefinition.RoleIcon.NONE:
+		# 角色图案的明暗反馈由 `_refresh_icon_modulate()` 用 modulate 负责
+		# （hud_icon_hover_modulate 约 1.7），SmartButton 再提亮会叠得过亮，
+		# 所以这里只保留缩放反馈，亮度全部交给 modulate。
+		button.hover_brightness = 1.0
+		button.pressed_brightness = 1.0
 		# 角色图案是单态贴图：悬停 / 按下的反馈靠明暗变化（与角色选择界面的奥义按钮同一套）
 		if not definition.dimmed:
 			_hover_tint_buttons.append(button)
@@ -1485,10 +1538,9 @@ func _open_esc_menu() -> void:
 ## `ultimate_texture` / `energy_texture`（见 [`14_roles.md`]）；
 ## 角色为 null 或该角色还没有对应图案时，用配置里的**暂定值**
 ## （`character_ultimate_texture` / `character_energy_texture`）；
-## 再没有就回落到该元素自己的三态贴图（占位圆圈）。
+## 再没有就回落到该元素自己的普通态贴图（占位圆圈）。
 func _apply_role_icons(role: RoleDefinition) -> void:
 	_energy_pair_mode = role != null and not role.secondary_energy_name.is_empty()
-	_energy_pair_kind_images.clear()
 	for definition in in_game_settings.hud_slots:
 		if definition == null or definition.role_icon == HudSlotDefinition.RoleIcon.NONE:
 			continue
@@ -1500,29 +1552,26 @@ func _apply_role_icons(role: RoleDefinition) -> void:
 		var icon := _role_icon_texture(role, definition.role_icon)
 		if icon == null:
 			icon = _placeholder_icon_texture(definition.role_icon)
-		# 无极：整条阴阳鱼直接当能量图标（贴图自带透明背景，不需要圆形遮罩）
-		if _energy_pair_mode and definition.role_icon == HudSlotDefinition.RoleIcon.ENERGY \
-				and icon != null:
-			button.texture_normal = icon
-			button.texture_hover = icon
-			button.texture_pressed = icon
+		# 无极：阴 / 阳各一张分色贴图，两个能量圆圈各显示自己那条鱼；
+		# 贴图自带透明底，不套圆形遮罩（决策 #140）。
+		var kind_icon := _energy_kind_icon(role, definition.role_icon)
+		if kind_icon != null:
+			button.texture_normal = kind_icon
 			button.material = null
 			_refresh_icon_modulate(button)
 			continue
 		if icon == null:
 			button.texture_normal = definition.texture_normal
-			button.texture_hover = definition.texture_hover
-			button.texture_pressed = definition.texture_pressed
 			# 占位圆圈本身就是圆的，不需要遮罩
 			button.material = null
 		else:
-			# 角色图案是单态贴图，三态指向同一张，状态差异交给 modulate
+			# 角色图案是单态贴图，悬停 / 按下的表态交给 SmartButton 与 modulate
 			button.texture_normal = icon
-			button.texture_hover = icon
-			button.texture_pressed = icon
 			# 图案是白底方图：套圆形遮罩，别在界面上盖出一个白方块
 			button.material = _icon_mask()
 		_refresh_icon_modulate(button)
+	# 无极：整条阴阳鱼缓慢旋转；其它角色恢复常规布局与反馈参数。
+	_apply_energy_spin_layout(role)
 
 
 func _ultimate_tooltip(role: RoleDefinition) -> String:
@@ -1533,6 +1582,206 @@ func _ultimate_tooltip(role: RoleDefinition) -> String:
 	if role.ultimate_description.is_empty():
 		return role.ultimate_name
 	return "%s\n%s" % [role.ultimate_name, role.ultimate_description]
+
+
+## 无极的**阴阳鱼两半**贴图：`energy_pair_halves` = [0] 阴（右半）、[1] 阳（左半）。
+## 没有两半贴图时回落到全画布分色贴图 `energy_kind_textures`（已提取图标仍用后者）。
+## 都没有时返回 null，调用方回落到 `energy_texture` / `secondary_energy_texture`。
+func _energy_kind_icon(role: RoleDefinition,
+		kind: HudSlotDefinition.RoleIcon) -> Texture2D:
+	if role == null:
+		return null
+	# 无极：整条阴阳鱼（会缓慢旋转）作为唯一能量按钮；阴 / 阳靠点击位置红黑分区判定（决策 #151）。
+	if not role.secondary_energy_name.is_empty() and role.energy_texture != null:
+		match kind:
+			HudSlotDefinition.RoleIcon.ENERGY:
+				return role.energy_texture
+			_:
+				return null
+	if role.energy_kind_textures.size() < 2:
+		return null
+	match kind:
+		HudSlotDefinition.RoleIcon.ENERGY:
+			return role.energy_kind_textures[0]
+		HudSlotDefinition.RoleIcon.SECONDARY_ENERGY:
+			return role.energy_kind_textures[1]
+		_:
+			return null
+
+
+## 无极：能量按钮显示整条阴阳鱼并缓慢旋转；其它角色恢复常规矩形与反馈参数（决策 #151）。
+func _apply_energy_spin_layout(role: RoleDefinition) -> void:
+	_energy_spin_angle = 0.0
+	_energy_spin_paused = false
+	_energy_spin_image = null
+	var energy_button := _hud_buttons.get(ENERGY_SLOT_ID) as SmartButton
+	var secondary_button := _hud_buttons.get(SECONDARY_ENERGY_SLOT_ID) as SmartButton
+	_energy_spin_ready = role != null and not role.secondary_energy_name.is_empty() \
+		and role.energy_texture != null
+	if energy_button == null:
+		return
+	var definition := _hud_slot_definition(ENERGY_SLOT_ID)
+	if definition != null:
+		_apply_energy_button_rect(energy_button, definition,
+			Rect2(definition.position, definition.size))
+	energy_button.rotation = 0.0
+	_restore_energy_button_feedback(energy_button)
+	if secondary_button != null:
+		_restore_energy_button_feedback(secondary_button)
+	if not _energy_spin_ready:
+		return
+	# 旋转的整鱼要按中心转：pivot 取控件中心，并退出角色图案的 modulate 明暗，避免与亮度叠两遍。
+	energy_button.pivot_offset = energy_button.size / 2.0
+	_hover_tint_buttons.erase(energy_button)
+	_refresh_icon_modulate(energy_button)
+	if not energy_button.mouse_entered.is_connected(_on_energy_spin_hover):
+		energy_button.mouse_entered.connect(_on_energy_spin_hover.bind(true))
+		energy_button.mouse_exited.connect(_on_energy_spin_hover.bind(false))
+
+
+func _on_energy_spin_hover(paused: bool) -> void:
+	_energy_spin_paused = paused
+
+
+## 每帧把无极能量按钮转一点点；鼠标悬停时暂停。
+func _tick_energy_spin(delta: float) -> void:
+	if not _energy_spin_ready or _energy_spin_paused or _battle == null:
+		return
+	var button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
+	if button == null:
+		return
+	_energy_spin_angle = fposmod(
+		_energy_spin_angle + delta * deg_to_rad(in_game_settings.energy_spin_degrees_per_second),
+		TAU)
+	button.rotation = _energy_spin_angle
+
+
+## 点击落在阴阳鱼的哪一块：红 = 阳（kind 1）、深色 = 阴（kind 0）。
+## 先把点击点相对按钮中心反向旋转回正，再换算到贴图像素采样颜色。
+func _energy_pair_kind_at(local_position: Vector2) -> int:
+	var button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
+	if button == null or button.texture_normal == null:
+		return 0
+	if _energy_spin_image == null:
+		_energy_spin_image = button.texture_normal.get_image()
+	if _energy_spin_image == null:
+		return 0
+	var image_size := Vector2(_energy_spin_image.get_width(), _energy_spin_image.get_height())
+	if image_size.x <= 0.0 or image_size.y <= 0.0:
+		return 0
+	var offset := local_position - button.size / 2.0
+	var unrotated := offset.rotated(-button.rotation) + button.size / 2.0
+	var ratio := Vector2(unrotated.x / maxf(button.size.x, 1.0),
+		unrotated.y / maxf(button.size.y, 1.0))
+	var pixel := Vector2i(
+		clampi(int(ratio.x * image_size.x), 0, int(image_size.x) - 1),
+		clampi(int(ratio.y * image_size.y), 0, int(image_size.y) - 1))
+	var color := _energy_spin_image.get_pixelv(pixel)
+	if color.a < 0.1:
+		return 0
+	var red_gap := color.r - maxf(color.g, color.b)
+	if red_gap > 0.08:
+		return 1
+	return 0
+
+
+## 无极：把阴 / 阳两个按钮并排拼回**一条完整的阴阳鱼**。
+## 整鱼矩形取 `EnergyButton` 的配置（(370,888,84,84)），左右各 42×84：
+## 阳（kind 1 / `SecondaryEnergyButton`）在左半、阴（kind 0 / `EnergyButton`）在右半。
+## 两半必须严丝合缝，所以这两个按钮关掉缩放与按下位移，反馈只留亮度；
+## 非拼图角色（云岚）恢复各自在配置里的布局与反馈参数。
+func _apply_energy_halves_layout(role: RoleDefinition) -> void:
+	var energy_button := _hud_buttons.get(ENERGY_SLOT_ID) as SmartButton
+	var secondary_button := _hud_buttons.get(SECONDARY_ENERGY_SLOT_ID) as SmartButton
+	if energy_button == null or secondary_button == null:
+		return
+	var energy_definition := _hud_slot_definition(ENERGY_SLOT_ID)
+	var secondary_definition := _hud_slot_definition(SECONDARY_ENERGY_SLOT_ID)
+	if energy_definition == null or secondary_definition == null:
+		return
+	var whole_rect := Rect2(energy_definition.position, energy_definition.size)
+	if role == null or role.energy_pair_halves.size() < 2:
+		_apply_energy_button_rect(energy_button, energy_definition, whole_rect)
+		_apply_energy_button_rect(secondary_button, secondary_definition,
+			Rect2(secondary_definition.position, secondary_definition.size))
+		_restore_energy_button_feedback(energy_button)
+		_restore_energy_button_feedback(secondary_button)
+		return
+	var half_size := Vector2(whole_rect.size.x * 0.5, whole_rect.size.y)
+	var yang_rect := Rect2(whole_rect.position, half_size)
+	var yin_rect := Rect2(whole_rect.position + Vector2(half_size.x, 0.0), half_size)
+	_apply_energy_button_rect(secondary_button, secondary_definition, yang_rect)
+	_apply_energy_button_rect(energy_button, energy_definition, yin_rect)
+	# 拼缝不能抖：缩放 / 位移全关，反馈只留亮度（由 SmartButton 自己补间）。
+	_backup_energy_button_feedback(energy_button)
+	_backup_energy_button_feedback(secondary_button)
+	for button in [energy_button, secondary_button]:
+		button.hover_scale = 1.0
+		button.pressed_scale = 1.0
+		button.apply_press_offset = false
+		button.hover_brightness = in_game_settings.energy_half_hover_brightness
+		button.pressed_brightness = in_game_settings.energy_half_pressed_brightness
+		# 角色图案按钮的 modulate 明暗会与这层亮度叠成「亮两遍」，拼图时先退出那套。
+		_hover_tint_buttons.erase(button)
+		button.reset_base_layout()
+		_refresh_icon_modulate(button)
+
+
+## 把能量按钮摆到指定矩形，并同步角标：半宽时字号取 `energy_half_caption_font_size`，
+## 角标宽度跟着按钮宽度走（两半各居中在自己那一半下方）。
+func _apply_energy_button_rect(button: SmartButton, definition: HudSlotDefinition,
+		rect: Rect2) -> void:
+	button.position = rect.position
+	# 先放小最小尺寸再设 size：size 会被最小尺寸钳住，顺序反了会缩不到 42px。
+	button.custom_minimum_size = rect.size
+	button.size = rect.size
+	button.reset_base_layout()
+	var caption := button.get_node_or_null("Caption") as Label
+	if caption == null:
+		return
+	var halved := rect.size.x < definition.size.x
+	caption.position = definition.caption_rect.position
+	caption.size = Vector2(rect.size.x, definition.caption_rect.size.y)
+	caption.add_theme_font_size_override("font_size",
+		in_game_settings.energy_half_caption_font_size if halved
+		else definition.caption_font_size)
+
+
+## 按 `slot_id` 找 HUD 元素定义（能量按钮布局要读它的配置矩形）。
+func _hud_slot_definition(slot_id: String) -> HudSlotDefinition:
+	for definition in in_game_settings.hud_slots:
+		if definition != null and definition.slot_id == slot_id:
+			return definition
+	return null
+
+
+## 拼图时把两个能量按钮的 SmartButton 反馈参数备份一次，切回不分半的角色时恢复。
+func _backup_energy_button_feedback(button: SmartButton) -> void:
+	if _energy_half_feedback_backup.has(button):
+		return
+	_energy_half_feedback_backup[button] = {
+		"hover_scale": button.hover_scale,
+		"pressed_scale": button.pressed_scale,
+		"press_offset": button.apply_press_offset,
+		"hover_brightness": button.hover_brightness,
+		"pressed_brightness": button.pressed_brightness,
+		"in_hover_tint": _hover_tint_buttons.has(button),
+	}
+
+
+func _restore_energy_button_feedback(button: SmartButton) -> void:
+	if not _energy_half_feedback_backup.has(button):
+		return
+	var backup: Dictionary = _energy_half_feedback_backup[button]
+	button.hover_scale = backup["hover_scale"]
+	button.pressed_scale = backup["pressed_scale"]
+	button.apply_press_offset = backup["press_offset"]
+	button.hover_brightness = backup["hover_brightness"]
+	button.pressed_brightness = backup["pressed_brightness"]
+	if backup["in_hover_tint"] and not _hover_tint_buttons.has(button):
+		_hover_tint_buttons.append(button)
+	button.reset_base_layout()
+	_refresh_icon_modulate(button)
 
 
 ## 角色身上的图案；没有角色或该角色没配这个图案时返回 null。
@@ -1576,7 +1825,8 @@ func _icon_mask() -> ShaderMaterial:
 
 
 ## 按按钮当前状态设置明暗。只有**显示角色图案**的元素（能量 / 奥义）靠 `modulate` 做
-## 悬停 / 按下表态（单态贴图），其余元素自带三态贴图，`modulate` 只表示「禁用」与弃牌阶段的压暗。
+## 悬停 / 按下表态（单态贴图），其余元素的悬停 / 按下交给 `SmartButton`，
+## `modulate` 只表示「禁用」与弃牌阶段的压暗。
 func _refresh_icon_modulate(button: TextureButton) -> void:
 	var shade := Color.WHITE
 	if button.disabled:
@@ -1615,6 +1865,7 @@ func _setup_battle() -> void:
 	_battle.enemy_states_changed.connect(_on_enemy_states_changed)
 	_battle.pollution_changed.connect(_refresh_pollution_value)
 	_battle.player_status_changed.connect(_refresh_pollution_value)
+	_battle.progress_changed.connect(_refresh_progress_label)
 	_battle.combat_ended.connect(_on_combat_ended)
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	var role := in_game_settings.character_role
@@ -1929,6 +2180,7 @@ func _setup_aim_layer() -> void:
 func _process(delta: float) -> void:
 	_refresh_enemy_health_bar_visibility(get_global_mouse_position())
 	_tick_energy_gesture(delta)
+	_tick_energy_spin(delta)
 	if _battle == null:
 		return
 	var aiming := _battle.aimed_card() != null
@@ -2162,19 +2414,15 @@ func _update_aim() -> void:
 		_crosshair.texture = in_game_settings.crosshair_texture
 		_crosshair.position = (mouse - half).round()
 
-	var damage := _battle.aimed_damage()
 	var injected := _battle.extracted_points()
-	var text := ""
-	if needs_target:
-		text = "预计伤害 %d" % damage
-	else:
-		text = "单击释放"
+	var needs_target_card := _battle.aimed_card_needs_target()
+	var lines := _battle.aimed_effect_lines()
 	if injected > 0:
-		text += "（使用时注入 %d 点）" % injected
-	if not needs_target or _snapped_enemy == null:
-		text += "\n右键取消"
-	_aim_preview.text = text
-	if needs_target:
+		lines.append("使用后注入 %d 点" % injected)
+	if not needs_target_card or _snapped_enemy == null:
+		lines.append("右键取消")
+	_aim_preview.text = "\n".join(lines)
+	if needs_target_card:
 		_aim_preview.position = _crosshair.position + in_game_settings.aim_preview_offset
 	else:
 		_aim_preview.position = mouse + in_game_settings.aim_preview_offset
@@ -2318,8 +2566,9 @@ func _aimed_card_center_global() -> Vector2:
 ## `kind` 由信号绑定传入：0 = 主能量圆圈，1 = 第二种能量圆圈（两池分开计数，各管各的）。
 func _on_energy_button_input(event: InputEvent, kind: int = 0) -> void:
 	if _energy_pair_mode:
-		_handle_energy_pair_input(event)
-		return
+		var pair_button := event as InputEventMouseButton
+		if pair_button != null:
+			kind = _energy_pair_kind_at(pair_button.position)
 	var button := event as InputEventMouseButton
 	if button == null:
 		return
@@ -2337,90 +2586,6 @@ func _on_energy_button_input(event: InputEvent, kind: int = 0) -> void:
 			_begin_energy_gesture(button.button_index, kind)
 		return
 	_finish_energy_gesture(button.button_index, kind)
-
-
-## 阴阳鱼：左键点哪条鱼就提取哪种能量，双击取空；右键一次把两池全部退回（决策 #140）。
-func _handle_energy_pair_input(event: InputEvent) -> void:
-	var button := event as InputEventMouseButton
-	if button == null or _battle == null:
-		return
-	if button.button_index == MOUSE_BUTTON_RIGHT:
-		if not button.pressed:
-			return
-		var refunded := false
-		while _battle.cancel_extraction(0):
-			refunded = true
-		while _battle.cancel_extraction(1):
-			refunded = true
-		if refunded:
-			_refresh_battle_hud()
-		get_viewport().set_input_as_handled()
-		return
-	if button.button_index != MOUSE_BUTTON_LEFT or not button.pressed:
-		return
-	if _battle.aimed_card() != null:
-		return
-	var pair_kind := _energy_pair_kind_at(button.position)
-	if button.double_click:
-		while _battle.extract_point(pair_kind):
-			pass
-	else:
-		_battle.extract_point(pair_kind)
-	_refresh_battle_hud()
-	get_viewport().set_input_as_handled()
-
-
-## 点在阴阳鱼的哪个位置：按阴 / 阳两张**分色贴图**在同一像素的 alpha 精确判定（决策 #140）。
-## 先判阴（kind 0），再判阳（kind 1）；两张都没覆盖到（点在透明处）时回落到阴。
-func _energy_pair_kind_at(local_position: Vector2) -> int:
-	var button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
-	if button == null:
-		return 0
-	_ensure_energy_pair_kind_images()
-	if _energy_pair_kind_images.is_empty():
-		return 0
-	for kind in [0, 1]:
-		if _energy_pair_kind_alpha_at(kind, local_position, button.size):
-			return kind
-	return 0
-
-
-## 缓存阴 / 阳两张分色贴图的 `Image`（[0] = 阴，[1] = 阳）；角色切换时由
-## `_apply_role_icons()` 清空。没有分色贴图时保持空数组，点击回落到阴。
-func _ensure_energy_pair_kind_images() -> void:
-	if not _energy_pair_kind_images.is_empty():
-		return
-	if _current_role == null or _current_role.energy_kind_textures.is_empty():
-		return
-	_energy_pair_kind_images.resize(_current_role.energy_kind_textures.size())
-	for index in _current_role.energy_kind_textures.size():
-		var texture := _current_role.energy_kind_textures[index]
-		if texture == null:
-			continue
-		_energy_pair_kind_images[index] = texture.get_image()
-
-
-## 把点击的**局部**坐标换算到分色贴图的像素，返回该像素 alpha 是否达到命中阈值。
-## 贴图按按钮矩形整体缩放（与 TextureButton 的显示一致），所以用比例换算而不是平移。
-func _energy_pair_kind_alpha_at(kind: int, local_position: Vector2,
-		button_size: Vector2) -> bool:
-	if kind < 0 or kind >= _energy_pair_kind_images.size():
-		return false
-	var image: Image = _energy_pair_kind_images[kind]
-	if image == null:
-		return false
-	var image_width := image.get_width()
-	var image_height := image.get_height()
-	if image_width <= 0 or image_height <= 0:
-		return false
-	var ratio := Vector2(local_position.x / maxf(button_size.x, 1.0),
-		local_position.y / maxf(button_size.y, 1.0))
-	if ratio.x < 0.0 or ratio.y < 0.0 or ratio.x > 1.0 or ratio.y > 1.0:
-		return false
-	var pixel := Vector2i(
-		clampi(int(ratio.x * float(image_width)), 0, image_width - 1),
-		clampi(int(ratio.y * float(image_height)), 0, image_height - 1))
-	return image.get_pixelv(pixel).a >= ENERGY_KIND_ALPHA_THRESHOLD
 
 
 ## 鼠标当前停在哪个能量圆圈上：0 / 1 = 对应的那一池，-1 = 都不在。

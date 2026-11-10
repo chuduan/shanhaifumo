@@ -106,3 +106,4 @@
 | 枚举追加规则 | `MenuButtonDefinition.MenuAction` 成员为 `NONE`、`START_GAME`、`QUIT`、`CLOSE_MENU`、`CHANGE_SCENE`。新成员只能追加在末尾——枚举值以整数存进 `.tres`，插在中间会静默改变既有按钮行为（实测 `menu_settings.tres` 中存的是 `action = 1` / `= 2`） |
 | 共用点击掩码工具 | `scripts/click_mask.gd` 的全局类 `ClickMask`，静态函数 `from_texture` |
 | 共用灰按钮提示工具 | `scripts/button_hint.gd` 的全局类 `ButtonHint`，静态函数 `attach` / `set_text` / `update_visibility`；常量 `HINT_NODE_NAME`（`Hint`）/ `HOVERED_META`；内部回调 `_mark_hovered` |
+| 共用单贴图按钮组件 | `scripts/smart_button.gd` 的全局类 `SmartButton`（`extends TextureButton`，决策 #148）；字段 `hover_scale` / `pressed_scale` / `press_offset` / `apply_press_offset` / `hover_brightness` / `pressed_brightness` / `disabled_saturation` / `disabled_alpha` / `hover_duration` / `press_duration`；用法只赋 `texture_normal`，`pressed` / `button_down` / `button_up` 信号沿用 `TextureButton`；行为规范见 [`05_ui_hud.md`](05_ui_hud.md) 的「按钮交互规范」 |

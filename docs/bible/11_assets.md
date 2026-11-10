@@ -19,7 +19,7 @@
 | `cards/` | **卡牌贴图**，**平铺、按角色命名**：`<role_id>_cardframe_<状态>.png` 是该角色的卡面（云岚 `default`；无极 `yin` / `yang` / `neutral`），`default_cardframe_default.png` 是不属于任何角色的兜底卡面；**没有角色子目录、也没有卡插画**（决策 #111 / #112） | `default_cardframe_default.png`、`yunlan_cardframe_default.png`、`wuji_cardframe_yin.png`、`wuji_cardframe_yang.png`、`wuji_cardframe_neutral.png` |
 | `enemies/` | 敌人贴图，**命名与敌人名一致**最省事 | `enemy_placeholder.png`（**占位剪影**，敌人美术尚未制作，战斗场景临时用它）。敌人**本体**见 [`10_enemy.md`](10_enemy.md)；`texture_path` 留空不影响敌人使用 |
 | `levels/` | 关卡内场景贴图：**每个关卡 5 张阶段背景** | `level0_1…level6_5_background.png`，共 7 关 × 5 阶段 = 35 张，全部是同一张纯色底（见下方逐项表与 [`12_levels.md`](12_levels.md)） |
-| `roles/` | **角色贴图**：剪影、海报、奥义图案、**能量图标**、局内形象，以及角色还没有美术时的占位；命名以 `role_id` 为前缀 | 云岚：`yunlan_poster.png`（海报）、`yunlan_cut.png`（剪影）、`yunlan_ultimate.png`（奥义图案，角色选择界面 + 战斗场景奥义圆圈）、`yunlan_energy.png`（**能量图标**，战斗场景能量圆圈）、`yunlan_ingame.png`（局内形象）；无极：`wuji_cut.png`（剪影）、`wuji_ingame.png`（局内形象）、`wuji_energy.png`（整条阴阳鱼，能量图标）、`wuji_energy_yin.png` / `wuji_energy_yang.png`（阴 / 阳分色图，已提取图标 + 点击命中），奥义 / 海报待补；占位：`ultimate_button.png`（奥义按钮圆形底衬）、`role_poster_placeholder.png`（海报兜底） |
+| `roles/` | **角色贴图**：剪影、海报、奥义图案、**能量图标**、局内形象，以及角色还没有美术时的占位；命名以 `role_id` 为前缀 | 云岚：`yunlan_poster.png`（海报）、`yunlan_cut.png`（剪影）、`yunlan_ultimate.png`（奥义图案，角色选择界面 + 战斗场景奥义圆圈）、`yunlan_energy.png`（**能量图标**，战斗场景能量圆圈）、`yunlan_ingame.png`（局内形象）；无极：`wuji_cut.png`（剪影）、`wuji_ingame.png`（局内形象）、`wuji_energy.png`（整条阴阳鱼，保留作回退）、`wuji_energy_yang_half.png` / `wuji_energy_yin_half.png`（整鱼左半 / 右半，两个半鱼按钮拼图）、`wuji_energy_yin.png` / `wuji_energy_yang.png`（全画布分色图，已提取图标），奥义 / 海报待补；占位：`ultimate_button.png`（奥义按钮圆形底衬）、`role_poster_placeholder.png`（海报兜底） |
 | `state/` | 战斗状态与敌人意图图标，**全部是 64×64 的 SVG「圆底 + 浅色图形」**（决策 #108 把最后的纯色占位也换掉了；决策 #118 补齐了无极相关状态）；换图只需改 `in_game_settings.tres` 里对应的 `Texture2D` | 状态：`labor.svg`、`weak.svg`、`shield.svg`、`stun.svg`、`bleed.svg`、`dantian.svg`、`damage_reduction.svg`、`myriad_qi_return_to_origin.svg`、`origin_flow_attack.svg`、`origin_flow_defense.svg`、`five_calamities.svg`、`energy_depletion.svg`、`strength.svg`、`agility.svg`、`temporary_strength.svg`、`temporary_agility.svg`、`powerless.svg`、`fragile.svg`、`shield_break.svg`、`stat_reduction.svg`、`thorns.svg`、`burn.svg`、`yin_yang_yang.svg`、`yin_yang_yin.svg`、`five_elements_metal.svg`、`five_elements_wood.svg`、`five_elements_water.svg`、`five_elements_fire.svg`、`five_elements_earth.svg`；意图：`intent_attack.svg`、`intent_defense.svg`、`intent_buff.svg`、`intent_debuff.svg`；眩晕意图复用 `stun.svg` |
 | `events/common/` | 奇遇弹窗通用面板与按钮素材 | 目录已预留，当前使用代码样式框作为占位 |
 | `events/<event_id>/` | 各奇遇独立的步骤 / 结果插画 | 鹿蜀目录已预留；分支选择、效果选择、放走结果、吃掉结果分别保留独立资源位，当前由 `EventPopup` 显示占位框 |
@@ -55,9 +55,14 @@
 | `roles/yunlan_ingame.png` | 云岚：**局内形象**（全身立绘），显示在局内界面屏幕左侧 | 420×640 | **透明底**（已去掉棋盘格假透明与右下角生成水印） | `RoleDefinition.ingame_texture` → 局内 `InGame/Character`（`InGameSettings.character_texture` 是暂定值，见 [`05_ui_hud/battle.md`](05_ui_hud/battle.md)） |
 | `roles/wuji_cut.png` | 无极：剪影（胸像立绘，用在下方方框里） | 1024×1024 | **保留原背景**（光环与八卦纹一并保留，见决策 #104） | `RoleDefinition.silhouette_texture`（`role_id = "wuji"`）→ `RoleSlots/Slot*/Silhouette` |
 | `roles/wuji_ingame.png` | 无极：**局内形象**（全身立绘），显示在局内界面屏幕左侧 | 420×640 | **透明底**（已抠掉白底） | `RoleDefinition.ingame_texture` → 局内 `InGame/Character` |
-| `roles/wuji_energy.png` | 无极：**整条阴阳鱼**（能量图标，整条显示在能量圆圈里，不套圆形遮罩） | 1280×1280 | **透明底**；= 阴 / 阳两张分色图的严格合并、位置不变 | `RoleDefinition.energy_texture` → `InGame/HUD/HandArea/EnergyButton` |
-| `roles/wuji_energy_yin.png` | 无极：**阴鱼**（冷色 / 墨色半边），已提取的阴图标与点击命中用 | 1280×1280 | **透明底**；与阳鱼同画布对齐、alpha 零重叠（去水印 / 补洞 / 去噪，决策 #141） | `RoleDefinition.energy_kind_textures[0]` → 已提取能量图标、`_energy_pair_kind_at()` 采样 |
-| `roles/wuji_energy_yang.png` | 无极：**阳鱼**（暖色 / 朱砂金黄半边），已提取的阳图标与点击命中用 | 1280×1280 | 同上 | `RoleDefinition.energy_kind_textures[1]` → 已提取能量图标、`_energy_pair_kind_at()` 采样 |
+| `roles/wuji_energy.png` | 无极：**整条阴阳鱼**（合成图；拼图两半缺失时的回退，不直接作按钮） | 1280×1280 | **透明底**；= 阴 / 阳两张分色图的严格合并、位置不变 | `RoleDefinition.energy_texture` → 回退用（两半缺失时） |
+| `roles/wuji_taiji_new.png` | 无极**新版**整条阴阳鱼（红 / 深色旋涡），能量按钮贴图，缓慢旋转 | 1280×1280 | 用户提供 / 已去底 |
+| `roles/wuji_icon_yin.png` | 无极「阴」能量图标（已提取时显示） | 1280×1280 | 用户提供 / 已去底 |
+| `roles/wuji_icon_yang.png` | 无极「阳」能量图标（已提取时显示） | 1280×1280 | 用户提供 / 已去底 |
+| `roles/wuji_energy_yin.png` | 无极：**阴鱼全画布**（1280×1280 分色图），已提取的阴图标用（两半缺失时也作按钮回退） | 1280×1280 | **透明底**；与阳鱼同画布对齐、alpha 零重叠（去水印 / 补洞 / 去噪，决策 #141） | `RoleDefinition.energy_kind_textures[0]` → 已提取能量图标（回退时 → `EnergyButton`） |
+| `roles/wuji_energy_yang.png` | 无极：**阳鱼全画布**（1280×1280 分色图），已提取的阳图标用（两半缺失时也作按钮回退） | 1280×1280 | 同上 | `RoleDefinition.energy_kind_textures[1]` → 已提取能量图标（回退时 → `SecondaryEnergyButton`） |
+| `roles/wuji_energy_yang_half.png` | 无极：**整鱼左半（阳）**，阳按钮 `SecondaryEnergyButton` 的贴图 | 640×1280 | **透明底**；与右半无缝拼成整鱼（决策 #150） | `RoleDefinition.energy_pair_halves[1]` → `SecondaryEnergyButton` 的 `texture_normal` |
+| `roles/wuji_energy_yin_half.png` | 无极：**整鱼右半（阴）**，阴按钮 `EnergyButton` 的贴图 | 640×1280 | 同上 | `RoleDefinition.energy_pair_halves[0]` → `EnergyButton` 的 `texture_normal` |
 | `roles/role_poster_placeholder.png` | 角色海报占位（兜底背景） | 1920×1080 | 纯色 `#E9E1D2` | `RoleSelectSettings.poster_fallback_texture` → `RoleSelect/Background`（角色没有海报时用） |
 | `cards/default_cardframe_default.png` | **兜底卡面**：角色还没有自己的卡面时用它 | 220×320 | 宣纸 `#E9E1D2` 底 + 墨 `#2F2B26` 4px 边框（画在图片内） | `CardSettings.default_frame_texture` → 卡面 `Card/Frame` |
 | `cards/yunlan_cardframe_default.png` | **云岚的卡面**（`default` 状态） | 220×320 | 同上（所有卡面同一套画法） | `RoleDefinition.card_frame_textures["default"]`（云岚）→ 卡面 `Card/Frame` |
@@ -170,7 +175,7 @@
 | `enemies/huaihuai.tres` | `EnemyCombatDefinition` | 猾褢生命值、开战施加的劳役，以及各意图对应的伤害 / 多段数 / 护盾 / 条件字段 | [`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) |
 | `enemies/changyou.tres` | `EnemyCombatDefinition` | 长右生命值与各意图对应的伤害 / 多段数 / 虚弱 / 护盾数值 | [`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) |
 | `roles/yunlan.tres` | `RoleDefinition` | 云岚的**完整定义**（文案、污染值数值上限、其他玩法数值、六张贴图、卡组引用）。**独立成文件**，这样 `role_select_settings.tres` 与 `in_game_settings.tres`（`character_role`）引用的是同一份 | [`14_roles.md`](14_roles.md) |
-| `roles/wuji.tres` | `RoleDefinition` | 无极的**定义**：文案、污染值上限、抽牌数 8、卡组数量 8、每回合出牌上限 3、阴 / 阳两池能量；贴图有剪影、局内形象、卡牌外框与能量图案（整条阴阳鱼 + 阴 / 阳分色图，见 [`14_roles.md`](14_roles.md)；奥义 / 海报待补） | 同上 |
+| `roles/wuji.tres` | `RoleDefinition` | 无极的**定义**：文案、污染值上限、抽牌数 8、卡组数量 8、每回合出牌上限 3、阴 / 阳两池能量；贴图有剪影、局内形象、卡牌外框与能量图案（整条阴阳鱼保留回退、阴 / 阳各半作拼图按钮、阴 / 阳全图作已提取图标，见 [`14_roles.md`](14_roles.md)；奥义 / 海报待补） | 同上 |
 | `decks/yunlan.tres` | `DeckDefinition` | 云岚的**默认卡组：留空**（`entries` 为空、无被动卡，决策 #95）——组卡由运行期卡组编辑完成；当前运行期编辑卡组由 `RunSession` 覆盖 | [`09_cards.md`](09_cards.md)、[`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md) |
 | `cards/hand_thunder.tres` | `CardDefinition` | **掌心雷**：卡名、卡面文字、**效果**（`DAMAGE 4` + `inject_bonus 3`） | [`09_cards.md`](09_cards.md) |
 

@@ -47,7 +47,8 @@
 | `ultimate_description` | 奥义说明；角色选择与局内悬停奥义图标时显示 | 获得等同于当前非临时炁数量的临时炁；玩家回合结束后消失；冷却 0 回合，每个玩家回合最多一次 | 空 |
 | `ultimate_temporary_energy_multiplier` | 每点当前非临时能量转化为临时能量的倍率；`0` 表示无此奥义 | `1` | `0` |
 | `ultimate_cooldown_rounds` | 奥义再次可用前需要经过的玩家回合数；`0` 表示下一玩家回合即可再次使用 | `0` | `0` |
-| `energy_texture` | **能量图标**：战斗场景手牌区左下角圆圈里的图案；留空则回落到配置里的占位圆圈 | `yunlan_energy.png` | 空（回落占位圆圈） |
+| `energy_texture` | **能量图标**：战斗场景手牌区左下角圆圈里的图案；留空则回落到配置里的占位圆圈。无极用它当**整条旋转的阴阳鱼**（决策 #151） | `yunlan_energy.png` | 空（回落占位圆圈） |
+| `energy_pair_halves` | 无极旧方案：两半鱼贴图（决策 #150）。**现在不再使用**（能量改成单按钮旋转整鱼，决策 #151），字段保留以便回退 | 空 | 空 |
 | `card_frame_textures` | 该角色的**卡面**：**卡面状态 → 贴图**的字典，用 `card_frame_texture_for(state)` 查（查不到回落 `default`）。状态来自卡自己的 `polarity`：云岚只有 `default`；无极有 `yin` / `yang` / `neutral`（决策 #112）。字典为空时用兜底卡面 `CardSettings.default_frame_texture` | `{ "default": cards/yunlan_cardframe_default.png }` | 空（回落到兜底卡面） |
 | `deck` | 该角色的**默认卡组**（`DeckDefinition`，放 `data/decks/<role_id>.tres`）。**云岚的默认卡组留空**（决策 #95），实际卡组由运行期卡组编辑产出；战斗开始时主动卡全部进抽牌堆（见 [`09_cards.md`](09_cards.md)） | `decks/yunlan.tres`（**空**） | 空（还没有卡组） |
 
@@ -81,8 +82,8 @@
 ## 待定
 
 - **云岚被动卡效果**已接入战斗（决策 #94）；无极的两张被动也已接入（决策 #115）；无极的起始牌组与奥义仍未定（奥义用户已确认「先不做」）。
-- **能量与进度上限及溢出规则**仍待定；已提取炁会在卡牌实际打出时注入并消耗，卡牌没有独立费用字段（见 [`03_rules.md`](03_rules.md)）。
-- **进度的「攒够一次同时给两种能量」尚未实现**：无极的 `progress_per_energy = 10` 已记下口径（每攒够 10 点进度给 1 阴 + 1 阳），但进度本身还没有结算。
+- **能量与进度上限**仍待定；进度换能量的口径已定（扣阈值、余数保留、每场战斗开始 / 结束清零，见 [`03_rules.md`](03_rules.md)）；已提取炁会在卡牌实际打出时注入并消耗，卡牌没有独立费用字段。
+- **进度的「攒够一次同时给两种能量」已实现**（决策 #149）：无极的 `progress_per_energy = 10`，攒够 10 点自动兑换 **1 阴 + 1 阳**；兑换扣阈值、余数保留，进度每场战斗从 0 开始。
 - **两种能量的注入还没有消费者**：`Battle.extracted_points_of_kind()` 会分别记账（决策 #103），但现有卡牌只看注入**总点数**；无极的卡牌做出来时才会用到「注入的是阴还是阳」。
 - 角色名单与人数：第 3–4 位仍是占位，正式名单未定。
 - 每个角色的**起始牌组**见 [`09_cards.md`](09_cards.md)。
@@ -92,6 +93,8 @@
 
 ## 无极的能量图案与固定卡组（决策 #140）
 
-- `energy_texture` = `assets/textures/roles/wuji_energy.png`（整条阴阳鱼，透明背景，1280×1280；= 阴 / 阳两张分色图的严格合并、位置不变），**不套圆形遮罩**。
-- `energy_kind_textures` = [`wuji_energy_yin.png`, `wuji_energy_yang.png`]：已提取的阴 / 阳图标分别用这两条鱼。两张图是**重新拆分后的干净版本**（去水印 / 补洞 / 去噪，只在两鱼交界带做平滑），**1280×1280 同画布对齐、alpha 零重叠**；点击能量圆圈时按这两张图的 alpha（≥ 0.35）精确判定点在哪条鱼上（决策 #141，判定流程见 [`05_ui_hud/battle.md`](05_ui_hud/battle.md)）。
+- `energy_texture` = `assets/textures/roles/wuji_taiji_new.png`（新整条旋涡，透明背景，1280×1280）：战斗里作为能量按钮贴图**缓慢旋转**，鼠标悬停暂停；点击按**红 / 深色分区**判定阳 / 阴（决策 #151）。
+- `energy_kind_textures` = [`wuji_energy_yin.png`, `wuji_energy_yang.png`]：`[0]` 阴、`[1]` 阳，**只用于已提取的能量图标**（1280×1280 全画布分色图，同画布对齐、alpha 零重叠）；两半贴图缺失时也作按钮回退。
+- `energy_kind_textures` = [`wuji_icon_yin.png`, `wuji_icon_yang.png`]：**已提取**的阴 / 阳图标（绕鼠标 / 吸附卡牌时显示）。
+- `energy_pair_halves`：旧的两半拼图方案，**已停用**（决策 #151 改成单按钮旋转整鱼），字段保留以便回退。
 - `fixed_active_cards = true`：卡组编辑里 8 张八卦卡**固定为选中**，玩家只能选被动卡。

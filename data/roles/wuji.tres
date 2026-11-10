@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RoleDefinition" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="RoleDefinition" load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/role_definition.gd" id="1_role_definition"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/wuji_cut.png" id="2_silhouette"]
@@ -6,9 +6,11 @@
 [ext_resource type="Texture2D" path="res://assets/textures/cards/wuji_cardframe_yin.png" id="4_cardframe_yin"]
 [ext_resource type="Texture2D" path="res://assets/textures/cards/wuji_cardframe_yang.png" id="5_cardframe_yang"]
 [ext_resource type="Texture2D" path="res://assets/textures/cards/wuji_cardframe_neutral.png" id="6_cardframe_neutral"]
-[ext_resource type="Texture2D" path="res://assets/textures/roles/wuji_energy.png" id="7_energy_pair"]
-[ext_resource type="Texture2D" path="res://assets/textures/roles/wuji_energy_yin.png" id="8_energy_yin"]
-[ext_resource type="Texture2D" path="res://assets/textures/roles/wuji_energy_yang.png" id="9_energy_yang"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/wuji_taiji_new.png" id="7_energy_pair"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/wuji_icon_yin.png" id="8_energy_yin"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/wuji_icon_yang.png" id="9_energy_yang"]
+[ext_resource type="Texture2D" uid="uid://33p8vmltet2n" path="res://assets/textures/roles/wuji_energy_yin_half.png" id="10_energy_yin_half"]
+[ext_resource type="Texture2D" uid="uid://pmftnlpusu7m" path="res://assets/textures/roles/wuji_energy_yang_half.png" id="11_energy_yang_half"]
 
 [resource]
 script = ExtResource("1_role_definition")
@@ -33,6 +35,7 @@ intro_text = "符道师"
 ability_text = "阴阳道法：无极拥有操控阴阳的力量，但过于强大的力量让他每回合只能打出3张牌"
 energy_texture = ExtResource("7_energy_pair")
 energy_kind_textures = Array[ExtResource("8_energy_yin")]([ExtResource("8_energy_yin"), ExtResource("9_energy_yang")])
+energy_pair_halves = Array[ExtResource("10_energy_yin_half")]([ExtResource("10_energy_yin_half"), ExtResource("11_energy_yang_half")])
 silhouette_texture = ExtResource("2_silhouette")
 ingame_texture = ExtResource("3_ingame")
 card_frame_textures = { "yin": ExtResource("4_cardframe_yin"), "yang": ExtResource("5_cardframe_yang"), "neutral": ExtResource("6_cardframe_neutral") }

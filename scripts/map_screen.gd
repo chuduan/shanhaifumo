@@ -246,7 +246,8 @@ func _set_map_content(index: int) -> void:
 
 
 func _create_level_button(definition: LevelButtonDefinition) -> TextureButton:
-	var button := TextureButton.new()
+	# 单贴图按钮：悬停 / 按下由 SmartButton 程序化表态，不再需要三态贴图。
+	var button := SmartButton.new()
 	button.name = definition.button_id
 	# 专属贴图（例如青丘密林的画卷）优先；没有就用通用占位圆圈 + 数字。
 	var has_custom_texture := definition.texture_normal != null
@@ -254,10 +255,6 @@ func _create_level_button(definition: LevelButtonDefinition) -> TextureButton:
 		else map_settings.button_size
 	button.texture_normal = definition.texture_normal if has_custom_texture \
 		else map_settings.button_texture_normal
-	button.texture_hover = definition.texture_normal if has_custom_texture \
-		else map_settings.button_texture_hover
-	button.texture_pressed = definition.texture_normal if has_custom_texture \
-		else map_settings.button_texture_pressed
 	button.ignore_texture_size = true
 	button.stretch_mode = TextureButton.STRETCH_SCALE
 	button.texture_click_mask = _get_button_click_mask(button.texture_normal, display_size)

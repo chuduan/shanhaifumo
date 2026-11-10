@@ -8,6 +8,29 @@
 - 界面文案使用简洁、明确的中文；相同操作在全项目使用一致名称。
 - 视觉服从水墨调性（见 [`_index.md`](_index.md) 不变量 3），不引入写实、像素等冲突风格。
 
+## 按钮交互规范
+
+> 适用于所有**普通按钮**（主菜单 / ESC 菜单 / 角色选择 / 地图关卡 / 局内 HUD）。特殊部件见本节末尾的「保留特殊处理」清单。
+
+- **单贴图 + 程序化反馈**（决策 #148）：普通按钮一律用 `SmartButton`（`scripts/smart_button.gd`，`class_name SmartButton`，`extends TextureButton`），只赋 `texture_normal` 一张图；Hover / Pressed / Disabled 由组件补间实现，不再设 `texture_hover` / `texture_pressed`。当前共 26 个按钮：主菜单 2、ESC 菜单 3、角色选择 5、地图关卡 6、局内 HUD 10。
+- **参数（全部 `@export`，每个按钮可单独调）**：
+  - 缩放：`hover_scale = 1.04`、`pressed_scale = 0.96`（相对 `_ready()` 记录的基准缩放；`pivot_offset` 固定在尺寸中心，缩放从中心扩）。
+  - 位移：按下相对基准位置下移 `press_offset = (0, 2)`，`apply_press_offset` 可整体关掉；**父节点是 `Container` 时自动跳过位移**——位置由容器排版，不能补间。
+  - 亮度：`hover_brightness = 1.12`、`pressed_brightness = 0.88`，只写 **`self_modulate`**，不碰业务代码用的 `modulate`。
+  - 禁用：`disabled_saturation = 0.35`（RGB 压暗）+ `disabled_alpha = 0.55`（半透明）；若外部已用 `modulate` 压过，则只补 alpha、不再重复压 RGB（避免「双重压暗」）。
+  - 时长：`hover_duration = 0.10s`、`press_duration = 0.08s`；状态切换先 kill 旧 Tween 再起新的。
+- **状态规则**：优先级 禁用 > 按下 > 悬停 > 普通；禁用期间不响应 hover / pressed（`disabled` 没有变更信号，组件每帧比对一次），重新可用时按鼠标真实位置同步；按住移出再移入仍算按下（`_press_active` 与 `_hovered` 分开记）。
+- **信号不变**：仍是 `TextureButton`，`pressed` / `button_down` / `button_up` / `gui_input` 的连接方式与三态贴图时完全一致，业务代码不用改。
+- **配置字段保留**：`MenuSettings.button_texture_hover` / `button_texture_pressed`、`EscMenuSettings.button_texture_*`、`MapSettings.button_texture_*`、`HudSlotDefinition.texture_hover` / `texture_pressed` 等字段仍留在配置与类里，但**不再赋给按钮**——保留是为了回退方便，不是漏改。
+- **角色图案按钮例外（局内能量 / 奥义）**：图案本身是单态贴图，悬停 / 按下明暗已由 `InGame._refresh_icon_modulate()` 用 `modulate` 负责（`hud_icon_hover_modulate` ≈ 1.7）；这类按钮把 `hover_brightness` / `pressed_brightness` 都设为 `1.0`，只保留缩放反馈，避免亮度叠加过亮。**无极拼图的半鱼按钮是另一个例外**：关掉缩放 / 按下位移、亮度改用 `energy_half_hover_brightness` / `energy_half_pressed_brightness`（见 [`05_ui_hud/battle.md`](05_ui_hud/battle.md) 的无极能量一节）。
+
+### 保留特殊处理（不改成 `SmartButton`）
+
+- **`MapScreen` 阴阳鱼**（`FishGroup/DarkFish`、`FishGroup/LightFish`）：有开卷 / 闭卷的旋转与位置动画（`_animate_scrolls_and_fish()` 直接补间 `rotation` / `position`），与 `SmartButton` 的缩放 / 位移补间会互相干扰，继续用三态贴图。
+- **`DeckEditor` 滚动条拇指**（`ScrollThumb`）：它是滑杆部件——按住要跟手拖动（`_dragging_scroll_thumb`），不是「按下再松开触发」，三态贴图 + 拖拽逻辑保持原样。
+- **`RoleSelect` 奥义按钮**（`DescriptionPanel/UltimateButton`）：本来就是单态贴图 + 三档 `modulate` 明暗（`ultimate_normal/hover/pressed_modulate`），没有三态贴图，保持原样。
+- **`InGame` 弃牌确认按钮**（`DiscardLayer/ConfirmButton`）：已经是单贴图 + 独立的 `discard_confirm_hover_modulate` / `discard_confirm_pressed_modulate` 逻辑，保持原样。
+
 ## 设计空间与拉伸策略
 
 - **启动即全屏**：`project.godot` 设 `display/window/size/mode=3`（`Window.MODE_FULLSCREEN`），游戏打开时直接进入全屏，不需要玩家手动切换。**桌面恰好是 16:9 时画布正好铺满、没有黑边**；不是 16:9 时按下面的 `keep` 规则留出生信箱式黑边。

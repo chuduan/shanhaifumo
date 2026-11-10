@@ -215,15 +215,17 @@ func _run_test() -> void:
 	assert(panel.position + ultimate.position == settings.description_panel_position
 		+ settings.ultimate_button_offset)
 
-	# 返回/切换/卡组编辑/开始战斗是三态；奥义只有单态贴图
-	assert(back.texture_hover == settings.back_texture_hover)
-	assert(back.texture_pressed == settings.back_texture_pressed)
-	assert(prev.texture_hover == settings.prev_texture_hover)
-	assert(next.texture_pressed == settings.next_texture_pressed)
-	assert(deck.texture_hover == settings.deck_edit_texture_hover)
+	# 返回/切换/卡组编辑/开始战斗改成单贴图 SmartButton；奥义仍是单态贴图（单贴图按钮改造）
+	for smart_button in [back, prev, next, deck, start_battle]:
+		assert(smart_button is SmartButton,
+			"%s 应改成单贴图 SmartButton" % smart_button.name)
+		assert(smart_button.texture_hover == null and smart_button.texture_pressed == null,
+			"%s 不该再设悬停 / 按下态贴图" % smart_button.name)
+	assert(back.texture_normal == settings.back_texture_normal)
+	assert(prev.texture_normal == settings.prev_texture_normal)
+	assert(next.texture_normal == settings.next_texture_normal)
+	assert(deck.texture_normal == settings.deck_edit_texture_normal)
 	assert(start_battle.texture_normal == settings.start_battle_texture_normal)
-	assert(start_battle.texture_hover == settings.start_battle_texture_hover)
-	assert(start_battle.texture_pressed == settings.start_battle_texture_pressed)
 	assert(ultimate.texture_hover == null, "奥义按钮不应有三态贴图")
 	assert(ultimate.texture_pressed == null, "奥义按钮不应有三态贴图")
 	assert(ultimate.modulate == settings.ultimate_normal_modulate)

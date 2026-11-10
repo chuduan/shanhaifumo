@@ -104,7 +104,7 @@ class_name InGameSettings
 
 ## 手牌区**左右各留出**的宽度（决策 #123）：这段空间不放手牌，留给左下角的能量圆圈
 ## 与右下角的奥义圆圈，避免手牌多时把它们盖住。手牌最终排在中间这段可用宽度里。
-@export var hand_area_side_reserve: float = 112.0
+@export var hand_area_side_reserve: float = 140.0
 ## 手牌槽底边距手牌区底边的像素。
 @export var hand_slot_bottom_margin: float = 16.0
 ## 占位手牌的张数（战斗没启动时显示几张占位卡槽；启动后跟实际手牌张数走）。
@@ -174,6 +174,16 @@ class_name InGameSettings
 @export var pollution_value_font_size: int = 24
 @export var pollution_value_color: Color = Color("#2F2B26")
 
+@export_group("玩家进度")
+## 「进度」文字的位置与尺寸（设计空间绝对值）。进度是**角色属性**，不进状态图标体系：
+## 造成 / 受到伤害时累积，攒够阈值自动换能量（见 `03_rules.md`）。
+@export var progress_label_rect: Rect2 = Rect2(300, 838, 220, 34)
+## 进度文字的字号与颜色。
+@export var progress_label_font_size: int = 22
+@export var progress_label_color: Color = Color(0.83, 0.72, 0.52, 1.0)
+## 进度文字的模板：第一个 `%s` 是进度的叫法（角色可自定义），第二个是「当前/阈值」。
+@export var progress_label_template: String = "%s %s"
+
 @export_group("弃牌阶段")
 ## 进入弃牌阶段时，**除抽牌 / 弃牌堆与手牌之外**的界面元素相乘的变暗颜色。
 ## 变暗只改外观，被压暗的部分**仍然可以交互**（例如悬浮敌人仍会显示血条）。
@@ -217,6 +227,13 @@ class_name InGameSettings
 ## HUD 里的按钮 / 牌堆 / 圆圈，按数组顺序创建（`slot_id` 即节点名）。
 ## 加一个元素只需在这里加一条，不必改脚本。
 @export var hud_slots: Array[HudSlotDefinition]
+## 无极把阴 / 阳**两半拼成整鱼**时，两个半按钮下方角标的字号。
+## 半按钮只有整圆一半宽（42px），沿用整圆字号会挤出按钮，所以单独配一个小一号的值。
+@export var energy_half_caption_font_size: int = 20
+## 两半拼图时两个半按钮的亮度反馈：缩放 / 位移会让拼缝错位，所以反馈只靠亮度。
+## 此时不再叠加角色图案按钮的 `modulate` 明暗（避免亮两遍），只由 SmartButton 提亮 / 压暗。
+@export var energy_half_hover_brightness: float = 1.12
+@export var energy_half_pressed_brightness: float = 0.88
 
 @export_group("HUD 状态外观")
 ## 占位/不可用状态的变暗程度（`HudSlotDefinition.dimmed` 为真时使用）。
@@ -329,3 +346,6 @@ func find_hud_slot(slot_id: String) -> HudSlotDefinition:
 @export var status_tip_text_color: Color = Color(0.94, 0.9, 0.82, 1)
 @export var status_tip_offset: float = 8.0
 
+@export_group("无极能量旋转")
+## 无极的整条阴阳鱼每秒旋转的角度（度）。鼠标悬停时暂停。
+@export var energy_spin_degrees_per_second: float = 6.0

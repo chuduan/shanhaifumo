@@ -20,6 +20,8 @@ signal hand_changed()
 signal enemy_states_changed()
 signal pollution_changed()
 signal player_status_changed()
+## 「进度」变化（造成 / 受到伤害累积、或攒够阈值换能量）时发出，界面据此刷新 HUD。
+signal progress_changed()
 signal combat_ended(victory: bool)
 
 ## 一局战斗的全部阶段，顺序与 [`01_core_loop.md`] 一致。
@@ -158,6 +160,11 @@ var _skip_first_player_turn: bool = false
 ## **不可移除**：它不在 `CombatRules.negative_player_status_ids` 里，所以「静炁凝神」不会选中它。
 var player_energy_depletion: int = 0
 
+## **进度**：造成或受到 1 点**实际伤害**累积 `role.progress_per_damage` 点，攒够
+## `role.progress_per_energy` 点自动换 1 点能量（余数保留，见 [`03_rules.md`]）。
+## **每场战斗从 0 开始**（`start()` / `_finish_combat()` 都清零）；阈值为 0 的角色不启用。
+var progress: int = 0
+
 ## 本场战斗装配的**被动卡**（来自卡组的 `passive_card`，不进入牌堆）。
 var passive_card: CardDefinition
 ## 「煞炁五劫」的进度：已使用炁对 `calamities_qi_per_strike` 的余数（0 到 阈值-1）。
@@ -276,6 +283,7 @@ func start(new_role: RoleDefinition,
 	_active_target_index = -1
 	passive_card = starting_deck.passive_card if starting_deck != null else null
 	passive_qi_progress = 0
+	progress = 0
 	passive_damage_bonus_value = 0
 	passive_damage_reduction_value = 0
 	var deck: Array[CardDefinition] = []
@@ -561,6 +569,28 @@ func secondary_energy_name() -> String:
 	if role != null and not role.secondary_energy_name.is_empty():
 		return role.secondary_energy_name
 	return "能量"
+
+
+## 进度的叫法（角色可自定义，例如「妖力」）；角色没配时叫「进度」。
+func progress_name() -> String:
+	if role != null and not role.progress_name.is_empty():
+		return role.progress_name
+	return "进度"
+
+
+## 多少点进度换 1 点能量；`0` = 这个角色不启用进度。
+func progress_threshold() -> int:
+	if role == null:
+		return 0
+	return maxi(role.progress_per_energy, 0)
+
+
+## HUD 用的进度文本（例如「3/10」）；角色不启用进度时返回空串。
+func progress_ratio_text() -> String:
+	var threshold := progress_threshold()
+	if threshold <= 0:
+		return ""
+	return "%d/%d" % [progress, threshold]
 
 
 ## 某一池能量当前的点数：`kind` 0 = 主能量（云岚的炁 / 无极的阴），1 = 第二种能量（无极的阳）。
@@ -1663,6 +1693,8 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 			_log("%s 对玩家造成 %d 点伤害，护盾抵消 %d 点（污染 %d/%d）。" % [
 				enemy.behavior.get_display_name(), pollution_damage, absorbed,
 				pollution, pollution_max])
+			# 进度按**实际掉血**算：护盾 / 残影吸收掉的部分不算。
+			_gain_progress(pollution_damage)
 			if _storing_blood and pollution_damage > 0:
 				stored_blood += pollution_damage
 			if reflect_turns > 0 and pollution_damage > 0 and player_shield > 0:
@@ -1828,6 +1860,106 @@ func _apply_run_burn(enemy_index: int) -> void:
 		enemy.behavior.get_display_name(), run_burn_per_hit, enemy.burn])
 
 
+## 准心旁要逐条显示的效果文案（决策 #151）：按**实际结算效果**生成，
+## 每条行为一行、顺序与结算顺序一致；只算不结算。
+func aimed_effect_lines() -> Array[String]:
+	var lines: Array[String] = []
+	if _aimed_card == null:
+		return lines
+	var cast_mode := _cast_mode_for(_aimed_card, _extracted_points)
+	var mode_injected := _mode_injected(_extracted_points, cast_mode)
+	for effect in _aimed_card.effects:
+		if effect == null:
+			continue
+		if effect.mode != CardEffectDefinition.Mode.ANY and effect.mode != cast_mode:
+			continue
+		lines.append(_effect_preview_line(effect, mode_injected))
+	return lines
+
+
+## 单条效果的预览文案：数值取**实际值**（含注入、力量 / 属性增幅等修正）。
+func _effect_preview_line(effect: CardEffectDefinition, injected: int) -> String:
+	var value := _effect_value(effect, injected)
+	var turns := effect.duration_turns
+	match effect.kind:
+		CardEffectDefinition.Kind.DAMAGE:
+			var per_hit := _player_damage_after_modifiers(value)
+			var hits := maxi(effect.hit_count + effect.inject_hits_per_point * injected, 1)
+			if hits > 1:
+				return "造成 %d 点伤害 ×%d 段" % [per_hit, hits]
+			return "造成 %d 点伤害" % per_hit
+		CardEffectDefinition.Kind.DAMAGE_ALL_ENEMIES:
+			return "对所有敌人造成 %d 点伤害" % _player_damage_after_modifiers(value)
+		CardEffectDefinition.Kind.DAMAGE_PERCENT_MAX_HEALTH_ALL:
+			return "对所有敌人造成 %d%% 最大生命值伤害" % value
+		CardEffectDefinition.Kind.DAMAGE_DIRECT:
+			return "直接造成 %d 点生命损失" % value
+		CardEffectDefinition.Kind.APPLY_BLEED:
+			return "施加 %d 层流血" % value
+		CardEffectDefinition.Kind.APPLY_BURN_ALL:
+			return "施加 %d 层灼烧" % value
+		CardEffectDefinition.Kind.DETONATE_BURN:
+			return "引爆灼烧，每层额外造成 %d 点伤害" % value
+		CardEffectDefinition.Kind.GAIN_PLAYER_SHIELD:
+			return "获得 %d 点护盾" % value
+		CardEffectDefinition.Kind.GAIN_RETAINED_SHIELD:
+			return "获得 %d 点护盾（可跨回合）" % value
+		CardEffectDefinition.Kind.GAIN_SHIELD_PERCENT_MAX_HEALTH:
+			return "获得 %d%% 最大生命值护盾" % value
+		CardEffectDefinition.Kind.GAIN_ENERGY:
+			return "获得 %d 点能量" % value
+		CardEffectDefinition.Kind.GAIN_TEMPORARY_ENERGY:
+			return "获得 %d 点临时能量" % value
+		CardEffectDefinition.Kind.GAIN_NEXT_TURN_ENERGY:
+			return "下回合获得 %d 点能量" % value
+		CardEffectDefinition.Kind.REDUCE_POLLUTION:
+			return "降低 %d 点污染值" % value
+		CardEffectDefinition.Kind.APPLY_DAMAGE_REDUCTION:
+			return "获得 %d%% 伤害减免" % value
+		CardEffectDefinition.Kind.APPLY_TIMED_DAMAGE_REDUCTION:
+			return "获得 %d%% 伤害减免（%d 回合）" % [value, turns]
+		CardEffectDefinition.Kind.APPLY_PLAYER_ATTRIBUTE_BUFF:
+			return "获得 %d%% 属性增幅（%d 回合）" % [value, turns]
+		CardEffectDefinition.Kind.REMOVE_PLAYER_WEAK:
+			return "移除 %d 层虚弱" % value
+		CardEffectDefinition.Kind.REMOVE_RANDOM_PLAYER_NEGATIVE_STATUS:
+			return "随机移除 %d 层负面状态" % value
+		CardEffectDefinition.Kind.GAIN_STRENGTH:
+			return "获得 %d 层力量" % value
+		CardEffectDefinition.Kind.GAIN_AGILITY:
+			return "获得 %d 层敏捷" % value
+		CardEffectDefinition.Kind.APPLY_ENEMY_STAT_REDUCTION:
+			return "给予 %d%% 属性降低（%d 回合）" % [value, turns]
+		CardEffectDefinition.Kind.APPLY_ENEMY_DAMAGE_REDUCTION:
+			return "给予 %d%% 伤害降低（%d 回合）" % [value, turns]
+		CardEffectDefinition.Kind.APPLY_ENEMY_SHIELD_REDUCTION:
+			return "给予 %d%% 护盾生成降低（%d 回合）" % [value, turns]
+		CardEffectDefinition.Kind.STUN_BY_TIER:
+			return "眩晕目标"
+		CardEffectDefinition.Kind.EXTRA_CAST_NEXT:
+			return "下一张卡额外打出一次"
+		CardEffectDefinition.Kind.SUMMON_CLONE:
+			return "召唤残影（%d%% 生命，%d%% 效能）" % [value, effect.amount2]
+		CardEffectDefinition.Kind.ECHO_DAMAGE_AT_ROUND_END:
+			return "回合结束时造成 %d%% 伤害（%d 回合）" % [value, turns]
+		CardEffectDefinition.Kind.TRIGGER_ON_ENEMY_CHANGE:
+			return "敌人状态变化时造成 %d%% 伤害（%d 回合）" % [value, turns]
+		CardEffectDefinition.Kind.REMOVE_NEGATIVE_AND_HEAL:
+			return "移除 %d 层负面状态，每层回复 %d 点生命" % [value, effect.amount2]
+		CardEffectDefinition.Kind.STEAL_STAT:
+			return "夺取 %d%% 攻击转为力量" % value
+		CardEffectDefinition.Kind.ENABLE_REFLECT:
+			return "获得反弹（%d 回合）" % turns
+		CardEffectDefinition.Kind.RECORD_STORED_BLOOD:
+			return "记录本回合损失的生命"
+		CardEffectDefinition.Kind.HEAL_STORED_BLOOD:
+			return "回复 %d%% 存血" % value
+		CardEffectDefinition.Kind.HEAL_PERCENT_LOST:
+			return "回复 %d%% 已损失生命" % value
+		_:
+			return "特殊效果"
+
+
 func _effect_value(effect: CardEffectDefinition, injected: int) -> int:
 	if effect.inject_threshold > 0:
 		return effect.amount + floori(
@@ -1840,6 +1972,33 @@ func _clear_extracted_energy() -> void:
 	_extracted_temporary_points = 0
 	_extracted_energy_temporary_flags.clear()
 	_extracted_energy_kinds.clear()
+
+
+## 造成 / 受到伤害后累积进度，并立即结算「攒够阈值换能量」（见 [`03_rules.md`]）。
+## 只认**实际伤害**：护盾 / 残影吸收掉的部分调用方已经扣掉，不要重复传入。
+## 一次伤害可能跨过多个阈值，所以用 `while` 逐次扣；余数留到下一场伤害继续攒。
+## 无极这类有第二种能量的角色：兑换一次**阴 / 阳各 +1**；其余角色只加主能量。
+func _gain_progress(actual_damage: int) -> void:
+	if actual_damage <= 0 or role == null:
+		return
+	var per_damage := role.progress_per_damage
+	var threshold := progress_threshold()
+	if per_damage <= 0 or threshold <= 0:
+		return
+	progress += actual_damage * per_damage
+	var exchanges := 0
+	while progress >= threshold:
+		progress -= threshold
+		exchanges += 1
+	if exchanges > 0:
+		energy += exchanges
+		var gained_text := "%d 点%s" % [exchanges, _energy_name()]
+		if has_secondary_energy():
+			secondary_energy += exchanges
+			gained_text += "、%d 点%s" % [exchanges, secondary_energy_name()]
+		_log("%s攒够 %d 点，换成 %s（余 %d）。" % [
+			progress_name(), threshold, gained_text, progress])
+	progress_changed.emit()
 
 
 func _gain_labor(amount: int) -> void:
@@ -1869,6 +2028,8 @@ func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) ->
 	_log("%s 受到 %d 点伤害（生命 %d/%d，护盾 %d）。" % [
 		enemy.behavior.get_display_name(), amount, enemy.health,
 		enemy.definition.max_health, enemy.shield])
+	# 进度按**实际掉血**算：护盾吸收的部分已经扣掉（health_loss）。
+	_gain_progress(health_loss)
 	_check_combat_end()
 	if enemy.is_alive():
 		_note_enemy_changed(index)
@@ -1897,6 +2058,8 @@ func _apply_enemy_thorns(enemy: BattleEnemyState) -> void:
 	_log("%s 的荆棘反伤 %d 点（护盾抵消 %d，污染 %d/%d）。" % [
 		enemy.behavior.get_display_name(), pollution_damage, absorbed,
 		pollution, pollution_max])
+	# 荆棘也是「玩家受到伤害」，按实际掉血累积进度。
+	_gain_progress(pollution_damage)
 	pollution_changed.emit()
 	player_status_changed.emit()
 	_check_combat_end()
@@ -1973,11 +2136,14 @@ func _damage_enemy_direct(index: int, amount: int) -> void:
 	var enemy := enemy_state(index)
 	if enemy == null or not enemy.is_alive() or amount <= 0:
 		return
+	var before_health := enemy.health
 	enemy.health = maxi(enemy.health - amount, 0)
 	enemy_states_changed.emit()
 	_log("%s 直接失去 %d 点生命（生命 %d/%d）。" % [
 		enemy.behavior.get_display_name(), amount, enemy.health,
 		enemy.definition.max_health])
+	# 进度按实际损失的生命算（生命不够扣时 amount 会大于真实损失）。
+	_gain_progress(before_health - enemy.health)
 	_check_combat_end()
 	if enemy.is_alive():
 		_note_enemy_changed(index)
@@ -2158,6 +2324,8 @@ func _finish_combat(result: CombatResult) -> void:
 	enemy_change_trigger_turns = 0
 	reflect_turns = 0
 	pending_energy = 0
+	# 进度每场战斗从 0 开始，不跨战斗保留。
+	progress = 0
 	piles.end_battle()
 	phase = Phase.FINISHED
 	phase_changed.emit(phase)

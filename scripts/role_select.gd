@@ -187,37 +187,32 @@ func _create_panel_label(node_name: String, font_size: int, offset: Vector2,
 
 
 func _build_buttons() -> void:
-	_back_button = _create_state_button("BackButton", self,
+	_back_button = _create_smart_button("BackButton", self,
 		role_select_settings.back_button_position,
-		role_select_settings.back_button_size, role_select_settings.back_texture_normal,
-		role_select_settings.back_texture_hover, role_select_settings.back_texture_pressed)
+		role_select_settings.back_button_size, role_select_settings.back_texture_normal)
 	_back_button.pressed.connect(_on_back_pressed)
 
-	_prev_button = _create_state_button("PrevButton", self,
+	_prev_button = _create_smart_button("PrevButton", self,
 		role_select_settings.prev_button_position,
-		role_select_settings.prev_button_size, role_select_settings.prev_texture_normal,
-		role_select_settings.prev_texture_hover, role_select_settings.prev_texture_pressed)
+		role_select_settings.prev_button_size, role_select_settings.prev_texture_normal)
 	_prev_button.pressed.connect(_on_prev_pressed)
 
-	_next_button = _create_state_button("NextButton", self,
+	_next_button = _create_smart_button("NextButton", self,
 		role_select_settings.next_button_position,
-		role_select_settings.next_button_size, role_select_settings.next_texture_normal,
-		role_select_settings.next_texture_hover, role_select_settings.next_texture_pressed)
+		role_select_settings.next_button_size, role_select_settings.next_texture_normal)
 	_next_button.pressed.connect(_on_next_pressed)
 
-	_deck_edit_button = _create_state_button("DeckEditButton", self,
+	_deck_edit_button = _create_smart_button("DeckEditButton", self,
 		role_select_settings.deck_edit_button_position,
-		role_select_settings.deck_edit_button_size, role_select_settings.deck_edit_texture_normal,
-		role_select_settings.deck_edit_texture_hover,
-		role_select_settings.deck_edit_texture_pressed)
+		role_select_settings.deck_edit_button_size,
+		role_select_settings.deck_edit_texture_normal)
 	_deck_edit_button.pressed.connect(_on_deck_edit_pressed)
 	_add_button_label(_deck_edit_button, role_select_settings.deck_edit_label_text)
 
-	_start_battle_button = _create_state_button("StartBattleButton", self,
+	_start_battle_button = _create_smart_button("StartBattleButton", self,
 		role_select_settings.start_battle_button_position,
-		role_select_settings.start_battle_button_size, role_select_settings.start_battle_texture_normal,
-		role_select_settings.start_battle_texture_hover,
-		role_select_settings.start_battle_texture_pressed)
+		role_select_settings.start_battle_button_size,
+		role_select_settings.start_battle_texture_normal)
 	_start_battle_button.pressed.connect(_on_start_battle_pressed)
 	_add_button_label(_start_battle_button, role_select_settings.start_battle_label_text)
 	# 它会被禁用（卡组没编辑完成 / 角色或关卡未配置），届时悬浮显示一行小字说明缺什么。
@@ -241,7 +236,8 @@ func _build_buttons() -> void:
 	_update_ultimate_modulate()
 
 
-## 三态按钮的公共构造。position 相对 parent：传 self 就是画布坐标，传描述面板就是面板内偏移。
+## 状态按钮的公共构造（目前只给奥义按钮用：三态参数传 null，表态靠 modulate）。
+## position 相对 parent：传 self 就是画布坐标，传描述面板就是面板内偏移。
 func _create_state_button(node_name: String, parent: Control, position: Vector2, size: Vector2,
 		normal: Texture2D, hover: Texture2D, pressed: Texture2D) -> TextureButton:
 	var button := TextureButton.new()
@@ -249,6 +245,21 @@ func _create_state_button(node_name: String, parent: Control, position: Vector2,
 	button.texture_normal = normal
 	button.texture_hover = hover
 	button.texture_pressed = pressed
+	button.ignore_texture_size = true
+	button.stretch_mode = TextureButton.STRETCH_SCALE
+	button.position = position
+	button.size = size
+	parent.add_child(button)
+	return button
+
+
+## 单贴图按钮的公共构造：悬停 / 按下由 SmartButton 程序化表态，不再需要三态贴图。
+## 奥义按钮不走这里——它靠 `modulate` 明暗表态，仍由 `_create_state_button()` 创建。
+func _create_smart_button(node_name: String, parent: Control, position: Vector2,
+		size: Vector2, normal: Texture2D) -> TextureButton:
+	var button := SmartButton.new()
+	button.name = node_name
+	button.texture_normal = normal
 	button.ignore_texture_size = true
 	button.stretch_mode = TextureButton.STRETCH_SCALE
 	button.position = position

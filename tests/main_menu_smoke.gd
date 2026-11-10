@@ -1,6 +1,6 @@
 extends SceneTree
 
-## 主界面冒烟测试：配置资源、场景结构、按钮三态贴图与居中竖排布局。
+## 主界面冒烟测试：配置资源、场景结构、单贴图按钮与居中竖排布局。
 ## 运行：godot --headless --script res://tests/main_menu_smoke.gd
 
 
@@ -48,14 +48,17 @@ func _run_test() -> void:
 	var list_center_y := button_list.global_position.y + button_list.size.y * 0.5
 	assert(absf(list_center_y - menu.size.y * 0.5) <= 2.0)
 
-	# 逐项核对配置与场景：贴图三态、尺寸、文案与文字样式必须来自配置。
+	# 逐项核对配置与场景：单贴图、尺寸、文案与文字样式必须来自配置。
+	# 悬停 / 按下改由 SmartButton 程序化表态，按钮不再持有 hover / pressed 贴图（单贴图按钮改造）。
 	var previous_bottom := -INF
 	for definition in settings.buttons:
 		var button := button_list.get_node_or_null(NodePath(definition.button_id)) as TextureButton
 		assert(button != null)
-		assert(button.texture_normal == settings.button_texture_normal)
-		assert(button.texture_hover == settings.button_texture_hover)
-		assert(button.texture_pressed == settings.button_texture_pressed)
+		assert(button is SmartButton, "%s 应改成单贴图 SmartButton" % definition.button_id)
+		assert(button.texture_normal == settings.button_texture_normal,
+			"%s 的普通态贴图应仍是原 Normal" % definition.button_id)
+		assert(button.texture_hover == null and button.texture_pressed == null,
+			"%s 不该再设悬停 / 按下态贴图" % definition.button_id)
 		assert(button.size.is_equal_approx(settings.button_size))
 		assert(button.position.y > previous_bottom)
 		previous_bottom = button.position.y + button.size.y
@@ -66,6 +69,33 @@ func _run_test() -> void:
 		assert(label.mouse_filter == Control.MOUSE_FILTER_IGNORE)
 		assert(label.get_theme_font_size("font_size") == settings.button_font_size)
 		assert(label.get_theme_color("font_color") == settings.button_text_color)
+
+	# ---- SmartButton 行为：悬停放大、禁用不放大、pressed 仍可触发（单贴图按钮改造）----
+	var probe := SmartButton.new()
+	probe.texture_normal = settings.button_texture_normal
+	probe.ignore_texture_size = true
+	probe.stretch_mode = TextureButton.STRETCH_SCALE
+	probe.custom_minimum_size = settings.button_size
+	root.add_child(probe)
+	await process_frame
+	var rest_scale := probe.scale
+	probe.mouse_entered.emit()
+	await create_timer(probe.hover_duration + 0.1).timeout
+	assert(probe.scale.x > rest_scale.x,
+		"悬停应放大（实际 %.3f，基准 %.3f）" % [probe.scale.x, rest_scale.x])
+	probe.mouse_exited.emit()
+	await create_timer(probe.hover_duration + 0.1).timeout
+	probe.disabled = true
+	await process_frame
+	probe.mouse_entered.emit()
+	await create_timer(probe.hover_duration + 0.1).timeout
+	assert(is_equal_approx(probe.scale.x, rest_scale.x),
+		"禁用时悬停不该放大（实际 %.3f，基准 %.3f）" % [probe.scale.x, rest_scale.x])
+	var press_count := [0]
+	probe.pressed.connect(func() -> void: press_count[0] += 1)
+	probe.pressed.emit()
+	assert(press_count[0] == 1, "pressed 信号应仍能正常触发")
+	probe.queue_free()
 
 	# 「开始」必须跳到地图界面（局外流程的第二步）。
 	var start_button := button_list.get_node_or_null("StartButton") as TextureButton
