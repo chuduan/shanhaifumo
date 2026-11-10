@@ -1192,3 +1192,10 @@
 - **理由：**用户要求卡牌局内效果只有「能量 / 伤害 / 状态」三种接口，并给出等价表达与特例；震·阴阳按「3 + 额外注入点」层惊雷启蛰 + 自己 2 层计数；下回合能量与回合回复按用户确认**叠加**。
 - **影响：**`scripts/card_effect_definition.gd`、`scripts/battle.gd`、`scripts/battle_enemy_state.gd`、`scripts/role_definition.gd`、`data/roles/wuji.tres`、`data/cards/*.tres`（12 张卡）、`data/combat_rules.tres`；测试 `wuji_cards` / `card_effects` / `in_game` 同步。验证：**全量 20 项冒烟测试全部 `test passed`**。
 - **遗留：**新增状态的**图标**尚未提供（结算已实现、Bible 表已补）；`风压 / 缠绞` 属敌人机制，等对应关卡接入运行时再落。
+
+## 决策 #156 — 2026-11-11
+
+- **决策内容：**把「**开始任何任务前必须先完整阅读根目录 `AGENTS.md`**」列为**强制必做项**：(1) `AGENTS.md` 顶部新增醒目的「必做项」提示，明确它是强制工作流前导、未读完不得动手；(2) `docs/handoff.md` 第 4 节「规矩」最前面加「第 0 条（强制）」，指向 `AGENTS.md` 并说明交接单不能代替它。
+- **理由：**用户要求把 `AGENTS.md` 列为每次执行任务前的必读文档，避免协作者跳过工作流直接改文件。
+- **影响：**`AGENTS.md`、`docs/handoff.md`（纯文档改动，无代码与测试影响）。
+

@@ -52,6 +52,8 @@ godot --path <仓库根目录> --headless --script res://tests/encounter_integra
 
 ## 4. 规矩（动手前请先看这节）
 
+> **第 0 条（强制）**：开始任何任务前，先**完整阅读根目录 [`AGENTS.md`](../AGENTS.md)**，再按它的指引查 Bible。本交接单只是补充说明，**不能代替 `AGENTS.md`**。
+
 ### 4.1 不变量（**不可自行增删**）
 
 > 完整解释见 [`bible/_index.md`](bible/_index.md)。
