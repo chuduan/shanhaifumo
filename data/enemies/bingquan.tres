@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_bite"]
+script = ExtResource("2_action")
+intent_name = "bite"
+display_name = "扑咬"
+description = " "
+intent_type = 0
+damage_per_hit = 7
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "bingquan"
+max_health = 13
+actions = Array[ExtResource("2_action")]([SubResource("Action_bite")])

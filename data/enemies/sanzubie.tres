@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_triple_stomp"]
+script = ExtResource("2_action")
+intent_name = "triple_stomp"
+display_name = "三足连踏"
+description = " "
+intent_type = 0
+damage_per_hit = 1
+hit_count = 9
+
+[sub_resource type="Resource" id="Action_tail_sweep"]
+script = ExtResource("2_action")
+intent_name = "tail_sweep"
+display_name = "枝尾扫"
+description = " "
+intent_type = 0
+damage_per_hit = 9
+player_poison_gain = 1
+
+[sub_resource type="Resource" id="Action_submerge"]
+script = ExtResource("2_action")
+intent_name = "submerge"
+display_name = "潜鳖伏"
+description = " "
+intent_type = 1
+shield_gain = 13
+shield_expiry = 1
+
+[sub_resource type="Resource" id="Action_plague_spray"]
+script = ExtResource("2_action")
+intent_name = "plague_spray"
+display_name = "蛊疫喷"
+description = " "
+intent_type = 3
+intent_value = 4
+player_poison_gain = 4
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "sanzubie"
+max_health = 31
+actions = Array[ExtResource("2_action")]([SubResource("Action_triple_stomp"), SubResource("Action_tail_sweep"), SubResource("Action_submerge"), SubResource("Action_plague_spray")])

@@ -200,14 +200,64 @@ func starting_armor() -> int:
 	return 0
 
 
-## 预告之后按当前局面调整意图（犀渠覆甲为 0 时把「犀甲崩」改为「覆甲重整」）。
-func adjust_intent(intent_name: String, _enemy_state: BattleEnemyState) -> String:
+## 预告之后按当前局面调整意图（犀渠覆甲为 0 时把「犀甲崩」改为「覆甲重整」；
+## 天犬场上已有自己的兵犬时把「天降」换成「兵戈起」）。
+## `allies` 是本场战斗的全部敌人（含自己），用于判断同场状态。
+func adjust_intent(intent_name: String, _enemy_state: BattleEnemyState,
+		_allies: Array = []) -> String:
 	return intent_name
 
 
 ## 覆盖当前预告意图，供 `adjust_intent()` 之后由战斗调用。
 func override_intent(intent_name: String) -> void:
 	_current_intent = intent_name
+
+
+## **玩家回合开始**时调用：返回要施加给玩家的「旱兆」层数（䖺䗤「见则大旱」）。
+func on_player_turn_start() -> int:
+	return 0
+
+
+## 玩家**实际受到伤害**后调用（中毒、缠绞不触发），返回因此获得的力量层数（猲狙「嗜血追腥」）。
+func on_player_damaged(_amount: int) -> int:
+	return 0
+
+
+## **敌人回合开始**时调用（荆棘清除之后、敌人行动之前）。
+func on_enemy_turn_start(_enemy_state: BattleEnemyState) -> void:
+	pass
+
+
+## **敌人行动之前**调用：`player_feared_last_turn` 表示玩家在上个回合是否处于恐惧（朱獳「自詨」）。
+func on_enemy_action_start(_enemy_state: BattleEnemyState,
+		_player_feared_last_turn: bool) -> void:
+	pass
+
+
+## 该敌人本次意图的**额外每段伤害**（相繇「九首暴怒」按已砍头数递增）。
+func damage_bonus(_intent_name: String, _enemy_state: BattleEnemyState) -> int:
+	return 0
+
+
+## 该敌人本次意图的**段数增减**（相繇「九首齐出」每砍一头 -1 段）。
+func hit_count_bonus(_intent_name: String,
+		_enemy_state: BattleEnemyState = null) -> int:
+	return 0
+
+
+## 战斗开始时获得的「斗志」层数（凫徯由意图施加，初始 0）。
+func starting_morale() -> int:
+	return 0
+
+
+## 战斗开始时拥有的「九首」层数（相繇取 `passive_value`）。
+func starting_heads() -> int:
+	return 0
+
+
+## 敌人状态栏里由行为脚本追加的标记：`[{"id": "morale", "count": 2}, ...]`。
+func status_marks(_enemy_state: BattleEnemyState) -> Array:
+	return []
 
 
 # ---- 交付机制：把 `<敌人名>.gd` 放进 ENEMY_DIR 就能按名字取用 ----

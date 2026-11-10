@@ -1,0 +1,8 @@
+extends EnemyBehavior
+
+## 兵犬：天犬「天降」召唤出来的小怪，每回合只重复「扑咬」。
+
+
+func _init() -> void:
+	display_name = "兵犬"
+	intent_names = PackedStringArray(["bite"])

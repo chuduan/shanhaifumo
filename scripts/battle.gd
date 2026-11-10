@@ -11,6 +11,13 @@ const PASSIVE_FIVE_CALAMITIES := "five_calamities_of_malignant_qi"
 const PASSIVE_YINYANG_WUJI := "yinyangwuji"
 const PASSIVE_DAOHE_WUXING := "daohewuxing"
 
+## 风压档位名（下标即 `wind_pressure`）。
+const WIND_PRESSURE_NAMES: Array[String] = ["微风", "劲风", "狂风"]
+## 风压的来源敌人（山挥）：它死亡后风压消散。
+const SHANHUI_ENEMY_ID := "shanhui"
+## 䖺䗤（旱兆的来源）：它倒下后清空玩家的旱兆层数。
+const TIAORONG_ENEMY_ID := "tiaorong"
+
 ## 阶段改变时发出（参数是 `Phase`）。
 signal phase_changed(next_phase: int)
 ## 一条战斗日志。
@@ -88,8 +95,21 @@ var player_weak_turns: int = 0
 var player_bleed: int = 0
 ## 待生效的眴目：敌人行动施加，下一个玩家回合开始时把「能量枯竭」压到该值。
 var player_action_limit_pending: int = 0
+## 「中毒」层数（三足鳖、相繇、玄蛇等）：玩家回合开始受到「层数」点伤害（按污染值结算），
+## 然后层数 -1；不触发「玩家实际受伤」类效果。
+var player_poison: int = 0
+## 「缠绞」层数（玄蛇）：玩家回合结束受到「层数」点伤害（按污染值结算），层数不自动减少。
+var player_tangle: int = 0
+## 「旱兆」层数（䖺䗤）：玩家降低污染值时先被层数抵消，抵消多少消耗多少。
+var player_drought: int = 0
+## 「恐惧」（朱獳「恐鸣」）：持有期间无法打出能造成伤害的牌；玩家回合结束消失。
+var player_fear: bool = false
+## 上一个玩家回合是否处于恐惧（朱獳「自詨」在敌人行动时判定）。
+var player_feared_last_turn: bool = false
 ## 玩家护盾值，在下一玩家回合开始时清除。
 var player_shield: int = 0
+## 战场风压档位：0 微风 / 1 劲风 / 2 狂风（山挥专属，山挥死亡后清除）。
+var wind_pressure: int = 0
 ## 玩家伤害减免比例，在下一玩家回合开始时清除。
 var player_damage_reduction_percent: int = 0
 ## 玩家造成伤害与获得护盾的增幅，在下一玩家回合开始时清除。
@@ -226,7 +246,13 @@ func start(new_role: RoleDefinition,
 	player_weak_turns = 0
 	player_bleed = 0
 	player_action_limit_pending = 0
+	player_poison = 0
+	player_tangle = 0
+	player_drought = 0
+	player_fear = false
+	player_feared_last_turn = false
 	player_shield = 0
+	wind_pressure = 0
 	player_damage_reduction_percent = 0
 	player_attribute_buff_percent = 0
 	player_attribute_buff_turns = 0
@@ -288,6 +314,8 @@ func start(new_role: RoleDefinition,
 	for enemy_state in enemy_states:
 		enemy_state.behavior.on_combat_start(enemy_state.definition)
 		enemy_state.armor = enemy_state.behavior.starting_armor()
+		enemy_state.morale = enemy_state.behavior.starting_morale()
+		enemy_state.heads = enemy_state.behavior.starting_heads()
 		if enemy_state.definition.starting_labor_gain > 0:
 			_gain_labor(enemy_state.definition.starting_labor_gain)
 	enemy_states_changed.emit()
@@ -316,6 +344,9 @@ func play_card(card: CardDefinition) -> bool:
 	if card == null or not piles.hand.has_card(card):
 		_log("这张牌不在手牌里，不能出牌。")
 		return false
+	if player_fear and _card_can_damage(card):
+		_log("恐惧：本回合无法打出能造成伤害的牌。")
+		return false
 	if card.needs_target():
 		_log("「%s」需要指定目标，不能直接打出。" % card.display_name)
 		return false
@@ -342,6 +373,9 @@ func begin_aim(card: CardDefinition) -> bool:
 		return false
 	if card == null or not piles.hand.has_card(card):
 		_log("这张牌不在手牌里，不能出牌。")
+		return false
+	if player_fear and _card_can_damage(card):
+		_log("恐惧：本回合无法打出能造成伤害的牌。")
 		return false
 	if not card.needs_target():
 		_log("拿起「%s」（待注入 %d 点%s）：再次单击释放。" % [
@@ -495,6 +529,22 @@ func damage_of(card: CardDefinition, injected: int) -> int:
 				effect.hit_count + effect.inject_hits_per_point * injected, 1)
 			total += amount * hits
 	return total
+
+
+## 恐惧期间能否打出：只要这张卡带有能造成伤害的效果就不行。
+func _card_can_damage(card: CardDefinition) -> bool:
+	if card == null:
+		return false
+	for effect in card.effects:
+		if effect == null:
+			continue
+		match effect.kind:
+			CardEffectDefinition.Kind.DAMAGE, \
+			CardEffectDefinition.Kind.DAMAGE_ALL_ENEMIES, \
+			CardEffectDefinition.Kind.DAMAGE_PERCENT_MAX_HEALTH_ALL, \
+			CardEffectDefinition.Kind.DAMAGE_DIRECT:
+				return true
+	return false
 
 
 ## 结束出牌阶段（界面的「回合结束」按钮）。
@@ -835,6 +885,32 @@ func _player_turn_start() -> void:
 			player_action_limit_pending, player_energy_depletion])
 		player_action_limit_pending = 0
 		status_changed = true
+	# 中毒：回合开始受到「层数」点伤害（按污染值结算），然后层数 -1。
+	if player_poison > 0:
+		var poison_damage := player_poison
+		player_poison -= 1
+		pollution += poison_damage
+		pollution_changed.emit()
+		player_status_changed.emit()
+		_log("中毒：受到 %d 点伤害（污染 %d/%d），中毒剩余 %d 层。" % [
+			poison_damage, pollution, pollution_max, player_poison])
+		if _check_combat_end():
+			return
+	# 旱兆：由在场的敌人被动在玩家回合开始时施加（䖺䗤「见则大旱」）。
+	if _encounter_active:
+		var drought_changed := false
+		for enemy in enemy_states:
+			if not enemy.is_alive():
+				continue
+			var drought_gain := enemy.behavior.on_player_turn_start()
+			if drought_gain <= 0:
+				continue
+			player_drought += drought_gain
+			drought_changed = true
+			_log("%s 使旱兆增加 %d 层（当前 %d 层）。" % [
+				enemy.behavior.get_display_name(), drought_gain, player_drought])
+		if drought_changed:
+			player_status_changed.emit()
 	if status_changed:
 		player_status_changed.emit()
 	if _encounter_active:
@@ -842,13 +918,15 @@ func _player_turn_start() -> void:
 			if enemy.is_alive():
 				enemy.behavior.prepare_enemy_intent(round_number)
 				var adjusted_intent := enemy.behavior.adjust_intent(
-					enemy.behavior.get_intent(), enemy)
+					enemy.behavior.get_intent(), enemy, enemy_states)
 				if adjusted_intent != enemy.behavior.get_intent():
 					enemy.behavior.override_intent(adjusted_intent)
 					_log("%s 的意图调整为「%s」。" % [
-						enemy.behavior.get_display_name(), adjusted_intent])
+						enemy.behavior.get_display_name(),
+						_intent_display_name(enemy, adjusted_intent)])
 				_log("%s 的意图：%s。" % [
-					enemy.behavior.get_display_name(), enemy.behavior.get_intent()])
+					enemy.behavior.get_display_name(),
+					_intent_display_name(enemy, enemy.behavior.get_intent())])
 		enemy_states_changed.emit()
 	if round_number > 1 and role != null and role.energy_per_turn > 0:
 		energy += role.energy_per_turn
@@ -865,6 +943,14 @@ func _player_turn_start() -> void:
 		_enter_phase(Phase.ENEMY_TURN_START)
 		return
 	_enter_phase(Phase.PLAYER_DRAW)
+
+
+## 意图的显示名（找不到对应动作时退回意图 id）。
+func _intent_display_name(enemy: BattleEnemyState, intent_name: String) -> String:
+	var action := enemy.definition.action_for(intent_name)
+	if action != null and not action.display_name.is_empty():
+		return action.display_name
+	return intent_name
 
 
 ## 抽牌阶段：**补到手牌数 = 角色的抽牌数**（[`01_core_loop.md`] 已定）。
@@ -901,6 +987,21 @@ func _player_resolve() -> void:
 	if metal_water_turns > 0:
 		metal_water_turns -= 1
 		player_status_changed.emit()
+	# 缠绞：回合结束受到「层数」点伤害（按污染值结算），层数不自动减少。
+	if player_tangle > 0:
+		pollution += player_tangle
+		pollution_changed.emit()
+		player_status_changed.emit()
+		_log("缠绞：受到 %d 点伤害（污染 %d/%d），缠绞仍有 %d 层。" % [
+			player_tangle, pollution, pollution_max, player_tangle])
+		if _check_combat_end():
+			return
+	# 恐惧：记录本回合是否恐惧（供朱獳「自詨」判定），然后消失。
+	player_feared_last_turn = player_fear
+	if player_fear:
+		player_fear = false
+		player_status_changed.emit()
+		_log("恐惧随回合结束消失。")
 	# 玩家回合结束：敌人清理只在本玩家回合内有效的累计值（犨「啼声伪弱」）。
 	for enemy in enemy_states:
 		if enemy.is_alive():
@@ -938,6 +1039,21 @@ func _enemy_turn_start() -> void:
 				thorns_cleared = true
 		if thorns_cleared:
 			enemy_states_changed.emit()
+		for enemy in enemy_states:
+			if enemy.is_alive():
+				var strength_before := enemy.strength
+				enemy.behavior.on_enemy_turn_start(enemy)
+				if enemy.strength != strength_before:
+					enemy_states_changed.emit()
+					_log("%s 获得 %d 层力量（当前 %d 层）。" % [
+						enemy.behavior.get_display_name(),
+						enemy.strength - strength_before, enemy.strength])
+				if enemy.definition.passive_player_poison > 0:
+					player_poison += enemy.definition.passive_player_poison
+					player_status_changed.emit()
+					_log("%s 使玩家获得 %d 层中毒（当前 %d 层）。" % [
+						enemy.behavior.get_display_name(),
+						enemy.definition.passive_player_poison, player_poison])
 	_enter_phase(Phase.ENEMY_ACT)
 
 
@@ -950,6 +1066,17 @@ func _enemy_act() -> void:
 		for enemy in acting_enemies:
 			if not enemy.is_alive():
 				continue
+			var strength_before := enemy.strength
+			var health_before := enemy.health
+			enemy.behavior.on_enemy_action_start(enemy, player_feared_last_turn)
+			if enemy.strength != strength_before:
+				_log("%s 获得 %d 层力量（当前 %d 层）。" % [
+					enemy.behavior.get_display_name(), enemy.strength - strength_before,
+					enemy.strength])
+			if enemy.health != health_before:
+				_log("%s 恢复 %d 点生命（%d → %d）。" % [
+					enemy.behavior.get_display_name(), enemy.health - health_before,
+					health_before, enemy.health])
 			var intent := enemy.behavior.get_intent()
 			_log(enemy.behavior.on_enemy_act())
 			if enemy.stunned_turns > 0:
@@ -1161,8 +1288,7 @@ func _trigger_five_elements(element: int) -> void:
 		CardDefinition.Element.WOOD:
 			var reduction := maxi(COMBAT_RULES.five_elements_wood_pollution, 0)
 			var old_pollution := pollution
-			pollution = maxi(pollution - reduction, 0)
-			pollution_changed.emit()
+			_reduce_pollution(reduction)
 			_log("道合五行·生木：降低 %d 点污染（%d → %d）。" % [
 				old_pollution - pollution, old_pollution, pollution])
 		CardDefinition.Element.FIRE:
@@ -1306,8 +1432,7 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 		CardEffectDefinition.Kind.REDUCE_POLLUTION:
 			var recovered := maxi(_effect_value(effect, injected), 0)
 			var old_pollution := pollution
-			pollution = maxi(pollution - recovered, 0)
-			pollution_changed.emit()
+			_reduce_pollution(recovered)
 			_log("降低 %d 点污染（%d → %d）。" % [
 				old_pollution - pollution, old_pollution, pollution])
 		CardEffectDefinition.Kind.GAIN_PLAYER_SHIELD:
@@ -1375,8 +1500,7 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 			var lost_health := maxi(pollution_max - pollution, 0)
 			var heal_percent := maxi(_effect_value(effect, injected), 0)
 			var healed := mini(floori(float(lost_health) * float(heal_percent) / 100.0), lost_health)
-			pollution = maxi(pollution - healed, 0)
-			pollution_changed.emit()
+			_reduce_pollution(healed)
 			_log("回复 %d 点已损失的生命（当前污染 %d/%d）。" % [healed, pollution, pollution_max])
 		CardEffectDefinition.Kind.RECORD_STORED_BLOOD:
 			_storing_blood = true
@@ -1386,11 +1510,10 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 		CardEffectDefinition.Kind.HEAL_STORED_BLOOD:
 			var blood_percent := maxi(_effect_value(effect, injected), 0)
 			var blood_heal := mini(floori(float(stored_blood) * float(blood_percent) / 100.0), stored_blood)
-			pollution = maxi(pollution - blood_heal, 0)
+			_reduce_pollution(blood_heal)
 			var cleared_blood := stored_blood
 			stored_blood = 0
 			_storing_blood = false
-			pollution_changed.emit()
 			player_status_changed.emit()
 			_log("回复 %d 点存血（%d → 0），当前污染 %d/%d。" % [
 				blood_heal, cleared_blood, pollution, pollution_max])
@@ -1463,8 +1586,7 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 			var cured := _remove_random_player_negative_statuses(negative_layers)
 			var heal_per_layer := 5
 			var cured_heal := cured * heal_per_layer
-			pollution = maxi(pollution - cured_heal, 0)
-			pollution_changed.emit()
+			_reduce_pollution(cured_heal)
 			player_status_changed.emit()
 			_log("消除 %d 层负面状态，回复 %d 点生命（当前污染 %d/%d）。" % [
 				cured, cured_heal, pollution, pollution_max])
@@ -1482,6 +1604,9 @@ func _player_damage_after_modifiers(base_damage: int) -> int:
 	var damage := base_damage + player_strength + event_strength * COMBAT_RULES.event_strength_damage_per_layer
 	if player_weak_turns > 0:
 		damage = roundi(damage * COMBAT_RULES.player_damage_multiplier_while_weak)
+	if wind_pressure > 0:
+		damage = roundi(float(damage)
+			* (100.0 - float(_wind_percent(COMBAT_RULES.wind_pressure_attack_penalty_percent))) / 100.0)
 	if player_attribute_buff_percent > 0:
 		damage = floori(float(damage) \
 			* (100.0 + float(player_attribute_buff_percent)) / 100.0)
@@ -1635,7 +1760,9 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		_log("炁体源流：每段伤害减免 %d 点（本段 %d 点）。" % [
 			passive_damage_reduction(), damage_per_hit])
 	var caused_pollution := false
-	for _hit in maxi(action.hit_count, 1):
+	var hit_total := maxi(action.hit_count + enemy.behavior.hit_count_bonus(
+		action.intent_name, enemy), 1)
+	for _hit in hit_total:
 		if damage_per_hit > 0 and clone_health > 0:
 			var clone_absorb := mini(clone_health, damage_per_hit)
 			clone_health -= clone_absorb
@@ -1665,6 +1792,8 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 				pollution, pollution_max])
 			if _storing_blood and pollution_damage > 0:
 				stored_blood += pollution_damage
+			if pollution_damage > 0:
+				_notify_player_damaged(pollution_damage)
 			if reflect_turns > 0 and pollution_damage > 0 and player_shield > 0:
 				var reflected := mini(pollution_damage, player_shield)
 				var source_index := enemy_states.find(enemy)
@@ -1707,6 +1836,17 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		enemy.armor += action.armor_gain
 		_log("%s 恢复 %d 层覆甲（当前 %d 层）。" % [
 			enemy.behavior.get_display_name(), action.armor_gain, enemy.armor])
+	if action.wind_pressure_to >= 0:
+		_set_wind_pressure(action.wind_pressure_to)
+	if action.self_strength_gain > 0:
+		enemy.strength += action.self_strength_gain
+		_log("%s 获得 %d 层力量（当前 %d 层）。" % [
+			enemy.behavior.get_display_name(), action.self_strength_gain, enemy.strength])
+	if action.self_morale_gain > 0:
+		enemy.morale += action.self_morale_gain
+		enemy_states_changed.emit()
+		_log("%s 获得 %d 层斗志（当前 %d 层）。" % [
+			enemy.behavior.get_display_name(), action.self_morale_gain, enemy.morale])
 	if action.shield_gain > 0:
 		var shield_gain := _enemy_shield_after_modifiers(enemy, action.shield_gain)
 		enemy.shield += shield_gain
@@ -1723,6 +1863,27 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		player_action_limit_pending = maxi(player_action_limit_pending, action.player_action_limit)
 		player_status_changed.emit()
 		_log("玩家被施加眴目：下回合能量枯竭变为 %d。" % action.player_action_limit)
+	if action.player_poison_gain > 0:
+		player_poison += action.player_poison_gain
+		player_status_changed.emit()
+		_log("玩家被施加 %d 层中毒（当前 %d 层）。" % [
+			action.player_poison_gain, player_poison])
+	if action.player_tangle_gain > 0:
+		player_tangle += action.player_tangle_gain
+		player_status_changed.emit()
+		_log("玩家被施加 %d 层缠绞（当前 %d 层）。" % [
+			action.player_tangle_gain, player_tangle])
+	if action.player_drought_gain > 0:
+		player_drought += action.player_drought_gain
+		player_status_changed.emit()
+		_log("玩家被施加 %d 层旱兆（当前 %d 层）。" % [
+			action.player_drought_gain, player_drought])
+	if action.player_fear:
+		player_fear = true
+		player_status_changed.emit()
+		_log("玩家陷入恐惧：本回合无法打出造成伤害的牌。")
+	if action.clear_self_negative and enemy.is_alive():
+		_clear_one_enemy_negative(enemy)
 	if action.self_thorns > 0 and enemy.is_alive():
 		enemy.thorns += action.self_thorns
 		_log("%s 获得 %d 层荆棘（当前 %d 层）。" % [
@@ -1749,7 +1910,8 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		_log("%s 清空玩家 %d 层流血。" % [
 			enemy.behavior.get_display_name(), cleared_bleed])
 	if not action.summon_enemy_id.is_empty():
-		summon_enemy(action.summon_enemy_id, action.summon_limit)
+		summon_enemy(action.summon_enemy_id, action.summon_limit,
+			enemy_states.find(enemy))
 	# 本次行动结算完毕：清理只在本回合内有效的增伤（飞鱼「赤文蓄雷」）。
 	if enemy.is_alive():
 		enemy.behavior.on_enemy_action_resolved()
@@ -1783,7 +1945,8 @@ func _enemy_damage_per_hit(action: EnemyCombatAction, enemy: BattleEnemyState = 
 	var damage_per_hit := action.damage_per_hit
 	if damage_per_hit > 0 and enemy != null:
 		# 「力量」与飞鱼「赤文蓄雷」：只加在**攻击意图**的基础伤害上。
-		damage_per_hit += enemy.strength + enemy.behavior.attack_bonus()
+		damage_per_hit += enemy.strength + enemy.behavior.attack_bonus() \
+			+ enemy.behavior.damage_bonus(action.intent_name, enemy)
 	if action.bonus_damage_per_labor > 0:
 		damage_per_hit += player_labor * action.bonus_damage_per_labor
 	if player_damage_reduction_percent > 0:
@@ -1863,6 +2026,7 @@ func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) ->
 	enemy.shield -= absorbed
 	var health_loss := mini(enemy.health, amount - absorbed)
 	enemy.health -= health_loss
+	_accumulate_enemy_heads(enemy, health_loss)
 	if had_shield and enemy.shield == 0:
 		enemy.behavior.on_enemy_shield_broken()
 	enemy_states_changed.emit()
@@ -1870,6 +2034,9 @@ func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) ->
 		enemy.behavior.get_display_name(), amount, enemy.health,
 		enemy.definition.max_health, enemy.shield])
 	_check_combat_end()
+	if not enemy.is_alive():
+		_clear_wind_pressure_if_no_source()
+		_clear_drought_if_no_source()
 	if enemy.is_alive():
 		_note_enemy_changed(index)
 		var strength_gain := enemy.behavior.on_enemy_damaged(health_loss)
@@ -1899,12 +2066,14 @@ func _apply_enemy_thorns(enemy: BattleEnemyState) -> void:
 		pollution, pollution_max])
 	pollution_changed.emit()
 	player_status_changed.emit()
+	if pollution_damage > 0:
+		_notify_player_damaged(pollution_damage)
 	_check_combat_end()
 
 
 ## 召唤一只同类敌人（耳鼠「尾召同类」）。新召唤物从**下一个敌人行动阶段**才开始行动：
 ## 敌人行动阶段已按快照遍历，追加进来的敌人本阶段不会被结算。
-func summon_enemy(enemy_id: String, limit: int = 4) -> bool:
+func summon_enemy(enemy_id: String, limit: int = 4, owner_index: int = -1) -> bool:
 	if enemy_id.is_empty():
 		return false
 	var alive_same := 0
@@ -1924,6 +2093,9 @@ func summon_enemy(enemy_id: String, limit: int = 4) -> bool:
 	behavior.on_combat_start(definition)
 	var summoned_state := BattleEnemyState.new(behavior, definition)
 	summoned_state.armor = behavior.starting_armor()
+	summoned_state.morale = behavior.starting_morale()
+	summoned_state.heads = behavior.starting_heads()
+	summoned_state.summon_owner = owner_index
 	enemy_states.append(summoned_state)
 	enemy_states_changed.emit()
 	_log("%s 召唤了 1 只同类（场上 %d 只）。" % [
@@ -1938,11 +2110,136 @@ func _gain_player_shield(base: int, retained: bool = false) -> int:
 	amount = floori(float(amount) * (100.0 + float(player_attribute_buff_percent)) / 100.0)
 	if _cast_bonus_percent > 0:
 		amount = floori(float(amount) * (100.0 + float(_cast_bonus_percent)) / 100.0)
+	if wind_pressure > 0:
+		amount = roundi(float(amount)
+			* (100.0 + float(_wind_percent(COMBAT_RULES.wind_pressure_shield_bonus_percent))) / 100.0)
 	player_shield += amount
 	if retained:
 		retained_shield = mini(retained_shield + amount, player_shield)
 	player_status_changed.emit()
 	return amount
+
+
+## 风压档位对应的百分比（数值在 `CombatRules`；下标越界时取最后一档）。
+func _wind_percent(values: PackedInt32Array) -> int:
+	if values.is_empty():
+		return 0
+	return values[clampi(wind_pressure, 0, values.size() - 1)]
+
+
+## 切换风压档位（0 微风 / 1 劲风 / 2 狂风），档位不变时不记日志。
+func _set_wind_pressure(value: int) -> void:
+	value = clampi(value, 0, 2)
+	if value == wind_pressure:
+		return
+	wind_pressure = value
+	_log("风压切换为「%s」。" % WIND_PRESSURE_NAMES[wind_pressure])
+	player_status_changed.emit()
+	enemy_states_changed.emit()
+
+
+## 山挥死亡后，若场上已无山挥则风压消散。
+func _clear_wind_pressure_if_no_source() -> void:
+	for other in enemy_states:
+		if other.is_alive() and other.behavior.get_enemy_id() == SHANHUI_ENEMY_ID:
+			return
+	if wind_pressure != 0:
+		wind_pressure = 0
+		_log("山挥倒下，风压消散。")
+		player_status_changed.emit()
+		enemy_states_changed.emit()
+
+
+## 降低污染值：先用「旱兆」层数抵消（䖺䗤「见则大旱」），剩余部分才真正降污染。
+## 返回实际降低的污染点数（旱兆抵消掉的部分不算）。
+func _reduce_pollution(amount: int) -> int:
+	if amount <= 0:
+		return 0
+	var offset := 0
+	if player_drought > 0:
+		offset = mini(player_drought, amount)
+		player_drought -= offset
+		_log("旱兆抵消了 %d 点降污（剩余 %d 层）。" % [offset, player_drought])
+		player_status_changed.emit()
+	var remaining := amount - offset
+	if remaining <= 0:
+		return 0
+	var before := pollution
+	pollution = maxi(pollution - remaining, 0)
+	pollution_changed.emit()
+	return before - pollution
+
+
+## 玩家受到**实际**生命损失时通知敌人（猲狙「嗜血追腥」）。
+## 中毒、缠绞这类按污染值结算的持续伤害**不**走这里。
+func _notify_player_damaged(amount: int) -> void:
+	if amount <= 0:
+		return
+	for enemy in enemy_states:
+		if not enemy.is_alive():
+			continue
+		var strength_gain := enemy.behavior.on_player_damaged(amount)
+		if strength_gain > 0:
+			enemy.strength += strength_gain
+			enemy_states_changed.emit()
+			_log("%s 因玩家受到实际伤害获得 %d 层力量（当前 %d 层）。" % [
+				enemy.behavior.get_display_name(), strength_gain, enemy.strength])
+
+
+## 清除敌人身上的一种负面状态（朱獳「自詨呼名」）。
+func _clear_one_enemy_negative(enemy: BattleEnemyState) -> void:
+	if enemy.bleed > 0:
+		var cleared := enemy.bleed
+		enemy.bleed = 0
+		_log("%s 清除了自身的 %d 层流血。" % [
+			enemy.behavior.get_display_name(), cleared])
+	elif enemy.burn > 0:
+		var cleared_burn := enemy.burn
+		enemy.burn = 0
+		_log("%s 清除了自身的 %d 层灼烧。" % [
+			enemy.behavior.get_display_name(), cleared_burn])
+	elif enemy.stat_reduction_percent > 0:
+		enemy.stat_reduction_percent = 0
+		enemy.stat_reduction_turns = 0
+		_log("%s 清除了自身的攻防削弱。" % enemy.behavior.get_display_name())
+	elif enemy.damage_reduction_percent > 0:
+		enemy.damage_reduction_percent = 0
+		enemy.damage_reduction_turns = 0
+		_log("%s 清除了自身的伤害减免削弱。" % enemy.behavior.get_display_name())
+	else:
+		_log("%s 身上没有可清除的负面状态。" % enemy.behavior.get_display_name())
+	enemy_states_changed.emit()
+
+
+## 相繇「九首」：累计对当前头造成的实际伤害，达到阈值就砍下一头（段数与伤害随之下降）。
+func _accumulate_enemy_heads(enemy: BattleEnemyState, health_loss: int) -> void:
+	if enemy.heads <= 0 or health_loss <= 0:
+		return
+	var thresholds := enemy.definition.passive_thresholds
+	if thresholds.is_empty():
+		return
+	enemy.head_damage += health_loss
+	while enemy.heads > 0:
+		var index := clampi(thresholds.size() - enemy.heads, 0, thresholds.size() - 1)
+		var threshold := maxi(thresholds[index], 1)
+		if enemy.head_damage < threshold:
+			break
+		enemy.head_damage -= threshold
+		enemy.heads -= 1
+		_log("%s 被砍下一头（剩余 %d 头）。" % [
+			enemy.behavior.get_display_name(), enemy.heads])
+		enemy_states_changed.emit()
+
+
+## 䖺䗤死亡后，若场上已无䖺䗤则旱兆消散。
+func _clear_drought_if_no_source() -> void:
+	for other in enemy_states:
+		if other.is_alive() and other.behavior.get_enemy_id() == TIAORONG_ENEMY_ID:
+			return
+	if player_drought != 0:
+		player_drought = 0
+		_log("䖺䗤倒下，旱兆消散。")
+		player_status_changed.emit()
 
 
 ## 对全体存活敌人造成固定伤害。

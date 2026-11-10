@@ -32,20 +32,21 @@ func _run_test() -> void:
 	# 只校尺寸，确保它没有被缩放或改写。
 	assert(mountain.background_texture.get_size() == Vector2(1520, 1080),
 		"山经背景应按原始像素 1520×1080 使用，不做任何缩放")
-	# 山经 0–4 共 5 关，每关一个按钮（决策 #106）
-	assert(mountain.level_buttons.size() == 5)
+	# 山经 1–6 共 6 关，每关一个按钮（龙隐竹林占用关卡号 2，风岩石林移到 4）
+	assert(mountain.level_buttons.size() == 6)
 	var expected_levels := [
-		["龙隐竹林", "龙隐竹林"],
 		["青丘密林", "南山经"],
+		["龙隐竹林", "东山经"],
+		["枯山荒谷", "中山经"],
 		["风岩石林", "西山经"],
 		["泑泽水渊", "北山经"],
-		["枯山荒谷", "中山经"],
+		["钟山极境", "中山经"],
 	]
 	var seen_positions := {}
 	for index in mountain.level_buttons.size():
 		var definition := mountain.level_buttons[index]
-		assert(definition.button_id == "Level%dButton" % index)
-		assert(definition.level_number == index)
+		assert(definition.button_id == "Level%dButton" % (index + 1))
+		assert(definition.level_number == index + 1)
 		assert(definition.target_scene_path == "res://scenes/RoleSelect.tscn")
 		assert(definition.display_name == expected_levels[index][0],
 			"第 %d 关的名字不对（实际 %s）" % [index, definition.display_name])
@@ -56,13 +57,13 @@ func _run_test() -> void:
 		seen_positions[definition.button_position] = true
 		assert(definition.button_position.x > 0.0 and definition.button_position.x < 1920.0)
 		assert(definition.button_position.y > 0.0 and definition.button_position.y < 1080.0)
-	# 只有第 1 关（青丘密林）有专属按钮贴图，其余是占位圆圈 + 数字
-	var qingqiu := mountain.level_buttons[1]
+	# 只有青丘密林（第一关）有专属按钮贴图，其余是占位圆圈 + 数字
+	var qingqiu := mountain.level_buttons[0]
 	assert(qingqiu.texture_normal != null, "青丘密林应有自己的按钮贴图")
 	assert(qingqiu.hide_number, "贴图上已经有关卡名，不该再叠一个数字")
 	assert(qingqiu.button_size.x > 0.0 and qingqiu.button_size.y > 0.0)
 	for index in mountain.level_buttons.size():
-		if index == 1:
+		if index == 0:
 			continue
 		var placeholder := mountain.level_buttons[index]
 		assert(placeholder.texture_normal == null, "其余关卡先做占位，用通用圆圈贴图")
@@ -240,10 +241,10 @@ func _run_test() -> void:
 	assert(buttons != null)
 	assert(buttons.get_child_count() == mountain.level_buttons.size())
 
-	# 关卡按钮的圆心坐标必须落回配置值。
-	var first_button := buttons.get_node_or_null("Level0Button") as TextureButton
+	# 关卡按钮的圆心坐标必须落回配置值（Level1Button 是青丘密林的专属贴图，这里验占位圆）。
+	var first_button := buttons.get_node_or_null("Level2Button") as TextureButton
 	assert(first_button != null)
-	assert((first_button.position + first_button.size * 0.5).is_equal_approx(mountain.level_buttons[0].button_position))
+	assert((first_button.position + first_button.size * 0.5).is_equal_approx(mountain.level_buttons[1].button_position))
 
 	# 关卡按钮贴图是「正方形画布 + 内切圆」，命中区必须跟着圆走，否则四角空白处也会触发。
 	# 内切圆面积占正方形 π/4 ≈ 78.5%，所以掩码置位数应落在 76%..81% 之间；

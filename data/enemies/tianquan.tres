@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_red_dog_pounce"]
+script = ExtResource("2_action")
+intent_name = "red_dog_pounce"
+display_name = "赤犬扑"
+description = " "
+intent_type = 0
+damage_per_hit = 9
+
+[sub_resource type="Resource" id="Action_skyfall"]
+script = ExtResource("2_action")
+intent_name = "skyfall"
+display_name = "天降"
+description = " "
+intent_type = 2
+intent_value = 1
+summon_enemy_id = "bingquan"
+summon_limit = 1
+
+[sub_resource type="Resource" id="Action_weapons_rise"]
+script = ExtResource("2_action")
+intent_name = "weapons_rise"
+display_name = "兵戈起"
+description = " "
+intent_type = 2
+intent_value = 2
+self_strength_gain = 2
+
+[sub_resource type="Resource" id="Action_bark_shadow"]
+script = ExtResource("2_action")
+intent_name = "bark_shadow"
+display_name = "吠影"
+description = " "
+intent_type = 0
+damage_per_hit = 13
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "tianquan"
+max_health = 29
+actions = Array[ExtResource("2_action")]([SubResource("Action_red_dog_pounce"), SubResource("Action_skyfall"), SubResource("Action_weapons_rise"), SubResource("Action_bark_shadow")])

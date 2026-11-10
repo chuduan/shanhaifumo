@@ -14,6 +14,13 @@ class_name CombatRules
 @export var event_burn_damage_per_layer: int = 1
 @export var event_burn_decay_per_turn: int = 1
 @export var event_opening_attack_damage_multiplier: float = 2.0
+
+@export_group("风压：山挥")
+## 玩家攻击伤害的降低百分比，下标即风压档位（0 微风 / 1 劲风 / 2 狂风）。
+@export var wind_pressure_attack_penalty_percent: PackedInt32Array = PackedInt32Array([0, 20, 35])
+## 玩家获得护盾的提高百分比，下标即风压档位。
+@export var wind_pressure_shield_bonus_percent: PackedInt32Array = PackedInt32Array([0, 20, 35])
+
 @export var negative_player_status_ids: PackedStringArray = PackedStringArray([
 	"labor",
 	"weak",
