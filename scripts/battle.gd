@@ -1672,6 +1672,11 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 		CardEffectDefinition.Kind.DAMAGE_SELF:
 			# 伤害接口的负数形态：正数扣污染、负数回复（决策 #154）
 			var signed := _effect_value(effect, injected)
+			match effect.damage_source:
+				CardEffectDefinition.DamageSource.PERCENT_LOST_HP:
+					signed = -floori(float(pollution_max - pollution) * float(absi(signed)) / 100.0)
+				CardEffectDefinition.DamageSource.PERCENT_STORED_BLOOD:
+					signed = -floori(float(stored_blood) * float(absi(signed)) / 100.0)
 			var old_pollution := pollution
 			pollution = clampi(pollution + signed, 0, pollution_max)
 			pollution_changed.emit()

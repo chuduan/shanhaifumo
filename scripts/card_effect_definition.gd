@@ -66,6 +66,9 @@ enum Kind {
 enum EnergyMode { NORMAL, TEMPORARY, NEXT_TURN }
 ## 能量接口的**目标池**：主能量 / 第二种能量 / 两者。
 enum EnergyPool { PRIMARY, SECONDARY, BOTH }
+## 伤害接口的**取值来源**（决策 #154）：固定值 / 按已损生命% / 按存血%。
+enum DamageSource { FLAT, PERCENT_LOST_HP, PERCENT_STORED_BLOOD }
+@export var damage_source: DamageSource = DamageSource.FLAT
 @export var energy_mode: EnergyMode = EnergyMode.NORMAL
 @export var energy_pool: EnergyPool = EnergyPool.PRIMARY
 
