@@ -8,11 +8,11 @@ script = ExtResource("2_effect")
 kind = 2
 amount = 1
 
-[sub_resource type="Resource" id="Effect_reduce_pollution"]
+[sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
-kind = 4
-amount = 3
-inject_bonus = 3
+kind = 36
+amount = -3
+inject_bonus = -3
 
 [resource]
 script = ExtResource("1_card")
@@ -20,4 +20,4 @@ card_id = "breathing_technique"
 role_id = "yunlan"
 display_name = "吐纳术"
 description = "获得1点炁，回复3点生命；每注入1点炁增加3点生命回复。"
-effects = Array[ExtResource("2_effect")]([SubResource("Effect_gain_energy"), SubResource("Effect_reduce_pollution")])
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_gain_energy"), SubResource("Effect_2")])

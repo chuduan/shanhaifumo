@@ -51,12 +51,26 @@ enum Kind {
 	ENABLE_REFLECT,
 	## 震·阴阳：给所有敌人挂「惊雷启蛰」X%（不可叠加），并给自己 2 层计数。
 	APPLY_THUNDER_DORMANCY,
+	## 对**自己**造成伤害：正数扣污染、负数回复（夹在 0..上限）。
+	DAMAGE_SELF,
+	## 通用状态接口：按 `status_id` 加 / 减层。
+	APPLY_STATUS,
 }
 
 
 ## 这条效果施加到**谁**身上：`false` = 只给这张卡瞄准的敌人（无目标卡则给全体），
 ## `true` = 无条件给全体存活敌人（例如「削减所有敌人」）。
 @export var apply_to_all: bool = false
+
+## 能量接口的**发放类型**（决策 #154）：常驻 / 临时 / 下回合。
+enum EnergyMode { NORMAL, TEMPORARY, NEXT_TURN }
+## 能量接口的**目标池**：主能量 / 第二种能量 / 两者。
+enum EnergyPool { PRIMARY, SECONDARY, BOTH }
+@export var energy_mode: EnergyMode = EnergyMode.NORMAL
+@export var energy_pool: EnergyPool = EnergyPool.PRIMARY
+
+## 通用**状态接口**的状态 id（`APPLY_STATUS` 用），层数走 `amount`（负数 = 移除）。
+@export var status_id: String = ""
 
 
 ## 这条效果在**哪一路注入**下才结算（决策 #112 / #114）。

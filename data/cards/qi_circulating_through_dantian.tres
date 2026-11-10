@@ -5,7 +5,8 @@
 
 [sub_resource type="Resource" id="Effect_next_energy"]
 script = ExtResource("2_effect")
-kind = 3
+kind = 2
+energy_mode = 2
 inject_bonus = 4
 inject_threshold = 3
 

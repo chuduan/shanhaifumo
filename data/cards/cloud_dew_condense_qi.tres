@@ -5,7 +5,8 @@
 
 [sub_resource type="Resource" id="Effect_gain_temporary_energy"]
 script = ExtResource("2_effect")
-kind = 8
+kind = 2
+energy_mode = 1
 amount = 2
 inject_bonus = 2
 

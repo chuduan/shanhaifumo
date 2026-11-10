@@ -1472,9 +1472,22 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 			_log("施加 %d 层流血。" % bleed)
 		CardEffectDefinition.Kind.GAIN_ENERGY:
 			var gained_energy := maxi(_effect_value(effect, injected), 0)
-			energy += gained_energy
-			_log("立即获得 %d 点%s，当前 %d 点。" % [
-				gained_energy, _energy_name(), energy])
+			match effect.energy_mode:
+				CardEffectDefinition.EnergyMode.NORMAL:
+					if effect.energy_pool != CardEffectDefinition.EnergyPool.SECONDARY:
+						energy += gained_energy
+					if effect.energy_pool != CardEffectDefinition.EnergyPool.PRIMARY:
+						secondary_energy += gained_energy
+				CardEffectDefinition.EnergyMode.TEMPORARY:
+					energy += gained_energy
+					temporary_energy += gained_energy
+				CardEffectDefinition.EnergyMode.NEXT_TURN:
+					pending_energy += gained_energy
+			player_status_changed.emit()
+			_log("获得 %d 点%s（%s）。" % [gained_energy, _energy_name(),
+				"下回合" if effect.energy_mode == CardEffectDefinition.EnergyMode.NEXT_TURN
+					else ("临时" if effect.energy_mode == CardEffectDefinition.EnergyMode.TEMPORARY
+						else "常驻")])
 		CardEffectDefinition.Kind.GAIN_TEMPORARY_ENERGY:
 			var gained_temporary_energy := maxi(_effect_value(effect, injected), 0)
 			energy += gained_temporary_energy
@@ -1636,6 +1649,18 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 			echo_damage_percent = maxi(_effect_value(effect, injected), 0)
 			player_status_changed.emit()
 			_log("潜龙：本轮伤害总额的 %d%% 会在敌人回合结束时回响。" % echo_damage_percent)
+		CardEffectDefinition.Kind.DAMAGE_SELF:
+			# 伤害接口的负数形态：正数扣污染、负数回复（决策 #154）
+			var signed := _effect_value(effect, injected)
+			var old_pollution := pollution
+			pollution = clampi(pollution + signed, 0, pollution_max)
+			pollution_changed.emit()
+			if pollution < old_pollution:
+				_gain_progress(old_pollution - pollution)
+			_log("对自己造成 %d 点伤害（污染 %d → %d）。" % [signed, old_pollution, pollution])
+		CardEffectDefinition.Kind.APPLY_STATUS:
+			_apply_generic_status(effect.status_id, _effect_value(effect, injected),
+				effect.duration_turns)
 		CardEffectDefinition.Kind.APPLY_THUNDER_DORMANCY:
 			var thunder := maxi(_effect_value(effect, injected), 0)
 			for index in enemy_states.size():
@@ -2143,6 +2168,16 @@ func _effect_preview_line(effect: CardEffectDefinition, injected: int) -> String
 			return "给予 %d%% 伤害降低（%d 回合）" % [value, turns]
 		CardEffectDefinition.Kind.APPLY_ENEMY_SHIELD_REDUCTION:
 			return "给予 %d%% 护盾生成降低（%d 回合）" % [value, turns]
+		CardEffectDefinition.Kind.DAMAGE_SELF:
+			if value >= 0:
+				return "对自己造成 %d 点伤害" % value
+			return "回复 %d 点生命" % absi(value)
+		CardEffectDefinition.Kind.APPLY_STATUS:
+			if effect.status_id == "negative_random":
+				return "随机移除 %d 层负面状态" % maxi(value, 0)
+			if value >= 0:
+				return "给予 %d 层%s" % [value, effect.status_id]
+			return "移除 %d 层%s" % [absi(value), effect.status_id]
 		CardEffectDefinition.Kind.STUN_BY_TIER:
 			return "眩晕目标"
 		CardEffectDefinition.Kind.EXTRA_CAST_NEXT:
@@ -2251,6 +2286,55 @@ func _tick_thunder_dormancy() -> void:
 		enemy.thunder_percent = 0
 	_log("惊雷启蛰·计数归零：移除所有敌人身上的惊雷启蛰。")
 	enemy_states_changed.emit()
+
+
+## 通用状态接口：按 id 加 / 减层（负数为移除），层数夹在 0 以上（决策 #154）。
+func _apply_generic_status(status_id: String, layers: int, turns: int) -> void:
+	if layers == 0:
+		return
+	match status_id:
+		"bleed":
+			player_bleed = maxi(player_bleed + layers, 0)
+		"burn":
+			for enemy in enemy_states:
+				if enemy != null and enemy.is_alive():
+					enemy.burn = maxi(enemy.burn + layers, 0)
+		"damage_reduction":
+			player_damage_reduction_percent = maxi(player_damage_reduction_percent + layers, 0)
+			player_damage_reduction_turns = maxi(player_damage_reduction_turns, turns)
+		"attribute_buff":
+			player_attribute_buff_percent = maxi(player_attribute_buff_percent + layers, 0)
+			player_attribute_buff_turns = maxi(player_attribute_buff_turns, turns)
+		"strength":
+			player_strength = maxi(player_strength + layers, 0)
+		"agility":
+			player_agility = maxi(player_agility + layers, 0)
+		"stat_reduction":
+			for enemy in enemy_states:
+				if enemy != null and enemy.is_alive():
+					enemy.stat_reduction_percent = maxi(enemy.stat_reduction_percent + layers, 0)
+					enemy.stat_reduction_turns = maxi(enemy.stat_reduction_turns, turns)
+		"enemy_damage_reduction":
+			for enemy in enemy_states:
+				if enemy != null and enemy.is_alive():
+					enemy.damage_reduction_percent = maxi(enemy.damage_reduction_percent + layers, 0)
+					enemy.damage_reduction_turns = maxi(enemy.damage_reduction_turns, turns)
+		"enemy_shield_reduction":
+			for enemy in enemy_states:
+				if enemy != null and enemy.is_alive():
+					enemy.shield_reduction_percent = maxi(enemy.shield_reduction_percent + layers, 0)
+					enemy.shield_reduction_turns = maxi(enemy.shield_reduction_turns, turns)
+		"stun":
+			for enemy in enemy_states:
+				if enemy != null and enemy.is_alive():
+					enemy.stunned_turns = maxi(enemy.stunned_turns + layers, 0)
+		"negative_random":
+			_remove_random_player_negative_statuses(maxi(layers, 0))
+		_:
+			push_error("未知状态 id：%s" % status_id)
+	player_status_changed.emit()
+	enemy_states_changed.emit()
+	_log("状态 %s %+d 层（%d 回合）。" % [status_id, layers, turns])
 
 
 func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) -> void:
