@@ -154,6 +154,15 @@ var enemy_change_trigger_turns: int = 0
 var thunder_count_turns: int = 0
 ## 坎·水镜：本回合受到伤害时对来源反伤（0 = 没有）。
 var reflect_turns: int = 0
+## 黄裳：剩余回合内「受到的污染值」转为存血。
+var yellow_robe_turns: int = 0
+## 水镜：剩余回合内损失护盾时反击来源。
+var water_mirror_turns: int = 0
+## 申命：还能让几张打出的卡额外打一次。
+var shenming_layers: int = 0
+## 潜龙·守：本轮受伤的 X% 转化为所有敌人的潜龙·攻。
+var hidden_dragon_guard_percent: int = 0
+
 ## 内部：防止「惊雷启蛰」在它自己造成的伤害里无限递归。
 var _triggering_enemy_change: bool = false
 ## 内部：当前这条效果是否强制作用于全体敌人（`CardEffectDefinition.apply_to_all`）。
@@ -284,6 +293,10 @@ func start(new_role: RoleDefinition,
 	enemy_change_trigger_turns = 0
 	thunder_count_turns = 0
 	reflect_turns = 0
+	yellow_robe_turns = 0
+	water_mirror_turns = 0
+	shenming_layers = 0
+	hidden_dragon_guard_percent = 0
 	pending_energy = 0
 	event_strength = starting_event_strength_override \
 		if starting_event_strength_override >= 0 \
@@ -888,6 +901,12 @@ func _player_turn_start() -> void:
 			status_changed = true
 	if reflect_turns > 0:
 		reflect_turns -= 1
+	if yellow_robe_turns > 0:
+		yellow_robe_turns -= 1
+		player_status_changed.emit()
+	if water_mirror_turns > 0:
+		water_mirror_turns -= 1
+		player_status_changed.emit()
 	if enemy_change_trigger_turns > 0:
 		enemy_change_trigger_turns -= 1
 		if enemy_change_trigger_turns == 0:
@@ -1016,6 +1035,7 @@ func _player_resolve() -> void:
 		player_weak_turns -= 1
 		player_status_changed.emit()
 	_tick_thunder_dormancy()
+	_tick_hidden_dragon_attack()
 # 「土生金」「金生水」：持有者（玩家）回合结束时各减 1 层（决策 #137）
 	if earth_metal_turns > 0:
 		earth_metal_turns -= 1
@@ -1842,6 +1862,41 @@ func _player_negative_status_count(status_id: String) -> int:
 			return 0
 
 
+## 玩家受到伤害时的统一钩子：黄裳转存血、水镜反伤、潜龙·守挂潜龙·攻。
+## **进度不在这里加**（伤害路径已经统一结算过，重复加会把进度算两遍）。
+func _player_take_damage(amount: int, shield_lost: int = 0) -> void:
+	if amount <= 0:
+		return
+	if water_mirror_turns > 0 and shield_lost > 0:
+		var target := _random_alive_enemy_index()
+		if target >= 0:
+			_damage_enemy(target, shield_lost, true)
+			_log("水镜：损失 %d 点护盾，对敌人反击 %d 点。" % [shield_lost, shield_lost])
+	if hidden_dragon_guard_percent > 0:
+		var attack := maxi(ceili(float(amount) * float(hidden_dragon_guard_percent) / 100.0), 1)
+		for enemy in enemy_states:
+			if enemy != null and enemy.is_alive():
+				enemy.hidden_dragon_attack += attack
+		_log("潜龙·守：敌人获得 %d 点潜龙·攻。" % attack)
+	if yellow_robe_turns > 0:
+		stored_blood += amount
+		pollution_changed.emit()
+		_log("黄裳：%d 点伤害转为存血（存血 %d）。" % [amount, stored_blood])
+		return
+	pollution = clampi(pollution + amount, 0, pollution_max)
+	pollution_changed.emit()
+
+
+func _random_alive_enemy_index() -> int:
+	var alive: Array[int] = []
+	for index in enemy_states.size():
+		if enemy_states[index] != null and enemy_states[index].is_alive():
+			alive.append(index)
+	if alive.is_empty():
+		return -1
+	return alive[randi() % alive.size()]
+
+
 func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> bool:
 	if action.skip_action:
 		_log("%s 本回合被眩晕，跳过行动。" % enemy.behavior.get_display_name())
@@ -1886,7 +1941,7 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 				event_pollution_protection_value = 0
 				_log("白首夺髓护佑生效，污染值改为 %d 并消耗护佑。" % pollution)
 			else:
-				pollution = pollution_after_hit
+				_player_take_damage(pollution_damage, absorbed)
 			pollution_changed.emit()
 			_log("%s 对玩家造成 %d 点伤害，护盾抵消 %d 点（污染 %d/%d）。" % [
 				enemy.behavior.get_display_name(), pollution_damage, absorbed,
@@ -2328,6 +2383,14 @@ func _apply_generic_status(status_id: String, layers: int, turns: int) -> void:
 			for enemy in enemy_states:
 				if enemy != null and enemy.is_alive():
 					enemy.stunned_turns = maxi(enemy.stunned_turns + layers, 0)
+		"yellow_robe":
+			yellow_robe_turns = maxi(yellow_robe_turns, maxi(turns, 1))
+		"water_mirror":
+			water_mirror_turns = maxi(water_mirror_turns, maxi(turns, 1))
+		"shenming":
+			shenming_layers = maxi(shenming_layers + maxi(layers, 0), 0)
+		"hidden_dragon_guard":
+			hidden_dragon_guard_percent = maxi(layers, 0)
 		"negative_random":
 			_remove_random_player_negative_statuses(maxi(layers, 0))
 		_:
@@ -2335,6 +2398,22 @@ func _apply_generic_status(status_id: String, layers: int, turns: int) -> void:
 	player_status_changed.emit()
 	enemy_states_changed.emit()
 	_log("状态 %s %+d 层（%d 回合）。" % [status_id, layers, turns])
+
+
+## 回合结束：所有敌人的潜龙·攻结算（受到等量伤害后清零）。
+func _tick_hidden_dragon_attack() -> void:
+	var any := false
+	for index in enemy_states.size():
+		var enemy := enemy_states[index]
+		if enemy == null or not enemy.is_alive() or enemy.hidden_dragon_attack <= 0:
+			continue
+		any = true
+		var damage := enemy.hidden_dragon_attack
+		enemy.hidden_dragon_attack = 0
+		_damage_enemy(index, damage, true)
+		_log("潜龙·攻：敌人受到 %d 点伤害。" % damage)
+	if any:
+		enemy_states_changed.emit()
 
 
 func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) -> void:
@@ -2782,6 +2861,10 @@ func _finish_combat(result: CombatResult) -> void:
 	enemy_change_trigger_turns = 0
 	thunder_count_turns = 0
 	reflect_turns = 0
+	yellow_robe_turns = 0
+	water_mirror_turns = 0
+	shenming_layers = 0
+	hidden_dragon_guard_percent = 0
 	pending_energy = 0
 	# 进度每场战斗从 0 开始，不跨战斗保留。
 	progress = 0
