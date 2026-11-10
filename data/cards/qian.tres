@@ -12,7 +12,10 @@ inject_bonus = 20
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
-kind = 30
+kind = 37
+status_id = "hidden_dragon_guard"
+duration_turns = 1
+
 mode = 2
 amount = 30
 inject_bonus = 10
