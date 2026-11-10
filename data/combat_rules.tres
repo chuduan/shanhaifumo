@@ -30,3 +30,5 @@ five_elements_earth_shield = 5
 five_elements_metal_bonus_percent = 5
 five_elements_water_reduction_percent = 5
 five_elements_buff_turns = 2
+wind_pressure_attack_penalty_percent = PackedInt32Array(0, 20, 35)
+wind_pressure_shield_bonus_percent = PackedInt32Array(0, 20, 35)
