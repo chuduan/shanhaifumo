@@ -7,6 +7,9 @@ var health: int = 0
 var shield: int = 0
 var shield_expiry: int = EnemyCombatAction.ShieldExpiry.NONE
 var bleed: int = 0
+## 「力量」层数（犨「啼声伪弱」）：每层使该敌人的攻击每段基础伤害 +1。
+## 只在当前战斗内有效，不跨战斗保留。
+var strength: int = 0
 ## 灼烧层数：持有者回合结束受到「层数 × `event_burn_damage_per_layer`」点伤害，
 ## 再按 `event_burn_decay_per_turn` 递减（决策 #114 接入，#129 与分支合并后沿用配置口径）。
 var burn: int = 0
@@ -19,6 +22,14 @@ var damage_reduction_turns: int = 0
 ## 「雷鸣」类效果：该敌人下 `shield_reduction_turns` 个回合获得的护盾 -X%。
 var shield_reduction_percent: int = 0
 var shield_reduction_turns: int = 0
+## 「荆棘」层数（孟槐「赤豪竖」）：玩家攻击该敌人时按层数反伤，
+## 持续到该敌人的下一个回合开始（由战斗在敌人回合开始时统一清除）。
+var thorns: int = 0
+## 「覆甲」层数（犀渠「苍身厚甲」）：每个敌人回合结束按当前层数获得等量护盾，
+## 然后减少 1 层；为 0 时不再因此获得护盾或减少层数。层数不设上限。
+var armor: int = 0
+## 上一次由覆甲获得、将于本次敌人回合结束时清除的护盾量。
+var armor_shield: int = 0
 ## 眩晕剩余回合数（艮·闭阙按分级施加）；>0 时它在敌人行动阶段跳过行动。
 var stunned_turns: int = 0
 ## 「玄渊陷寂」：每回合结束额外流失的数值降低百分比，以及持续回合数。

@@ -289,6 +289,14 @@ func _create_enemy_nodes(textures: Array[Texture2D]) -> void:
 		_create_enemy_intent_display(sprite)
 
 
+## 敌人状态变化：数量变了（召唤）就重建全部敌人节点，否则只刷新显示。
+func _on_enemy_states_changed() -> void:
+	if _battle != null and _battle.enemy_states.size() != _enemy_states.size():
+		set_enemy_states(_battle.enemy_states)
+		return
+	_refresh_enemy_displays()
+
+
 func _refresh_enemy_displays() -> void:
 	if _enemies == null:
 		return
@@ -422,6 +430,12 @@ func _refresh_enemy_status_icons(enemy: Control, enemy_state: BattleEnemyState) 
 		active.append({"id": "bleed", "count": enemy_state.bleed})
 	if enemy_state.burn > 0:
 		active.append({"id": "burn", "count": enemy_state.burn})
+	if enemy_state.thorns > 0:
+		active.append({"id": "thorns", "count": enemy_state.thorns})
+	if enemy_state.armor > 0:
+		active.append({"id": "armor", "count": enemy_state.armor})
+	if enemy_state.strength > 0:
+		active.append({"id": "strength", "count": enemy_state.strength})
 	if enemy_state.stat_reduction_percent > 0:
 		active.append({"id": "stat_reduction", "count": enemy_state.stat_reduction_percent})
 	var enemy_index := enemy.get_index()
@@ -1598,7 +1612,7 @@ func _setup_battle() -> void:
 	_battle = Battle.new()
 	_battle.hand_changed.connect(_refresh_battle_hud)
 	_battle.phase_changed.connect(_on_phase_changed)
-	_battle.enemy_states_changed.connect(_refresh_enemy_displays)
+	_battle.enemy_states_changed.connect(_on_enemy_states_changed)
 	_battle.pollution_changed.connect(_refresh_pollution_value)
 	_battle.player_status_changed.connect(_refresh_pollution_value)
 	_battle.combat_ended.connect(_on_combat_ended)

@@ -11,8 +11,8 @@ func _init() -> void:
 	])
 
 
-func on_combat_start() -> void:
-	super.on_combat_start()
+func on_combat_start(definition: EnemyCombatDefinition = null) -> void:
+	super(definition)
 
 
 func prepare_enemy_intent(turn_index: int) -> void:

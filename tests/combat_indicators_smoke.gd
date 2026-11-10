@@ -22,7 +22,7 @@ func _hover_status_name(screen: Control, icon: Control) -> String:
 func _run_test() -> void:
 	var settings := load(IN_GAME_SETTINGS) as InGameSettings
 	assert(settings != null)
-	assert(settings.status_icon_definitions.size() == 31)
+	assert(settings.status_icon_definitions.size() == 32)
 	assert(settings.intent_icon_definitions.size() == 5)
 	for definition in settings.status_icon_definitions:
 		assert(definition.icon_texture.get_size() == Vector2(64, 64))

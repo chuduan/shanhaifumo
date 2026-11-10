@@ -9,6 +9,8 @@ class_name CombatRules
 @export var enemy_bleed_damage_per_layer: int = 2
 @export var event_strength_damage_per_layer: int = 1
 @export var event_thorns_damage_per_layer: int = 1
+## 敌人「荆棘」每层对玩家造成的伤害（孟槐「赤豪竖」）。
+@export var enemy_thorns_damage_per_layer: int = 1
 @export var event_burn_damage_per_layer: int = 1
 @export var event_burn_decay_per_turn: int = 1
 @export var event_opening_attack_damage_multiplier: float = 2.0

@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_boar_charge"]
+script = ExtResource("2_action")
+intent_name = "boar_charge"
+display_name = "貆身撞"
+description = " "
+intent_type = 0
+damage_per_hit = 10
+
+[sub_resource type="Resource" id="Action_red_bristle"]
+script = ExtResource("2_action")
+intent_name = "red_bristle"
+display_name = "赤豪竖"
+description = " "
+intent_type = 2
+intent_value = 4
+self_thorns = 4
+
+[sub_resource type="Resource" id="Action_crouch"]
+script = ExtResource("2_action")
+intent_name = "crouch"
+display_name = "缩身伏"
+description = " "
+intent_type = 1
+shield_gain = 12
+shield_expiry = 1
+
+[sub_resource type="Resource" id="Action_bristle_roll"]
+script = ExtResource("2_action")
+intent_name = "bristle_roll"
+display_name = "貆毛卷"
+description = " "
+intent_type = 0
+damage_per_hit = 13
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "menghuai"
+max_health = 29
+actions = Array[ExtResource("2_action")]([SubResource("Action_boar_charge"), SubResource("Action_red_bristle"), SubResource("Action_crouch"), SubResource("Action_bristle_roll")])

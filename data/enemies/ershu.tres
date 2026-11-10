@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_tail_glide"]
+script = ExtResource("2_action")
+intent_name = "tail_glide"
+display_name = "尾飞掠"
+description = " "
+intent_type = 0
+damage_per_hit = 8
+
+[sub_resource type="Resource" id="Action_dog_bark"]
+script = ExtResource("2_action")
+intent_name = "dog_bark"
+display_name = "獆犬吠"
+description = " "
+intent_type = 3
+intent_value = 1
+weak_turns = 1
+
+[sub_resource type="Resource" id="Action_tail_summon"]
+script = ExtResource("2_action")
+intent_name = "tail_summon"
+display_name = "尾召同类"
+description = " "
+intent_type = 2
+summon_enemy_id = "ershu"
+summon_limit = 4
+
+[sub_resource type="Resource" id="Action_tail_sweep"]
+script = ExtResource("2_action")
+intent_name = "tail_sweep"
+display_name = "尾扫"
+description = " "
+intent_type = 0
+damage_per_hit = 12
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "ershu"
+max_health = 24
+actions = Array[ExtResource("2_action")]([SubResource("Action_tail_glide"), SubResource("Action_dog_bark"), SubResource("Action_tail_summon"), SubResource("Action_tail_sweep")])

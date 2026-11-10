@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_owl_shadow"]
+script = ExtResource("2_action")
+intent_name = "owl_shadow"
+display_name = "枭影掠"
+description = " "
+intent_type = 0
+damage_per_hit = 9
+
+[sub_resource type="Resource" id="Action_human_face_cry"]
+script = ExtResource("2_action")
+intent_name = "human_face_cry"
+display_name = "人面诡鸣"
+description = " "
+intent_type = 3
+intent_value = 2
+weak_turns = 2
+
+[sub_resource type="Resource" id="Action_one_foot_crush"]
+script = ExtResource("2_action")
+intent_name = "one_foot_crush"
+display_name = "一足崩"
+description = " "
+intent_type = 0
+damage_per_hit = 14
+
+[sub_resource type="Resource" id="Action_dormancy"]
+script = ExtResource("2_action")
+intent_name = "dormancy"
+display_name = "蛰伏"
+description = " "
+intent_type = 2
+intent_value = 5
+self_heal = 5
+shield_gain = 12
+shield_expiry = 1
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "tuofei"
+max_health = 30
+actions = Array[ExtResource("2_action")]([SubResource("Action_owl_shadow"), SubResource("Action_human_face_cry"), SubResource("Action_one_foot_crush"), SubResource("Action_dormancy")])

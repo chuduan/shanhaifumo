@@ -86,6 +86,8 @@ var player_labor: int = 0
 var player_weak_turns: int = 0
 ## 玩家流血层数，在玩家回合结算阶段按层数增加污染。
 var player_bleed: int = 0
+## 待生效的眴目：敌人行动施加，下一个玩家回合开始时把「能量枯竭」压到该值。
+var player_action_limit_pending: int = 0
 ## 玩家护盾值，在下一玩家回合开始时清除。
 var player_shield: int = 0
 ## 玩家伤害减免比例，在下一玩家回合开始时清除。
@@ -223,6 +225,7 @@ func start(new_role: RoleDefinition,
 	player_labor = 0
 	player_weak_turns = 0
 	player_bleed = 0
+	player_action_limit_pending = 0
 	player_shield = 0
 	player_damage_reduction_percent = 0
 	player_attribute_buff_percent = 0
@@ -283,7 +286,8 @@ func start(new_role: RoleDefinition,
 	if starting_energy_override >= 0:
 		energy = starting_energy_override
 	for enemy_state in enemy_states:
-		enemy_state.behavior.on_combat_start()
+		enemy_state.behavior.on_combat_start(enemy_state.definition)
+		enemy_state.armor = enemy_state.behavior.starting_armor()
 		if enemy_state.definition.starting_labor_gain > 0:
 			_gain_labor(enemy_state.definition.starting_labor_gain)
 	enemy_states_changed.emit()
@@ -677,7 +681,7 @@ func enemy_intent_damage_per_hit(index: int) -> int:
 	var action := enemy_intent_action(index)
 	if action == null or action.skip_action or player_labor < action.required_labor:
 		return 0
-	return _enemy_damage_after_modifiers(action)
+	return _enemy_damage_after_modifiers(action, enemy_state(index))
 
 
 func enemy_intent_display_value(index: int) -> String:
@@ -824,12 +828,25 @@ func _player_turn_start() -> void:
 	if _cards_per_turn() > 0 and player_energy_depletion != _cards_per_turn():
 		player_energy_depletion = _cards_per_turn()
 		status_changed = true
+	# 眴目：敌人行动时施加的限制在这个玩家回合生效，把能量枯竭压到上限
+	if player_action_limit_pending > 0:
+		player_energy_depletion = mini(player_energy_depletion, player_action_limit_pending)
+		_log("眴目：本回合最多打出 %d 张牌（能量枯竭 %d）。" % [
+			player_action_limit_pending, player_energy_depletion])
+		player_action_limit_pending = 0
+		status_changed = true
 	if status_changed:
 		player_status_changed.emit()
 	if _encounter_active:
 		for enemy in enemy_states:
 			if enemy.is_alive():
 				enemy.behavior.prepare_enemy_intent(round_number)
+				var adjusted_intent := enemy.behavior.adjust_intent(
+					enemy.behavior.get_intent(), enemy)
+				if adjusted_intent != enemy.behavior.get_intent():
+					enemy.behavior.override_intent(adjusted_intent)
+					_log("%s 的意图调整为「%s」。" % [
+						enemy.behavior.get_display_name(), adjusted_intent])
 				_log("%s 的意图：%s。" % [
 					enemy.behavior.get_display_name(), enemy.behavior.get_intent()])
 		enemy_states_changed.emit()
@@ -877,13 +894,17 @@ func _player_resolve() -> void:
 	if player_weak_turns > 0:
 		player_weak_turns -= 1
 		player_status_changed.emit()
-	# 「土生金」「金生水」：持有者（玩家）回合结束时各减 1 层（决策 #137）
+# 「土生金」「金生水」：持有者（玩家）回合结束时各减 1 层（决策 #137）
 	if earth_metal_turns > 0:
 		earth_metal_turns -= 1
 		player_status_changed.emit()
 	if metal_water_turns > 0:
 		metal_water_turns -= 1
 		player_status_changed.emit()
+	# 玩家回合结束：敌人清理只在本玩家回合内有效的累计值（犨「啼声伪弱」）。
+	for enemy in enemy_states:
+		if enemy.is_alive():
+			enemy.behavior.on_player_turn_end()
 	_log("结算阶段结束。")
 	_enter_phase(Phase.PLAYER_DISCARD)
 
@@ -908,12 +929,25 @@ func _enemy_turn_start() -> void:
 		_log("敌人回合 · 回合开始：没有配置遭遇敌人。")
 	else:
 		_log("敌人回合 · 回合开始：执行已预告的行动。")
+		var thorns_cleared := false
+		for enemy in enemy_states:
+			if enemy.is_alive() and enemy.thorns > 0:
+				_log("%s 的荆棘消退（%d 层）。" % [
+					enemy.behavior.get_display_name(), enemy.thorns])
+				enemy.thorns = 0
+				thorns_cleared = true
+		if thorns_cleared:
+			enemy_states_changed.emit()
 	_enter_phase(Phase.ENEMY_ACT)
 
 
 func _enemy_act() -> void:
 	if _encounter_active:
-		for enemy in enemy_states:
+		# 先快照：召唤会在行动过程中往 enemy_states 里追加新敌人，
+		# 新召唤物从下一个敌人行动阶段才开始行动。
+		var acting_enemies: Array[BattleEnemyState] = []
+		acting_enemies.assign(enemy_states)
+		for enemy in acting_enemies:
 			if not enemy.is_alive():
 				continue
 			var intent := enemy.behavior.get_intent()
@@ -980,6 +1014,20 @@ func _enemy_turn_end() -> void:
 			enemy.shield_reduction_turns -= 1
 			if enemy.shield_reduction_turns == 0:
 				enemy.shield_reduction_percent = 0
+		if enemy.armor_shield > 0:
+			var expired_armor_shield := mini(enemy.shield, enemy.armor_shield)
+			enemy.shield -= expired_armor_shield
+			enemy.armor_shield = 0
+			if expired_armor_shield > 0:
+				_log("%s 的覆甲护盾到期，清除 %d 点（剩余 %d）。" % [
+					enemy.behavior.get_display_name(), expired_armor_shield, enemy.shield])
+		if enemy.armor > 0:
+			var armor_shield := _enemy_shield_after_modifiers(enemy, enemy.armor)
+			enemy.shield += armor_shield
+			enemy.armor_shield = armor_shield
+			enemy.armor -= 1
+			_log("%s 按覆甲获得 %d 点护盾（覆甲剩余 %d 层）。" % [
+				enemy.behavior.get_display_name(), armor_shield, enemy.armor])
 		if enemy.is_alive():
 			enemy.behavior.on_enemy_turn_end(round_number)
 	enemy_states_changed.emit()
@@ -1038,6 +1086,10 @@ func _apply_effects(card: CardDefinition, injected: int) -> void:
 		_apply_clone_copy(card, mode_injected, cast_mode)
 	_apply_daohe_wuxing(previous_element, card)
 	_cast_bonus_percent = 0
+	# 成功打出一张牌：通知每个存活敌人（飞鱼「赤文蓄雷」按张数蓄增伤）。
+	for enemy in enemy_states:
+		if enemy.is_alive():
+			enemy.behavior.on_player_card_played()
 
 
 ## 被动「阴阳无极」（决策 #115）：注入的能量与这张卡的八卦属性**相合**时，本张卡效果 +25%；
@@ -1193,7 +1245,7 @@ func _apply_clone_copy(card: CardDefinition, mode_injected: int, cast_mode: Card
 			continue
 		_log("风像残影复制「%s」：造成 %d 点伤害。" % [card.display_name, copy_damage])
 		if _encounter_active and _is_live_enemy(_active_target_index):
-			_damage_enemy(_active_target_index, copy_damage)
+			_damage_enemy(_active_target_index, copy_damage, true)
 
 
 func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
@@ -1211,7 +1263,7 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 				last_damage += amount
 				total_damage += amount
 				if _encounter_active:
-					_damage_enemy(_active_target_index, amount)
+					_damage_enemy(_active_target_index, amount, true)
 					_apply_run_burn(_active_target_index)
 					if phase == Phase.FINISHED:
 						break
@@ -1574,7 +1626,7 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		enemy.behavior.on_enemy_action_cancelled(action.intent_name)
 		return false
 
-	var damage_per_hit := _enemy_damage_after_modifiers(action)
+	var damage_per_hit := _enemy_damage_after_modifiers(action, enemy)
 	if enemy.stat_reduction_percent > 0:
 		damage_per_hit = floori(damage_per_hit * (100.0 - clampi(enemy.stat_reduction_percent, 0, 100)) / 100.0)
 	if enemy.damage_reduction_percent > 0:
@@ -1646,14 +1698,17 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 			enemy_states_changed.emit()
 			_log("%s 清除自身 %d 层流血。" % [
 				enemy.behavior.get_display_name(), removed_enemy_bleed])
+	if action.armor_cost > 0 and enemy.armor > 0:
+		var spent_armor := mini(enemy.armor, action.armor_cost)
+		enemy.armor -= spent_armor
+		_log("%s 消耗 %d 层覆甲（剩余 %d 层）。" % [
+			enemy.behavior.get_display_name(), spent_armor, enemy.armor])
+	if action.armor_gain > 0:
+		enemy.armor += action.armor_gain
+		_log("%s 恢复 %d 层覆甲（当前 %d 层）。" % [
+			enemy.behavior.get_display_name(), action.armor_gain, enemy.armor])
 	if action.shield_gain > 0:
-		var shield_gain := action.shield_gain
-		if enemy.stat_reduction_percent > 0:
-			shield_gain = floori(shield_gain \
-				* (100.0 - clampi(enemy.stat_reduction_percent, 0, 100)) / 100.0)
-		if enemy.shield_reduction_percent > 0:
-			shield_gain = floori(shield_gain \
-				* (100.0 - clampi(enemy.shield_reduction_percent, 0, 100)) / 100.0)
+		var shield_gain := _enemy_shield_after_modifiers(enemy, action.shield_gain)
 		enemy.shield += shield_gain
 		enemy.shield_expiry = action.shield_expiry
 		_log("%s 获得 %d 点护盾。" % [
@@ -1664,6 +1719,22 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		player_weak_turns = maxi(player_weak_turns, action.weak_turns)
 		player_status_changed.emit()
 		_log("玩家获得 %d 回合虚弱。" % action.weak_turns)
+	if action.player_action_limit > 0:
+		player_action_limit_pending = maxi(player_action_limit_pending, action.player_action_limit)
+		player_status_changed.emit()
+		_log("玩家被施加眴目：下回合能量枯竭变为 %d。" % action.player_action_limit)
+	if action.self_thorns > 0 and enemy.is_alive():
+		enemy.thorns += action.self_thorns
+		_log("%s 获得 %d 层荆棘（当前 %d 层）。" % [
+			enemy.behavior.get_display_name(), action.self_thorns, enemy.thorns])
+	if action.self_heal > 0:
+		var old_health := enemy.health
+		enemy.health = mini(enemy.definition.max_health, enemy.health + action.self_heal)
+		if enemy.health != old_health:
+			_log("%s 恢复 %d 点生命（%d → %d）。" % [
+				enemy.behavior.get_display_name(), enemy.health - old_health,
+				old_health, enemy.health])
+			enemy_states_changed.emit()
 	if action.heal_per_player_bleed > 0:
 		var healed := player_bleed * action.heal_per_player_bleed
 		var old_health := enemy.health
@@ -1677,6 +1748,11 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		player_status_changed.emit()
 		_log("%s 清空玩家 %d 层流血。" % [
 			enemy.behavior.get_display_name(), cleared_bleed])
+	if not action.summon_enemy_id.is_empty():
+		summon_enemy(action.summon_enemy_id, action.summon_limit)
+	# 本次行动结算完毕：清理只在本回合内有效的增伤（飞鱼「赤文蓄雷」）。
+	if enemy.is_alive():
+		enemy.behavior.on_enemy_action_resolved()
 	enemy_states_changed.emit()
 	return _check_combat_end()
 
@@ -1703,8 +1779,11 @@ func _gain_player_bleed(amount: int) -> void:
 			break
 
 
-func _enemy_damage_per_hit(action: EnemyCombatAction) -> int:
+func _enemy_damage_per_hit(action: EnemyCombatAction, enemy: BattleEnemyState = null) -> int:
 	var damage_per_hit := action.damage_per_hit
+	if damage_per_hit > 0 and enemy != null:
+		# 「力量」与飞鱼「赤文蓄雷」：只加在**攻击意图**的基础伤害上。
+		damage_per_hit += enemy.strength + enemy.behavior.attack_bonus()
 	if action.bonus_damage_per_labor > 0:
 		damage_per_hit += player_labor * action.bonus_damage_per_labor
 	if player_damage_reduction_percent > 0:
@@ -1716,8 +1795,9 @@ func _enemy_damage_per_hit(action: EnemyCombatAction) -> int:
 	return damage_per_hit
 
 
-func _enemy_damage_after_modifiers(action: EnemyCombatAction) -> int:
-	var damage_per_hit := _enemy_damage_per_hit(action)
+func _enemy_damage_after_modifiers(action: EnemyCombatAction,
+		enemy: BattleEnemyState = null) -> int:
+	var damage_per_hit := _enemy_damage_per_hit(action, enemy)
 	if damage_per_hit > 0:
 		damage_per_hit = maxi(damage_per_hit - passive_damage_reduction(), 0)
 		if event_double_opening_attacks and round_number == 1 \
@@ -1725,6 +1805,17 @@ func _enemy_damage_after_modifiers(action: EnemyCombatAction) -> int:
 			damage_per_hit = roundi(
 				damage_per_hit * COMBAT_RULES.event_opening_attack_damage_multiplier)
 	return damage_per_hit
+
+
+func _enemy_shield_after_modifiers(enemy: BattleEnemyState, base: int) -> int:
+	var shield_gain := base
+	if enemy.stat_reduction_percent > 0:
+		shield_gain = floori(shield_gain \
+			* (100.0 - clampi(enemy.stat_reduction_percent, 0, 100)) / 100.0)
+	if enemy.shield_reduction_percent > 0:
+		shield_gain = floori(shield_gain \
+			* (100.0 - clampi(enemy.shield_reduction_percent, 0, 100)) / 100.0)
+	return maxi(shield_gain, 0)
 
 
 func _apply_run_burn(enemy_index: int) -> void:
@@ -1763,14 +1854,15 @@ func _gain_labor(amount: int) -> void:
 	player_status_changed.emit()
 
 
-func _damage_enemy(index: int, amount: int) -> void:
+func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) -> void:
 	var enemy := enemy_state(index)
 	if enemy == null or not enemy.is_alive():
 		return
 	var had_shield := enemy.shield > 0
 	var absorbed := mini(enemy.shield, amount)
 	enemy.shield -= absorbed
-	enemy.health = maxi(enemy.health - (amount - absorbed), 0)
+	var health_loss := mini(enemy.health, amount - absorbed)
+	enemy.health -= health_loss
 	if had_shield and enemy.shield == 0:
 		enemy.behavior.on_enemy_shield_broken()
 	enemy_states_changed.emit()
@@ -1780,6 +1872,63 @@ func _damage_enemy(index: int, amount: int) -> void:
 	_check_combat_end()
 	if enemy.is_alive():
 		_note_enemy_changed(index)
+		var strength_gain := enemy.behavior.on_enemy_damaged(health_loss)
+		if strength_gain > 0:
+			enemy.strength += strength_gain
+			enemy_states_changed.emit()
+			_log("%s 因受到实际伤害获得 %d 层力量（当前 %d 层）。" % [
+				enemy.behavior.get_display_name(), strength_gain, enemy.strength])
+		if from_player_attack and enemy.thorns > 0:
+			_apply_enemy_thorns(enemy)
+
+
+## 敌人「荆棘」反伤：玩家攻击该敌人时，按层数对玩家造成伤害（先扣护盾）。
+func _apply_enemy_thorns(enemy: BattleEnemyState) -> void:
+	if enemy == null or not enemy.is_alive() or enemy.thorns <= 0:
+		return
+	var thorns_damage := enemy.thorns * COMBAT_RULES.enemy_thorns_damage_per_layer
+	if thorns_damage <= 0:
+		return
+	var absorbed := mini(player_shield, thorns_damage)
+	player_shield -= absorbed
+	retained_shield = maxi(retained_shield - absorbed, 0)
+	var pollution_damage := thorns_damage - absorbed
+	pollution += pollution_damage
+	_log("%s 的荆棘反伤 %d 点（护盾抵消 %d，污染 %d/%d）。" % [
+		enemy.behavior.get_display_name(), pollution_damage, absorbed,
+		pollution, pollution_max])
+	pollution_changed.emit()
+	player_status_changed.emit()
+	_check_combat_end()
+
+
+## 召唤一只同类敌人（耳鼠「尾召同类」）。新召唤物从**下一个敌人行动阶段**才开始行动：
+## 敌人行动阶段已按快照遍历，追加进来的敌人本阶段不会被结算。
+func summon_enemy(enemy_id: String, limit: int = 4) -> bool:
+	if enemy_id.is_empty():
+		return false
+	var alive_same := 0
+	for state in enemy_states:
+		if state.is_alive() and state.definition.enemy_id == enemy_id:
+			alive_same += 1
+	if limit > 0 and alive_same >= limit:
+		_log("召唤失败：场上 %s 已达 %d 只上限。" % [enemy_id, limit])
+		return false
+	var behavior := EnemyBehavior.load_enemy(enemy_id)
+	if behavior == null:
+		push_error("召唤了不存在的敌人：%s" % enemy_id)
+		return false
+	var definition := behavior.get_combat_definition()
+	if definition == null:
+		return false
+	behavior.on_combat_start(definition)
+	var summoned_state := BattleEnemyState.new(behavior, definition)
+	summoned_state.armor = behavior.starting_armor()
+	enemy_states.append(summoned_state)
+	enemy_states_changed.emit()
+	_log("%s 召唤了 1 只同类（场上 %d 只）。" % [
+		behavior.get_display_name(), alive_same + 1])
+	return true
 
 
 ## 玩家获得护盾：**先加敏捷**，再乘百分比增减（决策 #112 的「敏捷」口径）。

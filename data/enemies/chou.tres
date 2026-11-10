@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_baby_cry_bait"]
+script = ExtResource("2_action")
+intent_name = "baby_cry_bait"
+display_name = "婴啼诱敌"
+description = " "
+intent_type = 2
+
+[sub_resource type="Resource" id="Action_bull_charge"]
+script = ExtResource("2_action")
+intent_name = "bull_charge"
+display_name = "蛮牛冲撞"
+description = " "
+intent_type = 0
+damage_per_hit = 12
+
+[sub_resource type="Resource" id="Action_gray_body_stomp"]
+script = ExtResource("2_action")
+intent_name = "gray_body_stomp"
+display_name = "苍身践踏"
+description = " "
+intent_type = 0
+damage_per_hit = 16
+
+[sub_resource type="Resource" id="Action_crouch_breathe"]
+script = ExtResource("2_action")
+intent_name = "crouch_breathe"
+display_name = "低伏喘息"
+description = " "
+intent_type = 1
+shield_gain = 10
+shield_expiry = 1
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "chou"
+max_health = 32
+passive_value = 2
+passive_threshold = 10
+actions = Array[ExtResource("2_action")]([SubResource("Action_baby_cry_bait"), SubResource("Action_bull_charge"), SubResource("Action_gray_body_stomp"), SubResource("Action_crouch_breathe")])

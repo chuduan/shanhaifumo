@@ -16,6 +16,11 @@ enum Tier {
 @export var tier: Tier = Tier.NORMAL
 @export var max_health: int = 0
 @export var starting_labor_gain: int = 0
+## 通用被动的**数值**，由具体敌人解释：飞鱼「赤文蓄雷」每张主动卡的增伤、
+## 犨「啼声伪弱」每次触发获得的力量层数。没有被动数值的敌人保持 0。
+@export var passive_value: int = 0
+## 通用被动的**阈值**，由具体敌人解释：犨「啼声伪弱」累计伤害达到多少点触发。
+@export var passive_threshold: int = 0
 @export var actions: Array[EnemyCombatAction] = []
 
 
