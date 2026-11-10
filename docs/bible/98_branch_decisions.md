@@ -47,6 +47,18 @@
 - **理由：**用户指出这两只小怪属于泑泽水渊，不是风岩石林。此前决策 #133、#134（已并入 99）按风岩石林记录，属栖地标注错误；本次只修正文档口径，不回改已合并的历史条目。
 - **影响：**改 `docs/setting/enemies.md` 两处小节标题、`docs/bible/10_enemy.md` 两处小节标题；`03_rules.md` 的数值行不含栖地，无需改动。`docs/setting/levels.md` 的关卡阵容仍按用户当前编辑保留，待确认后再调。
 
+## 决策 #2 — 2026-11-10
+
+- **决策内容：**把当扈（`danghu`）与橐蜚（`tuofei`）接入运行时，并配置风岩石林（山经关卡 2）阶段 1「当扈 + 当扈」、阶段 2「当扈 + 橐蜚」的遭遇。眴目（当扈「振髯眩目」）按用户要求改为**能量枯竭口径**：施加后玩家下回合的 `player_energy_depletion` 变为 1（只能打出 1 张牌），不再使用独立的 `player_action_limit` 字段；状态语义（下回合最多 1 次行动、不可叠加或延长、受影响回合结束时移除）不变。橐蜚「冬见夏蛰」在行为脚本里推进见 / 蛰周期，蛰伏作为独立意图 `dormancy`（不推进意图循环）。
+- **理由：**用户 m00982「现在实现当扈和橐蜚的对局接入，好了给我审核一下」；随后 m01298「改成能量枯竭口径」。
+- **影响：**新增 `enemies/{danghu,tuofei}.gd`、`data/enemies/{danghu,tuofei}.tres`；改 `scripts/battle.gd`（`player_action_limit_pending`、回合开始折算能量枯竭）、`scripts/enemy_combat_action.gd`（`self_heal`、`player_action_limit`）、`data/map_settings.tres`（关卡 2 两条遭遇）、`tests/enemy_combat_smoke.gd`；`03_rules.md`、`10_enemy.md`、`02_entities.md`、`12_levels.md` 同步为「已实现」与本关阵容。19 项冒烟测试全过。提交 `82791fd`。
+
+## 决策 #3 — 2026-11-10
+
+- **决策内容：**把耳鼠（`ershu`）与孟槐（`menghuai`）接入运行时，并配置泑泽水渊（山经关卡 3）阶段 1「耳鼠 + 耳鼠」、阶段 2「耳鼠 + 孟槐」的遭遇。为此补两块通用引擎能力：① 敌人召唤 `Battle.summon_enemy(enemy_id, limit)`——同名存活数达上限（耳鼠为 4，含本体）时失败并跳过，召唤物当回合不行动、从下一个敌人行动阶段开始行动，并从自己的「尾飞掠」重新开始循环；② 敌人荆棘 `BattleEnemyState.thorns` + `EnemyCombatAction.self_thorns`——只在玩家主动攻击命中时反伤，按 `CombatRules.enemy_thorns_damage_per_layer` 结算、先扣玩家护盾，于敌人回合开始时统一清除。
+- **理由：**用户 m01418「先配置泑泽水渊 level3-1: 耳鼠+耳鼠; level3-2: 耳鼠+孟槐;把这两个怪接入对局」。
+- **影响：**新增 `enemies/{ershu,menghuai}.gd`、`data/enemies/{ershu,menghuai}.tres`；改 `scripts/battle.gd`（召唤、荆棘反伤、`_enemy_act()` 先快照行动列表）、`scripts/battle_enemy_state.gd`（`thorns`）、`scripts/enemy_combat_action.gd`（`self_thorns` / `summon_enemy_id` / `summon_limit`）、`scripts/combat_rules.gd`（`enemy_thorns_damage_per_layer`）、`scripts/in_game.gd`（召唤后重建敌人节点、敌人荆棘图标）、`data/map_settings.tres`（关卡 3 两条遭遇）、`tests/enemy_combat_smoke.gd`；`03_rules.md`、`10_enemy.md`、`02_entities.md`、`12_levels.md` 同步。19 项冒烟测试全过。
+
 ## 合并记录
 
 每次把本文件并进 `99_decisions.md` 之后，在下面追加一行，便于追溯哪批条目是从哪个分支来的。

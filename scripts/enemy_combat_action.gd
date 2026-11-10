@@ -45,3 +45,9 @@ var shield_expiry: int = ShieldExpiry.NONE
 @export var self_heal: int = 0
 ## 行动时对玩家施加「眴目」：下一个玩家回合最多执行的行动次数。
 @export var player_action_limit: int = 0
+## 行动时给自身叠加的荆棘层数；持续到该敌人的下一个回合开始。
+@export var self_thorns: int = 0
+## 行动时召唤的敌人 id（如 `ershu`）；留空表示不召唤。
+@export var summon_enemy_id: String = ""
+## 召唤上限：场上同名敌人存活数达到该值时跳过召唤（<= 0 表示不限）。
+@export var summon_limit: int = 0

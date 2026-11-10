@@ -56,6 +56,12 @@ func _run_test() -> void:
 	assert(level_two.encounters[0].enemy_ids == PackedStringArray(["danghu", "danghu"]))
 	assert(level_two.encounters[1].enemy_ids == PackedStringArray(["danghu", "tuofei"]))
 
+	var level_three := map_settings.maps[0].level_buttons[3]
+	assert(level_three.display_name == "泑泽水渊")
+	assert(level_three.encounters.size() == 2, "泑泽水渊只配置了前两个阶段")
+	assert(level_three.encounters[0].enemy_ids == PackedStringArray(["ershu", "ershu"]))
+	assert(level_three.encounters[1].enemy_ids == PackedStringArray(["ershu", "menghuai"]))
+
 	var session := GameSession.new()
 	session.select_level("mountain", level_one)
 	assert(session.current_stage_number() == 1)
@@ -354,6 +360,53 @@ func _run_test() -> void:
 	assert(tuofei_battle.enemy_state(0).shield == 12, "蛰伏应获得 12 点护盾")
 	assert(tuofei_battle.enemy_state(0).behavior.get_intent() == "one_foot_crush",
 		"蛰伏不推进意图循环")
+
+	var ershu_battle := Battle.new()
+	assert(ershu_battle.start(role, PackedStringArray(["ershu"]), -1, TEST_DECK.thunder_deck()))
+	assert(ershu_battle.enemy_state(0).definition.max_health == 24)
+	assert(ershu_battle.enemy_state(0).behavior.get_intent() == "tail_glide")
+	_end_turn(ershu_battle)
+	assert(ershu_battle.pollution == 8, "尾飞掠应造成 8 点污染")
+	assert(ershu_battle.enemy_state(0).behavior.get_intent() == "dog_bark")
+	_end_turn(ershu_battle)
+	assert(ershu_battle.pollution == 8, "獆犬吠不造成伤害")
+	assert(ershu_battle.player_weak_turns == 1, "獆犬吠应施加 1 回合虚弱")
+	assert(ershu_battle.enemy_state(0).behavior.get_intent() == "tail_summon")
+	_end_turn(ershu_battle)
+	assert(ershu_battle.enemy_states.size() == 2, "尾召同类应召唤 1 只同类")
+	assert(ershu_battle.enemy_state(1).health == 24, "召唤物与本体生命值相同")
+	assert(ershu_battle.enemy_state(1).behavior.get_intent() == "tail_glide",
+		"召唤物从尾飞掠重新开始自己的循环")
+	assert(ershu_battle.pollution == 8, "召唤当回合召唤物不行动")
+	_end_turn(ershu_battle)
+	assert(ershu_battle.pollution == 28,
+		"下一个敌人回合：本体尾扫 12 + 召唤物尾飞掠 8")
+
+	var cap_battle := Battle.new()
+	assert(cap_battle.start(role, PackedStringArray(["ershu"]), -1, TEST_DECK.thunder_deck()))
+	assert(cap_battle.summon_enemy("ershu"))
+	assert(cap_battle.summon_enemy("ershu"))
+	assert(cap_battle.summon_enemy("ershu"))
+	assert(cap_battle.enemy_states.size() == 4)
+	assert(not cap_battle.summon_enemy("ershu"), "场上 4 只时不能再召唤")
+
+	var menghuai_battle := Battle.new()
+	assert(menghuai_battle.start(role, PackedStringArray(["menghuai"]), -1, TEST_DECK.thunder_deck()))
+	assert(menghuai_battle.enemy_state(0).definition.max_health == 29)
+	assert(menghuai_battle.enemy_state(0).behavior.get_intent() == "boar_charge")
+	_end_turn(menghuai_battle)
+	assert(menghuai_battle.pollution == 10, "貆身撞应造成 10 点污染")
+	assert(menghuai_battle.enemy_state(0).behavior.get_intent() == "red_bristle")
+	_end_turn(menghuai_battle)
+	assert(menghuai_battle.enemy_state(0).thorns == 4, "赤豪竖应获得 4 层荆棘")
+	assert(menghuai_battle.pollution == 10, "赤豪竖不造成伤害")
+	assert(menghuai_battle.begin_aim(card))
+	assert(menghuai_battle.release_aim(null, 0))
+	assert(menghuai_battle.pollution == 14, "攻击带荆棘的孟槐应受到 4 点反伤")
+	assert(menghuai_battle.enemy_state(0).health == 25, "掌心雷仍造成 4 点伤害")
+	_end_turn(menghuai_battle)
+	assert(menghuai_battle.enemy_state(0).thorns == 0,
+		"荆棘持续到孟槐的下一个回合开始")
 
 	print("Enemy combat smoke test passed.")
 	quit()

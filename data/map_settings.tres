@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapSettings" load_steps=35 format=3]
+[gd_resource type="Resource" script_class="MapSettings" load_steps=37 format=3]
 
 [ext_resource type="Script" path="res://scripts/map_settings.gd" id="1_map_settings"]
 [ext_resource type="Script" path="res://scripts/map_definition.gd" id="2_map_definition"]
@@ -91,6 +91,16 @@ button_position = Vector2(320, 250)
 target_scene_path = "res://scenes/RoleSelect.tscn"
 encounters = Array[ExtResource("19_level_encounter_definition")]([SubResource("Encounter_mountain_2_stage_1"), SubResource("Encounter_mountain_2_stage_2")])
 
+[sub_resource type="Resource" id="Encounter_mountain_3_stage_1"]
+script = ExtResource("19_level_encounter_definition")
+stage_number = 1
+enemy_ids = PackedStringArray("ershu", "ershu")
+
+[sub_resource type="Resource" id="Encounter_mountain_3_stage_2"]
+script = ExtResource("19_level_encounter_definition")
+stage_number = 2
+enemy_ids = PackedStringArray("ershu", "menghuai")
+
 [sub_resource type="Resource" id="LevelButtonDefinition_mountain_3"]
 script = ExtResource("3_level_button_definition")
 button_id = "Level3Button"
@@ -99,6 +109,7 @@ display_name = "泑泽水渊"
 scripture_name = "北山经"
 button_position = Vector2(1080, 200)
 target_scene_path = "res://scenes/RoleSelect.tscn"
+encounters = Array[ExtResource("19_level_encounter_definition")]([SubResource("Encounter_mountain_3_stage_1"), SubResource("Encounter_mountain_3_stage_2")])
 
 [sub_resource type="Resource" id="LevelButtonDefinition_mountain_4"]
 script = ExtResource("3_level_button_definition")

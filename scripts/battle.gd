@@ -918,12 +918,25 @@ func _enemy_turn_start() -> void:
 		_log("敌人回合 · 回合开始：没有配置遭遇敌人。")
 	else:
 		_log("敌人回合 · 回合开始：执行已预告的行动。")
+		var thorns_cleared := false
+		for enemy in enemy_states:
+			if enemy.is_alive() and enemy.thorns > 0:
+				_log("%s 的荆棘消退（%d 层）。" % [
+					enemy.behavior.get_display_name(), enemy.thorns])
+				enemy.thorns = 0
+				thorns_cleared = true
+		if thorns_cleared:
+			enemy_states_changed.emit()
 	_enter_phase(Phase.ENEMY_ACT)
 
 
 func _enemy_act() -> void:
 	if _encounter_active:
-		for enemy in enemy_states:
+		# 先快照：召唤会在行动过程中往 enemy_states 里追加新敌人，
+		# 新召唤物从下一个敌人行动阶段才开始行动。
+		var acting_enemies: Array[BattleEnemyState] = []
+		acting_enemies.assign(enemy_states)
+		for enemy in acting_enemies:
 			if not enemy.is_alive():
 				continue
 			var intent := enemy.behavior.get_intent()
@@ -1203,7 +1216,7 @@ func _apply_clone_copy(card: CardDefinition, mode_injected: int, cast_mode: Card
 			continue
 		_log("风像残影复制「%s」：造成 %d 点伤害。" % [card.display_name, copy_damage])
 		if _encounter_active and _is_live_enemy(_active_target_index):
-			_damage_enemy(_active_target_index, copy_damage)
+			_damage_enemy(_active_target_index, copy_damage, true)
 
 
 func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
@@ -1221,7 +1234,7 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 				last_damage += amount
 				total_damage += amount
 				if _encounter_active:
-					_damage_enemy(_active_target_index, amount)
+					_damage_enemy(_active_target_index, amount, true)
 					_apply_run_burn(_active_target_index)
 					if phase == Phase.FINISHED:
 						break
@@ -1678,6 +1691,10 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		player_action_limit_pending = maxi(player_action_limit_pending, action.player_action_limit)
 		player_status_changed.emit()
 		_log("玩家被施加眴目：下回合能量枯竭变为 %d。" % action.player_action_limit)
+	if action.self_thorns > 0 and enemy.is_alive():
+		enemy.thorns += action.self_thorns
+		_log("%s 获得 %d 层荆棘（当前 %d 层）。" % [
+			enemy.behavior.get_display_name(), action.self_thorns, enemy.thorns])
 	if action.self_heal > 0:
 		var old_health := enemy.health
 		enemy.health = mini(enemy.definition.max_health, enemy.health + action.self_heal)
@@ -1699,6 +1716,8 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		player_status_changed.emit()
 		_log("%s 清空玩家 %d 层流血。" % [
 			enemy.behavior.get_display_name(), cleared_bleed])
+	if not action.summon_enemy_id.is_empty():
+		summon_enemy(action.summon_enemy_id, action.summon_limit)
 	enemy_states_changed.emit()
 	return _check_combat_end()
 
@@ -1785,7 +1804,7 @@ func _gain_labor(amount: int) -> void:
 	player_status_changed.emit()
 
 
-func _damage_enemy(index: int, amount: int) -> void:
+func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) -> void:
 	var enemy := enemy_state(index)
 	if enemy == null or not enemy.is_alive():
 		return
@@ -1802,6 +1821,55 @@ func _damage_enemy(index: int, amount: int) -> void:
 	_check_combat_end()
 	if enemy.is_alive():
 		_note_enemy_changed(index)
+		if from_player_attack and enemy.thorns > 0:
+			_apply_enemy_thorns(enemy)
+
+
+## 敌人「荆棘」反伤：玩家攻击该敌人时，按层数对玩家造成伤害（先扣护盾）。
+func _apply_enemy_thorns(enemy: BattleEnemyState) -> void:
+	if enemy == null or not enemy.is_alive() or enemy.thorns <= 0:
+		return
+	var thorns_damage := enemy.thorns * COMBAT_RULES.enemy_thorns_damage_per_layer
+	if thorns_damage <= 0:
+		return
+	var absorbed := mini(player_shield, thorns_damage)
+	player_shield -= absorbed
+	retained_shield = maxi(retained_shield - absorbed, 0)
+	var pollution_damage := thorns_damage - absorbed
+	pollution += pollution_damage
+	_log("%s 的荆棘反伤 %d 点（护盾抵消 %d，污染 %d/%d）。" % [
+		enemy.behavior.get_display_name(), pollution_damage, absorbed,
+		pollution, pollution_max])
+	pollution_changed.emit()
+	player_status_changed.emit()
+	_check_combat_end()
+
+
+## 召唤一只同类敌人（耳鼠「尾召同类」）。新召唤物从**下一个敌人行动阶段**才开始行动：
+## 敌人行动阶段已按快照遍历，追加进来的敌人本阶段不会被结算。
+func summon_enemy(enemy_id: String, limit: int = 4) -> bool:
+	if enemy_id.is_empty():
+		return false
+	var alive_same := 0
+	for state in enemy_states:
+		if state.is_alive() and state.definition.enemy_id == enemy_id:
+			alive_same += 1
+	if limit > 0 and alive_same >= limit:
+		_log("召唤失败：场上 %s 已达 %d 只上限。" % [enemy_id, limit])
+		return false
+	var behavior := EnemyBehavior.load_enemy(enemy_id)
+	if behavior == null:
+		push_error("召唤了不存在的敌人：%s" % enemy_id)
+		return false
+	var definition := behavior.get_combat_definition()
+	if definition == null:
+		return false
+	behavior.on_combat_start()
+	enemy_states.append(BattleEnemyState.new(behavior, definition))
+	enemy_states_changed.emit()
+	_log("%s 召唤了 1 只同类（场上 %d 只）。" % [
+		behavior.get_display_name(), alive_same + 1])
+	return true
 
 
 ## 玩家获得护盾：**先加敏捷**，再乘百分比增减（决策 #112 的「敏捷」口径）。
