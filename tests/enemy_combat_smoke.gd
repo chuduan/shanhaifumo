@@ -50,6 +50,12 @@ func _run_test() -> void:
 	assert(level_one.encounters[2].stage_number == 3)
 	assert(level_one.encounters[2].enemy_ids == PackedStringArray(["gudiao"]))
 
+	var level_two := map_settings.maps[0].level_buttons[2]
+	assert(level_two.display_name == "风岩石林")
+	assert(level_two.encounters.size() == 2, "风岩石林只配置了前两个阶段")
+	assert(level_two.encounters[0].enemy_ids == PackedStringArray(["danghu", "danghu"]))
+	assert(level_two.encounters[1].enemy_ids == PackedStringArray(["danghu", "tuofei"]))
+
 	var session := GameSession.new()
 	session.select_level("mountain", level_one)
 	assert(session.current_stage_number() == 1)
@@ -312,6 +318,42 @@ func _run_test() -> void:
 	defeat_battle.pollution = 92
 	_end_turn(defeat_battle)
 	assert(defeat_battle.is_defeat(), "污染达到上限应判负")
+
+	var danghu_battle := Battle.new()
+	assert(danghu_battle.start(role, PackedStringArray(["danghu"]), -1, TEST_DECK.thunder_deck()))
+	assert(danghu_battle.enemy_state(0).definition.max_health == 27)
+	assert(danghu_battle.enemy_state(0).behavior.get_intent() == "pheasant_peck")
+	_end_turn(danghu_battle)
+	assert(danghu_battle.pollution == 8, "雉啄应造成 8 点污染")
+	assert(danghu_battle.enemy_state(0).behavior.get_intent() == "beard_dazzle")
+	_end_turn(danghu_battle)
+	assert(danghu_battle.pollution == 8, "振髯眩目不造成伤害")
+	assert(danghu_battle.player_energy_depletion == 1, "眴目应在下一个玩家回合把能量枯竭压到 1")
+	assert(danghu_battle.can_play_more_cards())
+	assert(danghu_battle.begin_aim(card))
+	assert(danghu_battle.release_aim(null, 0))
+	assert(not danghu_battle.can_play_more_cards(), "眴目生效时打出 1 张牌后不能再出牌")
+	_end_turn(danghu_battle)
+	assert(danghu_battle.player_energy_depletion == danghu_battle.cards_per_turn(),
+		"眴目只影响受影响的玩家回合")
+
+	var tuofei_battle := Battle.new()
+	assert(tuofei_battle.start(role, PackedStringArray(["tuofei"]), -1, TEST_DECK.thunder_deck()))
+	assert(tuofei_battle.enemy_state(0).definition.max_health == 30)
+	assert(tuofei_battle.enemy_state(0).behavior.get_intent() == "owl_shadow")
+	_end_turn(tuofei_battle)
+	assert(tuofei_battle.pollution == 9, "枭影掠应造成 9 点污染")
+	assert(tuofei_battle.enemy_state(0).behavior.get_intent() == "human_face_cry")
+	_end_turn(tuofei_battle)
+	assert(tuofei_battle.pollution == 9, "人面诡鸣不造成伤害")
+	assert(tuofei_battle.player_weak_turns == 2, "人面诡鸣应施加 2 回合虚弱")
+	assert(tuofei_battle.enemy_state(0).behavior.get_intent() == "dormancy")
+	tuofei_battle.enemy_state(0).health = 20
+	_end_turn(tuofei_battle)
+	assert(tuofei_battle.enemy_state(0).health == 25, "蛰伏应恢复 5 点生命")
+	assert(tuofei_battle.enemy_state(0).shield == 12, "蛰伏应获得 12 点护盾")
+	assert(tuofei_battle.enemy_state(0).behavior.get_intent() == "one_foot_crush",
+		"蛰伏不推进意图循环")
 
 	print("Enemy combat smoke test passed.")
 	quit()

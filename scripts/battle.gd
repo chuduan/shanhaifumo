@@ -86,6 +86,8 @@ var player_labor: int = 0
 var player_weak_turns: int = 0
 ## 玩家流血层数，在玩家回合结算阶段按层数增加污染。
 var player_bleed: int = 0
+## 待生效的眴目：敌人行动施加，下一个玩家回合开始时把「能量枯竭」压到该值。
+var player_action_limit_pending: int = 0
 ## 玩家护盾值，在下一玩家回合开始时清除。
 var player_shield: int = 0
 ## 玩家伤害减免比例，在下一玩家回合开始时清除。
@@ -223,6 +225,7 @@ func start(new_role: RoleDefinition,
 	player_labor = 0
 	player_weak_turns = 0
 	player_bleed = 0
+	player_action_limit_pending = 0
 	player_shield = 0
 	player_damage_reduction_percent = 0
 	player_attribute_buff_percent = 0
@@ -824,6 +827,13 @@ func _player_turn_start() -> void:
 	if _cards_per_turn() > 0 and player_energy_depletion != _cards_per_turn():
 		player_energy_depletion = _cards_per_turn()
 		status_changed = true
+	# 眴目：敌人行动时施加的限制在这个玩家回合生效，把能量枯竭压到上限
+	if player_action_limit_pending > 0:
+		player_energy_depletion = mini(player_energy_depletion, player_action_limit_pending)
+		_log("眴目：本回合最多打出 %d 张牌（能量枯竭 %d）。" % [
+			player_action_limit_pending, player_energy_depletion])
+		player_action_limit_pending = 0
+		status_changed = true
 	if status_changed:
 		player_status_changed.emit()
 	if _encounter_active:
@@ -877,7 +887,7 @@ func _player_resolve() -> void:
 	if player_weak_turns > 0:
 		player_weak_turns -= 1
 		player_status_changed.emit()
-	# 「土生金」「金生水」：持有者（玩家）回合结束时各减 1 层（决策 #137）
+# 「土生金」「金生水」：持有者（玩家）回合结束时各减 1 层（决策 #137）
 	if earth_metal_turns > 0:
 		earth_metal_turns -= 1
 		player_status_changed.emit()
@@ -1664,6 +1674,18 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		player_weak_turns = maxi(player_weak_turns, action.weak_turns)
 		player_status_changed.emit()
 		_log("玩家获得 %d 回合虚弱。" % action.weak_turns)
+	if action.player_action_limit > 0:
+		player_action_limit_pending = maxi(player_action_limit_pending, action.player_action_limit)
+		player_status_changed.emit()
+		_log("玩家被施加眴目：下回合能量枯竭变为 %d。" % action.player_action_limit)
+	if action.self_heal > 0:
+		var old_health := enemy.health
+		enemy.health = mini(enemy.definition.max_health, enemy.health + action.self_heal)
+		if enemy.health != old_health:
+			_log("%s 恢复 %d 点生命（%d → %d）。" % [
+				enemy.behavior.get_display_name(), enemy.health - old_health,
+				old_health, enemy.health])
+			enemy_states_changed.emit()
 	if action.heal_per_player_bleed > 0:
 		var healed := player_bleed * action.heal_per_player_bleed
 		var old_health := enemy.health

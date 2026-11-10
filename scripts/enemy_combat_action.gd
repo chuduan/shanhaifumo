@@ -41,3 +41,7 @@ var shield_expiry: int = ShieldExpiry.NONE
 @export var clear_player_bleed: bool = false
 @export var self_bleed_reduction: int = 0
 @export var skip_action: bool = false
+## 行动时恢复自身生命值（不超过生命上限）。
+@export var self_heal: int = 0
+## 行动时对玩家施加「眴目」：下一个玩家回合最多执行的行动次数。
+@export var player_action_limit: int = 0
