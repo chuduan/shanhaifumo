@@ -41,6 +41,9 @@ const COMBAT_DATA_DIR := "res://data/enemies/"
 var _intent_cursor: int = 0
 var _current_intent: String = ""
 var _pending_conditional_intent: String = ""
+## 本敌人的战斗数值配置（`on_combat_start` 时由战斗传入）：被动数值从
+## `passive_value` / `passive_threshold` 读取，避免把可调数值写死在脚本里。
+var combat_definition: EnemyCombatDefinition = null
 
 
 ## 当前预告的意图名。没有声明意图时返回空字符串。
@@ -107,7 +110,8 @@ func required_action_names() -> PackedStringArray:
 # ---- 阶段钩子：下面是「声明式」的默认行为，需要特殊行为时在自己的文件里重写 ----
 
 ## **战斗开始（进场）**时调用一次：清空回合状态。
-func on_combat_start() -> void:
+func on_combat_start(definition: EnemyCombatDefinition = null) -> void:
+	combat_definition = definition
 	_intent_cursor = 0
 	_current_intent = ""
 	_pending_conditional_intent = ""
@@ -164,6 +168,46 @@ func on_enemy_shield_broken() -> void:
 ## 当前行动因条件不足而取消时调用；默认行为保持原意图循环。
 func on_enemy_action_cancelled(_intent_name: String) -> void:
 	pass
+
+
+## 玩家**成功打出一张牌**后调用（飞鱼「赤文蓄雷」按张数蓄增伤）。
+func on_player_card_played() -> void:
+	pass
+
+
+## 该敌人本回合攻击的**额外基础伤害**（飞鱼蓄雷）；只在该敌人的攻击意图上生效。
+func attack_bonus() -> int:
+	return 0
+
+
+## 该敌人**实际损失生命**后调用，返回因此获得的力量层数（犨「啼声伪弱」）。
+func on_enemy_damaged(_amount: int) -> int:
+	return 0
+
+
+## **玩家回合结束时**调用：清理只在本玩家回合内有效的累计值。
+func on_player_turn_end() -> void:
+	pass
+
+
+## 该敌人**本次行动结算完毕**后调用：清理只在本回合内有效的增伤。
+func on_enemy_action_resolved() -> void:
+	pass
+
+
+## **战斗开始时**获得的「覆甲」层数（犀渠「苍身厚甲」，数值取自 `passive_value`）。
+func starting_armor() -> int:
+	return 0
+
+
+## 预告之后按当前局面调整意图（犀渠覆甲为 0 时把「犀甲崩」改为「覆甲重整」）。
+func adjust_intent(intent_name: String, _enemy_state: BattleEnemyState) -> String:
+	return intent_name
+
+
+## 覆盖当前预告意图，供 `adjust_intent()` 之后由战斗调用。
+func override_intent(intent_name: String) -> void:
+	_current_intent = intent_name
 
 
 # ---- 交付机制：把 `<敌人名>.gd` 放进 ENEMY_DIR 就能按名字取用 ----

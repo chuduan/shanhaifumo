@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_fin_surge"]
+script = ExtResource("2_action")
+intent_name = "fin_surge"
+display_name = "振鳍出水"
+description = " "
+intent_type = 2
+
+[sub_resource type="Resource" id="Action_boar_charge"]
+script = ExtResource("2_action")
+intent_name = "boar_charge"
+display_name = "豚突"
+description = " "
+intent_type = 0
+damage_per_hit = 8
+
+[sub_resource type="Resource" id="Action_dive_beneath"]
+script = ExtResource("2_action")
+intent_name = "dive_beneath"
+display_name = "潜回水底"
+description = " "
+intent_type = 1
+shield_gain = 10
+shield_expiry = 1
+
+[sub_resource type="Resource" id="Action_red_pattern_discharge"]
+script = ExtResource("2_action")
+intent_name = "red_pattern_discharge"
+display_name = "赤文放电"
+description = " "
+intent_type = 0
+damage_per_hit = 12
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "feiyu"
+max_health = 26
+passive_value = 3
+actions = Array[ExtResource("2_action")]([SubResource("Action_fin_surge"), SubResource("Action_boar_charge"), SubResource("Action_dive_beneath"), SubResource("Action_red_pattern_discharge")])

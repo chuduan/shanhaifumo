@@ -432,6 +432,10 @@ func _refresh_enemy_status_icons(enemy: Control, enemy_state: BattleEnemyState) 
 		active.append({"id": "burn", "count": enemy_state.burn})
 	if enemy_state.thorns > 0:
 		active.append({"id": "thorns", "count": enemy_state.thorns})
+	if enemy_state.armor > 0:
+		active.append({"id": "armor", "count": enemy_state.armor})
+	if enemy_state.strength > 0:
+		active.append({"id": "strength", "count": enemy_state.strength})
 	if enemy_state.stat_reduction_percent > 0:
 		active.append({"id": "stat_reduction", "count": enemy_state.stat_reduction_percent})
 	var enemy_index := enemy.get_index()

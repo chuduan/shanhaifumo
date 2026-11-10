@@ -47,6 +47,10 @@ var shield_expiry: int = ShieldExpiry.NONE
 @export var player_action_limit: int = 0
 ## 行动时给自身叠加的荆棘层数；持续到该敌人的下一个回合开始。
 @export var self_thorns: int = 0
+## 施放后自身获得的「覆甲」层数（犀渠「覆甲重整」）。
+@export var armor_gain: int = 0
+## 施放时消耗的「覆甲」层数（犀渠「犀甲崩」）。
+@export var armor_cost: int = 0
 ## 行动时召唤的敌人 id（如 `ershu`）；留空表示不召唤。
 @export var summon_enemy_id: String = ""
 ## 召唤上限：场上同名敌人存活数达到该值时跳过召唤（<= 0 表示不限）。

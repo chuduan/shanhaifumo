@@ -16,8 +16,8 @@ func _init() -> void:
 	intent_names = ["owl_shadow", "human_face_cry", "one_foot_crush", DORMANCY_INTENT]
 
 
-func on_combat_start() -> void:
-	super()
+func on_combat_start(definition: EnemyCombatDefinition = null) -> void:
+	super(definition)
 	_see_turns = 0
 
 

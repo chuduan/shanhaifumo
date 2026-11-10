@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapSettings" load_steps=37 format=3]
+[gd_resource type="Resource" script_class="MapSettings" load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://scripts/map_settings.gd" id="1_map_settings"]
 [ext_resource type="Script" path="res://scripts/map_definition.gd" id="2_map_definition"]
@@ -111,6 +111,21 @@ button_position = Vector2(1080, 200)
 target_scene_path = "res://scenes/RoleSelect.tscn"
 encounters = Array[ExtResource("19_level_encounter_definition")]([SubResource("Encounter_mountain_3_stage_1"), SubResource("Encounter_mountain_3_stage_2")])
 
+[sub_resource type="Resource" id="Encounter_mountain_4_stage_1"]
+script = ExtResource("19_level_encounter_definition")
+stage_number = 1
+enemy_ids = PackedStringArray("chou", "chou")
+
+[sub_resource type="Resource" id="Encounter_mountain_4_stage_2"]
+script = ExtResource("19_level_encounter_definition")
+stage_number = 2
+enemy_ids = PackedStringArray("chou", "feiyu")
+
+[sub_resource type="Resource" id="Encounter_mountain_4_stage_3"]
+script = ExtResource("19_level_encounter_definition")
+stage_number = 3
+enemy_ids = PackedStringArray("xiqu")
+
 [sub_resource type="Resource" id="LevelButtonDefinition_mountain_4"]
 script = ExtResource("3_level_button_definition")
 button_id = "Level4Button"
@@ -119,6 +134,7 @@ display_name = "枯山荒谷"
 scripture_name = "中山经"
 button_position = Vector2(900, 560)
 target_scene_path = "res://scenes/RoleSelect.tscn"
+encounters = Array[ExtResource("19_level_encounter_definition")]([SubResource("Encounter_mountain_4_stage_1"), SubResource("Encounter_mountain_4_stage_2"), SubResource("Encounter_mountain_4_stage_3")])
 
 [sub_resource type="Resource" id="MapDefinition_mountain"]
 script = ExtResource("2_map_definition")

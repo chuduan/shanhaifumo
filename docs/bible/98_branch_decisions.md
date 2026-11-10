@@ -59,6 +59,18 @@
 - **理由：**用户 m01418「先配置泑泽水渊 level3-1: 耳鼠+耳鼠; level3-2: 耳鼠+孟槐;把这两个怪接入对局」。
 - **影响：**新增 `enemies/{ershu,menghuai}.gd`、`data/enemies/{ershu,menghuai}.tres`；改 `scripts/battle.gd`（召唤、荆棘反伤、`_enemy_act()` 先快照行动列表）、`scripts/battle_enemy_state.gd`（`thorns`）、`scripts/enemy_combat_action.gd`（`self_thorns` / `summon_enemy_id` / `summon_limit`）、`scripts/combat_rules.gd`（`enemy_thorns_damage_per_layer`）、`scripts/in_game.gd`（召唤后重建敌人节点、敌人荆棘图标）、`data/map_settings.tres`（关卡 3 两条遭遇）、`tests/enemy_combat_smoke.gd`；`03_rules.md`、`10_enemy.md`、`02_entities.md`、`12_levels.md` 同步。19 项冒烟测试全过。
 
+## 决策 #4 — 2026-11-10
+
+- **决策内容：**把犀渠（`xiqu`）接入运行时，并配置枯山荒谷（山经关卡 4）阶段 3「犀渠」的精英遭遇。为此补一块通用引擎能力：敌人「覆甲」——`BattleEnemyState.armor`（层数）与 `armor_shield`（上次覆甲给出、到期要清的护盾量），`EnemyCombatAction.armor_gain` / `armor_cost`，`EnemyBehavior.starting_armor()` / `adjust_intent()` / `override_intent()` 钩子；每个敌人回合结束时先清到期护盾，若覆甲大于 0 则按层数获得护盾后减 1 层；`犀甲崩` 消耗 1 层，`覆甲重整` 恢复 1 层；覆甲为 0 时在玩家回合开始把 `armor_break` 替换为 `armor_regroup`。护盾统一走 `_enemy_shield_after_modifiers()`（数值降低、护盾降低修正）。
+- **理由：**用户 m01869「实现level4-3: 犀渠;接入」，并按 `docs/setting/levels.md` 的关卡 4 阵容落地。
+- **影响：**新增 `enemies/xiqu.gd`、`data/enemies/xiqu.tres`；改 `scripts/battle.gd`（覆甲结算、意图替换、护盾修正助手）、`scripts/battle_enemy_state.gd`（`armor` / `armor_shield`）、`scripts/enemy_combat_action.gd`（`armor_gain` / `armor_cost`）、`scripts/enemy_behavior.gd`（三个钩子）、`scripts/in_game.gd`（覆甲图标）、`data/in_game_settings.tres`（`StateIcon_armor`，状态图标 32 个）、`data/map_settings.tres`（关卡 4 阶段 3）、`tests/enemy_combat_smoke.gd`、`tests/combat_indicators_smoke.gd`；`03_rules.md`（犀渠 6 行 + 覆甲通用规则）、`10_enemy.md`、`12_levels.md` 同步为「已实现」。19 项冒烟测试全过。
+
+## 决策 #5 — 2026-11-10
+
+- **决策内容：**（补记；实现时间早于决策 #4，编号按补记顺序排在后面）把犨（`chou`）与飞鱼（`feiyu`）接入运行时，并配置枯山荒谷（山经关卡 4）阶段 1「犨 + 犨」、阶段 2「犨 + 飞鱼」的遭遇。为此补两块通用引擎能力：① 敌人常驻力量——`BattleEnemyState.strength` 计入 `_enemy_damage_per_hit()`（仅对 `damage_per_hit > 0` 的意图生效），配合 `EnemyBehavior.on_enemy_damaged(health_loss)` 在敌人实际掉血时返回力量层数；② 敌人被动钩子——`EnemyCombatDefinition.passive_value` / `passive_threshold` 两个数值字段，以及 `on_player_card_played()`、`attack_bonus()`、`on_player_turn_end()`、`on_enemy_action_resolved()` 四个行为钩子，犨（累计 10 点伤害换 2 层力量）与飞鱼（每打出一张主动卡 +3 攻击）各自在脚本里解释这两个数值。
+- **理由：**用户 m01658「现在来实现枯山荒谷 level4-1: 犨+犨; level4-2: 犨+飞鱼;实现这两个怪的接入对局」。
+- **影响：**新增 `enemies/{chou,feiyu}.gd`、`data/enemies/{chou,feiyu}.tres`；改 `scripts/battle.gd`（力量计入攻击、受伤/出牌/回合结束/行动结算四处钩子调用、`on_combat_start(definition)` 传参）、`scripts/battle_enemy_state.gd`（`strength`）、`scripts/enemy_behavior.gd`（`combat_definition` 与五个钩子）、`scripts/enemy_combat_definition.gd`（`passive_value` / `passive_threshold`）、`scripts/in_game.gd`（敌人力量图标）、`data/map_settings.tres`（关卡 4 阶段 1–2）、`tests/enemy_combat_smoke.gd`；`03_rules.md`、`10_enemy.md`、`12_levels.md` 同步为「已实现」。19 项冒烟测试全过。
+
 ## 合并记录
 
 每次把本文件并进 `99_decisions.md` 之后，在下面追加一行，便于追溯哪批条目是从哪个分支来的。

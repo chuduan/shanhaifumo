@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_baby_cry_combo"]
+script = ExtResource("2_action")
+intent_name = "baby_cry_combo"
+display_name = "婴啼连撞"
+description = " "
+intent_type = 0
+damage_per_hit = 5
+hit_count = 2
+
+[sub_resource type="Resource" id="Action_horn_charge"]
+script = ExtResource("2_action")
+intent_name = "horn_charge"
+display_name = "犀角冲撞"
+description = " "
+intent_type = 0
+damage_per_hit = 14
+
+[sub_resource type="Resource" id="Action_armor_break"]
+script = ExtResource("2_action")
+intent_name = "armor_break"
+display_name = "犀甲崩"
+description = " "
+intent_type = 0
+damage_per_hit = 18
+armor_cost = 1
+
+[sub_resource type="Resource" id="Action_armor_regroup"]
+script = ExtResource("2_action")
+intent_name = "armor_regroup"
+display_name = "覆甲重整"
+description = " "
+intent_type = 2
+intent_value = 1
+armor_gain = 1
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "xiqu"
+max_health = 54
+passive_value = 5
+actions = Array[ExtResource("2_action")]([SubResource("Action_baby_cry_combo"), SubResource("Action_horn_charge"), SubResource("Action_armor_break"), SubResource("Action_armor_regroup")])
