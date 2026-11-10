@@ -19,7 +19,8 @@ inject_bonus = 2
 
 [sub_resource type="Resource" id="Effect_3"]
 script = ExtResource("2_effect")
-kind = 34
+kind = 37
+status_id = "water_mirror"
 mode = 2
 amount = 1
 duration_turns = 1
