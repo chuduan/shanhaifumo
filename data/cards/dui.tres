@@ -5,7 +5,8 @@
 
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
-kind = 33
+kind = 37
+status_id = "steal_strength"
 mode = 1
 amount = 20
 inject_bonus = 10
@@ -20,7 +21,8 @@ duration_turns = 3
 
 [sub_resource type="Resource" id="Effect_3"]
 script = ExtResource("2_effect")
-kind = 32
+kind = 37
+status_id = "cleanse_and_heal"
 mode = 3
 amount = 2
 inject_bonus = 1

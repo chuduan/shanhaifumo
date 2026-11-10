@@ -28,7 +28,8 @@ inject_bonus = 1
 
 [sub_resource type="Resource" id="Effect_4"]
 script = ExtResource("2_effect")
-kind = 25
+kind = 37
+status_id = "burn_detonate"
 mode = 2
 amount = 1
 inject_bonus = 1

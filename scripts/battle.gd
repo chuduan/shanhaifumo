@@ -1691,7 +1691,7 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 			_log("对自己造成 %d 点伤害（污染 %d → %d）。" % [signed, old_pollution, pollution])
 		CardEffectDefinition.Kind.APPLY_STATUS:
 			_apply_generic_status(effect.status_id, _effect_value(effect, injected),
-				effect.duration_turns)
+				effect.duration_turns, effect.amount2)
 		CardEffectDefinition.Kind.APPLY_THUNDER_DORMANCY:
 			var thunder := maxi(_effect_value(effect, injected), 0)
 			for index in enemy_states.size():
@@ -2355,7 +2355,7 @@ func _tick_thunder_dormancy() -> void:
 
 
 ## 通用状态接口：按 id 加 / 减层（负数为移除），层数夹在 0 以上（决策 #154）。
-func _apply_generic_status(status_id: String, layers: int, turns: int) -> void:
+func _apply_generic_status(status_id: String, layers: int, turns: int, heal_per_layer: int = 0) -> void:
 	if layers == 0:
 		return
 	match status_id:
@@ -2402,6 +2402,42 @@ func _apply_generic_status(status_id: String, layers: int, turns: int) -> void:
 			shenming_layers = maxi(shenming_layers + maxi(layers, 0), 0)
 		"hidden_dragon_guard":
 			hidden_dragon_guard_percent = maxi(layers, 0)
+		# 兑·阳：按「百分比 × 目标当前意图基础伤害」夺取力量（层数 = 百分比）
+		"steal_strength":
+			var target_index := _active_target_index
+			var intent_damage := 0
+			if target_index >= 0 and target_index < enemy_states.size():
+				var steal_enemy := enemy_states[target_index]
+				var steal_action := steal_enemy.definition.action_for(
+					steal_enemy.behavior.get_intent())
+				if steal_action != null:
+					intent_damage = maxi(steal_action.damage_per_hit, 0)
+			var stolen := int(floor(float(layers) * float(intent_damage) / 100.0))
+			player_strength += maxi(stolen, 0)
+			# 夺取同时给目标等量的「数值降低」（描述里的 20%+10%/点）
+			if target_index >= 0 and target_index < enemy_states.size():
+				var steal_target := enemy_states[target_index]
+				steal_target.stat_reduction_percent += maxi(layers, 0)
+				steal_target.stat_reduction_turns = maxi(steal_target.stat_reduction_turns, 3)
+			_log("夺取：按 %d%% × %d 点意图伤害获得 %d 层力量。" % [layers, intent_damage, stolen])
+		# 兑·阴阳：随机移除 N 层负面，每层回复 M 点生命
+		"cleanse_and_heal":
+			var removed_cleanse := _remove_random_player_negative_statuses(maxi(layers, 0))
+			var heal := maxi(removed_cleanse, 0) * maxi(heal_per_layer, 0)
+			if heal > 0:
+				pollution = clampi(pollution - heal, 0, pollution_max)
+				pollution_changed.emit()
+			_log("净化：移除 %d 层负面，回复 %d 点生命。" % [removed_cleanse, heal])
+		# 离·阴：引爆目标灼烧（每层 amount 点），然后清空灼烧
+		"burn_detonate":
+			var target_i := _active_target_index
+			if target_i >= 0 and target_i < enemy_states.size():
+				var enemy := enemy_states[target_i]
+				if enemy != null and enemy.is_alive() and enemy.burn > 0:
+					var burn_damage := enemy.burn * maxi(layers, 0)
+					enemy.burn = 0
+					_damage_enemy(target_i, burn_damage, true)
+					_log("引爆灼烧：造成 %d 点伤害并清空灼烧。" % burn_damage)
 		"negative_random":
 			_remove_random_player_negative_statuses(maxi(layers, 0))
 		_:
