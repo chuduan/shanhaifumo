@@ -1596,6 +1596,7 @@ func _apply_role_icons(role: RoleDefinition) -> void:
 			button.material = _icon_mask()
 		_refresh_icon_modulate(button)
 	# 无极：整条阴阳鱼缓慢旋转；其它角色恢复常规布局与反馈参数。
+	_hook_energy_tip()
 	_apply_energy_spin_layout(role)
 
 
@@ -1837,10 +1838,8 @@ func _energy_pair_kind_at(local_position: Vector2) -> int:
 	var image_size := Vector2(_energy_spin_image.get_width(), _energy_spin_image.get_height())
 	if image_size.x <= 0.0 or image_size.y <= 0.0:
 		return 0
-	var offset := local_position - button.size / 2.0
-	var unrotated := offset.rotated(-button.rotation) + button.size / 2.0
-	var ratio := Vector2(unrotated.x / maxf(button.size.x, 1.0),
-		unrotated.y / maxf(button.size.y, 1.0))
+	var ratio := Vector2(local_position.x / maxf(button.size.x, 1.0),
+		local_position.y / maxf(button.size.y, 1.0))
 	var pixel := Vector2i(
 		clampi(int(ratio.x * image_size.x), 0, int(image_size.x) - 1),
 		clampi(int(ratio.y * image_size.y), 0, int(image_size.y) - 1))
@@ -2392,8 +2391,8 @@ func _sync_extracted_energy_views() -> void:
 		)
 		changed = true
 	if changed:
-		_apply_extracted_energy_kinds()
 		_animate_extracted_energy_views_to_orbit()
+	_apply_extracted_energy_kinds()
 	_update_extracted_energy_layer_visibility()
 
 
@@ -2651,12 +2650,18 @@ func _cancel_aim() -> void:
 		_return_aimed_card_to_hand()
 		_animate_extracted_energy_views_to_orbit()
 	else:
-		# 未瞄准时右键：**两种能量一次性全部退回**（决策 #137）
+		# 未瞄准时右键：带「阴阳无极」且两池都有提取时，先退空一种；否则两种全退
 		var returned := false
-		while _battle.cancel_extraction(0):
-			returned = true
-		while _battle.cancel_extraction(1):
-			returned = true
+		var has_both := _battle.extracted_points_of_kind(0) > 0 \
+			and _battle.extracted_points_of_kind(1) > 0
+		if has_both and _battle.has_passive_card(Battle.PASSIVE_YINYANG_WUJI):
+			while _battle.cancel_extraction(1):
+				returned = true
+		else:
+			while _battle.cancel_extraction(0):
+				returned = true
+			while _battle.cancel_extraction(1):
+				returned = true
 		if not returned:
 			return
 		_sync_extracted_energy_views()
@@ -2735,8 +2740,11 @@ func _aimed_card_center_global() -> Vector2:
 func _on_energy_button_input(event: InputEvent, kind: int = 0) -> void:
 	if _energy_pair_mode:
 		var pair_button := event as InputEventMouseButton
-		if pair_button != null:
-			kind = _energy_pair_kind_at(pair_button.position)
+		var energy_button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
+		if pair_button != null and energy_button != null:
+			var local := energy_button.get_global_transform().affine_inverse() \
+				* pair_button.global_position
+			kind = _energy_pair_kind_at(local)
 	var button := event as InputEventMouseButton
 	if button == null:
 		return

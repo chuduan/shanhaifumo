@@ -440,17 +440,25 @@ func _run_test() -> void:
 			assert(button.mouse_entered.get_connections().size() == 2,
 				"「回合结束」应连着悬浮提示（另有 SmartButton 自己那条悬停连接）")
 		elif definition.role_icon == HudSlotDefinition.RoleIcon.NONE or definition.dimmed:
-			# 外观交给 SmartButton：它自己接了悬停 / 离开 / 按下 / 抬起各一条
-			assert(button.mouse_entered.get_connections().size() == 1,
-				"%s 的悬停表态应只由 SmartButton 自己接" % definition.slot_id)
-			assert(button.mouse_exited.get_connections().size() == 1,
-				"%s 的离开表态应只由 SmartButton 自己接" % definition.slot_id)
+			# 外观交给 SmartButton：它自己接了悬停 / 离开 / 按下 / 抬起各一条；
+			# 能量 / 第二能量按钮额外挂了一条悬浮圆角提示（决策 #155）。
+			var plain_expected := 1
+			if definition.slot_id in ["EnergyButton", "SecondaryEnergyButton"]:
+				plain_expected += 1
+			assert(button.mouse_entered.get_connections().size() == plain_expected,
+				"%s 的悬停连接数应为 %d" % [definition.slot_id, plain_expected])
+			assert(button.mouse_exited.get_connections().size() == plain_expected,
+				"%s 的离开连接数应为 %d" % [definition.slot_id, plain_expected])
 		else:
-			# 角色图案是单态贴图：SmartButton 负责缩放，另有一条 modulate 明暗表态
-			assert(button.mouse_entered.get_connections().size() == 2,
-				"%s 应有 SmartButton + 明暗两条悬停连接" % definition.slot_id)
-			assert(button.mouse_exited.get_connections().size() == 2,
-				"%s 应有 SmartButton + 明暗两条离开连接" % definition.slot_id)
+			# 角色图案是单态贴图：SmartButton 负责缩放，另有一条 modulate 明暗表态；
+			# 能量按钮再额外挂一条悬浮圆角提示。
+			var icon_expected := 2
+			if definition.slot_id in ["EnergyButton", "SecondaryEnergyButton"]:
+				icon_expected += 1
+			assert(button.mouse_entered.get_connections().size() == icon_expected,
+				"%s 的悬停连接数应为 %d" % [definition.slot_id, icon_expected])
+			assert(button.mouse_exited.get_connections().size() == icon_expected,
+				"%s 的离开连接数应为 %d" % [definition.slot_id, icon_expected])
 			assert(button.button_down.get_connections().size() == 2,
 				"%s 应有 SmartButton + 明暗两条按下连接" % definition.slot_id)
 			assert(button.button_up.get_connections().size() == 2,
