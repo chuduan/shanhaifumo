@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_wing_glimmer"]
+script = ExtResource("2_action")
+intent_name = "wing_glimmer"
+display_name = "振翼洒光"
+description = " "
+intent_type = 1
+shield_gain = 14
+shield_expiry = 1
+
+[sub_resource type="Resource" id="Action_yellow_serpent_bite"]
+script = ExtResource("2_action")
+intent_name = "yellow_serpent_bite"
+display_name = "黄蛇啮噬"
+description = " "
+intent_type = 0
+damage_per_hit = 11
+player_drought_gain = 1
+
+[sub_resource type="Resource" id="Action_submerged_current"]
+script = ExtResource("2_action")
+intent_name = "submerged_current"
+display_name = "潜游暗涌"
+description = " "
+intent_type = 2
+intent_value = 8
+self_heal = 8
+
+[sub_resource type="Resource" id="Action_drought_glare"]
+script = ExtResource("2_action")
+intent_name = "drought_glare"
+display_name = "旱光灼鳞"
+description = " "
+intent_type = 0
+damage_per_hit = 14
+player_drought_gain = 3
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "tiaorong"
+max_health = 36
+actions = Array[ExtResource("2_action")]([SubResource("Action_wing_glimmer"), SubResource("Action_yellow_serpent_bite"), SubResource("Action_submerged_current"), SubResource("Action_drought_glare")])

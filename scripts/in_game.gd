@@ -442,8 +442,17 @@ func _refresh_enemy_status_icons(enemy: Control, enemy_state: BattleEnemyState) 
 		active.append({"id": "thorns", "count": enemy_state.thorns})
 	if enemy_state.armor > 0:
 		active.append({"id": "armor", "count": enemy_state.armor})
+	if _battle != null and _battle.wind_pressure > 0 \
+			and enemy_state.behavior.get_enemy_id() == "shanhui":
+		active.append({"id": "wind_pressure", "count": _battle.wind_pressure})
 	if enemy_state.strength > 0:
 		active.append({"id": "strength", "count": enemy_state.strength})
+	if enemy_state.morale > 0:
+		active.append({"id": "morale", "count": enemy_state.morale})
+	if enemy_state.heads > 0:
+		active.append({"id": "heads", "count": enemy_state.heads})
+	for mark in enemy_state.behavior.status_marks(enemy_state):
+		active.append(mark)
 	if enemy_state.stat_reduction_percent > 0:
 		active.append({"id": "stat_reduction", "count": enemy_state.stat_reduction_percent})
 	var enemy_index := enemy.get_index()
@@ -531,6 +540,14 @@ func _refresh_player_status_icons() -> void:
 		active.append({"id": "weak", "count": _battle.player_weak_turns})
 	if _battle.player_bleed > 0:
 		active.append({"id": "bleed", "count": _battle.player_bleed})
+	if _battle.player_poison > 0:
+		active.append({"id": "poison", "count": _battle.player_poison})
+	if _battle.player_tangle > 0:
+		active.append({"id": "tangle", "count": _battle.player_tangle})
+	if _battle.player_drought > 0:
+		active.append({"id": "drought", "count": _battle.player_drought})
+	if _battle.player_fear:
+		active.append({"id": "fear", "count": 1})
 	if _battle.player_shield > 0:
 		active.append({"id": "shield", "count": _battle.player_shield})
 	if _battle.player_strength + _battle.event_strength > 0:

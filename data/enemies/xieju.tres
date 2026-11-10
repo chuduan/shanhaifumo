@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_pig_bellow"]
+script = ExtResource("2_action")
+intent_name = "pig_bellow"
+display_name = "豚鸣蓄势"
+description = " "
+intent_type = 2
+intent_value = 4
+self_strength_gain = 4
+
+[sub_resource type="Resource" id="Action_wolf_pounce"]
+script = ExtResource("2_action")
+intent_name = "wolf_pounce"
+display_name = "狼扑"
+description = " "
+intent_type = 0
+damage_per_hit = 9
+
+[sub_resource type="Resource" id="Action_red_head_bite"]
+script = ExtResource("2_action")
+intent_name = "red_head_bite"
+display_name = "赤首撕咬"
+description = " "
+intent_type = 0
+damage_per_hit = 14
+
+[sub_resource type="Resource" id="Action_mouse_watch"]
+script = ExtResource("2_action")
+intent_name = "mouse_watch"
+display_name = "鼠目潜伺"
+description = " "
+intent_type = 1
+shield_gain = 12
+shield_expiry = 1
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "xieju"
+max_health = 28
+actions = Array[ExtResource("2_action")]([SubResource("Action_pig_bellow"), SubResource("Action_wolf_pounce"), SubResource("Action_red_head_bite"), SubResource("Action_mouse_watch")])

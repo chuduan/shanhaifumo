@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_nine_head_siege"]
+script = ExtResource("2_action")
+intent_name = "nine_head_siege"
+display_name = "九首齐出"
+description = " "
+intent_type = 0
+damage_per_hit = 3
+hit_count = 9
+
+[sub_resource type="Resource" id="Action_bitter_marsh_spit"]
+script = ExtResource("2_action")
+intent_name = "bitter_marsh_spit"
+display_name = "苦泽吐"
+description = " "
+intent_type = 3
+intent_value = 2
+player_poison_gain = 2
+
+[sub_resource type="Resource" id="Action_nine_head_fury"]
+script = ExtResource("2_action")
+intent_name = "nine_head_fury"
+display_name = "九首暴怒"
+description = " "
+intent_type = 0
+damage_per_hit = 10
+
+[sub_resource type="Resource" id="Action_coil_charge"]
+script = ExtResource("2_action")
+intent_name = "coil_charge"
+display_name = "自环蓄"
+description = " "
+intent_type = 2
+intent_value = 2
+self_strength_gain = 2
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "xiangyao"
+tier = 1
+max_health = 95
+passive_value = 9
+passive_thresholds = PackedInt32Array(4, 6, 8, 10, 12, 12, 12, 12, 12)
+passive_player_poison = 1
+actions = Array[ExtResource("2_action")]([SubResource("Action_nine_head_siege"), SubResource("Action_bitter_marsh_spit"), SubResource("Action_nine_head_fury"), SubResource("Action_coil_charge")])

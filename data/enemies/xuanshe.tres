@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_scale_dive"]
+script = ExtResource("2_action")
+intent_name = "scale_dive"
+display_name = "玄鳞潜"
+description = " "
+intent_type = 1
+shield_gain = 11
+shield_expiry = 1
+
+[sub_resource type="Resource" id="Action_black_water_bite"]
+script = ExtResource("2_action")
+intent_name = "black_water_bite"
+display_name = "黑水噬"
+description = " "
+intent_type = 0
+damage_per_hit = 10
+
+[sub_resource type="Resource" id="Action_coil_bind"]
+script = ExtResource("2_action")
+intent_name = "coil_bind"
+display_name = "缠身"
+description = " "
+intent_type = 3
+intent_value = 4
+player_tangle_gain = 4
+
+[sub_resource type="Resource" id="Action_deer_mouth_bite"]
+script = ExtResource("2_action")
+intent_name = "deer_mouth_bite"
+display_name = "麈口咬"
+description = " "
+intent_type = 0
+damage_per_hit = 14
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "xuanshe"
+max_health = 28
+actions = Array[ExtResource("2_action")]([SubResource("Action_scale_dive"), SubResource("Action_black_water_bite"), SubResource("Action_coil_bind"), SubResource("Action_deer_mouth_bite")])

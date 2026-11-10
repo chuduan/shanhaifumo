@@ -35,6 +35,14 @@ var stunned_turns: int = 0
 ## 「玄渊陷寂」：每回合结束额外流失的数值降低百分比，以及持续回合数。
 var stat_decay_percent: int = 0
 var stat_decay_turns: int = 0
+## 「斗志」层数（凫徯「见则有兵」）：每个敌人回合开始时转化为等量「力量」，自身不再增长。
+var morale: int = 0
+## 「九首」层数（相繇「九首」）：不承担生命功能，砍掉一头 -1；同时决定多段意图的段数。
+var heads: int = 0
+## 当前这一头已经累计承受的实际伤害，砍掉一头后归零。
+var head_damage: int = 0
+## 召唤者的下标（-1 表示不是召唤物）：用于「每只天犬最多拥有 1 只兵犬」这类按召唤者计数。
+var summon_owner: int = -1
 
 
 func _init(new_behavior: EnemyBehavior, new_definition: EnemyCombatDefinition) -> void:

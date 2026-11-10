@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_five_tail_sweep"]
+script = ExtResource("2_action")
+intent_name = "five_tail_sweep"
+display_name = "五尾连扫"
+description = " "
+intent_type = 0
+damage_per_hit = 4
+hit_count = 5
+
+[sub_resource type="Resource" id="Action_horn_uppercut"]
+script = ExtResource("2_action")
+intent_name = "horn_uppercut"
+display_name = "独角挑"
+description = " "
+intent_type = 0
+damage_per_hit = 20
+
+[sub_resource type="Resource" id="Action_stone_chime"]
+script = ExtResource("2_action")
+intent_name = "stone_chime"
+display_name = "击石鸣"
+description = " "
+intent_type = 2
+intent_value = 2
+self_strength_gain = 2
+
+[sub_resource type="Resource" id="Action_tail_guard"]
+script = ExtResource("2_action")
+intent_name = "tail_guard"
+display_name = "五尾蔽身"
+description = " "
+intent_type = 1
+shield_gain = 18
+shield_expiry = 1
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "zheng"
+tier = 1
+max_health = 50
+actions = Array[ExtResource("2_action")]([SubResource("Action_five_tail_sweep"), SubResource("Action_horn_uppercut"), SubResource("Action_stone_chime"), SubResource("Action_tail_guard")])

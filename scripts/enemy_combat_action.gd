@@ -55,3 +55,19 @@ var shield_expiry: int = ShieldExpiry.NONE
 @export var summon_enemy_id: String = ""
 ## 召唤上限：场上同名敌人存活数达到该值时跳过召唤（<= 0 表示不限）。
 @export var summon_limit: int = 0
+## 行动时给自身叠加的「力量」层数（山挥「扬风蓄势」）。
+@export var self_strength_gain: int = 0
+## 行动结算后把风压切换到的档位（0 微风 / 1 劲风 / 2 狂风；-1 表示不切换）。
+@export var wind_pressure_to: int = -1
+## 行动时对玩家施加的「中毒」层数（三足鳖「蛊疫喷」）。
+@export var player_poison_gain: int = 0
+## 行动时对玩家施加的「缠绞」层数（玄蛇「缠身」）。
+@export var player_tangle_gain: int = 0
+## 行动时对玩家施加的「旱兆」层数（䖺䗤「黄蛇啮噬」「旱光灼鳞」）。
+@export var player_drought_gain: int = 0
+## 行动时对玩家施加「恐惧」（朱獳「恐鸣」）：恐惧期间无法打出造成伤害的牌。
+@export var player_fear: bool = false
+## 行动时清除自身一种负面状态（朱獳「自詨呼名」）。
+@export var clear_self_negative: bool = false
+## 行动时给自身叠加的「斗志」层数（凫徯「战意昂」）。
+@export var self_morale_gain: int = 0

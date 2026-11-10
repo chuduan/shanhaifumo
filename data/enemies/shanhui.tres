@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_wind_gather"]
+script = ExtResource("2_action")
+intent_name = "wind_gather"
+display_name = "扬风蓄势"
+description = " "
+intent_type = 2
+intent_value = 2
+self_strength_gain = 2
+wind_pressure_to = 1
+
+[sub_resource type="Resource" id="Action_stone_volley"]
+script = ExtResource("2_action")
+intent_name = "stone_volley"
+display_name = "善投连掷"
+description = " "
+intent_type = 0
+damage_per_hit = 6
+hit_count = 3
+
+[sub_resource type="Resource" id="Action_grin_hurl"]
+script = ExtResource("2_action")
+intent_name = "grin_hurl"
+display_name = "笑面重投"
+description = " "
+intent_type = 0
+damage_per_hit = 18
+wind_pressure_to = 2
+
+[sub_resource type="Resource" id="Action_wind_lull"]
+script = ExtResource("2_action")
+intent_name = "wind_lull"
+display_name = "风歇"
+description = " "
+intent_type = 2
+intent_value = 8
+self_heal = 8
+wind_pressure_to = 0
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "shanhui"
+tier = 1
+max_health = 50
+actions = Array[ExtResource("2_action")]([SubResource("Action_wind_gather"), SubResource("Action_stone_volley"), SubResource("Action_grin_hurl"), SubResource("Action_wind_lull")])

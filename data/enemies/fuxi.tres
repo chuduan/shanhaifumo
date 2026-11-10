@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_rooster_crow"]
+script = ExtResource("2_action")
+intent_name = "rooster_crow"
+display_name = "雄鸡啼"
+description = " "
+intent_type = 0
+damage_per_hit = 9
+
+[sub_resource type="Resource" id="Action_peck"]
+script = ExtResource("2_action")
+intent_name = "peck"
+display_name = "啄击"
+description = " "
+intent_type = 0
+damage_per_hit = 11
+
+[sub_resource type="Resource" id="Action_battle_spirit"]
+script = ExtResource("2_action")
+intent_name = "battle_spirit"
+display_name = "战意昂"
+description = " "
+intent_type = 2
+intent_value = 3
+self_morale_gain = 3
+
+[sub_resource type="Resource" id="Action_wing_slam"]
+script = ExtResource("2_action")
+intent_name = "wing_slam"
+display_name = "双翼扑"
+description = " "
+intent_type = 0
+damage_per_hit = 14
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "fuxi"
+max_health = 29
+actions = Array[ExtResource("2_action")]([SubResource("Action_rooster_crow"), SubResource("Action_peck"), SubResource("Action_battle_spirit"), SubResource("Action_wing_slam")])

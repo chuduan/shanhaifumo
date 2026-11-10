@@ -19,7 +19,8 @@ func starting_armor() -> int:
 	return combat_definition.passive_value
 
 
-func adjust_intent(intent_name: String, enemy_state: BattleEnemyState) -> String:
+func adjust_intent(intent_name: String, enemy_state: BattleEnemyState,
+		_allies: Array = []) -> String:
 	if intent_name == ARMOR_BREAK_INTENT and enemy_state.armor <= 0:
 		return ARMOR_REGROUP_INTENT
 	return intent_name

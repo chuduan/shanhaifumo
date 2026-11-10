@@ -14,7 +14,7 @@ func _run_test() -> void:
 	var map_settings := load(MAP_SETTINGS) as MapSettings
 	var role_settings := load(ROLE_SELECT_SETTINGS) as RoleSelectSettings
 	assert(map_settings != null and role_settings != null)
-	var level := map_settings.maps[0].level_buttons[1]
+	var level := map_settings.maps[0].level_buttons[0]
 	var role: RoleDefinition = role_settings.roles[0]
 	var session := root.get_node_or_null("RunSession") as GameSession
 	assert(session != null, "项目应注册 RunSession 单例")

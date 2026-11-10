@@ -21,6 +21,10 @@ enum Tier {
 @export var passive_value: int = 0
 ## 通用被动的**阈值**，由具体敌人解释：犨「啼声伪弱」累计伤害达到多少点触发。
 @export var passive_threshold: int = 0
+## 分段阈值表，由具体敌人解释：相繇「九首」每砍掉一头所需的伤害量（按已砍头数取下标）。
+@export var passive_thresholds: PackedInt32Array = PackedInt32Array()
+## 每个**敌人回合开始**时施加给玩家的「中毒」层数（相繇「九首苦泽」）。
+@export var passive_player_poison: int = 0
 @export var actions: Array[EnemyCombatAction] = []
 
 
