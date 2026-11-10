@@ -150,6 +150,8 @@ var echo_damage_percent: int = 0
 ## 震·惊雷启蛰：敌人状态变化时对其造成最大生命值百分比伤害，持续回合数。
 var enemy_change_trigger_percent: int = 0
 var enemy_change_trigger_turns: int = 0
+## 「惊雷启蛰·计数」剩余回合；归零时移除所有敌人的惊雷启蛰。
+var thunder_count_turns: int = 0
 ## 坎·水镜：本回合受到伤害时对来源反伤（0 = 没有）。
 var reflect_turns: int = 0
 ## 内部：防止「惊雷启蛰」在它自己造成的伤害里无限递归。
@@ -280,6 +282,7 @@ func start(new_role: RoleDefinition,
 	echo_damage_percent = 0
 	enemy_change_trigger_percent = 0
 	enemy_change_trigger_turns = 0
+	thunder_count_turns = 0
 	reflect_turns = 0
 	pending_energy = 0
 	event_strength = starting_event_strength_override \
@@ -355,7 +358,7 @@ func play_card(card: CardDefinition) -> bool:
 	if player_fear and _card_can_damage(card):
 		_log("恐惧：本回合无法打出能造成伤害的牌。")
 		return false
-	if card.needs_target():
+	if card.needs_target_for_mode(_mode_name_for(card)):
 		_log("「%s」需要指定目标，不能直接打出。" % card.display_name)
 		return false
 	if not piles.play_card(card):
@@ -368,6 +371,7 @@ func play_card(card: CardDefinition) -> bool:
 	_apply_effects(card, injected)
 	_spend_qi_for_passive(injected)
 	_clear_extracted_energy()
+	_clamp_energy_to_max()
 	hand_changed.emit()
 	return true
 
@@ -385,7 +389,7 @@ func begin_aim(card: CardDefinition) -> bool:
 	if player_fear and _card_can_damage(card):
 		_log("恐惧：本回合无法打出能造成伤害的牌。")
 		return false
-	if not card.needs_target():
+	if not card.needs_target_for_mode(_mode_name_for(card)):
 		_log("拿起「%s」（待注入 %d 点%s）：再次单击释放。" % [
 			card.display_name, _extracted_points, _energy_name()])
 	else:
@@ -477,7 +481,7 @@ func release_aim(target: Node = null, target_index: int = -1) -> bool:
 	if not can_play_more_cards():
 		_log("本回合已经打出 %d 张，不能再出牌了。" % cards_played_this_turn)
 		return false
-	var needs_target := _aimed_card.needs_target()
+	var needs_target := _aimed_card.needs_target_for_mode(_mode_name_for(_aimed_card))
 	if needs_target and _encounter_active and not _is_live_enemy(target_index):
 		_log("释放失败：必须指定一名仍在战斗中的敌人。")
 		return false
@@ -506,7 +510,8 @@ func aimed_card() -> CardDefinition:
 
 ## 拿起的这张卡是否需要玩家指定敌人目标（不需要的卡单击一次拿起、再单击即释放）。
 func aimed_card_needs_target() -> bool:
-	return _aimed_card != null and _aimed_card.needs_target()
+	return _aimed_card != null \
+		and _aimed_card.needs_target_for_mode(_mode_name_for(_aimed_card))
 
 
 ## 已提取、尚未注入卡牌的点数。
@@ -1010,6 +1015,7 @@ func _player_resolve() -> void:
 	if player_weak_turns > 0:
 		player_weak_turns -= 1
 		player_status_changed.emit()
+	_tick_thunder_dormancy()
 # 「土生金」「金生水」：持有者（玩家）回合结束时各减 1 层（决策 #137）
 	if earth_metal_turns > 0:
 		earth_metal_turns -= 1
@@ -1242,6 +1248,7 @@ func _apply_effects(card: CardDefinition, injected: int) -> void:
 				break
 		_apply_clone_copy(card, mode_injected, cast_mode)
 	_apply_daohe_wuxing(previous_element, card)
+	_clamp_energy_to_max()
 	_cast_bonus_percent = 0
 	# 成功打出一张牌：通知每个存活敌人（飞鱼「赤文蓄雷」按张数蓄增伤）。
 	for enemy in enemy_states:
@@ -1359,6 +1366,30 @@ func _cast_mode_for(card: CardDefinition, _injected: int) -> CardEffectDefinitio
 
 
 ## 这一路用来算「每注入 1 点」的点数：单路用该路的点数，阴阳路用「各减 1 后的额外点数」。
+## 当前要打出的形态名："yang" / "yin" / "both" / "default"（给每形态参数用）。
+func _mode_name_for(card: CardDefinition) -> String:
+	var mode := _cast_mode_for(card, _extracted_points)
+	match mode:
+		CardEffectDefinition.Mode.YANG:
+			return "yang"
+		CardEffectDefinition.Mode.YIN:
+			return "yin"
+		CardEffectDefinition.Mode.BOTH:
+			return "both"
+		_:
+			return "default"
+
+
+## 角色配了能量上限时把两池夹到上限（超出的直接丢弃，决策 #154）。
+func _clamp_energy_to_max() -> void:
+	if role == null:
+		return
+	if role.energy_max > 0 and energy > role.energy_max:
+		energy = role.energy_max
+	if role.secondary_energy_max > 0 and secondary_energy > role.secondary_energy_max:
+		secondary_energy = role.secondary_energy_max
+
+
 func _mode_injected(injected: int, cast_mode: CardEffectDefinition.Mode) -> int:
 	match cast_mode:
 		CardEffectDefinition.Mode.YIN:
@@ -1605,6 +1636,21 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 			echo_damage_percent = maxi(_effect_value(effect, injected), 0)
 			player_status_changed.emit()
 			_log("潜龙：本轮伤害总额的 %d%% 会在敌人回合结束时回响。" % echo_damage_percent)
+		CardEffectDefinition.Kind.APPLY_THUNDER_DORMANCY:
+			var thunder := maxi(_effect_value(effect, injected), 0)
+			for index in enemy_states.size():
+				var target := enemy_states[index]
+				if target == null or not target.is_alive():
+					continue
+				# 已有惊雷启蛰：先按旧百分比结一次，再覆盖成新的（不可叠加）
+				if target.thunder_percent > 0:
+					_thunder_tick_enemy(index)
+				target.thunder_percent = maxi(target.thunder_percent, thunder)
+				_thunder_tick_enemy(index)
+			thunder_count_turns = maxi(thunder_count_turns, maxi(effect.duration_turns, 1))
+			player_status_changed.emit()
+			_log("惊雷启蛰：所有敌人获得 %d%% 惊雷启蛰，自身计数 %d 回合。" % [
+				thunder, thunder_count_turns])
 		CardEffectDefinition.Kind.TRIGGER_ON_ENEMY_CHANGE:
 			enemy_change_trigger_percent = maxi(_effect_value(effect, injected), 0)
 			enemy_change_trigger_turns = maxi(effect.duration_turns, 1)
@@ -2176,6 +2222,37 @@ func _gain_labor(amount: int) -> void:
 	player_status_changed.emit()
 
 
+## 惊雷启蛰的一次结算：按该敌人最大生命值的百分比掉血（无视护盾走生命值）。
+func _thunder_tick_enemy(index: int) -> void:
+	var enemy := enemy_state(index)
+	if enemy == null or not enemy.is_alive() or enemy.thunder_percent <= 0:
+		return
+	var damage := maxi(ceili(float(enemy.definition.max_health) * float(enemy.thunder_percent) / 100.0), 1)
+	_damage_enemy(index, damage, true)
+
+
+## 回合结束：所有带惊雷启蛰的敌人各结一次；计数减 1，归零时移除并再结一次。
+func _tick_thunder_dormancy() -> void:
+	if thunder_count_turns <= 0:
+		return
+	for index in enemy_states.size():
+		var enemy := enemy_states[index]
+		if enemy == null or not enemy.is_alive() or enemy.thunder_percent <= 0:
+			continue
+		_thunder_tick_enemy(index)
+	thunder_count_turns -= 1
+	if thunder_count_turns > 0:
+		return
+	for index in enemy_states.size():
+		var enemy := enemy_states[index]
+		if enemy == null or enemy.thunder_percent <= 0:
+			continue
+		_thunder_tick_enemy(index)
+		enemy.thunder_percent = 0
+	_log("惊雷启蛰·计数归零：移除所有敌人身上的惊雷启蛰。")
+	enemy_states_changed.emit()
+
+
 func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) -> void:
 	var enemy := enemy_state(index)
 	if enemy == null or not enemy.is_alive():
@@ -2619,6 +2696,7 @@ func _finish_combat(result: CombatResult) -> void:
 	echo_damage_percent = 0
 	enemy_change_trigger_percent = 0
 	enemy_change_trigger_turns = 0
+	thunder_count_turns = 0
 	reflect_turns = 0
 	pending_energy = 0
 	# 进度每场战斗从 0 开始，不跨战斗保留。

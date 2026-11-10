@@ -40,3 +40,5 @@ silhouette_texture = ExtResource("2_silhouette")
 ingame_texture = ExtResource("3_ingame")
 card_frame_textures = { "yin": ExtResource("4_cardframe_yin"), "yang": ExtResource("5_cardframe_yang"), "neutral": ExtResource("6_cardframe_neutral") }
 fixed_active_cards = true
+energy_max = 5
+secondary_energy_max = 5

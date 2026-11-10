@@ -60,3 +60,6 @@ polarity = 2
 element = 5
 target = 1
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3"), SubResource("Effect_4"), SubResource("Effect_5"), SubResource("Effect_6")])
+target_yang = 0
+target_yin = 1
+target_both = 0

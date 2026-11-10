@@ -122,8 +122,10 @@ func _run_test() -> void:
 	assert(both_battle.extract_point(1))
 	assert(both_battle.begin_aim(zhen))
 	assert(both_battle.release_aim(null, 0))
-	assert(both_battle.enemy_change_trigger_percent == 3,
-		"阴阳路：惊雷启蛰按 3% 触发")
+	assert(both_battle.enemy_states[0].thunder_percent == 3,
+		"阴阳路：敌人获得 3% 惊雷启蛰")
+	assert(both_battle.thunder_count_turns == 2,
+		"阴阳路：自身惊雷启蛰·计数为 2 回合")
 	assert(both_battle.enemy_states[0].damage_reduction_percent == 0,
 		"阴阳路不该同时走阴路的减伤")
 
@@ -227,7 +229,7 @@ func _run_test() -> void:
 	assert(decay_battle.extract_point(0))
 	assert(decay_battle.extract_point(1))
 	assert(decay_battle.begin_aim(_card("kan")))
-	assert(decay_battle.release_aim())
+	assert(decay_battle.release_aim(null, 0))
 	assert(decay_battle.enemy_state(0).stat_reduction_percent == 30,
 		"玄渊陷寂：立刻 30% 数值降低")
 	assert(decay_battle.enemy_state(0).stat_decay_percent == 5,

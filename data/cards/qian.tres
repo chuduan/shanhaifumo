@@ -45,3 +45,6 @@ description = "阳·君临：本回合获得30%属性增幅；每注入1点阳�
 polarity = 2
 element = 1
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3"), SubResource("Effect_4")])
+target_yang = 0
+target_yin = 0
+target_both = 0

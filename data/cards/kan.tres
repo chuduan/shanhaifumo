@@ -47,3 +47,6 @@ description = "阳·壁海：获得6点护盾；每注入1点阳，额外获得3
 polarity = 2
 element = 3
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3"), SubResource("Effect_4")])
+target_yang = 0
+target_yin = 0
+target_both = 1

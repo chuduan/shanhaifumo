@@ -19,6 +19,7 @@ enum Kind {
 	REDUCE_POLLUTION,
 	GAIN_PLAYER_SHIELD,
 	APPLY_DAMAGE_REDUCTION,
+	## 已废弃（决策 #154）：保留数值占位避免整表重编号，不再实现、不再使用。
 	REMOVE_PLAYER_WEAK,
 	GAIN_TEMPORARY_ENERGY,
 	APPLY_PLAYER_ATTRIBUTE_BUFF,
@@ -48,6 +49,8 @@ enum Kind {
 	REMOVE_NEGATIVE_AND_HEAL,
 	STEAL_STAT,
 	ENABLE_REFLECT,
+	## 震·阴阳：给所有敌人挂「惊雷启蛰」X%（不可叠加），并给自己 2 层计数。
+	APPLY_THUNDER_DORMANCY,
 }
 
 

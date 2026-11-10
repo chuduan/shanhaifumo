@@ -7,6 +7,8 @@ var health: int = 0
 var shield: int = 0
 var shield_expiry: int = EnemyCombatAction.ShieldExpiry.NONE
 var bleed: int = 0
+## 惊雷启蛰：0 = 无；>0 = 每次触发按最大生命值这个百分比掉血（不可叠加）。
+var thunder_percent: int = 0
 ## 「力量」层数（犨「啼声伪弱」）：每层使该敌人的攻击每段基础伤害 +1。
 ## 只在当前战斗内有效，不跨战斗保留。
 var strength: int = 0

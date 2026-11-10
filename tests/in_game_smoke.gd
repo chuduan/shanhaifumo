@@ -1009,12 +1009,19 @@ func _run_test() -> void:
 		"点红色区域应判定为阳")
 	assert(screen.call("_energy_pair_kind_at", yin_point) == 0,
 		"点深色区域应判定为阴")
+	# 无极不显示数字角标：改用绕图标一圈的 5+5 圆点（决策 #154）
 	var wuji_caption := wuji_energy_button.get_node_or_null("Caption") as Label
-	assert(wuji_caption != null, "能量按钮应有角标")
-	assert(wuji_caption.text == "%s%d　%s%d" % [
-		wuji_battle.energy_name_of_kind(0), wuji_battle.energy,
-		wuji_battle.energy_name_of_kind(1), wuji_battle.secondary_energy],
-		"角标应同时显示阴 / 阳点数（实际「%s」）" % wuji_caption.text)
+	assert(wuji_caption != null and not wuji_caption.visible, "无极不该显示数字角标")
+	var dot_layer := wuji_energy_button.get_node_or_null("EnergyDots")
+	assert(dot_layer != null and dot_layer.get_child_count() == 10,
+		"能量图标周围应有 5+5 共 10 个圆点")
+	var filled := 0
+	for dot in dot_layer.get_children():
+		var style := (dot as Panel).get_theme_stylebox("panel") as StyleBoxFlat
+		if style != null and style.bg_color == settings.energy_dot_filled_color:
+			filled += 1
+	assert(filled == wuji_battle.energy + wuji_battle.secondary_energy,
+		"亮色圆点数应等于阴 + 阳（实际 %d）" % filled)
 	session.clear_level()
 
 	print("In game smoke test passed.")

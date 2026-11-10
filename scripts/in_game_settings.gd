@@ -48,7 +48,7 @@ class_name InGameSettings
 @export var enemy_texture: Texture2D
 ## 敌群可占的矩形：脚底线 = 它的底边，横向按数量等分。
 ## 它整块落在屏幕右半边，且**不把常驻 UI 放进中央战场**（400–1500 × 180–680）。
-@export var enemy_area_rect: Rect2 = Rect2(1250, 440, 580, 330)
+@export var enemy_area_rect: Rect2 = Rect2(1250, 446, 580, 300)
 ## 单个敌人的落位框最大尺寸（**前排**；后排按 `enemy_depth_scale` 缩小）。
 @export var enemy_max_size: Vector2 = Vector2(190, 330)
 ## 相邻两个敌人之间的横向间距。数量多时列宽自动压缩，间距保持这个值。
@@ -349,3 +349,24 @@ func find_hud_slot(slot_id: String) -> HudSlotDefinition:
 @export_group("无极能量旋转")
 ## 无极的整条阴阳鱼每秒旋转的角度（度）。鼠标悬停时暂停。
 @export var energy_spin_degrees_per_second: float = 6.0
+
+@export_group("能量圆点与悬浮提示")
+## 5+5 能量圆点：亮色 = 有、暗色 = 无。
+@export var energy_dot_filled_color: Color = Color(0.96, 0.82, 0.5, 0.95)
+@export var energy_dot_empty_color: Color = Color(0.3, 0.28, 0.24, 0.85)
+@export var energy_dot_size: float = 10.0
+## 圆点环半径相对按钮半径的比例。
+@export var energy_dot_radius_ratio: float = 0.44
+## 圆点距图标边缘的内缩（与 radius_ratio 二选一，代码优先用 inset）。
+@export var energy_dot_inset: float = 7.0
+## 云岚能量数字：按钮右下角的位置与字号。
+@export var energy_caption_rect: Rect2 = Rect2(70, 80, 42, 32)
+@export var energy_caption_font_size: int = 28
+## 鼠标悬浮能量按钮时，下方圆角提示。
+@export var energy_tip_color: Color = Color(0.16, 0.15, 0.13, 0.96)
+@export var energy_tip_border_color: Color = Color(0.72, 0.64, 0.5, 1)
+@export var energy_tip_corner_radius: int = 12
+@export var energy_tip_font_size: int = 20
+@export var energy_tip_padding: float = 10.0
+@export var energy_tip_offset: float = 6.0
+@export var energy_tip_text_color: Color = Color(0.94, 0.9, 0.82, 1)

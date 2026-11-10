@@ -94,9 +94,37 @@ func is_placeholder() -> bool:
 		and effects.is_empty() and not is_passive
 
 
+## **多形态卡**的每形态准心（决策 #154）：只有该形态需要指定敌人时才显示准心。
+## 云岚等单形态卡不填这三项，仍看 `target`。
+@export var target_yang: Target = Target.NONE
+@export var target_yin: Target = Target.NONE
+@export var target_both: Target = Target.NONE
+
 ## 这张卡是否需要玩家选一个目标。
 func needs_target() -> bool:
 	return target != Target.NONE
+
+
+## 按**当前形态**判断是否需要目标：多形态卡看 per-mode 字段，单形态卡回落到 `target`。
+func needs_target_for_mode(mode: String) -> bool:
+	match mode:
+		"yang":
+			if target_yang != Target.NONE:
+				return true
+			return target_yang == Target.NONE and target_yin == Target.NONE \
+				and target_both == Target.NONE and needs_target()
+		"yin":
+			if target_yin != Target.NONE:
+				return true
+			return target_yin == Target.NONE and target_yang == Target.NONE \
+				and target_both == Target.NONE and needs_target()
+		"both":
+			if target_both != Target.NONE:
+				return true
+			return target_both == Target.NONE and target_yang == Target.NONE \
+				and target_yin == Target.NONE and needs_target()
+		_:
+			return needs_target()
 
 
 ## 按**当前显示的那一路**取卡面描述（决策 #137）：`"yang"` / `"yin"` / `"both"` / `"default"`。

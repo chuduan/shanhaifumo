@@ -54,6 +54,12 @@ var _energy_spin_angle: float = 0.0
 var _energy_spin_paused: bool = false
 ## 无极能量按钮的贴图缓存：点击时按颜色判定红（阳）/ 黑（阴）。
 var _energy_spin_image: Image
+## 无极能量图标周围的两圈圆点：0–4 阳（上半弧）、5–9 阴（下半弧）。
+var _energy_dots: Array[Panel] = []
+## 能量按钮悬浮提示（圆角矩形）。
+var _energy_tip: PanelContainer
+var _energy_tip_label: Label
+var _energy_tip_hooked: bool = false
 var _energy_spin_ready: bool = false
 ## 无极把阴 / 阳两半拼成整鱼时，两个半按钮的 SmartButton 反馈参数备份（切回不分半角色时恢复）。
 var _energy_half_feedback_backup: Dictionary = {}
@@ -1433,13 +1439,15 @@ func _refresh_battle_hud() -> void:
 	_set_slot_label("ExhaustPile", str(sizes["exhaust"]))
 	# 无极：能量是一整条旋转的阴阳鱼，两池点数合并成一个角标；其它角色各显示自己的点数。
 	if _energy_pair_mode:
-		_set_slot_caption(ENERGY_SLOT_ID, "%s%d　%s%d" % [
-			_battle.energy_name_of_kind(0), _battle.energy,
-			_battle.energy_name_of_kind(1), _battle.secondary_energy])
+		# 无极不显示数字：改用绕图标一圈的 5+5 圆点（决策 #154）
+		_set_slot_caption(ENERGY_SLOT_ID, "")
 	else:
 		_set_slot_caption(ENERGY_SLOT_ID, str(_battle.energy))
 		_set_slot_caption(SECONDARY_ENERGY_SLOT_ID, str(_battle.secondary_energy))
+	_refresh_energy_dots()
+	_refresh_energy_tip_text()
 	_refresh_progress_label()
+	_refresh_energy_dots()
 	_refresh_secondary_energy_visibility()
 	_update_energy_button_tooltip()
 	var ultimate_button := _hud_buttons.get(ULTIMATE_SLOT_ID) as TextureButton
@@ -1642,6 +1650,19 @@ func _apply_energy_spin_layout(role: RoleDefinition) -> void:
 		_apply_energy_button_rect(energy_button, definition,
 			Rect2(definition.position, definition.size))
 	energy_button.rotation = 0.0
+	var caption := energy_button.get_node_or_null("Caption") as Label
+	if caption != null:
+		if _energy_spin_ready:
+			# 无极：数字改由 5+5 圆点表示，数字角标隐藏（决策 #154）
+			caption.text = ""
+			caption.visible = false
+		else:
+			# 云岚：数字放到按钮右下角并加大
+			caption.visible = true
+			caption.position = Vector2(definition.size.x * 0.55, definition.size.y * 0.56)
+			caption.size = Vector2(definition.size.x * 0.4, definition.size.y * 0.36)
+			caption.add_theme_font_size_override("font_size", 28)
+			caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_restore_energy_button_feedback(energy_button)
 	if secondary_button != null:
 		_restore_energy_button_feedback(secondary_button)
@@ -1651,9 +1672,139 @@ func _apply_energy_spin_layout(role: RoleDefinition) -> void:
 	energy_button.pivot_offset = energy_button.size / 2.0
 	_hover_tint_buttons.erase(energy_button)
 	_refresh_icon_modulate(energy_button)
+	_build_energy_dots(energy_button)
+	_hook_energy_tip()
 	if not energy_button.mouse_entered.is_connected(_on_energy_spin_hover):
 		energy_button.mouse_entered.connect(_on_energy_spin_hover.bind(true))
 		energy_button.mouse_exited.connect(_on_energy_spin_hover.bind(false))
+
+
+## 5+5 能量圆点：沿圆边均匀排 10 个，前 5 个阳、后 5 个阴；随按钮旋转（作为按钮子节点）。
+func _build_energy_dots(button: TextureButton) -> void:
+	_clear_energy_dots()
+	var layer := Control.new()
+	layer.name = "EnergyDots"
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.size = button.size
+	button.add_child(layer)
+	var dot_size := in_game_settings.energy_dot_size
+	var radius: float = button.size.x / 2.0 - in_game_settings.energy_dot_inset - dot_size / 2.0
+	var center := button.size / 2.0
+	for side in 2:
+		for index in 5:
+			var dot := Panel.new()
+			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			dot.size = Vector2(dot_size, dot_size)
+			var style := StyleBoxFlat.new()
+			style.set_corner_radius_all(int(dot_size / 2.0))
+			dot.add_theme_stylebox_override("panel", style)
+			var ratio := float(index) / 4.0
+			var degrees := -150.0 + 120.0 * ratio if side == 0 else 30.0 + 120.0 * ratio
+			var angle := deg_to_rad(degrees)
+			dot.position = center + Vector2(cos(angle), sin(angle)) * radius - Vector2(dot_size, dot_size) / 2.0
+			layer.add_child(dot)
+			_energy_dots.append(dot)
+
+
+func _clear_energy_dots() -> void:
+	_energy_dots.clear()
+	var button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
+	if button == null:
+		return
+	var layer := button.get_node_or_null("EnergyDots")
+	if layer != null:
+		layer.queue_free()
+
+
+## 圆点亮 / 暗表示当前的阳、阴点数（上限 5）。
+func _refresh_energy_dots() -> void:
+	if _energy_dots.is_empty() or _battle == null:
+		return
+	for index in _energy_dots.size():
+		var filled := false
+		if index < 5:
+			filled = index < _battle.secondary_energy
+		else:
+			filled = index - 5 < _battle.energy
+		var style := _energy_dots[index].get_theme_stylebox("panel") as StyleBoxFlat
+		if style != null:
+			style.bg_color = in_game_settings.energy_dot_filled_color if filled \
+				else in_game_settings.energy_dot_empty_color
+
+
+## 鼠标停在能量按钮上时，在下方显示圆角提示「炁：N」/「阴：N　阳：N」。
+func _hook_energy_tip() -> void:
+	if _energy_tip_hooked:
+		return
+	_energy_tip_hooked = true
+	for slot_id in [ENERGY_SLOT_ID, SECONDARY_ENERGY_SLOT_ID]:
+		var button := _hud_buttons.get(slot_id) as TextureButton
+		if button == null:
+			continue
+		button.mouse_entered.connect(_show_energy_tip.bind(button))
+		button.mouse_exited.connect(_hide_energy_tip)
+
+
+func _build_energy_tip() -> void:
+	if _energy_tip != null:
+		return
+	_energy_tip = PanelContainer.new()
+	_energy_tip.name = "EnergyTip"
+	_energy_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = in_game_settings.energy_tip_color
+	style.set_corner_radius_all(in_game_settings.energy_tip_corner_radius)
+	style.border_width_left = 2
+	style.border_width_top = 2
+	style.border_width_right = 2
+	style.border_width_bottom = 2
+	style.border_color = in_game_settings.energy_tip_border_color
+	style.content_margin_left = 14.0
+	style.content_margin_right = 14.0
+	style.content_margin_top = 8.0
+	style.content_margin_bottom = 8.0
+	_energy_tip.add_theme_stylebox_override("panel", style)
+	_energy_tip_label = Label.new()
+	_energy_tip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_energy_tip_label.add_theme_font_size_override(
+		"font_size", in_game_settings.energy_tip_font_size)
+	_energy_tip_label.add_theme_color_override(
+		"font_color", in_game_settings.energy_tip_text_color)
+	_energy_tip.add_child(_energy_tip_label)
+	_energy_tip.visible = false
+	add_child(_energy_tip)
+
+
+func _refresh_energy_tip_text() -> void:
+	if _energy_tip_label == null or _battle == null:
+		return
+	if _energy_pair_mode:
+		_energy_tip_label.text = "%s：%d　%s：%d" % [
+			_battle.energy_name_of_kind(0), _battle.energy,
+			_battle.energy_name_of_kind(1), _battle.secondary_energy]
+	else:
+		var energy_name := _battle.role.energy_name if _battle.role != null \
+			and not _battle.role.energy_name.is_empty() else "能量"
+		_energy_tip_label.text = "%s：%d" % [energy_name, _battle.energy]
+
+
+func _show_energy_tip(button: TextureButton) -> void:
+	_build_energy_tip()
+	if _energy_tip == null:
+		return
+	_refresh_energy_tip_text()
+	_energy_tip.visible = true
+	_energy_tip.move_to_front()
+	_energy_tip.reset_size()
+	var rect := button.get_global_rect()
+	_energy_tip.global_position = Vector2(
+		rect.position.x + (rect.size.x - _energy_tip.size.x) / 2.0,
+		rect.position.y + rect.size.y + in_game_settings.energy_tip_offset)
+
+
+func _hide_energy_tip() -> void:
+	if _energy_tip != null:
+		_energy_tip.visible = false
 
 
 func _on_energy_spin_hover(paused: bool) -> void:

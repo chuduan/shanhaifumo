@@ -32,6 +32,8 @@ class_name RoleDefinition
 
 ## **开局能量点数**：战斗开始时拥有几点（云岚 = 3）。0 表示尚未设置。
 @export var starting_energy: int = 0
+## 常规能量上限；0 = 不限制（超出丢弃，决策 #154）。
+@export var energy_max: int = 0
 
 ## **每回合回复的能量**：每个玩家回合的**回合开始阶段**回复几点（云岚 = 1；
 ## 挂点见 01_core_loop.md）。0 表示尚未设置。
@@ -50,6 +52,8 @@ class_name RoleDefinition
 @export var secondary_energy_name: String = ""
 ## 第二种能量的**开局点数**。
 @export var secondary_starting_energy: int = 0
+## 第二种能量上限；0 = 不限制。
+@export var secondary_energy_max: int = 0
 ## 第二种能量**每回合回复**的点数。
 @export var secondary_energy_per_turn: int = 0
 ## 第二种能量的图标（战斗场景第二个能量圆圈里显示它）；留空时回落配置里的占位圆圈。
