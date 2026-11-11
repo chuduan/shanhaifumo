@@ -2650,13 +2650,15 @@ func _cancel_aim() -> void:
 		_return_aimed_card_to_hand()
 		_animate_extracted_energy_views_to_orbit()
 	else:
-		# 未瞄准时右键：带「阴阳无极」且两池都有提取时，先退空一种；否则两种全退
+		# 未瞄准时右键：
+		# - 带「阴阳无极」且两池都有提取时，**同时各退 1 个阴和 1 个阳**（决策 #157）
+		# - 否则把已提取的那一池全部退回
 		var returned := false
 		var has_both := _battle.extracted_points_of_kind(0) > 0 \
 			and _battle.extracted_points_of_kind(1) > 0
 		if has_both and _battle.has_passive_card(Battle.PASSIVE_YINYANG_WUJI):
-			while _battle.cancel_extraction(1):
-				returned = true
+			returned = _battle.cancel_extraction(0) or returned
+			returned = _battle.cancel_extraction(1) or returned
 		else:
 			while _battle.cancel_extraction(0):
 				returned = true

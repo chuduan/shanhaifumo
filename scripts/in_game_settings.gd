@@ -360,8 +360,8 @@ func find_hud_slot(slot_id: String) -> HudSlotDefinition:
 ## 圆点距图标边缘的内缩（与 radius_ratio 二选一，代码优先用 inset）。
 @export var energy_dot_inset: float = 7.0
 ## 云岚能量数字：按钮右下角的位置与字号。
-@export var energy_caption_rect: Rect2 = Rect2(70, 90, 42, 30)
-@export var energy_caption_font_size: int = 28
+@export var energy_caption_rect: Rect2 = Rect2(64, 96, 50, 22)
+@export var energy_caption_font_size: int = 26
 ## 鼠标悬浮能量按钮时，下方圆角提示。
 @export var energy_tip_color: Color = Color(0.16, 0.15, 0.13, 0.96)
 @export var energy_tip_border_color: Color = Color(0.72, 0.64, 0.5, 1)
