@@ -1658,12 +1658,13 @@ func _apply_energy_spin_layout(role: RoleDefinition) -> void:
 			caption.text = ""
 			caption.visible = false
 		else:
-			# 云岚：数字放到按钮右下角并加大
+			# 云岚：数字位置 / 字号全部读配置（Rect2 允许落在按钮矩形外）
 			caption.visible = true
-			caption.position = Vector2(definition.size.x * 0.55, definition.size.y * 0.56)
-			caption.size = Vector2(definition.size.x * 0.4, definition.size.y * 0.36)
-			caption.add_theme_font_size_override("font_size", 28)
-			caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			caption.position = in_game_settings.energy_caption_rect.position
+			caption.size = in_game_settings.energy_caption_rect.size
+			caption.add_theme_font_size_override(
+				"font_size", in_game_settings.energy_caption_font_size)
+			caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_restore_energy_button_feedback(energy_button)
 	if secondary_button != null:
 		_restore_energy_button_feedback(secondary_button)
