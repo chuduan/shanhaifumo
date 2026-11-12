@@ -6,14 +6,17 @@ class_name StatusEntry
 
 var definition: StatusDefinition
 var value: int = 0
+## 剩余回合（0 = 不按回合衰减；只有需要「持续 X 回合」的状态才用）。
+var turns: int = 0
 var instance_id: int = 0
 
 
-static func create(status_definition: StatusDefinition, amount: int, id: int) -> StatusEntry:
+static func create(status_definition: StatusDefinition, amount: int, id: int, duration: int = 0) -> StatusEntry:
 	var entry := StatusEntry.new()
 	entry.definition = status_definition
 	entry.value = amount
 	entry.instance_id = id
+	entry.turns = duration
 	return entry
 
 

@@ -1229,3 +1229,9 @@
 - **理由：**用户要求状态在战斗时可增删、不被统一塞进一个类；不可叠加状态需要在状态栏里同时显示多条。共享词条见决策 #161。
 - **影响：**新增 `scripts/status_entry.gd`、`scripts/status_bag.gd`、`tests/status_bag_smoke.gd`；`scripts/status_definition.gd`（`stackable`）；`data/status_catalog.tres`（43 条，删 2 条、9 条标 `stackable=false`）；`tests/status_catalog_smoke.gd`（期望改为 43/7）；`docs/handoff.md` 登记新测试。**本步未改运行时战斗代码**，既有 20 项测试不受影响。
 
+## 决策 #163 — 2026-11-12
+
+- **决策内容：**状态栏重构第 2 步——**玩家侧迁移**：Battle.player_status_bag（StatusBag）成为玩家状态的权威容器；player_labor / player_bleed / player_poison / player_tangle / player_drought / player_burn / player_strength / player_agility / player_energy_depletion 改为**别名属性**（getter 读 bag、setter 写 bag），player_fear 改为 bag 中 ear 的存在性；StatusBag 增加 	urns（回合数）、set_value()、	urns_of()、	ick_turns()，词条从 data/status_catalog.tres 取，保证显示名/可叠加属性一致。带「百分比 + 回合」双字段的状态（卸力/万炁归元等）暂留旧字段，第 3 步统一。
+- **理由：**按决策 #162 的四步迁移推进；先做纯数值型状态，风险最低，可立即验证全量回归。
+- **影响：**scripts/status_entry.gd、scripts/status_bag.gd、scripts/battle.gd（玩家别名属性、状态栏初始化与清理）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**（含 status_catalog、status_bag）。
+

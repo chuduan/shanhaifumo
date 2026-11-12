@@ -101,27 +101,45 @@ var enemy_states: Array[BattleEnemyState] = []
 var pollution: int = 0
 var pollution_max: int = 0
 ## 玩家劳役层数，猾褢被动与行动直接施加于玩家。
-var player_labor: int = 0
+## 玩家状态栏（决策 #162）：状态从这里增删；下面的 `player_*` 是兼容旧代码的别名属性。
+var player_status_bag: StatusBag = StatusBag.new()
+const STATUS_CATALOG: StatusCatalog = preload("res://data/status_catalog.tres")
+
+var player_labor: int:
+	get: return player_status_bag.value_of("labor")
+	set(value): _set_player_status("labor", value)
 ## 玩家虚弱剩余的玩家回合数。
 var player_weak_turns: int = 0
 ## 玩家流血层数，在玩家回合结算阶段按层数增加污染。
-var player_bleed: int = 0
+var player_bleed: int:
+	get: return player_status_bag.value_of("bleed")
+	set(value): _set_player_status("bleed", value)
 ## 待生效的眴目：敌人行动施加，下一个玩家回合开始时把「能量枯竭」压到该值。
 var player_action_limit_pending: int = 0
 ## 「中毒」层数（三足鳖、相繇、玄蛇等）：玩家回合开始受到「层数」点伤害（按污染值结算），
 ## 然后层数 -1；不触发「玩家实际受伤」类效果。
-var player_poison: int = 0
+var player_poison: int:
+	get: return player_status_bag.value_of("poison")
+	set(value): _set_player_status("poison", value)
 ## 「缠绞」层数（玄蛇）：玩家回合结束受到「层数」点伤害（按污染值结算），层数不自动减少。
-var player_tangle: int = 0
+var player_tangle: int:
+	get: return player_status_bag.value_of("tangle")
+	set(value): _set_player_status("tangle", value)
 ## 「旱兆」层数（䖺䗤）：玩家降低污染值时先被层数抵消，抵消多少消耗多少。
-var player_drought: int = 0
+var player_drought: int:
+	get: return player_status_bag.value_of("drought")
+	set(value): _set_player_status("drought", value)
 ## 「恐惧」（朱獳「恐鸣」）：持有期间无法打出能造成伤害的牌；玩家回合结束消失。
-var player_fear: bool = false
+var player_fear: bool:
+	get: return player_status_bag.has("fear")
+	set(value): _set_player_status("fear", 1 if value else 0)
 ## 「脆弱」层数（蜚「死草之域」、钦䲹死后的大兵）：玩家获得的护盾量 -50%，每回合结束 -1 层。
 var player_fragile: int = 0
 ## 「灼烧」层数（鼓「旱魃吐息」、鼓死后的大旱）：玩家回合结束受到「层数」点伤害（按污染值结算），
 ## 然后层数 -1。
-var player_burn: int = 0
+var player_burn: int:
+	get: return player_status_bag.value_of("burn")
+	set(value): _set_player_status("burn", value)
 ## 蜚的绝境场地：0 无 / 1 竭水之域 / 2 死草之域 / 3 大疫之域（由「独眼换域」切换）。
 var fei_field: int = 0
 ## 蜚本回合刚换过场地：换场回合不再额外施加每回合的 1 层。
@@ -147,9 +165,13 @@ var yin_yang_state: int = 0
 ## 「五行」标记：`CardDefinition.Element` 的值（0 = 无）。打出一张卡后改成该卡的五行。
 var element_state: int = 0
 ## 力量：每点使攻击牌的每段**基础伤害** +1（兑·幻泽「夺取」可获得）。
-var player_strength: int = 0
+var player_strength: int:
+	get: return player_status_bag.value_of("strength")
+	set(value): _set_player_status("strength", value)
 ## 敏捷：每点使生成的护盾 +1，**先于百分比增减**（决策 #112）。
-var player_agility: int = 0
+var player_agility: int:
+	get: return player_status_bag.value_of("agility")
+	set(value): _set_player_status("agility", value)
 ## 「土生金」剩余回合数：>0 时造成的伤害 +5%（**每层不叠加**，层数 = 持续回合数，决策 #137）。
 var earth_metal_turns: int = 0
 ## 「金生水」剩余回合数：>0 时受到的伤害 -5%（同上，层数 = 持续回合数）。
@@ -213,7 +235,9 @@ var _skip_first_player_turn: bool = false
 ## 开局与每个玩家回合开始时重置为角色的**出牌数**（`RoleDefinition.max_cards_per_turn`），
 ## 每成功打出一张非被动卡减 1，减到 0 就不能再出牌。角色没有出牌数时它为 0 且**不构成限制**。
 ## **不可移除**：它不在 `CombatRules.negative_player_status_ids` 里，所以「静炁凝神」不会选中它。
-var player_energy_depletion: int = 0
+var player_energy_depletion: int:
+	get: return player_status_bag.value_of("energy_depletion")
+	set(value): _set_player_status("energy_depletion", value)
 
 ## **进度**：造成或受到 1 点**实际伤害**累积 `role.progress_per_damage` 点，攒够
 ## `role.progress_per_energy` 点自动换 1 点能量（余数保留，见 [`03_rules.md`]）。
@@ -284,6 +308,7 @@ func start(new_role: RoleDefinition,
 	pollution_max = role.pollution_max if role != null else 0
 	if starting_pollution_override >= 0:
 		pollution = starting_pollution_override
+	player_status_bag.clear()
 	player_labor = 0
 	player_weak_turns = 0
 	player_bleed = 0
@@ -2469,6 +2494,11 @@ func _tick_thunder_dormancy() -> void:
 
 
 ## 通用状态接口：按 id 加 / 减层（负数为移除），层数夹在 0 以上（决策 #154）。
+## 旧字段别名写入：按词条 id 设值（<=0 即移除）。
+func _set_player_status(status_id: String, value: int) -> void:
+	player_status_bag.set_value(status_id, value, 0, STATUS_CATALOG.find(status_id))
+
+
 func _apply_generic_status(status_id: String, layers: int, turns: int, heal_per_layer: int = 0) -> void:
 	if layers == 0:
 		return
