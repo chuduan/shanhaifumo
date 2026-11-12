@@ -171,9 +171,13 @@ var player_attribute_buff_percent: int:
 
 # ---- 无极专属（决策 #112 / #114）----
 ## 「阴阳」标记：0 = 阳（每关开局），1 = 阴。打出注入阴 / 阳能量的卡后改变。
-var yin_yang_state: int = 0
+var yin_yang_state: int:
+	get: return player_status_bag.value_of("yin_yang")
+	set(value): _set_player_status("yin_yang", value)
 ## 「五行」标记：`CardDefinition.Element` 的值（0 = 无）。打出一张卡后改成该卡的五行。
-var element_state: int = 0
+var element_state: int:
+	get: return player_status_bag.value_of("five_elements")
+	set(value): _set_player_status("five_elements", value)
 ## 力量：每点使攻击牌的每段**基础伤害** +1（兑·幻泽「夺取」可获得）。
 var player_strength: int:
 	get: return player_status_bag.value_of("strength")
@@ -205,17 +209,10 @@ var clone_health: int = 0
 var clone_efficiency_percent: int = 0
 ## 本轮已经打出的伤害总量（乾·潜龙在敌人回合结束时按比例回响）。
 var damage_dealt_this_round: int = 0
-## 乾·潜龙：敌人回合结束时对全体敌人造成的伤害百分比。
-var echo_damage_percent: int = 0
-## 震·惊雷启蛰：敌人状态变化时对其造成最大生命值百分比伤害，持续回合数。
-var enemy_change_trigger_percent: int = 0
-var enemy_change_trigger_turns: int = 0
 ## 「惊雷启蛰·计数」剩余回合；归零时移除所有敌人的惊雷启蛰。
 var thunder_count_turns: int:
 	get: return player_status_bag.value_of("thunder_count")
 	set(value): _set_player_status("thunder_count", value)
-## 坎·水镜：本回合受到伤害时对来源反伤（0 = 没有）。
-var reflect_turns: int = 0
 ## 黄裳：剩余回合内「受到的污染值」转为存血。
 var yellow_robe_turns: int:
 	get: return player_status_bag.value_of("huangshang")
@@ -268,7 +265,9 @@ var player_energy_depletion: int:
 ## **进度**：造成或受到 1 点**实际伤害**累积 `role.progress_per_damage` 点，攒够
 ## `role.progress_per_energy` 点自动换 1 点能量（余数保留，见 [`03_rules.md`]）。
 ## **每场战斗从 0 开始**（`start()` / `_finish_combat()` 都清零）；阈值为 0 的角色不启用。
-var progress: int = 0
+var progress: int:
+	get: return player_status_bag.value_of("progress")
+	set(value): _set_player_status("progress", value)
 
 ## 本场战斗装配的**被动卡**（来自卡组的 `passive_card`，不进入牌堆）。
 var passive_card: CardDefinition
@@ -369,11 +368,7 @@ func start(new_role: RoleDefinition,
 	clone_health = 0
 	clone_efficiency_percent = 0
 	damage_dealt_this_round = 0
-	echo_damage_percent = 0
-	enemy_change_trigger_percent = 0
-	enemy_change_trigger_turns = 0
 	thunder_count_turns = 0
-	reflect_turns = 0
 	yellow_robe_turns = 0
 	water_mirror_turns = 0
 	shenming_layers = 0
@@ -992,18 +987,12 @@ func _player_turn_start() -> void:
 		else:
 			player_damage_reduction_percent = 0
 			status_changed = true
-	if reflect_turns > 0:
-		reflect_turns -= 1
 	if yellow_robe_turns > 0:
 		yellow_robe_turns -= 1
 		player_status_changed.emit()
 	if water_mirror_turns > 0:
 		water_mirror_turns -= 1
 		player_status_changed.emit()
-	if enemy_change_trigger_turns > 0:
-		enemy_change_trigger_turns -= 1
-		if enemy_change_trigger_turns == 0:
-			enemy_change_trigger_percent = 0
 	damage_dealt_this_round = 0
 	if player_attribute_buff_percent > 0:
 		if player_attribute_buff_turns > 0:
@@ -1343,16 +1332,6 @@ func _enemy_turn_end() -> void:
 		if enemy.is_alive():
 			enemy.behavior.on_enemy_turn_end(round_number)
 	enemy_states_changed.emit()
-	if echo_damage_percent > 0:
-		var echo_damage := floori(
-			float(damage_dealt_this_round) * float(echo_damage_percent) / 100.0)
-		_log("潜龙回响：本轮造成 %d 点伤害，回响 %d 点。" % [
-			damage_dealt_this_round, echo_damage])
-		echo_damage_percent = 0
-		if echo_damage > 0:
-			_damage_all_enemies(echo_damage)
-			if phase == Phase.FINISHED:
-				return
 	_log("敌人回合 · 回合结束。")
 	round_number += 1
 	_enter_phase(Phase.PLAYER_TURN_START)
@@ -1800,10 +1779,6 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 			player_status_changed.emit()
 			_log("召唤风像残影：生命 %d（最大生命 %d%%），效能 %d%%。" % [
 				clone_health, clone_percent, clone_efficiency_percent])
-		CardEffectDefinition.Kind.ECHO_DAMAGE_AT_ROUND_END:
-			echo_damage_percent = maxi(_effect_value(effect, injected), 0)
-			player_status_changed.emit()
-			_log("潜龙：本轮伤害总额的 %d%% 会在敌人回合结束时回响。" % echo_damage_percent)
 		CardEffectDefinition.Kind.DAMAGE_SELF:
 			# 伤害接口的负数形态：正数扣污染、负数回复（决策 #154）
 			var signed := _effect_value(effect, injected)
@@ -1836,12 +1811,6 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 			player_status_changed.emit()
 			_log("惊雷启蛰：所有敌人获得 %d%% 惊雷启蛰，自身计数 %d 回合。" % [
 				thunder, thunder_count_turns])
-		CardEffectDefinition.Kind.TRIGGER_ON_ENEMY_CHANGE:
-			enemy_change_trigger_percent = maxi(_effect_value(effect, injected), 0)
-			enemy_change_trigger_turns = maxi(effect.duration_turns, 1)
-			player_status_changed.emit()
-			_log("惊雷启蛰：敌人状态变化时造成其最大生命值 %d%% 的伤害，持续 %d 回合。" % [
-				enemy_change_trigger_percent, enemy_change_trigger_turns])
 		CardEffectDefinition.Kind.REMOVE_NEGATIVE_AND_HEAL:
 			var negative_layers := maxi(_effect_value(effect, injected), 0)
 			var cured := _remove_random_player_negative_statuses(negative_layers)
@@ -1853,10 +1822,6 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 				cured, cured_heal, pollution, pollution_max])
 		CardEffectDefinition.Kind.STEAL_STAT:
 			_steal_stat(maxi(_effect_value(effect, injected), 0))
-		CardEffectDefinition.Kind.ENABLE_REFLECT:
-			reflect_turns = maxi(reflect_turns, maxi(effect.duration_turns, 1))
-			player_status_changed.emit()
-			_log("水镜：本回合受到伤害时反弹等同伤害（上限为当前护盾）。")
 		_:
 			_log("遇到未知效果种类（%d），已跳过。" % effect.kind)
 
@@ -2092,13 +2057,6 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 				stored_blood += pollution_damage
 			if pollution_damage > 0:
 				_notify_player_damaged(pollution_damage)
-			if reflect_turns > 0 and pollution_damage > 0 and player_shield > 0:
-				var reflected := mini(pollution_damage, player_shield)
-				var source_index := enemy_states.find(enemy)
-				if source_index >= 0:
-					_log("水镜：反弹 %d 点伤害给 %s。" % [
-						reflected, enemy.behavior.get_display_name()])
-					_damage_enemy(source_index, reflected)
 			if _check_combat_end():
 				return true
 		if event_thorns > 0 and action.intent_type == EnemyCombatAction.IntentType.ATTACK \
@@ -3232,21 +3190,8 @@ func _steal_stat(percent: int) -> void:
 
 
 ## 惊雷启蛰：敌人状态 / 生命变化时，对它造成其最大生命值 X% 的伤害。
-func _note_enemy_changed(index: int) -> void:
-	if enemy_change_trigger_percent <= 0 or enemy_change_trigger_turns <= 0:
-		return
-	if _triggering_enemy_change:
-		return
-	var enemy := enemy_state(index)
-	if enemy == null or not enemy.is_alive():
-		return
-	_triggering_enemy_change = true
-	var amount := maxi(floori(
-		float(enemy.definition.max_health) * float(enemy_change_trigger_percent) / 100.0), 1)
-	_log("惊雷启蛰：%s 发生变化，造成 %d 点伤害。" % [
-		enemy.behavior.get_display_name(), amount])
-	_damage_enemy(index, amount)
-	_triggering_enemy_change = false
+func _note_enemy_changed(_index: int) -> void:
+	pass
 
 
 func _expire_enemy_shields(expiry: int) -> void:
@@ -3296,11 +3241,7 @@ func _finish_combat(result: CombatResult) -> void:
 	retained_shield = 0
 	clone_health = 0
 	clone_efficiency_percent = 0
-	echo_damage_percent = 0
-	enemy_change_trigger_percent = 0
-	enemy_change_trigger_turns = 0
 	thunder_count_turns = 0
-	reflect_turns = 0
 	yellow_robe_turns = 0
 	water_mirror_turns = 0
 	shenming_layers = 0

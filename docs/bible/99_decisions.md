@@ -1257,3 +1257,10 @@ eflect_turns 三个旧接口遗留字段待清理。
 - **遗留：**echo_damage_percent、enemy_change_trigger_*、
 eflect_turns 三个旧接口字段尚未清理；阴阳/五行 标记与 进度 仍走各自字段（未进 bag）。
 
+## 决策 #167 — 2026-11-12
+
+- **决策内容：**状态栏重构收尾清理：(1) **删除三个旧接口遗留字段** echo_damage_percent（乾·潜龙回响）、enemy_change_trigger_percent/turns（震·惊雷启蛰旧实现）、
+eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支、回合开始递减、回响/反伤结算块一并移除；_note_enemy_changed() 保留为空实现（触发点不动，逻辑已由状态制接管）。(2) **阴阳 / 五行 / 进度迁入 StatusBag**：yin_yang_state → yin_yang、element_state → five_elements、progress → progress，旧字段改为 bag 别名属性。
+- **理由：**清理三接口改造后残留的旧字段与死代码；标记类状态与进度也统一进状态栏，避免两套存储。
+- **影响：**scripts/battle.gd。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+
