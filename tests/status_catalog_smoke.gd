@@ -1,0 +1,50 @@
+extends SceneTree
+
+## 状态词条表冒烟测试（决策 #161）：词条表能加载、id 唯一、特殊/普通划分正确、
+## 非特殊状态都有计量与简介、引用的图标 id 都能在 HUD 状态图标表里找到。
+## 运行：godot --headless --path . --script res://tests/status_catalog_smoke.gd
+
+const CATALOG_PATH := "res://data/status_catalog.tres"
+const SETTINGS_PATH := "res://data/in_game_settings.tres"
+const EXPECTED_TOTAL := 45
+const EXPECTED_SPECIAL := 9
+
+
+func _initialize() -> void:
+	var catalog := load(CATALOG_PATH) as StatusCatalog
+	assert(catalog != null, "状态词条表应能加载")
+	assert(catalog.statuses.size() == EXPECTED_TOTAL,
+		"词条数应为 %d（实际 %d）" % [EXPECTED_TOTAL, catalog.statuses.size()])
+	assert(catalog.special_statuses().size() == EXPECTED_SPECIAL,
+		"特殊状态数应为 %d（实际 %d）" % [EXPECTED_SPECIAL, catalog.special_statuses().size()])
+	assert(catalog.shared_statuses().size() == EXPECTED_TOTAL - EXPECTED_SPECIAL,
+		"非特殊（共用）状态数应等于总数减特殊")
+
+	var settings := load(SETTINGS_PATH)
+	assert(settings != null, "局内设置应能加载")
+	var icon_ids := {}
+	for definition in settings.status_icon_definitions:
+		if definition != null:
+			icon_ids[definition.indicator_id] = true
+
+	var seen := {}
+	for status in catalog.statuses:
+		assert(status != null, "词条不能为空")
+		assert(status.status_id != "", "词条要有 status_id")
+		assert(status.display_name != "", "%s 要有显示名" % status.status_id)
+		assert(not seen.has(status.status_id), "status_id 不能重复：%s" % status.status_id)
+		seen[status.status_id] = true
+		if not status.is_special:
+			assert(status.metric != "", "%s（非特殊）要有计量方式" % status.status_id)
+			assert(status.description != "", "%s（非特殊）要有局内简介" % status.status_id)
+		if status.icon_id != "":
+			assert(icon_ids.has(status.icon_id),
+				"%s 的图标 id「%s」应存在于 HUD 状态图标表" % [status.status_id, status.icon_id])
+
+	assert(catalog.find("shield") != null, "应能按 id 取到「护盾」")
+	assert(catalog.find("shield").is_special == false, "护盾不是特殊状态")
+	assert(catalog.find("pollution").is_special, "污染值是特殊状态")
+	assert(catalog.find("not_exists") == null, "找不到的 id 应返回 null")
+
+	print("Status catalog smoke test passed.")
+	quit()

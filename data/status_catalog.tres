@@ -1,0 +1,413 @@
+[gd_resource type="Resource" script_class="StatusCatalog" load_steps=47 format=3]
+
+[ext_resource type="Script" path="res://scripts/status_definition.gd" id="1_status"]
+[ext_resource type="Script" path="res://scripts/status_catalog.gd" id="2_catalog"]
+
+[sub_resource type="Resource" id="Status_pollution"]
+script = ExtResource("1_status")
+status_id = "pollution"
+display_name = "污染值"
+is_special = true
+metric = "标记"
+icon_id = ""
+description = "角色受污染程度，污染值达到100%时游戏结束。"
+
+[sub_resource type="Resource" id="Status_progress"]
+script = ExtResource("1_status")
+status_id = "progress"
+display_name = "进度"
+is_special = true
+metric = "标记"
+icon_id = ""
+description = "获取能量的进度。"
+
+[sub_resource type="Resource" id="Status_shield"]
+script = ExtResource("1_status")
+status_id = "shield"
+display_name = "护盾"
+is_special = false
+metric = "点数"
+icon_id = "shield"
+description = "抵挡伤害，回合开始时消失"
+
+[sub_resource type="Resource" id="Status_labor"]
+script = ExtResource("1_status")
+status_id = "labor"
+display_name = "劳役"
+is_special = false
+metric = "层数"
+icon_id = "labor"
+description = "3层时获得虚弱"
+
+[sub_resource type="Resource" id="Status_weak"]
+script = ExtResource("1_status")
+status_id = "weak"
+display_name = "虚弱"
+is_special = false
+metric = "百分比"
+icon_id = "weak"
+description = "减少造成的25%伤害"
+
+[sub_resource type="Resource" id="Status_bleed"]
+script = ExtResource("1_status")
+status_id = "bleed"
+display_name = "流血"
+is_special = false
+metric = "层数"
+icon_id = "bleed"
+description = "回合结束时受到 X × 2 点伤害"
+
+[sub_resource type="Resource" id="Status_stun"]
+script = ExtResource("1_status")
+status_id = "stun"
+display_name = "眩晕"
+is_special = true
+metric = "标记"
+icon_id = "stun"
+description = "无法行动。"
+
+[sub_resource type="Resource" id="Status_qi_dantian"]
+script = ExtResource("1_status")
+status_id = "qi_dantian"
+display_name = "炁行丹田"
+is_special = false
+metric = "点数"
+icon_id = "dantian"
+description = "下回合获得X点炁。"
+
+[sub_resource type="Resource" id="Status_damage_reduction"]
+script = ExtResource("1_status")
+status_id = "damage_reduction"
+display_name = "卸力"
+is_special = false
+metric = "百分比"
+icon_id = "damage_reduction"
+description = "减少受到的X%点伤害。"
+
+[sub_resource type="Resource" id="Status_attribute_buff"]
+script = ExtResource("1_status")
+status_id = "attribute_buff"
+display_name = "万炁归元"
+is_special = false
+metric = "百分比"
+icon_id = "myriad_qi_return_to_origin"
+description = "增加了X%的属性。"
+
+[sub_resource type="Resource" id="Status_origin_flow_attack"]
+script = ExtResource("1_status")
+status_id = "origin_flow_attack"
+display_name = "炁体源流·攻"
+is_special = false
+metric = "标记"
+icon_id = "origin_flow_attack"
+description = "炁体源流增加了X伤害。"
+
+[sub_resource type="Resource" id="Status_origin_flow_defense"]
+script = ExtResource("1_status")
+status_id = "origin_flow_defense"
+display_name = "炁体源流·防"
+is_special = false
+metric = "标记"
+icon_id = "origin_flow_defense"
+description = "炁体源流减免了X伤害。"
+
+[sub_resource type="Resource" id="Status_five_cal"]
+script = ExtResource("1_status")
+status_id = "five_cal"
+display_name = "煞炁五劫"
+is_special = false
+metric = "层数"
+icon_id = "five_calamities"
+description = "使用5点炁后对随机敌人造成5点伤害。"
+
+[sub_resource type="Resource" id="Status_strength"]
+script = ExtResource("1_status")
+status_id = "strength"
+display_name = "力量"
+is_special = false
+metric = "点数"
+icon_id = "strength"
+description = "造成伤害增加X。"
+
+[sub_resource type="Resource" id="Status_agility"]
+script = ExtResource("1_status")
+status_id = "agility"
+display_name = "敏捷"
+is_special = false
+metric = "点数"
+icon_id = "agility"
+description = "生成的护盾增加X。"
+
+[sub_resource type="Resource" id="Status_temp_agility"]
+script = ExtResource("1_status")
+status_id = "temp_agility"
+display_name = "临时敏捷"
+is_special = false
+metric = "点数"
+icon_id = "temporary_agility"
+description = "生成的护盾增加X。"
+
+[sub_resource type="Resource" id="Status_temp_strength"]
+script = ExtResource("1_status")
+status_id = "temp_strength"
+display_name = "临时力量"
+is_special = false
+metric = "点数"
+icon_id = "temporary_strength"
+description = "造成伤害增加X。"
+
+[sub_resource type="Resource" id="Status_powerless"]
+script = ExtResource("1_status")
+status_id = "powerless"
+display_name = "无力"
+is_special = false
+metric = "百分比"
+icon_id = "powerless"
+description = "造成的伤害减少X%。"
+
+[sub_resource type="Resource" id="Status_fragile"]
+script = ExtResource("1_status")
+status_id = "fragile"
+display_name = "脆弱"
+is_special = false
+metric = "百分比"
+icon_id = "fragile"
+description = "减少生成的50%护盾。"
+
+[sub_resource type="Resource" id="Status_shield_break"]
+script = ExtResource("1_status")
+status_id = "shield_break"
+display_name = "破盾"
+is_special = false
+metric = "百分比"
+icon_id = "shield_break"
+description = "减少生成的X%护盾。"
+
+[sub_resource type="Resource" id="Status_stat_reduction"]
+script = ExtResource("1_status")
+status_id = "stat_reduction"
+display_name = "数值降低"
+is_special = false
+metric = "百分比"
+icon_id = "stat_reduction"
+description = "减少了X%的属性。"
+
+[sub_resource type="Resource" id="Status_thorns"]
+script = ExtResource("1_status")
+status_id = "thorns"
+display_name = "荆棘"
+is_special = false
+metric = "点数"
+icon_id = "thorns"
+description = "受伤时造成X点反伤"
+
+[sub_resource type="Resource" id="Status_burn"]
+script = ExtResource("1_status")
+status_id = "burn"
+display_name = "灼烧"
+is_special = false
+metric = "层数"
+icon_id = "burn"
+description = "每回合受到X点伤害。"
+
+[sub_resource type="Resource" id="Status_energy_depletion"]
+script = ExtResource("1_status")
+status_id = "energy_depletion"
+display_name = "能量枯竭"
+is_special = false
+metric = "标记"
+icon_id = "energy_depletion"
+description = "你还能打出X张卡牌。"
+
+[sub_resource type="Resource" id="Status_yin_yang"]
+script = ExtResource("1_status")
+status_id = "yin_yang"
+display_name = "阴阳"
+is_special = true
+metric = "标记"
+icon_id = ""
+description = "你目前处于（阴或阳）状态。"
+
+[sub_resource type="Resource" id="Status_five_elements"]
+script = ExtResource("1_status")
+status_id = "five_elements"
+display_name = "五行"
+is_special = true
+metric = "标记"
+icon_id = ""
+description = "你目前处于（金、木、水、火、土）状态。"
+
+[sub_resource type="Resource" id="Status_earth_metal"]
+script = ExtResource("1_status")
+status_id = "earth_metal"
+display_name = "土生金"
+is_special = false
+metric = "百分比"
+icon_id = "earth_metal"
+description = "金之力使你获得5%伤害增幅。"
+
+[sub_resource type="Resource" id="Status_metal_water"]
+script = ExtResource("1_status")
+status_id = "metal_water"
+display_name = "金生水"
+is_special = false
+metric = "百分比"
+icon_id = "metal_water"
+description = "水之力使你获得5%受伤减免。"
+
+[sub_resource type="Resource" id="Status_drought"]
+script = ExtResource("1_status")
+status_id = "drought"
+display_name = "旱兆"
+is_special = false
+metric = "层数"
+icon_id = "drought"
+description = "降低污染值时会优先降低旱兆的层数。"
+
+[sub_resource type="Resource" id="Status_fear"]
+script = ExtResource("1_status")
+status_id = "fear"
+display_name = "恐惧"
+is_special = false
+metric = "标记"
+icon_id = "fear"
+description = "不能执行造成伤害的行动。"
+
+[sub_resource type="Resource" id="Status_armor"]
+script = ExtResource("1_status")
+status_id = "armor"
+display_name = "覆甲"
+is_special = false
+metric = "层数"
+icon_id = "armor"
+description = "回合结束时获得X层护盾，然后减少一层。"
+
+[sub_resource type="Resource" id="Status_dazzle"]
+script = ExtResource("1_status")
+status_id = "dazzle"
+display_name = "眴目"
+is_special = false
+metric = "标记"
+icon_id = "armor"
+description = "本回合只能执行 1 次行动。"
+
+[sub_resource type="Resource" id="Status_winter_hide"]
+script = ExtResource("1_status")
+status_id = "winter_hide"
+display_name = "冬见夏蛰"
+is_special = true
+metric = "标记"
+icon_id = ""
+description = "当前处于（见或蜇）状态。"
+
+[sub_resource type="Resource" id="Status_wind"]
+script = ExtResource("1_status")
+status_id = "wind"
+display_name = "风压"
+is_special = true
+metric = "百分比"
+icon_id = "wind_pressure"
+description = "当前风势。劲风与狂风会削弱你的攻击伤害，同时提高你获得的护盾。"
+
+[sub_resource type="Resource" id="Status_poison"]
+script = ExtResource("1_status")
+status_id = "poison"
+display_name = "中毒"
+is_special = false
+metric = "层数"
+icon_id = "poison"
+description = "回合开始时受到X点伤害。"
+
+[sub_resource type="Resource" id="Status_tangle"]
+script = ExtResource("1_status")
+status_id = "tangle"
+display_name = "缠绞"
+is_special = false
+metric = "层数"
+icon_id = "tangle"
+description = "被蛇身缠住，每回合结束时受到缠绞层数的伤害。"
+
+[sub_resource type="Resource" id="Status_huangshang"]
+script = ExtResource("1_status")
+status_id = "huangshang"
+display_name = "黄裳"
+is_special = false
+metric = "标记"
+icon_id = "huangshang"
+description = "将受到的伤害转化为**存血**，还剩X回合。"
+
+[sub_resource type="Resource" id="Status_stored_blood"]
+script = ExtResource("1_status")
+status_id = "stored_blood"
+display_name = "存血"
+is_special = true
+metric = "标记"
+icon_id = "stored_blood"
+description = "你受到了X点伤害。"
+
+[sub_resource type="Resource" id="Status_water_mirror"]
+script = ExtResource("1_status")
+status_id = "water_mirror"
+display_name = "水镜"
+is_special = false
+metric = "标记"
+icon_id = "water_mirror"
+description = "反弹受到的伤害。"
+
+[sub_resource type="Resource" id="Status_shenming"]
+script = ExtResource("1_status")
+status_id = "shenming"
+display_name = "申命"
+is_special = false
+metric = "标记"
+icon_id = "shenming"
+description = "下X张卡牌会被额外打出一次"
+
+[sub_resource type="Resource" id="Status_hidden_dragon_guard"]
+script = ExtResource("1_status")
+status_id = "hidden_dragon_guard"
+display_name = "潜龙·守"
+is_special = false
+metric = "百分比"
+icon_id = "hidden_dragon_guard"
+description = "敌人进攻回合结束后，对所有敌人造成相当于伤害总额X%的伤害"
+
+[sub_resource type="Resource" id="Status_hidden_dragon_attack"]
+script = ExtResource("1_status")
+status_id = "hidden_dragon_attack"
+display_name = "潜龙·攻"
+is_special = false
+metric = "点数"
+icon_id = "hidden_dragon_attack"
+description = "这个单位将要受到X点伤害。"
+
+[sub_resource type="Resource" id="Status_thunder_dormancy"]
+script = ExtResource("1_status")
+status_id = "thunder_dormancy"
+display_name = "惊雷启蛰"
+is_special = false
+metric = "百分比"
+icon_id = "thunder_dormancy"
+description = "状态、意图或属性发生改变时受到最大生命值X点伤害。"
+
+[sub_resource type="Resource" id="Status_thunder_count"]
+script = ExtResource("1_status")
+status_id = "thunder_count"
+display_name = "惊雷启蛰·计数"
+is_special = true
+metric = "标记"
+icon_id = "thunder_dormancy_count"
+description = "惊雷启蛰还剩X回合。"
+
+[sub_resource type="Resource" id="Status_intangible"]
+script = ExtResource("1_status")
+status_id = "intangible"
+display_name = "无实体"
+is_special = false
+metric = "点数"
+icon_id = ""
+description = "受到的所有伤害变为 1。"
+
+[resource]
+script = ExtResource("2_catalog")
+statuses = Array[ExtResource("1_status")]([SubResource("Status_pollution"), SubResource("Status_progress"), SubResource("Status_shield"), SubResource("Status_labor"), SubResource("Status_weak"), SubResource("Status_bleed"), SubResource("Status_stun"), SubResource("Status_qi_dantian"), SubResource("Status_damage_reduction"), SubResource("Status_attribute_buff"), SubResource("Status_origin_flow_attack"), SubResource("Status_origin_flow_defense"), SubResource("Status_five_cal"), SubResource("Status_strength"), SubResource("Status_agility"), SubResource("Status_temp_agility"), SubResource("Status_temp_strength"), SubResource("Status_powerless"), SubResource("Status_fragile"), SubResource("Status_shield_break"), SubResource("Status_stat_reduction"), SubResource("Status_thorns"), SubResource("Status_burn"), SubResource("Status_energy_depletion"), SubResource("Status_yin_yang"), SubResource("Status_five_elements"), SubResource("Status_earth_metal"), SubResource("Status_metal_water"), SubResource("Status_drought"), SubResource("Status_fear"), SubResource("Status_armor"), SubResource("Status_dazzle"), SubResource("Status_winter_hide"), SubResource("Status_wind"), SubResource("Status_poison"), SubResource("Status_tangle"), SubResource("Status_huangshang"), SubResource("Status_stored_blood"), SubResource("Status_water_mirror"), SubResource("Status_shenming"), SubResource("Status_hidden_dragon_guard"), SubResource("Status_hidden_dragon_attack"), SubResource("Status_thunder_dormancy"), SubResource("Status_thunder_count"), SubResource("Status_intangible")])

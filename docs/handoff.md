@@ -170,6 +170,7 @@ git diff --cached --name-only   # 已暂存
 | `scripts/standing_sprite.gd`、`click_mask.gd`、`hud_slot_definition.gd` | `in_game` | `role_select`（`ClickMask`）、`enemy_health_bar` |
 | `scripts/card_definition.gd`、`card_effect_definition.gd`（公共数据结构） | 见 §5.6 → **全量** | — |
 | `tests/*_smoke.gd`、测试执行方式 | 被改的测试 + 见 §5.6 → **全量** | — |
+| `data/status_catalog.tres`、`scripts/status_definition.gd` / `status_catalog.gd` | `status_catalog` | — |
 | `project.godot`（autoload / 拉伸 / 主场景） | 见 §5.6 → **全量** | — |
 | 只改 `docs/`、`readme.md`、`.md` 文档 | **不需要跑测试** | 只做 §5.9 收尾检查 |
 | 只改 `tools/` | 运行该工具自检 | 不需要跑冒烟测试 |
@@ -230,7 +231,7 @@ Write-Output ("ran: " + $ran.Count + " | failures: " + ($fail -join ', '))
 跑全量就把 `$tests` 换成下面这一行（**18 项，不要漏项**，顺序与 §5.8 一致）：
 
 ```powershell
-$tests = @('main_menu', 'map_screen', 'map_switch', 'role_select', 'in_game', 'enemy_health_bar', 'combat_indicators', 'ultimate', 'enemy_library', 'esc_menu', 'card_piles', 'card_view', 'deck_editor', 'card_effects', 'battle', 'enemy_combat', 'encounter_integration', 'discard_phase', 'wuji_cards')
+$tests = @('main_menu', 'map_screen', 'map_switch', 'role_select', 'in_game', 'enemy_health_bar', 'combat_indicators', 'ultimate', 'enemy_library', 'esc_menu', 'card_piles', 'card_view', 'deck_editor', 'card_effects', 'battle', 'enemy_combat', 'encounter_integration', 'discard_phase', 'wuji_cards', 'status_catalog')
 ```
 
 ### 5.6 三个范围与升级规则
