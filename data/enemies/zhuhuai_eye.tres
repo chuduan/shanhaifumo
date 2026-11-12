@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_void_gaze"]
+script = ExtResource("2_action")
+intent_name = "void_gaze"
+display_name = "虚目凝视"
+description = " "
+intent_type = 3
+intent_value = 1
+weak_turns = 1
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "zhuhuai_eye"
+tier = 0
+max_health = 30
+actions = Array[ExtResource("2_action")]([SubResource("Action_void_gaze")])

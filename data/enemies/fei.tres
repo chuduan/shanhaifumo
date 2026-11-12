@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_white_head_charge"]
+script = ExtResource("2_action")
+intent_name = "white_head_charge"
+display_name = "白首冲撞"
+description = " "
+intent_type = 0
+damage_per_hit = 14
+
+[sub_resource type="Resource" id="Action_eye_shift"]
+script = ExtResource("2_action")
+intent_name = "eye_shift"
+display_name = "独眼换域"
+description = " "
+intent_type = 3
+intent_value = 3
+field_shift = true
+
+[sub_resource type="Resource" id="Action_drought_stomp"]
+script = ExtResource("2_action")
+intent_name = "drought_stomp"
+display_name = "枯竭践踏"
+description = " "
+intent_type = 0
+damage_per_hit = 24
+
+[sub_resource type="Resource" id="Action_snake_tail_coil"]
+script = ExtResource("2_action")
+intent_name = "snake_tail_coil"
+display_name = "蛇尾盘绕"
+description = " "
+intent_type = 1
+shield_gain = 20
+shield_expiry = 1
+player_poison_gain = 1
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "fei"
+tier = 2
+max_health = 220
+actions = Array[ExtResource("2_action")]([SubResource("Action_white_head_charge"), SubResource("Action_eye_shift"), SubResource("Action_drought_stomp"), SubResource("Action_snake_tail_coil")])

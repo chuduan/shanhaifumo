@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_hog_ear_listen"]
+script = ExtResource("2_action")
+intent_name = "hog_ear_listen"
+display_name = "彘耳听声"
+description = " "
+intent_type = 2
+intent_value = 1
+ally_strength_gain = 1
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "zhuhuai_ear"
+tier = 0
+max_health = 30
+actions = Array[ExtResource("2_action")]([SubResource("Action_hog_ear_listen")])

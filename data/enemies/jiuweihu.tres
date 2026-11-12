@@ -1,0 +1,119 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_infant_cry"]
+script = ExtResource("2_action")
+intent_name = "infant_cry"
+display_name = "婴啼"
+description = " "
+intent_type = 3
+intent_value = 1
+weak_turns = 1
+
+[sub_resource type="Resource" id="Action_tail_sweep"]
+script = ExtResource("2_action")
+intent_name = "tail_sweep"
+display_name = "尾扫"
+description = " "
+intent_type = 0
+damage_per_hit = 9
+
+[sub_resource type="Resource" id="Action_fox_step"]
+script = ExtResource("2_action")
+intent_name = "fox_step"
+display_name = "狐步"
+description = " "
+intent_type = 1
+shield_gain = 14
+shield_expiry = 1
+
+[sub_resource type="Resource" id="Action_three_tail_sweep"]
+script = ExtResource("2_action")
+intent_name = "three_tail_sweep"
+display_name = "三尾连扫"
+description = " "
+intent_type = 0
+damage_per_hit = 5
+hit_count = 3
+
+[sub_resource type="Resource" id="Action_six_tail_sweep"]
+script = ExtResource("2_action")
+intent_name = "six_tail_sweep"
+display_name = "六尾连扫"
+description = " "
+intent_type = 0
+damage_per_hit = 4
+hit_count = 6
+
+[sub_resource type="Resource" id="Action_strangle"]
+script = ExtResource("2_action")
+intent_name = "strangle"
+display_name = "绞杀"
+description = " "
+intent_type = 0
+damage_per_hit = 18
+weak_turns = 1
+
+[sub_resource type="Resource" id="Action_wailing_cry"]
+script = ExtResource("2_action")
+intent_name = "wailing_cry"
+display_name = "婴啼"
+description = " "
+intent_type = 3
+intent_value = 2
+weak_turns = 2
+
+[sub_resource type="Resource" id="Action_fox_step_high"]
+script = ExtResource("2_action")
+intent_name = "fox_step_high"
+display_name = "狐步"
+description = " "
+intent_type = 1
+shield_gain = 18
+shield_expiry = 1
+
+[sub_resource type="Resource" id="Action_nine_tail_sweep"]
+script = ExtResource("2_action")
+intent_name = "nine_tail_sweep"
+display_name = "九尾连扫"
+description = " "
+intent_type = 0
+damage_per_hit = 4
+hit_count = 9
+
+[sub_resource type="Resource" id="Action_devour_bite"]
+script = ExtResource("2_action")
+intent_name = "devour_bite"
+display_name = "噬咬"
+description = " "
+intent_type = 0
+damage_per_hit = 20
+
+[sub_resource type="Resource" id="Action_roar"]
+script = ExtResource("2_action")
+intent_name = "roar"
+display_name = "咆哮"
+description = " "
+intent_type = 2
+intent_value = 3
+self_strength_gain = 3
+clear_self_negative = true
+
+[sub_resource type="Resource" id="Action_tail_guard"]
+script = ExtResource("2_action")
+intent_name = "tail_guard"
+display_name = "九尾蔽身"
+description = " "
+intent_type = 1
+shield_gain = 24
+shield_expiry = 1
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "jiuweihu"
+tier = 2
+max_health = 60
+stage_healths = PackedInt32Array(60, 80, 100)
+actions = Array[ExtResource("2_action")]([SubResource("Action_infant_cry"), SubResource("Action_tail_sweep"), SubResource("Action_fox_step"), SubResource("Action_three_tail_sweep"), SubResource("Action_six_tail_sweep"), SubResource("Action_strangle"), SubResource("Action_wailing_cry"), SubResource("Action_fox_step_high"), SubResource("Action_nine_tail_sweep"), SubResource("Action_devour_bite"), SubResource("Action_roar"), SubResource("Action_tail_guard")])

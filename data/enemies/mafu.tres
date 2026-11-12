@@ -1,0 +1,81 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_infant_cry"]
+script = ExtResource("2_action")
+intent_name = "infant_cry"
+display_name = "婴啼惑心"
+description = " "
+intent_type = 3
+intent_value = 2
+weak_turns = 2
+
+[sub_resource type="Resource" id="Action_human_face_gather"]
+script = ExtResource("2_action")
+intent_name = "human_face_gather"
+display_name = "人面蓄势"
+description = " "
+intent_type = 2
+intent_value = 3
+self_strength_gain = 3
+
+[sub_resource type="Resource" id="Action_light_laugh"]
+script = ExtResource("2_action")
+intent_name = "light_laugh"
+display_name = "轻笑扰神"
+description = " "
+intent_type = 3
+intent_value = 1
+weak_turns = 1
+
+[sub_resource type="Resource" id="Action_human_face_guard"]
+script = ExtResource("2_action")
+intent_name = "human_face_guard"
+display_name = "人面藏锋"
+description = " "
+intent_type = 1
+shield_gain = 16
+shield_expiry = 1
+
+[sub_resource type="Resource" id="Action_tiger_pounce"]
+script = ExtResource("2_action")
+intent_name = "tiger_pounce"
+display_name = "虎身扑杀"
+description = " "
+intent_type = 0
+damage_per_hit = 20
+
+[sub_resource type="Resource" id="Action_tiger_roar"]
+script = ExtResource("2_action")
+intent_name = "tiger_roar"
+display_name = "虎啸"
+description = " "
+intent_type = 2
+intent_value = 2
+self_strength_gain = 2
+
+[sub_resource type="Resource" id="Action_tiger_tail_sweep"]
+script = ExtResource("2_action")
+intent_name = "tiger_tail_sweep"
+display_name = "虎尾扫"
+description = " "
+intent_type = 0
+damage_per_hit = 5
+hit_count = 4
+
+[sub_resource type="Resource" id="Action_throat_bite"]
+script = ExtResource("2_action")
+intent_name = "throat_bite"
+display_name = "裂喉噬咬"
+description = " "
+intent_type = 0
+damage_per_hit = 16
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "mafu"
+tier = 2
+max_health = 200
+actions = Array[ExtResource("2_action")]([SubResource("Action_infant_cry"), SubResource("Action_human_face_gather"), SubResource("Action_light_laugh"), SubResource("Action_human_face_guard"), SubResource("Action_tiger_pounce"), SubResource("Action_tiger_roar"), SubResource("Action_tiger_tail_sweep"), SubResource("Action_throat_bite")])

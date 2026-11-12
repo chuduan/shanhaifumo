@@ -17,6 +17,17 @@ const WIND_PRESSURE_NAMES: Array[String] = ["微风", "劲风", "狂风"]
 const SHANHUI_ENEMY_ID := "shanhui"
 ## 䖺䗤（旱兆的来源）：它倒下后清空玩家的旱兆层数。
 const TIAORONG_ENEMY_ID := "tiaorong"
+## 蜚的绝境场地名（下标即 `fei_field`）。
+const FEI_FIELD_NAMES: Array[String] = ["无场地", "竭水之域", "死草之域", "大疫之域"]
+## 场地的来源敌人（蜚）：它倒下后场地与场地状态一并清除。
+const FEI_ENEMY_ID := "fei"
+## 诸怀本体与三个器官的敌人 id（器官全部清空时解除本体的「无实体」）。
+const ZHUHUAI_ENEMY_ID := "zhuhuai"
+const ZHUHUAI_ORGAN_IDS: Array[String] = [
+	"zhuhuai_horn", "zhuhuai_eye", "zhuhuai_ear"]
+## 鼓 / 钦䲹（双神共战）：死亡后战场留下减益，两者都存活时才判定「帝乃戮之」。
+const GU_ENEMY_ID := "gu"
+const QINPEI_ENEMY_ID := "qinpei"
 
 ## 阶段改变时发出（参数是 `Phase`）。
 signal phase_changed(next_phase: int)
@@ -106,6 +117,19 @@ var player_tangle: int = 0
 var player_drought: int = 0
 ## 「恐惧」（朱獳「恐鸣」）：持有期间无法打出能造成伤害的牌；玩家回合结束消失。
 var player_fear: bool = false
+## 「脆弱」层数（蜚「死草之域」、钦䲹死后的大兵）：玩家获得的护盾量 -50%，每回合结束 -1 层。
+var player_fragile: int = 0
+## 「灼烧」层数（鼓「旱魃吐息」、鼓死后的大旱）：玩家回合结束受到「层数」点伤害（按污染值结算），
+## 然后层数 -1。
+var player_burn: int = 0
+## 蜚的绝境场地：0 无 / 1 竭水之域 / 2 死草之域 / 3 大疫之域（由「独眼换域」切换）。
+var fei_field: int = 0
+## 蜚本回合刚换过场地：换场回合不再额外施加每回合的 1 层。
+var fei_just_shifted: bool = false
+## 「大旱」：鼓死后战场每敌人回合开始给玩家施加的灼烧层数。
+var battlefield_burn_per_turn: int = 0
+## 「大兵」：钦䲹死后战场每敌人回合开始给玩家施加的脆弱层数。
+var battlefield_fragile_per_turn: int = 0
 ## 上一个玩家回合是否处于恐惧（朱獳「自詨」在敌人行动时判定）。
 var player_feared_last_turn: bool = false
 ## 玩家护盾值，在下一玩家回合开始时清除。
@@ -269,6 +293,12 @@ func start(new_role: RoleDefinition,
 	player_drought = 0
 	player_fear = false
 	player_feared_last_turn = false
+	player_fragile = 0
+	player_burn = 0
+	fei_field = 0
+	fei_just_shifted = false
+	battlefield_burn_per_turn = 0
+	battlefield_fragile_per_turn = 0
 	player_shield = 0
 	wind_pressure = 0
 	player_damage_reduction_percent = 0
@@ -340,6 +370,7 @@ func start(new_role: RoleDefinition,
 		enemy_state.armor = enemy_state.behavior.starting_armor()
 		enemy_state.morale = enemy_state.behavior.starting_morale()
 		enemy_state.heads = enemy_state.behavior.starting_heads()
+		enemy_state.intangible = enemy_state.behavior.starting_intangible()
 		if enemy_state.definition.starting_labor_gain > 0:
 			_gain_labor(enemy_state.definition.starting_labor_gain)
 	enemy_states_changed.emit()
@@ -371,6 +402,9 @@ func play_card(card: CardDefinition) -> bool:
 	if player_fear and _card_can_damage(card):
 		_log("恐惧：本回合无法打出能造成伤害的牌。")
 		return false
+	if _has_downed_enemy() and _card_can_damage(card):
+		_log("%s 正在倒地，本回合只能进行非攻击行动。" % _downed_enemy_name())
+		return false
 	if card.needs_target_for_mode(_mode_name_for(card)):
 		_log("「%s」需要指定目标，不能直接打出。" % card.display_name)
 		return false
@@ -401,6 +435,9 @@ func begin_aim(card: CardDefinition) -> bool:
 		return false
 	if player_fear and _card_can_damage(card):
 		_log("恐惧：本回合无法打出能造成伤害的牌。")
+		return false
+	if _has_downed_enemy() and _card_can_damage(card):
+		_log("%s 正在倒地，本回合只能进行非攻击行动。" % _downed_enemy_name())
 		return false
 	if not card.needs_target_for_mode(_mode_name_for(card)):
 		_log("拿起「%s」（待注入 %d 点%s）：再次单击释放。" % [
@@ -884,6 +921,11 @@ func _enter_phase(next_phase: Phase) -> void:
 ## 规则见 [`03_rules.md`](03_rules.md) 的「已定的数值」。
 func _player_turn_start() -> void:
 	var status_changed := false
+	# 多阶段 BOSS：上个回合倒地的敌人在此重生，进入下一阶段（九尾狐「九尾与阶段」）。
+	if _encounter_active:
+		for enemy in enemy_states:
+			if enemy.is_downed():
+				_revive_next_stage(enemy)
 	# 跨回合保留的护盾留下，其余在回合开始清除（决策 #112 的「护盾保留」）
 	var kept_shield := mini(retained_shield, player_shield)
 	if player_shield != kept_shield:
@@ -970,6 +1012,9 @@ func _player_turn_start() -> void:
 	if _encounter_active:
 		for enemy in enemy_states:
 			if enemy.is_alive():
+				# 诸怀本体这类敌人被眩晕时保持原意图，游标不推进，眩晕结束后从原进度继续。
+				if enemy.stunned_turns > 0 and enemy.behavior.hold_intent_when_stunned():
+					continue
 				enemy.behavior.prepare_enemy_intent(round_number)
 				var adjusted_intent := enemy.behavior.adjust_intent(
 					enemy.behavior.get_intent(), enemy, enemy_states)
@@ -1052,6 +1097,21 @@ func _player_resolve() -> void:
 			player_tangle, pollution, pollution_max, player_tangle])
 		if _check_combat_end():
 			return
+	# 灼烧：回合结束受到「层数」点伤害（按污染值结算），然后层数 -1。
+	if player_burn > 0:
+		var burn_damage := player_burn
+		player_burn -= 1
+		pollution += burn_damage
+		pollution_changed.emit()
+		player_status_changed.emit()
+		_log("灼烧：受到 %d 点伤害（污染 %d/%d），灼烧剩余 %d 层。" % [
+			burn_damage, pollution, pollution_max, player_burn])
+		if _check_combat_end():
+			return
+	# 脆弱：每回合结束 -1 层。
+	if player_fragile > 0:
+		player_fragile -= 1
+		player_status_changed.emit()
 	# 恐惧：记录本回合是否恐惧（供朱獳「自詨」判定），然后消失。
 	player_feared_last_turn = player_fear
 	if player_fear:
@@ -1110,6 +1170,19 @@ func _enemy_turn_start() -> void:
 					_log("%s 使玩家获得 %d 层中毒（当前 %d 层）。" % [
 						enemy.behavior.get_display_name(),
 						enemy.definition.passive_player_poison, player_poison])
+		# 大旱 / 大兵：鼓、钦䲹死后留下的战场减益，每个敌人回合开始时施加。
+		if battlefield_burn_per_turn > 0:
+			player_burn += battlefield_burn_per_turn
+			player_status_changed.emit()
+			_log("大旱：玩家获得 %d 层灼烧（当前 %d 层）。" % [
+				battlefield_burn_per_turn, player_burn])
+		if battlefield_fragile_per_turn > 0:
+			player_fragile += battlefield_fragile_per_turn
+			player_status_changed.emit()
+			_log("大兵：玩家获得 %d 层脆弱（当前 %d 层）。" % [
+				battlefield_fragile_per_turn, player_fragile])
+		# 蜚：非换场回合，在每个敌人回合开始时施加 1 层当前场地的状态。
+		_tick_fei_field()
 	_enter_phase(Phase.ENEMY_ACT)
 
 
@@ -1211,6 +1284,11 @@ func _enemy_turn_end() -> void:
 			enemy.armor -= 1
 			_log("%s 按覆甲获得 %d 点护盾（覆甲剩余 %d 层）。" % [
 				enemy.behavior.get_display_name(), armor_shield, enemy.armor])
+		# 无实体（诸怀）：按 states.md 口径，持有者回合结束时 -1 层。
+		if enemy.intangible > 0:
+			enemy.intangible -= 1
+			_log("%s 的「无实体」减少 1 层（剩余 %d 层）。" % [
+				enemy.behavior.get_display_name(), enemy.intangible])
 		if enemy.is_alive():
 			enemy.behavior.on_enemy_turn_end(round_number)
 	enemy_states_changed.emit()
@@ -2047,6 +2125,41 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		player_status_changed.emit()
 		_log("玩家被施加 %d 层旱兆（当前 %d 层）。" % [
 			action.player_drought_gain, player_drought])
+	if action.player_fragile_gain > 0:
+		player_fragile += action.player_fragile_gain
+		player_status_changed.emit()
+		_log("玩家被施加 %d 层脆弱（当前 %d 层）。" % [
+			action.player_fragile_gain, player_fragile])
+	if action.player_burn_gain > 0:
+		player_burn += action.player_burn_gain
+		player_status_changed.emit()
+		_log("玩家被施加 %d 层灼烧（当前 %d 层）。" % [
+			action.player_burn_gain, player_burn])
+	if action.field_shift:
+		_shift_fei_field()
+	if action.self_agility_gain > 0:
+		enemy.agility = mini(enemy.agility + action.self_agility_gain, 6)
+		enemy_states_changed.emit()
+		_log("%s 获得 %d 层敏捷（当前 %d 层）。" % [
+			enemy.behavior.get_display_name(), action.self_agility_gain, enemy.agility])
+	if action.ally_agility_gain > 0:
+		for ally in enemy_states:
+			if ally == enemy or not ally.is_alive():
+				continue
+			ally.agility = mini(ally.agility + action.ally_agility_gain, 6)
+			_log("%s 使 %s 获得 %d 层敏捷（当前 %d 层）。" % [
+				enemy.behavior.get_display_name(), ally.behavior.get_display_name(),
+				action.ally_agility_gain, ally.agility])
+		enemy_states_changed.emit()
+	if action.ally_strength_gain > 0:
+		for ally in enemy_states:
+			if ally == enemy or not ally.is_alive():
+				continue
+			ally.strength += action.ally_strength_gain
+			_log("%s 使 %s 获得 %d 层力量（当前 %d 层）。" % [
+				enemy.behavior.get_display_name(), ally.behavior.get_display_name(),
+				action.ally_strength_gain, ally.strength])
+		enemy_states_changed.emit()
 	if action.player_fear:
 		player_fear = true
 		player_status_changed.emit()
@@ -2140,7 +2253,8 @@ func _enemy_damage_after_modifiers(action: EnemyCombatAction,
 
 
 func _enemy_shield_after_modifiers(enemy: BattleEnemyState, base: int) -> int:
-	var shield_gain := base
+	# 敏捷：每层护盾 +2，优先于百分比增减（鼓 / 钦䲹「兵戈号令」）。
+	var shield_gain := base + enemy.agility * 2
 	if enemy.stat_reduction_percent > 0:
 		shield_gain = floori(shield_gain \
 			* (100.0 - clampi(enemy.stat_reduction_percent, 0, 100)) / 100.0)
@@ -2467,6 +2581,9 @@ func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) ->
 	var enemy := enemy_state(index)
 	if enemy == null or not enemy.is_alive():
 		return
+	# 无实体（诸怀「三障护体」）：受到的任何伤害每段都变为 1 点。
+	if enemy.intangible > 0 and amount > 0:
+		amount = 1
 	var had_shield := enemy.shield > 0
 	var absorbed := mini(enemy.shield, amount)
 	enemy.shield -= absorbed
@@ -2478,13 +2595,22 @@ func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) ->
 	enemy_states_changed.emit()
 	_log("%s 受到 %d 点伤害（生命 %d/%d，护盾 %d）。" % [
 		enemy.behavior.get_display_name(), amount, enemy.health,
-		enemy.definition.max_health, enemy.shield])
+		enemy.current_max_health(), enemy.shield])
 	# 进度按**实际掉血**算：护盾吸收的部分已经扣掉（health_loss）。
 	_gain_progress(health_loss)
+	# 多阶段 BOSS：本阶段归零但还有下一阶段 → 倒地，不算击败。
+	if enemy.health <= 0 and enemy.stage < enemy.stage_count() - 1:
+		_knock_down_enemy(enemy)
+		return
+	# 帝乃戮之：每次伤害结算后立即判定（含持续伤害与反伤）。
+	if _check_digu_victory():
+		return
 	_check_combat_end()
 	if not enemy.is_alive():
 		_clear_wind_pressure_if_no_source()
 		_clear_drought_if_no_source()
+		_clear_fei_field_if_no_source()
+		_on_enemy_defeated(enemy)
 	if enemy.is_alive():
 		_note_enemy_changed(index)
 		var strength_gain := enemy.behavior.on_enemy_damaged(health_loss)
@@ -2495,6 +2621,65 @@ func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) ->
 				enemy.behavior.get_display_name(), strength_gain, enemy.strength])
 		if from_player_attack and enemy.thorns > 0:
 			_apply_enemy_thorns(enemy)
+
+
+## 多阶段 BOSS 被击倒：当前阶段血量归零但还有下一阶段。
+## 倒地期间不行动、不可被选为目标、也不能被施加任何状态；玩家只能进行非攻击行动。
+func _knock_down_enemy(enemy: BattleEnemyState) -> void:
+	enemy.health = 0
+	enemy.stage_down = true
+	enemy.bleed = 0
+	enemy.burn = 0
+	enemy.thorns = 0
+	enemy_states_changed.emit()
+	_log("%s 倒地（第 %d 阶段结束），本回合不行动，下回合重生。" % [
+		enemy.behavior.get_display_name(), enemy.stage + 1])
+
+
+## 重生进入下一阶段：满血、清空护盾 / 力量 / 负面影响与玩家挂在它身上的持续伤害。
+func _revive_next_stage(enemy: BattleEnemyState) -> void:
+	enemy.stage += 1
+	enemy.stage_down = false
+	enemy.health = enemy.current_max_health()
+	enemy.shield = 0
+	enemy.shield_expiry = EnemyCombatAction.ShieldExpiry.NONE
+	enemy.armor_shield = 0
+	enemy.bleed = 0
+	enemy.burn = 0
+	enemy.strength = 0
+	enemy.thorns = 0
+	enemy.armor = 0
+	enemy.morale = 0
+	enemy.heads = 0
+	enemy.head_damage = 0
+	enemy.stat_reduction_percent = 0
+	enemy.stat_reduction_turns = 0
+	enemy.damage_reduction_percent = 0
+	enemy.damage_reduction_turns = 0
+	enemy.shield_reduction_percent = 0
+	enemy.shield_reduction_turns = 0
+	enemy.stunned_turns = 0
+	enemy.stat_decay_percent = 0
+	enemy.stat_decay_turns = 0
+	enemy.behavior.on_stage_changed(enemy.stage)
+	enemy_states_changed.emit()
+	_log("%s 重生，进入第 %d 阶段（生命 %d）。" % [
+		enemy.behavior.get_display_name(), enemy.stage + 1, enemy.health])
+
+
+## 场上是否有倒地的多阶段 BOSS（此时玩家只能进行非攻击行动）。
+func _has_downed_enemy() -> bool:
+	for enemy in enemy_states:
+		if enemy.is_downed():
+			return true
+	return false
+
+
+func _downed_enemy_name() -> String:
+	for enemy in enemy_states:
+		if enemy.is_downed():
+			return enemy.behavior.get_display_name()
+	return "敌人"
 
 
 ## 敌人「荆棘」反伤：玩家攻击该敌人时，按层数对玩家造成伤害（先扣护盾）。
@@ -2545,6 +2730,7 @@ func summon_enemy(enemy_id: String, limit: int = 4, owner_index: int = -1) -> bo
 	summoned_state.armor = behavior.starting_armor()
 	summoned_state.morale = behavior.starting_morale()
 	summoned_state.heads = behavior.starting_heads()
+	summoned_state.intangible = behavior.starting_intangible()
 	summoned_state.summon_owner = owner_index
 	enemy_states.append(summoned_state)
 	enemy_states_changed.emit()
@@ -2563,6 +2749,9 @@ func _gain_player_shield(base: int, retained: bool = false) -> int:
 	if wind_pressure > 0:
 		amount = roundi(float(amount)
 			* (100.0 + float(_wind_percent(COMBAT_RULES.wind_pressure_shield_bonus_percent))) / 100.0)
+	# 脆弱：玩家获得的护盾量 -50%（蜚「死草之域」、钦䲹死后的「大兵」）。
+	if player_fragile > 0:
+		amount = floori(float(amount) * 0.5)
 	player_shield += amount
 	if retained:
 		retained_shield = mini(retained_shield + amount, player_shield)
@@ -2692,6 +2881,154 @@ func _clear_drought_if_no_source() -> void:
 		player_status_changed.emit()
 
 
+## 蜚的「独眼换域」：按 竭水 → 死草 → 大疫 循环，离开旧场地时清旱兆与脆弱（中毒保留），
+## 再施加新场地的切换层数（竭水 3 / 死草 2 / 大疫 3）。换场回合不再叠加每回合的 1 层。
+func _shift_fei_field() -> void:
+	var previous := fei_field
+	fei_field = fei_field % 3 + 1
+	fei_just_shifted = true
+	if previous == 1:
+		player_drought = 0
+	elif previous == 2:
+		player_fragile = 0
+	var switch_layers := _fei_switch_layers(fei_field)
+	_log("蜚的独眼切换绝境：%s（施加 %d 层）。" % [
+		FEI_FIELD_NAMES[fei_field], switch_layers])
+	_apply_fei_field_layers(fei_field, switch_layers)
+	player_status_changed.emit()
+	enemy_states_changed.emit()
+
+
+## 蜚的绝境场地每个敌人回合开始时施加 1 层（换场当回合跳过）。
+func _tick_fei_field() -> void:
+	if fei_field <= 0:
+		return
+	if fei_just_shifted:
+		fei_just_shifted = false
+		return
+	_apply_fei_field_layers(fei_field, 1)
+	_log("%s 使玩家获得 1 层%s（当前 %d 层）。" % [
+		FEI_FIELD_NAMES[fei_field], _fei_field_status_name(fei_field),
+		_fei_field_status_layers(fei_field)])
+
+
+## 蜚倒下后：场地与场地状态一并清除。
+func _clear_fei_field_if_no_source() -> void:
+	for other in enemy_states:
+		if other.is_alive() and other.behavior.get_enemy_id() == FEI_ENEMY_ID:
+			return
+	if fei_field <= 0:
+		return
+	fei_field = 0
+	fei_just_shifted = false
+	player_drought = 0
+	player_fragile = 0
+	_log("蜚倒下，绝境场地消散。")
+	player_status_changed.emit()
+	enemy_states_changed.emit()
+
+
+func _fei_switch_layers(field: int) -> int:
+	match field:
+		1:
+			return 3
+		2:
+			return 2
+		3:
+			return 3
+	return 0
+
+
+func _fei_field_status_name(field: int) -> String:
+	match field:
+		1:
+			return "旱兆"
+		2:
+			return "脆弱"
+		3:
+			return "中毒"
+	return ""
+
+
+func _fei_field_status_layers(field: int) -> int:
+	match field:
+		1:
+			return player_drought
+		2:
+			return player_fragile
+		3:
+			return player_poison
+	return 0
+
+
+func _apply_fei_field_layers(field: int, layers: int) -> void:
+	if layers <= 0:
+		return
+	match field:
+		1:
+			player_drought += layers
+		2:
+			player_fragile += layers
+		3:
+			player_poison += layers
+
+
+## 敌人在场上的状态查询（按敌人 id 找第一个，找不到返回 null）。
+func find_enemy_state(enemy_id: String) -> BattleEnemyState:
+	for enemy in enemy_states:
+		if enemy.behavior.get_enemy_id() == enemy_id:
+			return enemy
+	return null
+
+
+## 鼓 / 钦䲹「帝乃戮之」：两者都存活且各自低于自身生命上限的 30%（鼓 < 33、钦䲹 < 27）
+## 时，每次伤害结算后立即判定，满足条件当场战斗胜利。
+func _check_digu_victory() -> bool:
+	if not _encounter_active or _combat_result != CombatResult.NONE:
+		return false
+	var gu := find_enemy_state(GU_ENEMY_ID)
+	var qinpei := find_enemy_state(QINPEI_ENEMY_ID)
+	if gu == null or qinpei == null:
+		return false
+	if not (gu.is_alive() and qinpei.is_alive()):
+		return false
+	if gu.health * 100 >= gu.current_max_health() * 30:
+		return false
+	if qinpei.health * 100 >= qinpei.current_max_health() * 30:
+		return false
+	_log("帝乃戮之：鼓与钦䲹皆已衰弱，战斗胜利。")
+	_finish_combat(CombatResult.VICTORY)
+	return true
+
+
+## 敌人倒下后的结算：鼓 / 钦䲹 留下战场减益，诸怀的器官清空后解除本体「无实体」。
+func _on_enemy_defeated(enemy: BattleEnemyState) -> void:
+	var enemy_id := enemy.behavior.get_enemy_id()
+	if enemy_id == GU_ENEMY_ID:
+		battlefield_burn_per_turn += 3
+		_log("鼓倒下，战场陷入「大旱」：每个敌人回合开始给玩家 3 层灼烧。")
+	elif enemy_id == QINPEI_ENEMY_ID:
+		battlefield_fragile_per_turn += 1
+		_log("钦䲹倒下，战场陷入「大兵」：每个敌人回合开始给玩家 1 层脆弱。")
+	elif ZHUHUAI_ORGAN_IDS.has(enemy_id):
+		_check_zhuhuai_organs_cleared()
+
+
+## 诸怀的三个器官全部归零：本体移除「无实体」，眩晕一回合（该回合不行动、意图游标不推进）。
+func _check_zhuhuai_organs_cleared() -> void:
+	for organ_id in ZHUHUAI_ORGAN_IDS:
+		var organ := find_enemy_state(organ_id)
+		if organ != null and organ.is_alive():
+			return
+	var body := find_enemy_state(ZHUHUAI_ENEMY_ID)
+	if body == null or not body.is_alive() or body.intangible <= 0:
+		return
+	body.intangible = 0
+	body.stunned_turns = 1
+	enemy_states_changed.emit()
+	_log("诸怀的三个器官全部清空，「无实体」解除，本回合眩晕。")
+
+
 ## 对全体存活敌人造成固定伤害。
 func _damage_all_enemies(amount: int) -> void:
 	for index in enemy_states.size():
@@ -2707,7 +3044,7 @@ func _damage_all_enemies_percent(percent: int) -> void:
 		var enemy := enemy_states[index]
 		if not enemy.is_alive():
 			continue
-		var amount := floori(float(enemy.definition.max_health) * float(percent) / 100.0)
+		var amount := floori(float(enemy.current_max_health()) * float(percent) / 100.0)
 		if amount <= 0:
 			continue
 		_damage_enemy(index, amount)
@@ -2725,7 +3062,7 @@ func _damage_enemy_direct(index: int, amount: int) -> void:
 	enemy_states_changed.emit()
 	_log("%s 直接失去 %d 点生命（生命 %d/%d）。" % [
 		enemy.behavior.get_display_name(), amount, enemy.health,
-		enemy.definition.max_health])
+		enemy.current_max_health()])
 	# 进度按实际损失的生命算（生命不够扣时 amount 会大于真实损失）。
 	_gain_progress(before_health - enemy.health)
 	_check_combat_end()
@@ -2877,7 +3214,7 @@ func _check_combat_end() -> bool:
 		_finish_combat(CombatResult.DEFEAT)
 		return true
 	for enemy in enemy_states:
-		if enemy.is_alive():
+		if enemy.is_in_combat():
 			return false
 	_finish_combat(CombatResult.VICTORY)
 	return true

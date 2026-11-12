@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_dragon_ram"]
+script = ExtResource("2_action")
+intent_name = "dragon_ram"
+display_name = "龙身撞击"
+description = " "
+intent_type = 0
+damage_per_hit = 20
+
+[sub_resource type="Resource" id="Action_drought_breath"]
+script = ExtResource("2_action")
+intent_name = "drought_breath"
+display_name = "旱魃吐息"
+description = " "
+intent_type = 3
+intent_value = 3
+player_burn_gain = 3
+
+[sub_resource type="Resource" id="Action_dragon_scale"]
+script = ExtResource("2_action")
+intent_name = "dragon_scale"
+display_name = "龙鳞护体"
+description = " "
+intent_type = 1
+shield_gain = 16
+shield_expiry = 1
+
+[sub_resource type="Resource" id="Action_human_face_press"]
+script = ExtResource("2_action")
+intent_name = "human_face_press"
+display_name = "人面威压"
+description = " "
+intent_type = 0
+damage_per_hit = 14
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "gu"
+tier = 2
+max_health = 110
+actions = Array[ExtResource("2_action")]([SubResource("Action_dragon_ram"), SubResource("Action_drought_breath"), SubResource("Action_dragon_scale"), SubResource("Action_human_face_press")])

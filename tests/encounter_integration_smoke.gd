@@ -98,42 +98,21 @@ func _run_test() -> void:
 		).pressed.emit()
 	await process_frame
 	assert(session.completed_event_stages.has(4), "确认结果后应完成奇遇阶段")
+	battle = screen.call("battle") as Battle
+	assert(battle != null and battle.enemy_state(0).definition.enemy_id == "jiuweihu",
+		"确认奇遇后应自动进入阶段 5 的九尾狐")
 	assert(session.carried_pollution == 2 and battle.pollution == 2,
 		"确认白首夺髓后应立即降低污染并同步战斗 HUD")
-	assert(session.pending_battle_option != null
-		and session.pending_battle_option.option_id == "white_head_marrow",
-		"阶段 5 未配置时应保留下一战奇遇效果")
-	assert(end_turn_button.disabled, "阶段 5 未配置时应阻止推进")
-	assert((end_turn_button.get_node("Label") as Label).text
-		== screen.in_game_settings.unconfigured_stage_text_template % 5)
-	# 灰按钮必须有「为什么点不了」的两层提示（决策 #101）：
-	# 立刻能看到的压暗 + 悬浮时主文字下方的小字。
-	assert(end_turn_button.modulate == screen.in_game_settings.disabled_modulate,
-		"禁用的「回合结束」应变暗（实际 %s）" % str(end_turn_button.modulate))
-	var end_turn_hint := end_turn_button.get_node(ButtonHint.HINT_NODE_NAME) as Label
-	assert(end_turn_hint != null, "「回合结束」应挂悬浮提示")
-	assert(not end_turn_hint.visible, "没悬浮时不该显示提示")
-	assert(end_turn_hint.text == screen.in_game_settings.end_turn_disabled_hint_text,
-		"禁用时应写明缺的是什么")
-	end_turn_button.mouse_entered.emit()
-	assert(end_turn_hint.visible, "悬浮灰按钮应显示小字提示")
-	assert(end_turn_hint.position.y > (end_turn_button.size.y * 0.5),
-		"提示应落在按钮主文字下方（实际 y=%.1f）" % end_turn_hint.position.y)
-	end_turn_button.mouse_exited.emit()
-	assert(not end_turn_hint.visible, "移出后提示应消失")
-	assert(screen.get_parent() == root, "阶段间推进不应离开局内场景")
-
-	var final_encounter := LevelEncounterDefinition.new()
-	final_encounter.stage_number = 5
-	final_encounter.enemy_ids = PackedStringArray(["changyou"])
-	level.encounters.append(final_encounter)
-	screen.call("start_battle", role, final_encounter.enemy_ids)
-	battle = screen.call("battle") as Battle
 	assert(battle.event_pollution_protection_value == 75
 		and battle.event_double_opening_attacks,
 		"阶段 5 遭遇启动后应接收白首夺髓效果")
 	assert(session.pending_battle_option == null,
 		"成功启动下一场战斗后应消费待触发奇遇效果")
+	assert(screen.get_parent() == root, "阶段间推进不应离开局内场景")
+
+	screen.call("start_battle", role, session.current_enemy_ids())
+	battle = screen.call("battle") as Battle
+	assert(battle.enemy_state(0).definition.enemy_id == "jiuweihu")
 
 	session.clear_level()
 	session.select_level("mountain", level)
@@ -141,7 +120,7 @@ func _run_test() -> void:
 	assert(session.save_deck_for_role(role, TEST_DECK.thunder_deck(10)))
 	assert(session.complete_event_stage(4, "lushu", "release", "tiger_pattern"))
 	session.encounter_index = level.encounters.size() - 1
-	screen.call("start_battle", role, final_encounter.enemy_ids)
+	screen.call("start_battle", role, session.current_enemy_ids())
 	battle = screen.call("battle") as Battle
 	assert(battle.event_strength == 1, "鹿蜀力量应从下一场战斗开始生效")
 	assert(session.carried_event_strength == 0,
