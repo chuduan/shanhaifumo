@@ -1235,3 +1235,9 @@
 - **理由：**按决策 #162 的四步迁移推进；先做纯数值型状态，风险最低，可立即验证全量回归。
 - **影响：**scripts/status_entry.gd、scripts/status_bag.gd、scripts/battle.gd（玩家别名属性、状态栏初始化与清理）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**（含 status_catalog、status_bag）。
 
+## 决策 #164 — 2026-11-12
+
+- **决策内容：**状态栏重构第 3 步——**敌人侧迁移**：BattleEnemyState.status_bag（StatusBag）成为敌人状态的权威容器；leed / burn / thorns / strength / armor / thunder_percent / hidden_dragon_attack 以及「百分比 + 回合」三组 stat_reduction_* / damage_reduction_* / shield_reduction_* 改为**别名属性**（数值读写 bag 条目，回合数读写 entry.turns）。这样同一状态在玩家与敌人两侧都从词条表取值、可增删、按 stackable 决定合并还是并列。
+- **理由：**按决策 #162 的四步迁移；敌我两侧共用同一套 StatusBag 语义，后续 UI 才能统一按 entries 展示（不可叠加显示多条）。
+- **影响：**scripts/status_bag.gd（set_turns）、scripts/battle_enemy_state.gd（状态栏与别名属性）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+

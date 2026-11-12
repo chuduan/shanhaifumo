@@ -1,37 +1,66 @@
 extends RefCounted
 class_name BattleEnemyState
 
+## 敌人状态栏（决策 #162/#164）：可增删的状态条目从这里管理。
+var status_bag: StatusBag = StatusBag.new()
+const STATUS_CATALOG: StatusCatalog = preload("res://data/status_catalog.tres")
 var behavior: EnemyBehavior
 var definition: EnemyCombatDefinition
 var health: int = 0
 var shield: int = 0
 var shield_expiry: int = EnemyCombatAction.ShieldExpiry.NONE
-var bleed: int = 0
+var bleed: int:
+	get: return status_bag.value_of("bleed")
+	set(value): _set_status_value("bleed", value)
 ## 惊雷启蛰：0 = 无；>0 = 每次触发按最大生命值这个百分比掉血（不可叠加）。
-var thunder_percent: int = 0
+var thunder_percent: int:
+	get: return status_bag.value_of("thunder_dormancy")
+	set(value): _set_status_value("thunder_dormancy", value)
 ## 潜龙·攻：回合结束时受到这么多伤害然后清零。
-var hidden_dragon_attack: int = 0
+var hidden_dragon_attack: int:
+	get: return status_bag.value_of("hidden_dragon_attack")
+	set(value): _set_status_value("hidden_dragon_attack", value)
 ## 「力量」层数（犨「啼声伪弱」）：每层使该敌人的攻击每段基础伤害 +1。
 ## 只在当前战斗内有效，不跨战斗保留。
-var strength: int = 0
+var strength: int:
+	get: return status_bag.value_of("strength")
+	set(value): _set_status_value("strength", value)
 ## 灼烧层数：持有者回合结束受到「层数 × `event_burn_damage_per_layer`」点伤害，
 ## 再按 `event_burn_decay_per_turn` 递减（决策 #114 接入，#129 与分支合并后沿用配置口径）。
-var burn: int = 0
+var burn: int:
+	get: return status_bag.value_of("burn")
+	set(value): _set_status_value("burn", value)
 ## 「数值降低」：该敌人**造成伤害**与**获得护盾**各 -X%（决策 #112），到期回合结束清除。
-var stat_reduction_percent: int = 0
-var stat_reduction_turns: int = 0
+var stat_reduction_percent: int:
+	get: return status_bag.value_of("stat_reduction")
+	set(value): _set_status_value("stat_reduction", value)
+var stat_reduction_turns: int:
+	get: return status_bag.turns_of("stat_reduction")
+	set(value): status_bag.set_turns("stat_reduction", value)
 ## 「闭阙」类效果：该敌人造成的伤害 -X%，持续 `damage_reduction_turns` 个敌人回合。
-var damage_reduction_percent: int = 0
-var damage_reduction_turns: int = 0
+var damage_reduction_percent: int:
+	get: return status_bag.value_of("damage_reduction")
+	set(value): _set_status_value("damage_reduction", value)
+var damage_reduction_turns: int:
+	get: return status_bag.turns_of("damage_reduction")
+	set(value): status_bag.set_turns("damage_reduction", value)
 ## 「雷鸣」类效果：该敌人下 `shield_reduction_turns` 个回合获得的护盾 -X%。
-var shield_reduction_percent: int = 0
-var shield_reduction_turns: int = 0
+var shield_reduction_percent: int:
+	get: return status_bag.value_of("shield_break")
+	set(value): _set_status_value("shield_break", value)
+var shield_reduction_turns: int:
+	get: return status_bag.turns_of("shield_break")
+	set(value): status_bag.set_turns("shield_break", value)
 ## 「荆棘」层数（孟槐「赤豪竖」）：玩家攻击该敌人时按层数反伤，
 ## 持续到该敌人的下一个回合开始（由战斗在敌人回合开始时统一清除）。
-var thorns: int = 0
+var thorns: int:
+	get: return status_bag.value_of("thorns")
+	set(value): _set_status_value("thorns", value)
 ## 「覆甲」层数（犀渠「苍身厚甲」）：每个敌人回合结束按当前层数获得等量护盾，
 ## 然后减少 1 层；为 0 时不再因此获得护盾或减少层数。层数不设上限。
-var armor: int = 0
+var armor: int:
+	get: return status_bag.value_of("armor")
+	set(value): _set_status_value("armor", value)
 ## 上一次由覆甲获得、将于本次敌人回合结束时清除的护盾量。
 var armor_shield: int = 0
 ## 眩晕剩余回合数（艮·闭阙按分级施加）；>0 时它在敌人行动阶段跳过行动。
@@ -91,3 +120,10 @@ func is_downed() -> bool:
 ## 是否仍算「在战斗中」：倒地但未进入最后阶段的敌人还没被击败。
 func is_in_combat() -> bool:
 	return is_alive() or stage_down
+
+## 旧字段别名写入：按词条 id 设值（<=0 即移除；保留已有回合数）。
+func _set_status_value(status_id: String, value: int) -> void:
+	status_bag.set_value(status_id, value, status_bag.turns_of(status_id),
+		STATUS_CATALOG.find(status_id))
+
+

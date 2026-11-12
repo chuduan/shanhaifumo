@@ -68,6 +68,13 @@ func set_value(status_id: String, value: int, duration: int = 0,
 	add(use_definition, value, duration)
 
 
+## 设置某个状态的剩余回合（0 = 不按回合衰减）。
+func set_turns(status_id: String, turns: int) -> void:
+	for entry in entries:
+		if entry.status_id() == status_id:
+			entry.turns = maxi(turns, 0)
+
+
 ## 某个状态的剩余回合（多条取最大）。
 func turns_of(status_id: String) -> int:
 	var best := 0
