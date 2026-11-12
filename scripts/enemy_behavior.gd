@@ -196,6 +196,16 @@ func on_enemy_action_resolved() -> void:
 
 
 ## **战斗开始时**获得的「覆甲」层数（犀渠「苍身厚甲」，数值取自 `passive_value`）。
+## 战斗开始时自带的状态（状态 id → 数值），Battle 会写进该敌人的状态栏。
+func starting_statuses() -> Dictionary:
+	return {}
+
+
+## 某个「征兆」状态在回合结束降到 0 时的回调（Battle 负责把数值重置）。
+func on_status_reached_zero(_status_id: String) -> void:
+	pass
+
+
 func starting_armor() -> int:
 	return 0
 

@@ -1,9 +1,9 @@
 extends EnemyBehavior
 
 ## 马腹：枯山荒谷 · 领主（设计见 `docs/bible/10_enemy.md`）。
-## 「人面虎身」：人面与虎身各有一套 4 意图循环，各自独立推进；
-## 每个形态执行 2 个意图后，在**下一个回合开始时**切换形态（不占独立意图），
-## 力量、护盾等状态全部保留。执行到形态第 2 个意图时给出切换预告。
+## 「人面虎身」：人面与虎身各有一套 4 意图循环，各自独立推进。
+## **变身由状态「马腹征兆」驱动**：战斗开始时为 2，敌人回合结束时 -1；
+## 归零时在**回合结束时**切换形态，同时把征兆重置为 2。力量、护盾等状态全部保留。
 
 const FORM_HUMAN := 0
 const FORM_TIGER := 1
@@ -15,8 +15,7 @@ const FORM_INTENTS := [
 
 var _form: int = FORM_HUMAN
 var _form_cursors: Array[int] = [0, 0]
-var _switch_pending: bool = false
-var _warning_active: bool = false
+var _omen_value: int = 2
 
 
 func _init() -> void:
@@ -28,37 +27,42 @@ func on_combat_start(definition: EnemyCombatDefinition = null) -> void:
 	super(definition)
 	_form = FORM_HUMAN
 	_form_cursors = [0, 0]
-	_switch_pending = false
-	_warning_active = false
+	_omen_value = 2
 	intent_names = PackedStringArray(FORM_INTENTS[_form])
 
 
-## 玩家回合开始时预选意图：上一形态执行满 2 个意图后，在这里完成切换再取新形态的意图。
+## 战斗开始时自带「马腹征兆」2 层（Battle 会写进状态栏）。
+func starting_statuses() -> Dictionary:
+	return {"mafu_omen": 2}
+
+
+## 「马腹征兆」归零：在回合结束时切换形态（Battle 负责把征兆重置为 2）。
+func on_status_reached_zero(status_id: String) -> void:
+	if status_id != "mafu_omen":
+		return
+	_form = FORM_TIGER if _form == FORM_HUMAN else FORM_HUMAN
+	intent_names = PackedStringArray(FORM_INTENTS[_form])
+	_omen_value = 2
+
+
 func prepare_enemy_intent(_turn_index: int) -> void:
-	if _switch_pending:
-		_form = FORM_TIGER if _form == FORM_HUMAN else FORM_HUMAN
-		_switch_pending = false
-		_warning_active = false
-		intent_names = PackedStringArray(FORM_INTENTS[_form])
 	var intents: PackedStringArray = PackedStringArray(FORM_INTENTS[_form])
 	var cursor := _form_cursors[_form]
 	_current_intent = intents[cursor % intents.size()]
 	_form_cursors[_form] = cursor + 1
-	# 形态内第 2 个意图：预告下回合切换。
-	if _form_cursors[_form] % 2 == 0:
-		_warning_active = true
-		_switch_pending = true
-	else:
-		_warning_active = false
 
 
-func status_marks(_enemy_state: BattleEnemyState) -> Array:
-	if _warning_active:
-		return [{"id": "mafu_omen", "count": 1}]
-	return []
+func status_marks(enemy_state: BattleEnemyState) -> Array:
+	if enemy_state == null:
+		return []
+	var value := enemy_state.status_bag.value_of("mafu_omen")
+	_omen_value = value
+	if value <= 0:
+		return []
+	return [{"id": "mafu_omen", "count": value}]
 
 
 func intent_suffix() -> String:
-	if _warning_active:
-		return "下回合：褪面现虎" if _form == FORM_HUMAN else "下回合：披面藏形"
+	if _omen_value == 1:
+		return "回合结束：褪面现虎" if _form == FORM_HUMAN else "回合结束：披面藏形"
 	return ""

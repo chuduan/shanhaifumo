@@ -331,6 +331,8 @@ func start(new_role: RoleDefinition,
 
 	role = new_role
 	enemy_states = new_enemy_states
+	for state in enemy_states:
+		_apply_starting_statuses(state)
 	_encounter_active = not enemy_ids.is_empty()
 	_combat_result = CombatResult.NONE
 	pollution = 0
@@ -1334,6 +1336,7 @@ func _enemy_turn_end() -> void:
 			_log("%s 的「无实体」减少 1 层（剩余 %d 层）。" % [
 				enemy.behavior.get_display_name(), enemy.intangible])
 		if enemy.is_alive():
+			_tick_omen_status(enemy)
 			enemy.behavior.on_enemy_turn_end(round_number)
 	enemy_states_changed.emit()
 	_log("敌人回合 · 回合结束。")
@@ -2595,6 +2598,33 @@ func _tick_hidden_dragon_attack() -> void:
 		enemy_states_changed.emit()
 
 
+## 战斗开始时把敌人行为脚本自带的状态写进状态栏。
+func _apply_starting_statuses(state: BattleEnemyState) -> void:
+	if state == null or state.behavior == null:
+		return
+	var start := state.behavior.starting_statuses()
+	for status_id in start:
+		var value := int(start[status_id])
+		if value > 0:
+			state.status_bag.set_value(status_id, value, 0, STATUS_CATALOG.find(status_id))
+
+
+## 「征兆类」状态在敌人回合结束时递减；归零时触发行为回调并重置为 2。
+func _tick_omen_status(enemy: BattleEnemyState) -> void:
+	if enemy == null or enemy.behavior == null:
+		return
+	var omen := enemy.status_bag.value_of("mafu_omen")
+	if omen <= 0:
+		return
+	var next_value := omen - 1
+	enemy.status_bag.set_value("mafu_omen", next_value, 0, STATUS_CATALOG.find("mafu_omen"))
+	if next_value > 0:
+		return
+	enemy.behavior.on_status_reached_zero("mafu_omen")
+	enemy.status_bag.set_value("mafu_omen", 2, 0, STATUS_CATALOG.find("mafu_omen"))
+	_log("%s 的「马腹征兆」归零：变换形态。" % enemy.behavior.get_display_name())
+
+
 func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) -> void:
 	var enemy := enemy_state(index)
 	if enemy == null or not enemy.is_alive():
@@ -2750,6 +2780,7 @@ func summon_enemy(enemy_id: String, limit: int = 4, owner_index: int = -1) -> bo
 	summoned_state.heads = behavior.starting_heads()
 	summoned_state.intangible = behavior.starting_intangible()
 	summoned_state.summon_owner = owner_index
+	_apply_starting_statuses(summoned_state)
 	enemy_states.append(summoned_state)
 	enemy_states_changed.emit()
 	_log("%s 召唤了 1 只同类（场上 %d 只）。" % [

@@ -6,8 +6,8 @@ extends SceneTree
 
 const CATALOG_PATH := "res://data/status_catalog.tres"
 const SETTINGS_PATH := "res://data/in_game_settings.tres"
-const EXPECTED_TOTAL := 44
-const EXPECTED_SPECIAL := 7
+const EXPECTED_TOTAL := 46
+const EXPECTED_SPECIAL := 9
 
 
 func _initialize() -> void:
@@ -44,6 +44,8 @@ func _initialize() -> void:
 	assert(catalog.find("shield") != null, "应能按 id 取到「护盾」")
 	assert(catalog.find("eternal_shield") != null, "应能按 id 取到「永恒护盾」")
 	assert(catalog.find("eternal_shield").is_special == false, "永恒护盾不是特殊状态")
+	assert(catalog.find("downed").is_special, "倒地是特殊状态")
+	assert(catalog.find("mafu_omen").is_special, "马腹征兆是特殊状态")
 	assert(catalog.find("shield").is_special == false, "护盾不是特殊状态")
 	assert(catalog.find("not_exists") == null, "找不到的 id 应返回 null")
 

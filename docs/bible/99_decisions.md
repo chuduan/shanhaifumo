@@ -1271,3 +1271,9 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`data/status_catalog.tres`、`scripts/battle.gd`（护盾与永恒护盾别名）、`tests/status_catalog_smoke.gd`。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 - **遗留：**敌人护盾仍为 `BattleEnemyState.shield` 字段（到期规则与多阶段 BOSS 的护盾结算绑定），暂未迁入 bag；永恒护盾暂复用护盾图标，后续可单独出图标。
 
+## 决策 #169 — 2026-11-12
+
+- **决策内容：**(1) `docs/setting/states.md` 增删：新增 **永恒护盾**、**倒地**、**马腹征兆** 三条；删除 **污染值**、**眩晕**（按用户裁决：污染值不是状态、眩晕改为敌人意图）。(2) 词条表同步 44 → **46 条**（新增 `downed`、`mafu_omen`，均标特殊；`eternal_shield` 文案改为「消耗伤害时优先于普通护盾被扣减」），特殊状态 7 → **9 条**。(3) **马腹改为状态驱动**：移除行为脚本里的 `_switch_pending / _warning_active` 与「下一回合开始切换」逻辑；新增 `EnemyBehavior.starting_statuses()` / `on_status_reached_zero()` 钩子，战斗开始时写入「马腹征兆 = 2」；**敌人回合结束时**征兆 -1，归零时在回合结束时切换形态并重置为 2（力量/护盾等状态保留）；征兆数值进 `StatusBag`，HUD 经 `status_marks()` 从状态栏读取显示。
+- **理由：**用户要求把「永恒护盾 / 倒地 / 马腹征兆」做成正式状态词条、删掉污染值与眩晕；并指出马腹原设计（回合开始变身 + 隐藏开关）应改成状态驱动、变身改到回合结束。
+- **影响：**`docs/setting/states.md`、`data/status_catalog.tres`、`tests/status_catalog_smoke.gd`（46/9）、`scripts/enemy_behavior.gd`（两钩子）、`scripts/battle.gd`（初始状态写入、征兆回合结束递减与重置）、`enemies/mafu.gd`（状态驱动重写）、`docs/bible/02_entities.md`。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**（`enemy_combat` 的马腹时序断言仍通过：两次敌人回合结束后变为虎身）。
+
