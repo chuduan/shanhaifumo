@@ -1241,3 +1241,11 @@
 - **理由：**按决策 #162 的四步迁移；敌我两侧共用同一套 StatusBag 语义，后续 UI 才能统一按 entries 展示（不可叠加显示多条）。
 - **影响：**scripts/status_bag.gd（set_turns）、scripts/battle_enemy_state.gd（状态栏与别名属性）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 
+## 决策 #165 — 2026-11-12
+
+- **决策内容：**状态栏重构第 4 步（迁移部分）——玩家侧剩余状态迁入 StatusBag：player_weak_turns（虚弱）、player_fragile（脆弱）、player_action_limit_pending（眴目）、player_damage_reduction_*（卸力）、player_attribute_buff_*（万炁归元）、stored_blood（存血）、yellow_robe_turns（黄裳）、water_mirror_turns（水镜）、shenming_layers（申命）、hidden_dragon_guard_percent（潜龙·守）、	hunder_count_turns（惊雷启蛰·计数）全部改为 bag 别名（数值进 value，回合数进 turns）。至此玩家与敌人的非特殊状态都由 StatusBag 承载、按词条 stackable 决定合并或并列。
+- **理由：**完成决策 #162 的迁移主体，为 UI「按 entries 显示多条不可叠加状态」铺路。
+- **影响：**scripts/battle.gd（玩家别名属性）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**状态栏 UI 仍按旧的固定图标清单刷新，尚未改成遍历 player_status_bag.entries / status_bag.entries（不可叠加状态的分条展示要在这一步之后做）；echo_damage_percent、enemy_change_trigger_*、
+eflect_turns 三个旧接口遗留字段待清理。
+

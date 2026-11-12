@@ -109,13 +109,17 @@ var player_labor: int:
 	get: return player_status_bag.value_of("labor")
 	set(value): _set_player_status("labor", value)
 ## 玩家虚弱剩余的玩家回合数。
-var player_weak_turns: int = 0
+var player_weak_turns: int:
+	get: return player_status_bag.value_of("weak")
+	set(value): _set_player_status("weak", value)
 ## 玩家流血层数，在玩家回合结算阶段按层数增加污染。
 var player_bleed: int:
 	get: return player_status_bag.value_of("bleed")
 	set(value): _set_player_status("bleed", value)
 ## 待生效的眴目：敌人行动施加，下一个玩家回合开始时把「能量枯竭」压到该值。
-var player_action_limit_pending: int = 0
+var player_action_limit_pending: int:
+	get: return player_status_bag.value_of("dazzle")
+	set(value): _set_player_status("dazzle", value)
 ## 「中毒」层数（三足鳖、相繇、玄蛇等）：玩家回合开始受到「层数」点伤害（按污染值结算），
 ## 然后层数 -1；不触发「玩家实际受伤」类效果。
 var player_poison: int:
@@ -134,7 +138,9 @@ var player_fear: bool:
 	get: return player_status_bag.has("fear")
 	set(value): _set_player_status("fear", 1 if value else 0)
 ## 「脆弱」层数（蜚「死草之域」、钦䲹死后的大兵）：玩家获得的护盾量 -50%，每回合结束 -1 层。
-var player_fragile: int = 0
+var player_fragile: int:
+	get: return player_status_bag.value_of("fragile")
+	set(value): _set_player_status("fragile", value)
 ## 「灼烧」层数（鼓「旱魃吐息」、鼓死后的大旱）：玩家回合结束受到「层数」点伤害（按污染值结算），
 ## 然后层数 -1。
 var player_burn: int:
@@ -155,9 +161,13 @@ var player_shield: int = 0
 ## 战场风压档位：0 微风 / 1 劲风 / 2 狂风（山挥专属，山挥死亡后清除）。
 var wind_pressure: int = 0
 ## 玩家伤害减免比例，在下一玩家回合开始时清除。
-var player_damage_reduction_percent: int = 0
+var player_damage_reduction_percent: int:
+	get: return player_status_bag.value_of("damage_reduction")
+	set(value): _set_player_status("damage_reduction", value)
 ## 玩家造成伤害与获得护盾的增幅，在下一玩家回合开始时清除。
-var player_attribute_buff_percent: int = 0
+var player_attribute_buff_percent: int:
+	get: return player_status_bag.value_of("attribute_buff")
+	set(value): _set_player_status("attribute_buff", value)
 
 # ---- 无极专属（决策 #112 / #114）----
 ## 「阴阳」标记：0 = 阳（每关开局），1 = 阴。打出注入阴 / 阳能量的卡后改变。
@@ -177,12 +187,16 @@ var earth_metal_turns: int = 0
 ## 「金生水」剩余回合数：>0 时受到的伤害 -5%（同上，层数 = 持续回合数）。
 var metal_water_turns: int = 0
 ## 存血：坤·黄裳记录的本回合损失的生命值。
-var stored_blood: int = 0
+var stored_blood: int:
+	get: return player_status_bag.value_of("stored_blood")
+	set(value): _set_player_status("stored_blood", value)
 var _storing_blood: bool = false
 ## 跨回合保留的那部分护盾：玩家回合开始清盾时它会留下（决策 #112）。
 var retained_shield: int = 0
 ## 「伤害减免」剩余回合数；>0 时不在玩家回合开始清除。
-var player_damage_reduction_turns: int = 0
+var player_damage_reduction_turns: int:
+	get: return player_status_bag.turns_of("damage_reduction")
+	set(value): player_status_bag.set_turns("damage_reduction", value)
 ## 巽·申命：下一张卡额外打出一次；额外那一次会「附带」这么多点阴。
 var extra_cast_pending: bool = false
 var extra_cast_yin_bonus: int = 0
@@ -197,17 +211,27 @@ var echo_damage_percent: int = 0
 var enemy_change_trigger_percent: int = 0
 var enemy_change_trigger_turns: int = 0
 ## 「惊雷启蛰·计数」剩余回合；归零时移除所有敌人的惊雷启蛰。
-var thunder_count_turns: int = 0
+var thunder_count_turns: int:
+	get: return player_status_bag.value_of("thunder_count")
+	set(value): _set_player_status("thunder_count", value)
 ## 坎·水镜：本回合受到伤害时对来源反伤（0 = 没有）。
 var reflect_turns: int = 0
 ## 黄裳：剩余回合内「受到的污染值」转为存血。
-var yellow_robe_turns: int = 0
+var yellow_robe_turns: int:
+	get: return player_status_bag.value_of("huangshang")
+	set(value): _set_player_status("huangshang", value)
 ## 水镜：剩余回合内损失护盾时反击来源。
-var water_mirror_turns: int = 0
+var water_mirror_turns: int:
+	get: return player_status_bag.value_of("water_mirror")
+	set(value): _set_player_status("water_mirror", value)
 ## 申命：还能让几张打出的卡额外打一次。
-var shenming_layers: int = 0
+var shenming_layers: int:
+	get: return player_status_bag.value_of("shenming")
+	set(value): _set_player_status("shenming", value)
 ## 潜龙·守：本轮受伤的 X% 转化为所有敌人的潜龙·攻。
-var hidden_dragon_guard_percent: int = 0
+var hidden_dragon_guard_percent: int:
+	get: return player_status_bag.value_of("hidden_dragon_guard")
+	set(value): _set_player_status("hidden_dragon_guard", value)
 
 ## 内部：防止「惊雷启蛰」在它自己造成的伤害里无限递归。
 var _triggering_enemy_change: bool = false
@@ -218,7 +242,9 @@ var _cast_bonus_percent: int = 0
 ## 上一张带五行标记的卡的五行（「道合五行」用）；0 = 还没有。
 var last_card_element: int = 0
 ## 玩家属性增幅的剩余回合数；>0 时不在玩家回合开始清除（「生金」用，万炁归元仍是 0）。
-var player_attribute_buff_turns: int = 0
+var player_attribute_buff_turns: int:
+	get: return player_status_bag.turns_of("attribute_buff")
+	set(value): player_status_bag.set_turns("attribute_buff", value)
 ## 下个玩家回合开始时获得的炁。
 var pending_energy: int = 0
 ## 鹿蜀奇遇带来的力量（跨战斗保留至本关结束）与荆棘（本场战斗）。
