@@ -7,3 +7,8 @@ extends EnemyBehavior
 func _init() -> void:
 	display_name = "山挥"
 	intent_names = ["wind_gather", "stone_volley", "grin_hurl", "wind_lull"]
+
+
+## 开局获得「风压·微风」，之后由意图切换档位。
+func starting_statuses() -> Dictionary:
+	return {"wind_breeze": 1}

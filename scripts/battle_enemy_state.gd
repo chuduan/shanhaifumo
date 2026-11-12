@@ -71,15 +71,21 @@ var stat_decay_turns: int = 0
 ## 「斗志」层数（凫徯「见则有兵」）：每个敌人回合开始时转化为等量「力量」，自身不再增长。
 var morale: int = 0
 ## 「九首」层数（相繇「九首」）：不承担生命功能，砍掉一头 -1；同时决定多段意图的段数。
-var heads: int = 0
+var heads: int:
+	get: return status_bag.value_of("jiu_shou")
+	set(value): _set_status_value("jiu_shou", value)
 ## 当前这一头已经累计承受的实际伤害，砍掉一头后归零。
-var head_damage: int = 0
+var head_damage: int:
+	get: return status_bag.value_of("duan_shou")
+	set(value): _set_status_value("duan_shou", value)
 ## 召唤者的下标（-1 表示不是召唤物）：用于「每只天犬最多拥有 1 只兵犬」这类按召唤者计数。
 var summon_owner: int = -1
 ## 「敏捷」层数（鼓 / 钦䲹「兵戈号令」）：每层使该敌人生成护盾时直接 +2，优先于百分比增减，上限 6 层。
 var agility: int = 0
 ## 「无实体」层数（诸怀「三障护体」）：受到的任何伤害每段都变为 1 点；器官全部清空时整体移除。
-var intangible: int = 0
+var intangible: int:
+	get: return status_bag.value_of("intangible")
+	set(value): _set_status_value("intangible", value)
 ## 多阶段 BOSS 的当前阶段下标（0 = 第一阶段）；单阶段敌人恒为 0。
 var stage: int = 0
 ## 各阶段独立生命上限（九尾狐 60 / 80 / 100）；为空表示单阶段，用 `definition.max_health`。

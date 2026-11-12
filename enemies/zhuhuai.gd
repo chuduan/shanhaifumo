@@ -9,8 +9,8 @@ func _init() -> void:
 	intent_names = ["bull_ram", "goose_call", "bull_stomp"]
 
 
-func starting_intangible() -> int:
-	return combat_definition.passive_value if combat_definition != null else 0
+func starting_statuses() -> Dictionary:
+	return {"intangible": combat_definition.passive_value if combat_definition != null else 0}
 
 
 func hold_intent_when_stunned() -> bool:

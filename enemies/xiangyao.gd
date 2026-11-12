@@ -17,10 +17,13 @@ func _init() -> void:
 		"nine_head_siege", "bitter_marsh_spit", "nine_head_fury", "coil_charge"])
 
 
-func starting_heads() -> int:
+func starting_statuses() -> Dictionary:
 	if combat_definition == null:
-		return 0
-	return combat_definition.passive_value
+		return {}
+	return {
+		"jiu_shou": combat_definition.passive_value,
+		"jiu_shou_kusawa": combat_definition.passive_player_poison,
+	}
 
 
 func damage_bonus(intent_name: String, enemy_state: BattleEnemyState) -> int:

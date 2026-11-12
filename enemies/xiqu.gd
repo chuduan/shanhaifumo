@@ -13,10 +13,8 @@ func _init() -> void:
 
 
 ## 战斗开始时获得的覆甲层数（数值在 `data/enemies/xiqu.tres` 的 `passive_value`）。
-func starting_armor() -> int:
-	if combat_definition == null:
-		return 0
-	return combat_definition.passive_value
+func starting_statuses() -> Dictionary:
+	return {"armor": combat_definition.passive_value if combat_definition != null else 0}
 
 
 func adjust_intent(intent_name: String, enemy_state: BattleEnemyState,

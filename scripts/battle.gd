@@ -331,8 +331,6 @@ func start(new_role: RoleDefinition,
 
 	role = new_role
 	enemy_states = new_enemy_states
-	for state in enemy_states:
-		_apply_starting_statuses(state)
 	_encounter_active = not enemy_ids.is_empty()
 	_combat_result = CombatResult.NONE
 	pollution = 0
@@ -419,10 +417,8 @@ func start(new_role: RoleDefinition,
 		energy = starting_energy_override
 	for enemy_state in enemy_states:
 		enemy_state.behavior.on_combat_start(enemy_state.definition)
-		enemy_state.armor = enemy_state.behavior.starting_armor()
+		_apply_starting_statuses(enemy_state)
 		enemy_state.morale = enemy_state.behavior.starting_morale()
-		enemy_state.heads = enemy_state.behavior.starting_heads()
-		enemy_state.intangible = enemy_state.behavior.starting_intangible()
 		if enemy_state.definition.starting_labor_gain > 0:
 			_gain_labor(enemy_state.definition.starting_labor_gain)
 	enemy_states_changed.emit()
@@ -1210,12 +1206,13 @@ func _enemy_turn_start() -> void:
 					_log("%s 获得 %d 层力量（当前 %d 层）。" % [
 						enemy.behavior.get_display_name(),
 						enemy.strength - strength_before, enemy.strength])
-				if enemy.definition.passive_player_poison > 0:
-					player_poison += enemy.definition.passive_player_poison
+				var bitter_layers := enemy.status_bag.value_of("jiu_shou_kusawa")
+				if bitter_layers > 0:
+					player_poison += bitter_layers
 					player_status_changed.emit()
 					_log("%s 使玩家获得 %d 层中毒（当前 %d 层）。" % [
 						enemy.behavior.get_display_name(),
-						enemy.definition.passive_player_poison, player_poison])
+						bitter_layers, player_poison])
 		# 大旱 / 大兵：鼓、钦䲹死后留下的战场减益，每个敌人回合开始时施加。
 		if battlefield_burn_per_turn > 0:
 			player_burn += battlefield_burn_per_turn
@@ -2775,10 +2772,7 @@ func summon_enemy(enemy_id: String, limit: int = 4, owner_index: int = -1) -> bo
 		return false
 	behavior.on_combat_start(definition)
 	var summoned_state := BattleEnemyState.new(behavior, definition)
-	summoned_state.armor = behavior.starting_armor()
 	summoned_state.morale = behavior.starting_morale()
-	summoned_state.heads = behavior.starting_heads()
-	summoned_state.intangible = behavior.starting_intangible()
 	summoned_state.summon_owner = owner_index
 	_apply_starting_statuses(summoned_state)
 	enemy_states.append(summoned_state)
@@ -2821,6 +2815,7 @@ func _set_wind_pressure(value: int) -> void:
 	if value == wind_pressure:
 		return
 	wind_pressure = value
+	_sync_wind_status(value)
 	_log("风压切换为「%s」。" % WIND_PRESSURE_NAMES[wind_pressure])
 	player_status_changed.emit()
 	enemy_states_changed.emit()
@@ -2833,6 +2828,7 @@ func _clear_wind_pressure_if_no_source() -> void:
 			return
 	if wind_pressure != 0:
 		wind_pressure = 0
+		_sync_wind_status(0)
 		_log("山挥倒下，风压消散。")
 		player_status_changed.emit()
 		enemy_states_changed.emit()
@@ -2900,6 +2896,22 @@ func _clear_one_enemy_negative(enemy: BattleEnemyState) -> void:
 
 
 ## 相繇「九首」：累计对当前头造成的实际伤害，达到阈值就砍下一头（段数与伤害随之下降）。
+## 把风压档位同步成山挥状态栏里的三个状态之一（0 = 清除）。
+func _sync_wind_status(value: int) -> void:
+	var wind_ids := ["wind_breeze", "wind_strong", "wind_gale"]
+	for enemy in enemy_states:
+		if enemy == null or enemy.behavior == null:
+			continue
+		if enemy.behavior.get_enemy_id() != "shanhui":
+			continue
+		for wind_id in wind_ids:
+			enemy.status_bag.remove(wind_id, 1 << 20)
+		if value > 0:
+			var index := clampi(value - 1, 0, wind_ids.size() - 1)
+			enemy.status_bag.add(STATUS_CATALOG.find(wind_ids[index]), 1)
+		break
+
+
 func _accumulate_enemy_heads(enemy: BattleEnemyState, health_loss: int) -> void:
 	if enemy.heads <= 0 or health_loss <= 0:
 		return
@@ -2912,7 +2924,7 @@ func _accumulate_enemy_heads(enemy: BattleEnemyState, health_loss: int) -> void:
 		var threshold := maxi(thresholds[index], 1)
 		if enemy.head_damage < threshold:
 			break
-		enemy.head_damage -= threshold
+		enemy.head_damage = 0
 		enemy.heads -= 1
 		_log("%s 被砍下一头（剩余 %d 头）。" % [
 			enemy.behavior.get_display_name(), enemy.heads])

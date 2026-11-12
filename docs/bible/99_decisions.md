@@ -1284,3 +1284,9 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`docs/setting/states.md`、`data/status_catalog.tres`（词条 46 → **51 条**，特殊 9 → **13 条**）、`assets/textures/state/wind_breeze|wind_strong|wind_gale.svg`、`data/in_game_settings.tres`（状态图标 49 → 52）、`scripts/in_game.gd`（风压档位→图标映射）、`tests/status_catalog_smoke.gd`（51/13）、`tests/combat_indicators_smoke.gd`（52）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 - **遗留：**第一批的**运行时迁移尚未做**——`无实体`、`覆甲`（犀渠开局层数）、`风压`（山挥档位）、`九首`（相繇剩余头数）目前仍是字段/专用逻辑，尚未写入 `StatusBag`；`断首` 的伤害累积、`九首苦泽` 的回合开始加毒也未接运行时。下一步按清单第一批逐项迁移。
 
+## 决策 #171 — 2026-11-12
+
+- **决策内容：**敌人被动状态化第一批的**运行时迁移**完成，对应敌人的逻辑统一改为「**开局获得对应状态**」：(1) `无实体`：`BattleEnemyState.intangible` → bag 词条别名，诸怀改为 `starting_statuses({"intangible": passive_value})`；(2) `覆甲`：犀渠改为 `starting_statuses({"armor": passive_value})`，删除 `starting_armor()` 覆写；(3) `风压`：山挥开局获得「风压·微风」，档位变化时 `_sync_wind_status()` 把 bag 里的 wind_* 条目换成对应档位，倒下时清空；HUD 改为直接读状态栏条目显示（不显示数字）；(4) `九首 / 断首 / 九首苦泽`：`heads` → bag `jiu_shou`、`head_damage` → bag `duan_shou`；相繇开局获得九首 9 层与九首苦泽（`passive_player_poison` 层）；`断首` 累积伤害，达到阈值（4/6/8/10/12/12/12/12/12）时**计数归零并减少一层九首**；九首苦泽在敌人回合开始按状态层数给玩家中毒。
+- **理由：**用户要求把第一批状态迁移进状态栏，并让对应敌人的行为统一为「开局获得状态」，不再用专用字段/覆写钩子。
+- **影响：**`scripts/battle_enemy_state.gd`（三个字段改 bag 别名）、`scripts/battle.gd`（开局状态写入时机、风压同步、断首阈值归零、九首苦泽读状态栏）、`enemies/zhuhuai.gd` / `xiqu.gd` / `xiangyao.gd` / `shanhui.gd`（`starting_statuses()`）、`scripts/in_game.gd`（风压按状态栏显示）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**（犀渠开局覆甲 5 层、相繇九首、山挥风压、诸怀无实体相关断言均通过）。
+
