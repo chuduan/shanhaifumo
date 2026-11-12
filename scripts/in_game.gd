@@ -434,6 +434,31 @@ func _refresh_enemy_health_bar(enemy: Control, enemy_state: BattleEnemyState) ->
 			bar.position.y + bar.size.y + in_game_settings.enemy_status_vertical_gap)
 
 
+## 状态栏显示（决策 #162）：可叠加状态合并成一行；不可叠加状态若有多条，
+## 就把原本合并的那一行拆成多行，各显示各自的数字。
+func _apply_stack_display(active: Array[Dictionary], bag: StatusBag) -> void:
+	if bag == null:
+		return
+	var groups := {}
+	for entry in bag.entries:
+		if entry == null or entry.definition == null or entry.value <= 0:
+			continue
+		if entry.definition.stackable or entry.definition.icon_id == "":
+			continue
+		if not groups.has(entry.definition.icon_id):
+			groups[entry.definition.icon_id] = []
+		groups[entry.definition.icon_id].append(entry.value)
+	for icon_id in groups:
+		var values: Array = groups[icon_id]
+		if values.size() <= 1:
+			continue
+		for index in range(active.size() - 1, -1, -1):
+			if active[index].get("id", "") == icon_id:
+				active.remove_at(index)
+		for value in values:
+			active.append({"id": icon_id, "count": value})
+
+
 func _refresh_enemy_status_icons(enemy: Control, enemy_state: BattleEnemyState) -> void:
 	var status_icons := enemy.get_node_or_null("StatusIcons") as Control
 	if status_icons == null:
@@ -473,6 +498,8 @@ func _refresh_enemy_status_icons(enemy: Control, enemy_state: BattleEnemyState) 
 	var intent_action := _battle.enemy_intent_action(enemy_index) if _battle != null else null
 	if intent_action != null and intent_action.skip_action:
 		active.append({"id": "stun", "count": 1})
+	_apply_stack_display(active, enemy_state.status_bag)
+	_apply_stack_display(active, _battle.player_status_bag)
 	_refresh_indicator_row(status_icons, in_game_settings.status_icon_definitions,
 		active, in_game_settings.status_icon_size, in_game_settings.status_icon_gap,
 		in_game_settings.status_count_font_size)

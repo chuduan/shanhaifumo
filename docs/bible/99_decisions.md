@@ -1249,3 +1249,11 @@
 - **遗留：**状态栏 UI 仍按旧的固定图标清单刷新，尚未改成遍历 player_status_bag.entries / status_bag.entries（不可叠加状态的分条展示要在这一步之后做）；echo_damage_percent、enemy_change_trigger_*、
 eflect_turns 三个旧接口遗留字段待清理。
 
+## 决策 #166 — 2026-11-12
+
+- **决策内容：**状态栏显示按 StatusBag 条目化收尾：HUD 的状态图标先在原有字段清单上拼出列表，再由 _apply_stack_display(active, bag) 处理——**可叠加状态保持一行（数值已合并）**；**不可叠加状态若有多条**则把合并行拆成多行、每行显示各自数字。玩家与敌人两侧都套用。
+- **理由：**决策 #162 要求「不可叠加状态在状态栏显示两个、数字各显示各的」；在不重写整套 HUD 图标逻辑的前提下，用「展开多行」实现该表现，风险最小。
+- **影响：**scripts/in_game.gd（_apply_stack_display 与两处调用）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**（含 in_game、combat_indicators、enemy_combat）。
+- **遗留：**echo_damage_percent、enemy_change_trigger_*、
+eflect_turns 三个旧接口字段尚未清理；阴阳/五行 标记与 进度 仍走各自字段（未进 bag）。
+
