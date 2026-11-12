@@ -1264,3 +1264,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **理由：**清理三接口改造后残留的旧字段与死代码；标记类状态与进度也统一进状态栏，避免两套存储。
 - **影响：**scripts/battle.gd。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 
+## 决策 #168 — 2026-11-12
+
+- **决策内容：**护盾统一进状态栏，并把「保留护盾」正式命名为**「永恒护盾」**：(1) `player_shield` 改为 bag 词条 `shield` 的别名；(2) `retained_shield` 改名为 `eternal_shield` 词条并迁入 bag（显示名「永恒护盾」，非特殊状态，图标暂复用护盾图标），旧字段 `retained_shield` 退化为 bag 别名，代码里原「保留护盾」语义不变（不会被回合开始清除、优先消耗）；(3) 词条表 43 → **44 条**，`status_catalog_smoke` 增加「永恒护盾」断言。
+- **理由：**用户要求把护盾/保留护盾也统一进 bag，并把保留护盾改名为永恒护盾，避免两套存储。
+- **影响：**`data/status_catalog.tres`、`scripts/battle.gd`（护盾与永恒护盾别名）、`tests/status_catalog_smoke.gd`。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**敌人护盾仍为 `BattleEnemyState.shield` 字段（到期规则与多阶段 BOSS 的护盾结算绑定），暂未迁入 bag；永恒护盾暂复用护盾图标，后续可单独出图标。
+

@@ -157,7 +157,9 @@ var battlefield_fragile_per_turn: int = 0
 ## 上一个玩家回合是否处于恐惧（朱獳「自詨」在敌人行动时判定）。
 var player_feared_last_turn: bool = false
 ## 玩家护盾值，在下一玩家回合开始时清除。
-var player_shield: int = 0
+var player_shield: int:
+	get: return player_status_bag.value_of("shield")
+	set(value): _set_player_status("shield", value)
 ## 战场风压档位：0 微风 / 1 劲风 / 2 狂风（山挥专属，山挥死亡后清除）。
 var wind_pressure: int = 0
 ## 玩家伤害减免比例，在下一玩家回合开始时清除。
@@ -196,7 +198,9 @@ var stored_blood: int:
 	set(value): _set_player_status("stored_blood", value)
 var _storing_blood: bool = false
 ## 跨回合保留的那部分护盾：玩家回合开始清盾时它会留下（决策 #112）。
-var retained_shield: int = 0
+var retained_shield: int:
+	get: return player_status_bag.value_of("eternal_shield")
+	set(value): _set_player_status("eternal_shield", value)
 ## 「伤害减免」剩余回合数；>0 时不在玩家回合开始清除。
 var player_damage_reduction_turns: int:
 	get: return player_status_bag.turns_of("damage_reduction")
