@@ -47,13 +47,47 @@ var heads: int = 0
 var head_damage: int = 0
 ## 召唤者的下标（-1 表示不是召唤物）：用于「每只天犬最多拥有 1 只兵犬」这类按召唤者计数。
 var summon_owner: int = -1
+## 「敏捷」层数（鼓 / 钦䲹「兵戈号令」）：每层使该敌人生成护盾时直接 +2，优先于百分比增减，上限 6 层。
+var agility: int = 0
+## 「无实体」层数（诸怀「三障护体」）：受到的任何伤害每段都变为 1 点；器官全部清空时整体移除。
+var intangible: int = 0
+## 多阶段 BOSS 的当前阶段下标（0 = 第一阶段）；单阶段敌人恒为 0。
+var stage: int = 0
+## 各阶段独立生命上限（九尾狐 60 / 80 / 100）；为空表示单阶段，用 `definition.max_health`。
+var stage_healths: PackedInt32Array = PackedInt32Array()
+## 当前阶段血量归零、等待重生的「倒地」状态：
+## 倒地期间不行动、不可被选为目标、也不能被施加任何状态。
+var stage_down: bool = false
 
 
 func _init(new_behavior: EnemyBehavior, new_definition: EnemyCombatDefinition) -> void:
 	behavior = new_behavior
 	definition = new_definition
-	health = definition.max_health
+	stage_healths = new_definition.stage_healths
+	health = current_max_health()
 
 
 func is_alive() -> bool:
 	return health > 0
+
+
+## 本阶段的生命上限；单阶段敌人就是 `max_health`。
+func current_max_health() -> int:
+	if stage >= 0 and stage < stage_healths.size():
+		return stage_healths[stage]
+	return definition.max_health
+
+
+## 阶段总数；没有配置阶段生命时为 1。
+func stage_count() -> int:
+	return maxi(stage_healths.size(), 1)
+
+
+## 倒地等待重生。
+func is_downed() -> bool:
+	return stage_down
+
+
+## 是否仍算「在战斗中」：倒地但未进入最后阶段的敌人还没被击败。
+func is_in_combat() -> bool:
+	return is_alive() or stage_down

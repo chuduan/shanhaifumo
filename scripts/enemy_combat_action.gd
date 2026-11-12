@@ -71,3 +71,15 @@ var shield_expiry: int = ShieldExpiry.NONE
 @export var clear_self_negative: bool = false
 ## 行动时给自身叠加的「斗志」层数（凫徯「战意昂」）。
 @export var self_morale_gain: int = 0
+## 行动时对玩家施加的「脆弱」层数（蜚「死草之域」、钦䲹死后的大兵）。
+@export var player_fragile_gain: int = 0
+## 行动时对玩家施加的「灼烧」层数（鼓「旱魃吐息」、鼓死后的大旱）。
+@export var player_burn_gain: int = 0
+## 行动时给自身叠加的「敏捷」层数（钦䲹「兵戈号令」）。
+@export var self_agility_gain: int = 0
+## 行动时给场上其他敌人（不含自己）叠加的「敏捷」层数（钦䲹「兵戈号令」给鼓）。
+@export var ally_agility_gain: int = 0
+## 行动时给场上其他敌人（不含自己）叠加的「力量」层数（诸怀彘耳「彘耳听声」给本体）。
+@export var ally_strength_gain: int = 0
+## 行动时切换「绝境场地」（蜚「独眼换域」）：按 竭水 → 死草 → 大疫 循环。
+@export var field_shift: bool = false

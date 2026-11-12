@@ -250,7 +250,7 @@ func finish_battle() -> void:
 			push_error("无法返回地图界面：%s（错误 %d）" % [MAP_SCENE, error])
 		return
 	if session != null and session.has_current_encounter() \
-			and session.current_stage_number() == _completed_stage_number + 1:
+			and session.current_stage_number() > _completed_stage_number:
 		start_battle(_current_role, session.current_enemy_ids())
 		return
 	var missing_stage_number := _completed_stage_number + 1
@@ -319,8 +319,9 @@ func _refresh_enemy_displays() -> void:
 			break
 		var enemy_state := _enemy_states[index]
 		var enemy := _enemies.get_child(index) as Control
-		enemy.visible = enemy_state.is_alive()
-		enemy.mouse_filter = Control.MOUSE_FILTER_STOP if enemy_state.is_alive() \
+		var interactable := enemy_state.is_alive()
+		enemy.visible = interactable or enemy_state.is_downed()
+		enemy.mouse_filter = Control.MOUSE_FILTER_STOP if interactable \
 			else Control.MOUSE_FILTER_IGNORE
 		_refresh_enemy_health_bar(enemy, enemy_state)
 		_refresh_enemy_status_icons(enemy, enemy_state)
@@ -418,7 +419,7 @@ func _refresh_enemy_health_bar(enemy: Control, enemy_state: BattleEnemyState) ->
 	var value_label := bar.get_node_or_null("Value") as Label
 	if fill == null or value_label == null:
 		return
-	var max_health := enemy_state.definition.max_health
+	var max_health := enemy_state.current_max_health()
 	if max_health <= 0:
 		push_error("敌人最大生命值必须大于 0：%s" % enemy_state.behavior.get_enemy_id())
 		return
@@ -438,6 +439,13 @@ func _refresh_enemy_status_icons(enemy: Control, enemy_state: BattleEnemyState) 
 	if status_icons == null:
 		return
 	var active: Array[Dictionary] = []
+	if enemy_state.is_downed():
+		# 多阶段 BOSS 倒地：显示「倒地」，倒地期间其余状态都已清空。
+		active.append({"id": "downed", "count": 1})
+		_refresh_indicator_row(status_icons, in_game_settings.status_icon_definitions,
+			active, in_game_settings.status_icon_size, in_game_settings.status_icon_gap,
+			in_game_settings.status_count_font_size)
+		return
 	if enemy_state.shield > 0:
 		active.append({"id": "shield", "count": enemy_state.shield})
 	if enemy_state.bleed > 0:
@@ -554,6 +562,10 @@ func _refresh_player_status_icons() -> void:
 		active.append({"id": "drought", "count": _battle.player_drought})
 	if _battle.player_fear:
 		active.append({"id": "fear", "count": 1})
+	if _battle.player_fragile > 0:
+		active.append({"id": "fragile", "count": _battle.player_fragile})
+	if _battle.player_burn > 0:
+		active.append({"id": "burn", "count": _battle.player_burn})
 	if _battle.player_shield > 0:
 		active.append({"id": "shield", "count": _battle.player_shield})
 	if _battle.player_strength + _battle.event_strength > 0:
@@ -805,7 +817,8 @@ func _refresh_enemy_health_bar_visibility(mouse_position: Vector2) -> void:
 		var enemy_index := enemy.get_index()
 		if health_bar == null or enemy_index >= _enemy_states.size():
 			continue
-		health_bar.visible = _enemy_states[enemy_index].is_alive() \
+		health_bar.visible = (_enemy_states[enemy_index].is_alive()
+			or _enemy_states[enemy_index].is_downed()) \
 			and (_show_all_enemy_health_bars or enemy == hovered_enemy)
 		if name_label != null:
 			name_label.visible = health_bar.visible
@@ -2070,7 +2083,7 @@ func _on_combat_ended(victory: bool) -> void:
 	elif session != null and session.event_for_stage(_completed_stage_number + 1) != null:
 		call_deferred("_show_event_stage", _completed_stage_number + 1)
 	elif session != null and session.has_current_encounter() \
-			and session.current_stage_number() == _completed_stage_number + 1:
+			and session.current_stage_number() > _completed_stage_number:
 		call_deferred("finish_battle")
 	else:
 		var missing_stage_number := _completed_stage_number + 1

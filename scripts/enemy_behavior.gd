@@ -213,6 +213,27 @@ func override_intent(intent_name: String) -> void:
 	_current_intent = intent_name
 
 
+## 多阶段 BOSS 进入新阶段时调用（重生后、下一个意图预告之前）：
+## 在这里换上该阶段的意图序列并重置游标（九尾狐三阶段各有一套循环）。
+func on_stage_changed(_stage: int) -> void:
+	pass
+
+
+## **战斗开始时**获得的「无实体」层数（诸怀「三障护体」，数值取自 `passive_value`）。
+func starting_intangible() -> int:
+	return 0
+
+
+## 意图预告后面追加的提示文字（马腹「下回合：褪面现虎」这类形态切换预告）。
+func intent_suffix() -> String:
+	return ""
+
+
+## 被眩晕时是否**保持当前意图、不推进游标**（诸怀本体：眩晕结束后从原进度继续）。
+func hold_intent_when_stunned() -> bool:
+	return false
+
+
 ## **玩家回合开始**时调用：返回要施加给玩家的「旱兆」层数（䖺䗤「见则大旱」）。
 func on_player_turn_start() -> int:
 	return 0

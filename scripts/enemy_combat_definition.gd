@@ -25,6 +25,9 @@ enum Tier {
 @export var passive_thresholds: PackedInt32Array = PackedInt32Array()
 ## 每个**敌人回合开始**时施加给玩家的「中毒」层数（相繇「九首苦泽」）。
 @export var passive_player_poison: int = 0
+## 多阶段 BOSS 各阶段独立生命上限（九尾狐 60 / 80 / 100）：
+## 非空时 `max_health` 只作为兜底，战斗实际按本表逐阶段切换。
+@export var stage_healths: PackedInt32Array = PackedInt32Array()
 @export var actions: Array[EnemyCombatAction] = []
 
 

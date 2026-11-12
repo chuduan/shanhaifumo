@@ -44,42 +44,54 @@ func _run_test() -> void:
 	var map_settings := load(MAP_SETTINGS) as MapSettings
 	assert(map_settings != null)
 	var level_one := map_settings.maps[0].level_buttons[0]
-	assert(level_one.encounters.size() == 3, "已配置的前三个阶段")
+	assert(level_one.encounters.size() == 4, "青丘密林配置了阶段 1–3 与阶段 5 的九尾狐")
 	assert(level_one.encounters[0].enemy_ids == PackedStringArray(["changyou", "changyou"]))
 	assert(level_one.encounters[1].enemy_ids == PackedStringArray(["changyou", "huaihuai"]))
 	assert(level_one.encounters[2].stage_number == 3)
 	assert(level_one.encounters[2].enemy_ids == PackedStringArray(["gudiao"]))
+	assert(level_one.encounters[3].stage_number == 5)
+	assert(level_one.encounters[3].enemy_ids == PackedStringArray(["jiuweihu"]))
 
 	var level_two := map_settings.maps[0].level_buttons[1]
 	assert(level_two.display_name == "龙隐竹林")
-	assert(level_two.encounters.size() == 3, "龙隐竹林配置了前三个阶段")
+	assert(level_two.encounters.size() == 4, "龙隐竹林配置了阶段 1–3 与阶段 5 的蜚")
 	assert(level_two.encounters[0].enemy_ids == PackedStringArray(["xieju", "xieju"]))
 	assert(level_two.encounters[1].enemy_ids == PackedStringArray(["xieju", "tiaorong"]))
 	assert(level_two.encounters[2].stage_number == 3)
 	assert(level_two.encounters[2].enemy_ids == PackedStringArray(["zhuru"]))
+	assert(level_two.encounters[3].stage_number == 5)
+	assert(level_two.encounters[3].enemy_ids == PackedStringArray(["fei"]))
 
 	var level_three := map_settings.maps[0].level_buttons[2]
 	assert(level_three.display_name == "枯山荒谷")
-	assert(level_three.encounters.size() == 3, "枯山荒谷配置了前三个阶段")
+	assert(level_three.encounters.size() == 4, "枯山荒谷配置了阶段 1–3 与阶段 5 的马腹")
 	assert(level_three.encounters[0].enemy_ids == PackedStringArray(["sanzubie", "sanzubie"]))
 	assert(level_three.encounters[1].enemy_ids == PackedStringArray(["sanzubie", "feiyu"]))
 	assert(level_three.encounters[2].stage_number == 3)
 	assert(level_three.encounters[2].enemy_ids == PackedStringArray(["xiqu"]))
+	assert(level_three.encounters[3].stage_number == 5)
+	assert(level_three.encounters[3].enemy_ids == PackedStringArray(["mafu"]))
 
 	var level_four := map_settings.maps[0].level_buttons[3]
 	assert(level_four.display_name == "风岩石林")
-	assert(level_four.encounters.size() == 3, "风岩石林配置了前三个阶段")
+	assert(level_four.encounters.size() == 4, "风岩石林配置了阶段 1–3 与阶段 5 的鼓与钦䲹")
 	assert(level_four.encounters[0].enemy_ids == PackedStringArray(["danghu", "danghu"]))
 	assert(level_four.encounters[1].enemy_ids == PackedStringArray(["danghu", "fuxi"]))
 	assert(level_four.encounters[2].enemy_ids == PackedStringArray(["zheng"]))
+	assert(level_four.encounters[3].stage_number == 5)
+	assert(level_four.encounters[3].enemy_ids == PackedStringArray(["gu", "qinpei"]))
 
 	var level_five := map_settings.maps[0].level_buttons[4]
 	assert(level_five.display_name == "泑泽水渊")
-	assert(level_five.encounters.size() == 3, "泑泽水渊配置了前三个阶段")
+	assert(level_five.encounters.size() == 4, "泑泽水渊配置了阶段 1–3 与阶段 5 的诸怀")
 	assert(level_five.encounters[0].enemy_ids == PackedStringArray(["ershu", "ershu"]))
 	assert(level_five.encounters[1].enemy_ids == PackedStringArray(["ershu", "menghuai"]))
 	assert(level_five.encounters[2].stage_number == 3)
 	assert(level_five.encounters[2].enemy_ids == PackedStringArray(["shanhui"]))
+	assert(level_five.encounters[3].stage_number == 5)
+	assert(level_five.encounters[3].enemy_ids == PackedStringArray([
+		"zhuhuai", "zhuhuai_horn", "zhuhuai_eye", "zhuhuai_ear",
+	]))
 
 	var level_six := map_settings.maps[0].level_buttons[5]
 	assert(level_six.display_name == "钟山极境")
@@ -106,8 +118,12 @@ func _run_test() -> void:
 	assert(session.current_stage_number() == 3)
 	assert(session.current_enemy_ids() == PackedStringArray(["gudiao"]))
 	session.record_combat_result(true, 0)
+	assert(session.current_stage_number() == 5,
+		"第三场胜利后跳过阶段 4 的奇遇，直接排到阶段 5 的九尾狐")
+	assert(session.current_enemy_ids() == PackedStringArray(["jiuweihu"]))
+	session.record_combat_result(true, 0)
 	assert(not session.has_current_encounter(),
-		"第三场胜利后已耗尽配置条目，但未完成整关")
+		"阶段 5 胜利后已耗尽配置条目，整关结束")
 	session.clear_level()
 	session.select_level("mountain", level_one)
 	assert(session.starting_energy_for_current_encounter(role.starting_energy) == 3,
@@ -741,6 +757,140 @@ func _run_test() -> void:
 		"nine_head_fury", xiangyao_battle.enemy_state(0)) == 2, "每砍一头暴怒 +2 点")
 	assert(xiangyao_battle.enemy_state(0).behavior.hit_count_bonus(
 		"nine_head_siege", xiangyao_battle.enemy_state(0)) == -1, "每砍一头齐出少 1 段")
+
+	# 九尾狐：三阶段独立血条 + 倒地一回合 + 重生清空状态
+	var jiuweihu_battle := Battle.new()
+	assert(jiuweihu_battle.start(role, PackedStringArray(["jiuweihu"]), -1,
+		TEST_DECK.thunder_deck()))
+	var jiuweihu := jiuweihu_battle.enemy_state(0)
+	assert(jiuweihu.stage_count() == 3, "九尾狐三个阶段")
+	assert(jiuweihu.current_max_health() == 60, "第一阶段 60 点")
+	assert(jiuweihu.behavior.get_intent() == "infant_cry")
+	_end_turn(jiuweihu_battle)
+	assert(jiuweihu_battle.pollution == 0, "婴啼不造成伤害")
+	assert(jiuweihu_battle.player_weak_turns == 1, "婴啼施加 1 层虚弱")
+	assert(jiuweihu.behavior.get_intent() == "tail_sweep")
+	_end_turn(jiuweihu_battle)
+	assert(jiuweihu_battle.pollution == 9, "尾扫 9 点")
+	assert(jiuweihu.behavior.get_intent() == "fox_step")
+	_end_turn(jiuweihu_battle)
+	assert(jiuweihu.shield == 14, "狐步 14 点护盾")
+	assert(jiuweihu.behavior.get_intent() == "three_tail_sweep")
+	# 第一阶段打空：倒地，不算击败，且玩家只能进行非攻击行动
+	jiuweihu.strength = 2
+	jiuweihu_battle._damage_enemy(0, 100)
+	assert(jiuweihu.is_downed(), "第一阶段血量归零进入倒地")
+	assert(not jiuweihu_battle.is_victory(), "倒地不算击败")
+	assert(not jiuweihu_battle.begin_aim(card), "倒地期间只能进行非攻击行动")
+	_end_turn(jiuweihu_battle)
+	assert(jiuweihu_battle.pollution == 9, "倒地那一轮不行动")
+	assert(jiuweihu.stage == 1, "下回合重生进入第二阶段")
+	assert(jiuweihu.health == 80, "第二阶段满血 80 点")
+	assert(jiuweihu.strength == 0 and jiuweihu.shield == 0, "重生清空力量与护盾")
+	assert(jiuweihu.behavior.get_intent() == "six_tail_sweep")
+	_end_turn(jiuweihu_battle)
+	assert(jiuweihu_battle.pollution == 33, "六尾连扫 6 段×4")
+	assert(jiuweihu.behavior.get_intent() == "strangle")
+	_end_turn(jiuweihu_battle)
+	assert(jiuweihu_battle.pollution == 51, "绞杀 18 点并施加 1 层虚弱")
+	assert(jiuweihu_battle.player_weak_turns == 1)
+	# 第二阶段打空 → 第三阶段
+	jiuweihu_battle._damage_enemy(0, 200)
+	assert(jiuweihu.is_downed() and jiuweihu.stage == 1)
+	_end_turn(jiuweihu_battle)
+	assert(jiuweihu.stage == 2, "重生进入第三阶段")
+	assert(jiuweihu.health == 100, "第三阶段满血 100 点")
+	assert(jiuweihu.behavior.get_intent() == "nine_tail_sweep")
+	# 第三阶段打空即战斗结束
+	jiuweihu_battle._damage_enemy(0, 500)
+	assert(jiuweihu_battle.is_victory(), "第三阶段血量归零即胜利")
+
+	# 蜚：开局无场地；独眼换域只施加切换层数，非换场回合每敌人回合开始 +1 层
+	var fei_battle := Battle.new()
+	assert(fei_battle.start(role, PackedStringArray(["fei"]), -1, TEST_DECK.thunder_deck()))
+	var fei := fei_battle.enemy_state(0)
+	assert(fei.current_max_health() == 220)
+	assert(fei_battle.fei_field == 0, "开局没有场地")
+	assert(fei.behavior.get_intent() == "white_head_charge")
+	_end_turn(fei_battle)
+	assert(fei_battle.pollution == 14, "白首冲撞 14 点")
+	assert(fei.behavior.get_intent() == "eye_shift")
+	_end_turn(fei_battle)
+	assert(fei_battle.fei_field == 1, "切换到竭水之域")
+	assert(fei_battle.player_drought == 3, "换场只施加 3 层旱兆")
+	_end_turn(fei_battle)
+	assert(fei_battle.pollution == 38, "旱地践踏 24 点，换场当回合不额外叠层")
+	assert(fei_battle.player_drought == 3)
+	assert(fei.behavior.get_intent() == "snake_tail_coil")
+	_end_turn(fei_battle)
+	assert(fei.shield == 20, "蛇尾盘绕 20 点护盾")
+	assert(fei_battle.pollution == 39, "蛇尾盘绕额外施加 1 层中毒，下回合开始结算 1 点")
+	assert(fei_battle.player_drought == 4, "非换场回合开始叠加 1 层旱兆")
+	fei_battle._shift_fei_field()
+	assert(fei_battle.fei_field == 2, "切换到死草之域")
+	assert(fei_battle.player_drought == 0, "离开竭水之域清空旱兆")
+	assert(fei_battle.player_fragile == 2, "死草之域换场施加 2 层脆弱")
+	fei_battle.player_poison = 3
+	fei_battle._shift_fei_field()
+	assert(fei_battle.fei_field == 3, "切换到大疫之域")
+	assert(fei_battle.player_fragile == 0, "离开死草之域清空脆弱")
+	assert(fei_battle.player_poison == 6, "大疫之域换场施加 3 层中毒，旧中毒保留")
+
+	# 马腹：每执行 2 个意图后下一回合开始切换形态，力量与护盾保留
+	var mafu_battle := Battle.new()
+	assert(mafu_battle.start(role, PackedStringArray(["mafu"]), -1, TEST_DECK.thunder_deck()))
+	var mafu := mafu_battle.enemy_state(0)
+	assert(mafu.current_max_health() == 200)
+	assert(mafu.behavior.get_intent() == "infant_cry")
+	_end_turn(mafu_battle)
+	assert(mafu_battle.pollution == 0, "婴啼不造成伤害")
+	assert(mafu_battle.player_weak_turns == 2, "婴啼施加 2 层虚弱")
+	_end_turn(mafu_battle)
+	assert(mafu.strength == 3, "聚面蓄势 +3 力量")
+	assert(mafu.behavior.get_intent() == "tiger_pounce", "切换虎身后从虎身第一个意图开始")
+	_end_turn(mafu_battle)
+	assert(mafu_battle.pollution == 23, "虎身扑击 20 点 + 3 层力量")
+	assert(mafu.strength == 3, "切换形态保留力量")
+	assert(mafu.behavior.get_intent() == "tiger_roar")
+
+	# 鼓与钦䲹：敏捷每层 +2 护盾，帝乃戮之在双方都低于 30% 生命时触发
+	var twin_battle := Battle.new()
+	assert(twin_battle.start(role, PackedStringArray(["gu", "qinpei"]), -1,
+		TEST_DECK.thunder_deck()))
+	var gu := twin_battle.enemy_state(0)
+	var qinpei := twin_battle.enemy_state(1)
+	assert(gu.current_max_health() == 110 and qinpei.current_max_health() == 90)
+	_end_turn(twin_battle)
+	assert(twin_battle.pollution == 20, "虬龙冲撞 20 点")
+	assert(gu.agility == 2 and qinpei.agility == 2, "兵戈号令给双方各 +2 敏捷")
+	_end_turn(twin_battle)
+	assert(twin_battle.player_burn == 3, "赤旱吐息施加 3 层灼烧")
+	_end_turn(twin_battle)
+	assert(gu.shield == 20, "龙鳞加护 16 点 + 敏捷 2 层 4 点")
+	gu.health = 30
+	qinpei.health = 20
+	twin_battle._damage_enemy(0, 1)
+	assert(twin_battle.is_victory(), "帝乃戮之：双方皆低于 30% 生命即胜利")
+
+	# 诸怀：无实体让每段伤害变 1；器官清空后解除无实体并眩晕一回合
+	var zhuhuai_battle := Battle.new()
+	assert(zhuhuai_battle.start(role, PackedStringArray([
+		"zhuhuai", "zhuhuai_horn", "zhuhuai_eye", "zhuhuai_ear",
+	]), -1, TEST_DECK.thunder_deck()))
+	var body := zhuhuai_battle.enemy_state(0)
+	var eye := zhuhuai_battle.enemy_state(2)
+	assert(body.intangible == 99, "开局 99 层无实体")
+	assert(eye.behavior.get_intent().is_empty(), "未生效的器官不显示意图")
+	zhuhuai_battle._damage_enemy(0, 50)
+	assert(body.health == 99, "无实体状态下每段伤害只扣 1 点")
+	zhuhuai_battle._damage_enemy(1, 999)
+	zhuhuai_battle._damage_enemy(2, 999)
+	zhuhuai_battle._damage_enemy(3, 999)
+	assert(body.intangible == 0, "器官全部清空后解除无实体")
+	assert(body.stunned_turns == 1, "解除后眩晕一回合")
+	assert(body.behavior.get_intent() == "bull_ram", "眩晕期间意图游标不推进")
+	zhuhuai_battle._damage_enemy(0, 1)
+	assert(body.health == 98, "解除无实体后按正常伤害结算")
 
 	print("Enemy combat smoke test passed.")
 	quit()
