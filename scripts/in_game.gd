@@ -483,7 +483,10 @@ func _refresh_enemy_status_icons(enemy: Control, enemy_state: BattleEnemyState) 
 		active.append({"id": "armor", "count": enemy_state.armor})
 	if _battle != null and _battle.wind_pressure > 0 \
 			and enemy_state.behavior.get_enemy_id() == "shanhui":
-		active.append({"id": "wind_pressure", "count": _battle.wind_pressure})
+		# 风压不显示数字：按档位换成「微风 / 劲风 / 狂风」三张图标（决策 #170）
+		var wind_ids := ["wind_breeze", "wind_strong", "wind_gale"]
+		var wind_index: int = clampi(_battle.wind_pressure - 1, 0, wind_ids.size() - 1)
+		active.append({"id": wind_ids[wind_index], "count": 1})
 	if enemy_state.strength > 0:
 		active.append({"id": "strength", "count": enemy_state.strength})
 	if enemy_state.morale > 0:

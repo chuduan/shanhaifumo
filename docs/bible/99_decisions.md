@@ -1277,3 +1277,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **理由：**用户要求把「永恒护盾 / 倒地 / 马腹征兆」做成正式状态词条、删掉污染值与眩晕；并指出马腹原设计（回合开始变身 + 隐藏开关）应改成状态驱动、变身改到回合结束。
 - **影响：**`docs/setting/states.md`、`data/status_catalog.tres`、`tests/status_catalog_smoke.gd`（46/9）、`scripts/enemy_behavior.gd`（两钩子）、`scripts/battle.gd`（初始状态写入、征兆回合结束递减与重置）、`enemies/mafu.gd`（状态驱动重写）、`docs/bible/02_entities.md`。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**（`enemy_combat` 的马腹时序断言仍通过：两次敌人回合结束后变为虎身）。
 
+## 决策 #170 — 2026-11-12
+
+- **决策内容：**敌人被动状态化第一批的**状态定义**落地：(1) `无实体` 文案改为「受到的>=1的伤害变为 1 点。回合结束时X-1。」；(2) `风压` 拆成 **风压·微风 / 风压·劲风 / 风压·狂风** 三条（特殊、不显示数字），配三张独立 64×64 图标（`wind_breeze / wind_strong / wind_gale`），简介分别为「当前为微风」「强劲的风使你的伤害降低20%，但是护盾增加了20%」「刮起狂风，你的伤害降低35%，护盾增加35%」，HUD 按 `wind_pressure` 档位映射到对应图标；(3) 新增 `九首`（特殊，X==0 时相繇倒下）、`九首苦泽`（正面，回合开始给敌对实体加 X 层中毒）、`断首`（特殊，九首计数，伤害累积达阈值砍下一头，阈值 4/6/8/10/12/12/12/12/12）。
+- **理由：**用户给出第一批状态（无实体、覆甲、风压、九首）的最终文案，并要求风压按三档换图标、不显示数字；九首体系改为「九首 + 断首计数 + 九首苦泽」三件套。
+- **影响：**`docs/setting/states.md`、`data/status_catalog.tres`（词条 46 → **51 条**，特殊 9 → **13 条**）、`assets/textures/state/wind_breeze|wind_strong|wind_gale.svg`、`data/in_game_settings.tres`（状态图标 49 → 52）、`scripts/in_game.gd`（风压档位→图标映射）、`tests/status_catalog_smoke.gd`（51/13）、`tests/combat_indicators_smoke.gd`（52）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**第一批的**运行时迁移尚未做**——`无实体`、`覆甲`（犀渠开局层数）、`风压`（山挥档位）、`九首`（相繇剩余头数）目前仍是字段/专用逻辑，尚未写入 `StatusBag`；`断首` 的伤害累积、`九首苦泽` 的回合开始加毒也未接运行时。下一步按清单第一批逐项迁移。
+
