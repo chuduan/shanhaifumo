@@ -6,8 +6,8 @@ extends SceneTree
 
 const CATALOG_PATH := "res://data/status_catalog.tres"
 const SETTINGS_PATH := "res://data/in_game_settings.tres"
-const EXPECTED_TOTAL := 45
-const EXPECTED_SPECIAL := 9
+const EXPECTED_TOTAL := 43
+const EXPECTED_SPECIAL := 7
 
 
 func _initialize() -> void:
@@ -43,7 +43,6 @@ func _initialize() -> void:
 
 	assert(catalog.find("shield") != null, "应能按 id 取到「护盾」")
 	assert(catalog.find("shield").is_special == false, "护盾不是特殊状态")
-	assert(catalog.find("pollution").is_special, "污染值是特殊状态")
 	assert(catalog.find("not_exists") == null, "找不到的 id 应返回 null")
 
 	print("Status catalog smoke test passed.")

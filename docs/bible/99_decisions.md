@@ -1223,3 +1223,9 @@
 - **理由：**用户希望非特殊状态成为玩家与敌人共用的词条；拆成两份会导致定义与结算漂移，故选「词条统一、实现分侧」的最小侵入方案。
 - **影响：**新增 `scripts/status_definition.gd`、`scripts/status_catalog.gd`、`data/status_catalog.tres`、`tests/status_catalog_smoke.gd`；`docs/handoff.md` 测试清单与映射表；`docs/bible/02_entities.md` 状态词条表。运行时代码未改，既有 20 项测试不受影响（`status_catalog` 为第 21 项）。
 
+## 决策 #162 — 2026-11-12
+
+- **决策内容：**战斗内状态改为**每个实体持有一份状态栏**（不再把所有状态塞进一个固定字段的类）：(1) `StatusEntry` = 一条状态实例（引用 `StatusDefinition`、`value`、`instance_id`）；`StatusBag` = 实体的状态栏（空数组 = 没有状态；获得时塞入条目、失去时删除）。(2) `StatusDefinition` 新增 **`stackable`**：`true` 时两次同名状态合并为一条、数值相加；`false` 时保留多条、各显示各的数字。(3) 词条表调整：**删除「污染值」「眩晕」**（污染值仍是 `Battle` 字段、不是状态；眩晕改为敌人**意图**）；特殊状态经逐个确认如下：**进度**进状态栏（特殊）、**阴阳/五行/存血/惊雷启蛰·计数/冬见夏蛰/风压**进状态栏（特殊），其余非特殊状态走通用规则。(4) 迁移分 4 步：模型+测试 → 玩家侧迁移（旧字段先做别名属性） → 敌人侧迁移 → 删除旧字段。
+- **理由：**用户要求状态在战斗时可增删、不被统一塞进一个类；不可叠加状态需要在状态栏里同时显示多条。共享词条见决策 #161。
+- **影响：**新增 `scripts/status_entry.gd`、`scripts/status_bag.gd`、`tests/status_bag_smoke.gd`；`scripts/status_definition.gd`（`stackable`）；`data/status_catalog.tres`（43 条，删 2 条、9 条标 `stackable=false`）；`tests/status_catalog_smoke.gd`（期望改为 43/7）；`docs/handoff.md` 登记新测试。**本步未改运行时战斗代码**，既有 20 项测试不受影响。
+

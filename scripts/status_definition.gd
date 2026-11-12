@@ -9,6 +9,8 @@ class_name StatusDefinition
 @export var status_id: String = ""
 ## 中文显示名（与 `docs/setting/states.md` 一致）。
 @export var display_name: String = ""
+## 是否可叠加：true = 再次获得同名状态时合并数值；false = 状态栏里保留多条、各显示各的数字。
+@export var stackable: bool = true
 ## 是否为「特殊状态」：特殊状态不参与「玩家/敌人共用」的通用规则，也不吃状态的默认写法。
 @export var is_special: bool = false
 ## 计量方式：层数 / 点数 / 百分比 / 回合 / 标记。
