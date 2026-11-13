@@ -22,7 +22,7 @@ var _button_list: VBoxContainer
 ## 免得以后局内自己的暂停状态被菜单顺手清掉。
 var _paused_by_me: bool = false
 ## 设置弹窗（标题 + 右上角关闭）。
-var _settings_layer: Control
+var _settings_overlay: SettingsOverlay
 
 
 func _ready() -> void:
@@ -65,8 +65,8 @@ func close() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"):
 		return
-	if is_open() and _settings_layer != null and _settings_layer.visible:
-		_settings_layer.visible = false
+	if is_open() and _settings_overlay != null and _settings_overlay.visible:
+		_settings_overlay.close()
 		get_viewport().set_input_as_handled()
 		return
 	if is_open():
@@ -107,14 +107,13 @@ func _build() -> void:
 	_button_list.add_theme_constant_override("separation", esc_menu_settings.button_separation)
 	center.add_child(_button_list)
 
+	var inserted_settings := false
 	for definition in esc_menu_settings.buttons:
 		_button_list.add_child(_create_button(definition))
-	var settings_button := Button.new()
-	settings_button.name = "SettingsButton"
-	settings_button.text = "设置"
-	settings_button.custom_minimum_size = esc_menu_settings.button_size
-	settings_button.pressed.connect(_open_settings)
-	_button_list.add_child(settings_button)
+		# 「设置」紧跟第一个按钮（返回）之后
+		if not inserted_settings:
+			_button_list.add_child(_create_text_button("设置", "SettingsButton", _open_settings))
+			inserted_settings = true
 
 
 ## 面板左上角坐标：屏幕正中减去半边长，再加上配置的偏移。
@@ -172,58 +171,30 @@ func _change_to_target_scene(definition: MenuButtonDefinition) -> void:
 	close()
 	get_tree().change_scene_to_file(definition.target_scene_path)
 
-## 设置弹窗：目前只有标题「设置」与右上角关闭按钮。
+## 「设置」按钮：与菜单其它按钮同款。
+func _create_text_button(text: String, node_name: String, callback: Callable) -> TextureButton:
+	var button := SmartButton.new()
+	button.name = node_name
+	button.texture_normal = esc_menu_settings.button_texture_normal
+	button.ignore_texture_size = true
+	button.stretch_mode = TextureButton.STRETCH_SCALE
+	button.custom_minimum_size = esc_menu_settings.button_size
+	button.pressed.connect(callback)
+	var label := Label.new()
+	label.name = "ButtonLabel"
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.add_theme_font_size_override("font_size", esc_menu_settings.button_font_size)
+	label.add_theme_color_override("font_color", esc_menu_settings.button_text_color)
+	button.add_child(label)
+	return button
+
+
 func _open_settings() -> void:
-	if _settings_layer == null:
-		_build_settings_layer()
-	_settings_layer.visible = true
-
-
-func _build_settings_layer() -> void:
-	_settings_layer = Control.new()
-	_settings_layer.name = "SettingsLayer"
-	_settings_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_settings_layer.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(_settings_layer)
-
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_settings_layer.add_child(dim)
-
-	var panel := PanelContainer.new()
-	panel.name = "SettingsPanel"
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.16, 0.15, 0.13, 0.98)
-	style.set_corner_radius_all(16)
-	style.border_width_left = 2
-	style.border_width_top = 2
-	style.border_width_right = 2
-	style.border_width_bottom = 2
-	style.border_color = Color(0.72, 0.64, 0.5, 1)
-	panel.add_theme_stylebox_override("panel", style)
-	var screen := Vector2(get_viewport().get_visible_rect().size)
-	var panel_size := Vector2(640, 420)
-	panel.position = ((screen - panel_size) / 2.0).floor()
-	panel.custom_minimum_size = panel_size
-	_settings_layer.add_child(panel)
-
-	var title := Label.new()
-	title.name = "SettingsTitle"
-	title.text = "设置"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 34)
-	title.add_theme_color_override("font_color", Color(0.94, 0.9, 0.82, 1))
-	title.position = Vector2(0, 22)
-	title.size = Vector2(panel_size.x, 44)
-	panel.add_child(title)
-
-	var close_button := Button.new()
-	close_button.name = "SettingsClose"
-	close_button.text = "×"
-	close_button.add_theme_font_size_override("font_size", 30)
-	close_button.position = Vector2(panel_size.x - 62, 12)
-	close_button.size = Vector2(48, 48)
-	close_button.pressed.connect(func() -> void: _settings_layer.visible = false)
-	panel.add_child(close_button)
+	if _settings_overlay == null:
+		_settings_overlay = SettingsOverlay.new()
+		add_child(_settings_overlay)
+	_settings_overlay.open()

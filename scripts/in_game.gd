@@ -519,7 +519,8 @@ func _refresh_enemy_status_icons(enemy: Control, enemy_state: BattleEnemyState) 
 				shown = true
 				break
 		if not shown:
-			active.append({"id": entry.definition.icon_id, "count": entry.value})
+			active.append({"id": entry.definition.icon_id, "count": entry.value,
+				"status_id": entry.definition.status_id})
 	_apply_stack_display(active, enemy_state.status_bag)
 	_refresh_indicator_row(status_icons, in_game_settings.status_icon_definitions,
 		active, in_game_settings.status_icon_size, in_game_settings.status_icon_gap,
@@ -725,7 +726,8 @@ func _refresh_player_status_icons() -> void:
 				shown = true
 				break
 		if not shown:
-			active.append({"id": entry.definition.icon_id, "count": entry.value})
+			active.append({"id": entry.definition.icon_id, "count": entry.value,
+				"status_id": entry.definition.status_id})
 	_apply_stack_display(active, _battle.player_status_bag)
 	_refresh_indicator_column(status_icons, in_game_settings.status_icon_definitions,
 		active, in_game_settings.status_icon_size, in_game_settings.status_icon_gap,
@@ -752,7 +754,7 @@ func _refresh_indicator_row(container: Control,
 			push_error("缺少状态图标定义：%s。" % indicator_id)
 			continue
 		var icon := _create_indicator_icon(definition, int(active[index]["count"]),
-			icon_size, count_font_size)
+			icon_size, count_font_size, String(active[index].get("status_id", "")))
 		icon.set_meta("status_value", int(active[index]["count"]))
 		icon.position.x = float(index) * (icon_size.x + gap)
 		container.add_child(icon)
@@ -775,7 +777,7 @@ func _refresh_indicator_column(container: Control,
 			push_error("缺少状态图标定义：%s。" % indicator_id)
 			continue
 		var icon := _create_indicator_icon(definition, int(active[index]["count"]),
-			icon_size, count_font_size)
+			icon_size, count_font_size, String(active[index].get("status_id", "")))
 		icon.position.y = float(index) * (icon_size.y + gap)
 		container.add_child(icon)
 
@@ -806,6 +808,36 @@ func _show_intent_tip(definition: CombatIndicatorDefinition, skill_name: String,
 		return
 	_status_tip_name.text = skill_name
 	_status_tip_desc.text = definition.description
+	_status_tip.visible = true
+	_status_tip.size = _status_tip.get_combined_minimum_size()
+	var rect := icon.get_global_rect()
+	var target := Vector2(rect.end.x + in_game_settings.status_tip_offset,
+		rect.position.y)
+	target.x = minf(target.x, size.x - _status_tip.size.x)
+	_status_tip.position = target
+
+
+## 状态悬浮：优先按状态词条取名称与「局内简介」，避免共用图标时显示错名。
+func _show_catalog_status_tip(status_id: String, icon: Control) -> void:
+	var catalog := load("res://data/status_catalog.tres") as StatusCatalog
+	var status := catalog.find(status_id) if catalog != null else null
+	if status == null:
+		return
+	var description := status.description
+	if status.description_at_zero != "" and icon.has_meta("status_value") \
+			and int(icon.get_meta("status_value")) <= 0:
+		description = status.description_at_zero
+	_show_tip_text(status.display_name, description, icon)
+
+
+## 统一的状态/意图圆角提示（名称 + 简介）。
+func _show_tip_text(tip_name: String, description: String, icon: Control) -> void:
+	if _status_tip == null:
+		_build_status_tip()
+	if _status_tip == null:
+		return
+	_status_tip_name.text = tip_name
+	_status_tip_desc.text = description
 	_status_tip.visible = true
 	_status_tip.size = _status_tip.get_combined_minimum_size()
 	var rect := icon.get_global_rect()
@@ -889,12 +921,15 @@ func _build_status_tip() -> void:
 
 
 func _create_indicator_icon(definition: CombatIndicatorDefinition, count: int,
-		icon_size: Vector2, count_font_size: int) -> Control:
+		icon_size: Vector2, count_font_size: int, status_id: String = "") -> Control:
 	var indicator := Control.new()
 	indicator.name = "Status_%s" % definition.indicator_id
 	indicator.size = icon_size
 	indicator.mouse_filter = Control.MOUSE_FILTER_PASS
-	indicator.mouse_entered.connect(_show_status_tip.bind(definition, indicator))
+	if status_id.is_empty():
+		indicator.mouse_entered.connect(_show_status_tip.bind(definition, indicator))
+	else:
+		indicator.mouse_entered.connect(_show_catalog_status_tip.bind(status_id, indicator))
 	indicator.mouse_exited.connect(_hide_status_tip)
 	var icon := _create_indicator_texture("Icon", icon_size)
 	icon.texture = definition.icon_texture
@@ -1475,53 +1510,92 @@ func _build_dev_console() -> void:
 	add_child(_dev_console)
 
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.5)
+	dim.color = Color(0, 0, 0, 0.35)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dev_console.add_child(dim)
 
-	var panel := PanelContainer.new()
-	panel.name = "ConsolePanel"
+	var window := PanelContainer.new()
+	window.name = "ConsoleWindow"
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.1, 0.1, 0.12, 0.98)
-	style.set_corner_radius_all(14)
-	style.border_width_left = 2
-	style.border_width_top = 2
-	style.border_width_right = 2
-	style.border_width_bottom = 2
-	style.border_color = Color(0.6, 0.65, 0.72, 1)
-	panel.add_theme_stylebox_override("panel", style)
+	style.bg_color = Color(0.12, 0.12, 0.14, 0.98)
+	style.set_corner_radius_all(8)
+	style.border_width_left = 1
+	style.border_width_top = 1
+	style.border_width_right = 1
+	style.border_width_bottom = 1
+	style.border_color = Color(0.42, 0.45, 0.5, 1)
+	window.add_theme_stylebox_override("panel", style)
 	var screen := Vector2(get_viewport().get_visible_rect().size)
-	var panel_size := Vector2(620, 360)
-	panel.position = ((screen - panel_size) / 2.0).floor()
-	panel.custom_minimum_size = panel_size
-	_dev_console.add_child(panel)
+	var window_size := Vector2(560, 320)
+	window.position = ((screen - window_size) / 2.0).floor()
+	window.custom_minimum_size = window_size
+	_dev_console.add_child(window)
+
+	# 标题栏：左标题、右叉号
+	var title_bar := PanelContainer.new()
+	title_bar.name = "TitleBar"
+	var bar_style := StyleBoxFlat.new()
+	bar_style.bg_color = Color(0.2, 0.21, 0.24, 1)
+	bar_style.set_corner_radius_all(8)
+	bar_style.content_margin_left = 12.0
+	bar_style.content_margin_right = 8.0
+	bar_style.content_margin_top = 6.0
+	bar_style.content_margin_bottom = 6.0
+	title_bar.add_theme_stylebox_override("panel", bar_style)
+	title_bar.custom_minimum_size = Vector2(0, 44)
+	window.add_child(title_bar)
+
+	var bar_row := HBoxContainer.new()
+	bar_row.name = "BarRow"
+	title_bar.add_child(bar_row)
 
 	var title := Label.new()
 	title.text = "控制台"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 32)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color(0.9, 0.93, 0.98, 1))
-	title.position = Vector2(0, 18)
-	title.size = Vector2(panel_size.x, 40)
-	panel.add_child(title)
+	bar_row.add_child(title)
 
 	var close_button := Button.new()
+	close_button.name = "ConsoleClose"
 	close_button.text = "×"
-	close_button.add_theme_font_size_override("font_size", 28)
-	close_button.position = Vector2(panel_size.x - 58, 10)
-	close_button.size = Vector2(44, 44)
+	close_button.custom_minimum_size = Vector2(32, 32)
+	close_button.add_theme_font_size_override("font_size", 22)
 	close_button.pressed.connect(func() -> void: _dev_console.visible = false)
-	panel.add_child(close_button)
+	bar_row.add_child(close_button)
 
-	var kill_button := Button.new()
+	# 内容区：按钮按设置按钮样式
+	var content := VBoxContainer.new()
+	content.name = "ConsoleContent"
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_theme_constant_override("separation", 16)
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.offset_top = 60
+	content.offset_bottom = -24
+	content.offset_left = 24
+	content.offset_right = -24
+	window.add_child(content)
+
+	var kill_button := SmartButton.new()
 	kill_button.name = "KillAllEnemiesButton"
-	kill_button.text = "秒杀敌人"
-	kill_button.add_theme_font_size_override("font_size", 24)
-	kill_button.position = Vector2(40, 100)
-	kill_button.size = Vector2(240, 64)
+	kill_button.texture_normal = preload("res://assets/textures/mainmenu/menu_button_normal.png")
+	kill_button.ignore_texture_size = true
+	kill_button.stretch_mode = TextureButton.STRETCH_SCALE
+	kill_button.custom_minimum_size = Vector2(300, 84)
+	kill_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	kill_button.pressed.connect(_dev_kill_all_enemies)
-	panel.add_child(kill_button)
+	var kill_label := Label.new()
+	kill_label.name = "ButtonLabel"
+	kill_label.text = "秒杀敌人"
+	kill_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	kill_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	kill_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kill_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	kill_label.add_theme_font_size_override("font_size", 28)
+	kill_label.add_theme_color_override("font_color", Color(0.929412, 0.901961, 0.839216, 1))
+	kill_button.add_child(kill_label)
+	content.add_child(kill_button)
 
 
 func _dev_kill_all_enemies() -> void:

@@ -40,7 +40,10 @@ func _run_test() -> void:
 
 	var button_list := menu.get_node_or_null("Center/ButtonList") as VBoxContainer
 	assert(button_list != null)
-	assert(button_list.get_child_count() == settings.buttons.size())
+	assert(button_list.get_child_count() == settings.buttons.size() + 1)
+	var settings_button := button_list.get_child(1) as TextureButton
+	assert(settings_button != null and settings_button.name == "SettingsButton",
+		"主菜单「开始游戏」之后应有「设置」按钮")
 
 	# 按钮列整体居中：横纵中心都贴合视口中心。
 	var list_center_x := button_list.global_position.x + button_list.size.x * 0.5

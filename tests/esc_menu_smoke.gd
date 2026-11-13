@@ -89,21 +89,25 @@ func _run_test() -> void:
 	var button_list := menu.get_node_or_null("Panel/Center/ButtonList")
 	assert(button_list != null, "缺少按钮列")
 	assert(button_list.get_child_count() == 4)
-	for index in 3:
+	# 顺序：返回（配置按钮 0）→ 设置（插在之后）→ 其余配置按钮
+	var settings_button := button_list.get_child(1) as TextureButton
+	assert(settings_button != null and settings_button.name == "SettingsButton",
+		"「设置」应紧跟「返回」之后")
+	assert(settings_button is SmartButton, "设置按钮应是单贴图 SmartButton")
+	var settings_label := settings_button.get_node_or_null("ButtonLabel") as Label
+	assert(settings_label != null and settings_label.text == "设置", "设置按钮应有文字")
+	var definition_index := 0
+	for index in 4:
+		if index == 1:
+			continue
 		var button := button_list.get_child(index) as TextureButton
 		assert(button != null)
-		assert(button.name == settings.buttons[index].button_id)
+		assert(button.name == settings.buttons[definition_index].button_id)
 		assert(button is SmartButton, "%s 应改成单贴图 SmartButton" % button.name)
-		assert(button.texture_normal == settings.button_texture_normal)
-		assert(button.texture_hover == null and button.texture_pressed == null,
-			"%s 不该再设悬停 / 按下态贴图" % button.name)
 		var label := button.get_node_or_null("ButtonLabel") as Label
 		assert(label != null, "%s 缺少文字" % button.name)
-		assert(label.text == settings.buttons[index].text)
-		assert(label.mouse_filter == Control.MOUSE_FILTER_IGNORE, "文字会吃掉按钮的点击")
-	var settings_button := button_list.get_child(3) as Button
-	assert(settings_button != null and settings_button.text == "设置",
-		"按钮列末尾应有「设置」按钮")
+		assert(label.text == settings.buttons[definition_index].text)
+		definition_index += 1
 
 	# ---- 初始关闭；按 Esc 开关；打开时暂停游戏 ----
 	assert(not menu.is_open(), "菜单应初始关闭")

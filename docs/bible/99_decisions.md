@@ -1421,3 +1421,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`scripts/in_game.gd`（名词计时器/面板、控制台构建与输入、`_ / ~` 键处理）、`scripts/esc_menu.gd`（设置按钮与弹窗）、`tests/esc_menu_smoke.gd`（按钮列 3 → 4 并断言「设置」）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 - **遗留：**控制台目前只有「秒杀敌人」一个按钮；名词提示面板与牌组编辑器共用配置，后续若调样式需同时看两处。
 
+## 决策 #191 — 2026-11-13
+
+- **决策内容：**(1) 新增通用 **`SettingsOverlay`**（`scripts/settings_overlay.gd`）：暗底 + 深色圆角面板 + 标题「设置」+ 底部「确定 / 返回」两个独立接口（信号 `confirmed` / `returned`，当前都只关闭界面）；主界面与 ESC 菜单共用。(2) **主界面**按钮列在「开始游戏」之后插入「设置」按钮，样式与其它菜单按钮一致（单贴图 + `SmartButton`）。(3) **ESC 菜单**的「设置」按钮改为同款样式，位置紧跟「返回」之后（不再放末尾、不再用普通 `Button`）。(4) **控制台**改为 Windows 窗口样式：标题栏（左「控制台」、右「×」）+ 内容区 `VBoxContainer` + 与设置按钮同款的「秒杀敌人」，修复按钮叠在一起的问题。(5) **状态图标悬浮**改为按**状态词条**取名称与「局内简介」（`_show_catalog_status_tip`），共用图标 id 的不同状态不再显示错名/错介绍。
+- **理由：**用户反馈主界面缺设置入口、ESC 设置按钮风格与位置不对、设置/控制台面板排版重叠，以及状态图标与介绍不一致。
+- **影响：**`scripts/settings_overlay.gd`（新增）、`scripts/main_menu.gd`、`scripts/esc_menu.gd`、`scripts/in_game.gd`（控制台窗口、状态悬浮）、`tests/main_menu_smoke.gd`、`tests/esc_menu_smoke.gd`。验证：全量 21/22，唯一失败的 `in_game` 是动画时序抖动（单独复跑两次均通过）。
+- **遗留：**`in_game` 的「提取能量图标尺寸」断言在整套并发跑时偶发失败，属于测试时序问题，后续可加 `await` 稳定；设置界面目前只有标题与两个关闭按钮，后续设置项直接往 `SettingsOverlay` 内容区加。
+

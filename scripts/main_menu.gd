@@ -25,6 +25,9 @@ func _build_background() -> void:
 	add_child(background)
 
 
+var _settings_overlay: SettingsOverlay
+
+
 func _build_button_list() -> void:
 	var center := CenterContainer.new()
 	center.name = "Center"
@@ -37,8 +40,12 @@ func _build_button_list() -> void:
 	button_list.add_theme_constant_override("separation", menu_settings.button_separation)
 	center.add_child(button_list)
 
+	var inserted_settings := false
 	for definition in menu_settings.buttons:
 		button_list.add_child(_create_button(definition))
+		if not inserted_settings:
+			button_list.add_child(_create_text_button("设置", "SettingsButton", _open_settings))
+			inserted_settings = true
 
 
 func _create_button(definition: MenuButtonDefinition) -> TextureButton:
@@ -87,3 +94,31 @@ func _change_to_target_scene(definition: MenuButtonDefinition) -> void:
 
 func _quit_game() -> void:
 	get_tree().quit()
+
+## 「设置」按钮：与其它菜单按钮同款（单贴图 + SmartButton 程序化反馈）。
+func _create_text_button(text: String, node_name: String, callback: Callable) -> TextureButton:
+	var button := SmartButton.new()
+	button.name = node_name
+	button.texture_normal = menu_settings.button_texture_normal
+	button.ignore_texture_size = true
+	button.stretch_mode = TextureButton.STRETCH_SCALE
+	button.custom_minimum_size = menu_settings.button_size
+	button.pressed.connect(callback)
+	var label := Label.new()
+	label.name = "ButtonLabel"
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.add_theme_font_size_override("font_size", menu_settings.button_font_size)
+	label.add_theme_color_override("font_color", menu_settings.button_text_color)
+	button.add_child(label)
+	return button
+
+
+func _open_settings() -> void:
+	if _settings_overlay == null:
+		_settings_overlay = SettingsOverlay.new()
+		add_child(_settings_overlay)
+	_settings_overlay.open()
