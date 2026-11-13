@@ -814,6 +814,9 @@ func _show_status_tip(definition: CombatIndicatorDefinition, icon: Control) -> v
 	if icon.has_meta("status_value") and int(icon.get_meta("status_value")) <= 0 \
 			and not definition.description_at_zero.is_empty():
 		description = definition.description_at_zero
+	if definition.indicator_id == "progress" and _battle != null:
+		description = "当前进度：%d / %d；攒满后获得 1 点能量。" % [
+			_battle.progress, _battle.progress_threshold()]
 	_status_tip_desc.text = description
 	_status_tip.visible = true
 	_status_tip.size = _status_tip.get_combined_minimum_size()
@@ -2184,6 +2187,7 @@ func _setup_battle() -> void:
 	_battle.pollution_changed.connect(_refresh_pollution_value)
 	_battle.player_status_changed.connect(_refresh_pollution_value)
 	_battle.progress_changed.connect(_refresh_progress_label)
+	_battle.progress_changed.connect(_refresh_player_status_icons)
 	_battle.combat_ended.connect(_on_combat_ended)
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	var role := in_game_settings.character_role
