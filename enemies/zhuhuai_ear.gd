@@ -1,16 +1,22 @@
 extends EnemyBehavior
 
-## 诸怀的彘耳：与 人目 交替生效，奇数敌人回合行动（第一个敌人回合由它开始，给本体加力量）。
+## 诸怀的彘耳：独立敌人，固定循环「行动 - 空 - 行动」；空回合不显示意图、也不行动。
 
-const ACTIVE_ON_EVEN_ROUND := false
+const CYCLE := ["hog_ear_listen", "", "hog_ear_listen"]
+
+var _cycle_index: int = 0
+
 
 func _init() -> void:
 	display_name = "彘耳"
 	intent_names = ["hog_ear_listen"]
 
 
-func prepare_enemy_intent(turn_index: int) -> void:
-	if (turn_index % 2 == 0) == ACTIVE_ON_EVEN_ROUND:
-		_current_intent = intent_names[0]
-	else:
-		_current_intent = ""
+func on_combat_start(definition: EnemyCombatDefinition = null) -> void:
+	super(definition)
+	_cycle_index = 0
+
+
+func prepare_enemy_intent(_turn_index: int) -> void:
+	_current_intent = CYCLE[_cycle_index % CYCLE.size()]
+	_cycle_index += 1

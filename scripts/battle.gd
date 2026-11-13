@@ -968,6 +968,11 @@ func _enter_phase(next_phase: Phase) -> void:
 ## 第 1 轮**不再回复**：开局已经给过 `starting_energy`，第 1 轮再 +1 会变成 4 点。
 ## 规则见 [`03_rules.md`](03_rules.md) 的「已定的数值」。
 func _player_turn_start() -> void:
+	# 朱獳的「自詨」状态只在上一玩家回合结束后保留，回合开始清除。
+	for enemy in enemy_states:
+		if enemy != null:
+			enemy.status_bag.remove("zhuru_huming", 1 << 20)
+			enemy.status_bag.remove("zhuru_kongming", 1 << 20)
 	var status_changed := false
 	# 多阶段 BOSS：上个回合倒地的敌人在此重生，进入下一阶段（九尾狐「九尾与阶段」）。
 	if _encounter_active:
@@ -1106,6 +1111,32 @@ func _player_draw() -> void:
 
 
 ## 结算阶段：清除只持续到本阶段的敌人护盾，并结算玩家流血与虚弱时长。
+## 朱獳「自詨」：玩家回合结束判定阶段，按本回合是否被恐惧给予对应状态并结算。
+func _settle_zhuru_statuses() -> void:
+	for enemy in enemy_states:
+		if enemy == null or not enemy.is_alive() or enemy.behavior == null:
+			continue
+		if enemy.behavior.get_enemy_id() != "zhuru":
+			continue
+		if not enemy.behavior.has_method("self_status_effects"):
+			continue
+		var effects: Dictionary = enemy.behavior.self_status_effects(player_feared_last_turn)
+		var status_id: String = effects.get("status_id", "")
+		if status_id == "":
+			continue
+		var value := int(effects.get("value", 0))
+		enemy.status_bag.set_value(status_id, value, 0, STATUS_CATALOG.find(status_id))
+		if effects.has("heal"):
+			var heal := int(effects["heal"])
+			enemy.health = mini(enemy.health + heal, enemy.current_max_health())
+			_log("朱獳「自詨·恐鸣」：回复 %d 点生命。" % heal)
+		if effects.has("strength"):
+			var strength := int(effects["strength"])
+			enemy.strength += strength
+			_log("朱獳「自詨·呼名」：获得 %d 层力量。" % strength)
+		enemy_states_changed.emit()
+
+
 func _player_resolve() -> void:
 	_expire_enemy_shields(EnemyCombatAction.ShieldExpiry.AFTER_PLAYER_RESOLVE)
 	if player_bleed > 0:
@@ -1156,6 +1187,7 @@ func _player_resolve() -> void:
 		player_status_changed.emit()
 	# 恐惧：记录本回合是否恐惧（供朱獳「自詨」判定），然后消失。
 	player_feared_last_turn = player_fear
+	_settle_zhuru_statuses()
 	if player_fear:
 		player_fear = false
 		player_status_changed.emit()
@@ -2978,10 +3010,26 @@ func _clear_drought_if_no_source() -> void:
 
 ## 蜚的「独眼换域」：按 竭水 → 死草 → 大疫 循环，离开旧场地时清旱兆与脆弱（中毒保留），
 ## 再施加新场地的切换层数（竭水 3 / 死草 2 / 大疫 3）。换场回合不再叠加每回合的 1 层。
+## 蜚的场地状态：把旧场地状态移除、写入新场地状态（供 HUD 显示与后续结算）。
+func _sync_fei_field_status() -> void:
+	var field_ids := ["fei_field_drought", "fei_field_deadgrass", "fei_field_plague"]
+	for enemy in enemy_states:
+		if enemy == null or enemy.behavior == null:
+			continue
+		if enemy.behavior.get_enemy_id() != "fei":
+			continue
+		for field_id in field_ids:
+			enemy.status_bag.remove(field_id, 1 << 20)
+		if fei_field > 0:
+			enemy.status_bag.add(STATUS_CATALOG.find(field_ids[clampi(fei_field - 1, 0, 2)]), 1)
+		break
+
+
 func _shift_fei_field() -> void:
 	var previous := fei_field
 	fei_field = fei_field % 3 + 1
 	fei_just_shifted = true
+	_sync_fei_field_status()
 	if previous == 1:
 		player_drought = 0
 	elif previous == 2:
@@ -3016,6 +3064,7 @@ func _clear_fei_field_if_no_source() -> void:
 		return
 	fei_field = 0
 	fei_just_shifted = false
+	_sync_fei_field_status()
 	player_drought = 0
 	player_fragile = 0
 	_log("蜚倒下，绝境场地消散。")
