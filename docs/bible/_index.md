@@ -35,6 +35,7 @@
 | [`12_levels.md`](12_levels.md) | 维护关卡与章节名单：每关固定 5 个阶段、山经关卡编号 1–6 与遭遇配置；山经关卡 1–6 的阶段 1–3 均已接入战斗，关卡 `1` 另有阶段 4 鹿蜀奇遇，阶段 4–5 与海经关卡未配置。 | 已建立 |
 | [`13_outer_flow.md`](13_outer_flow.md) | 规定局外流程：主界面、地图界面、角色选择界面与局内界面之间的推进、返回与各环节职责；卡组编辑是角色选择的子流程。 | 已建立 |
 | [`14_roles.md`](14_roles.md) | 描述玩家可玩角色：角色名单、出牌机制与奥义、默认卡组及运行期卡组编辑；含 `RoleDefinition` 字段。 | 已建立 |
+| [`16_cards_implementation.md`](16_cards_implementation.md) | **卡牌实现方式**：每张卡每个形态的实际实现（伤害/状态/护盾/系数）。由 `data/cards/*.tres` 自动生成；**每次改卡后重新生成并给项目所有者过目**，用于核对「描述 vs 实现」。 | 已建立 |
 | [`15_event_ui.md`](15_event_ui.md) | 规定非战斗奇遇的阶段配置、分支 / 效果 / 结果弹窗流程、插画资源位与运行时效果结算边界。 | 已建立 |
 | [`98_branch_decisions.md`](98_branch_decisions.md) | **分支决策日志**：分支上的改动只写这里，合并回 `main` 时由 main 操作者并进 `99_decisions.md`。记录格式与 99 一致。 | 已建立 |
 | [`99_decisions.md`](99_decisions.md) | 以追加方式记录重要设计决策及其背景（**`main` 分支的权威决策日志**）。 | 已建立 |
@@ -67,6 +68,7 @@
 | 修改回合结构、出牌或回合末弃牌 | [`01_core_loop.md`](01_core_loop.md) 与 [`04_combat.md`](04_combat.md) | 回合的 5 + 3 个阶段与「出牌即时生效」是**已定规则**；`scripts/battle.gd` 已结算敌人行动、玩家 / 敌人流血与胜负，弃牌阶段的选择交互也已接通（场景压暗 + 右侧「√」确认）。改动要连相关战斗冒烟测试一起验证。 |
 | 给卡牌、状态、角色机制或敌人技能加触发时机 | [`01_core_loop.md`](01_core_loop.md) 与 [`04_combat.md`](04_combat.md) | **效果只能挂在既有阶段上**，不许「随时生效」；同阶段内多效果按 04_combat.md 的固定顺序结算，顺序未定前不要自行决定。 |
 | 调整卡面（外框、五行大字、名称 / 描述） | [`05_ui_hud/card.md`](05_ui_hud/card.md)、[`09_cards.md`](09_cards.md) 与 `data/card_settings.tres` | 卡面尺寸、三区的坐标与尺寸、字号与颜色全在配置里；**卡面按角色 + 卡面状态取图**（`RoleDefinition.card_frame_textures` + `card_frame_texture_for(state)`，留空回落兜底卡面 `default_cardframe_default.png`）；**卡面只有名称 + 描述、没有插画**（决策 #111）；贴图尺寸必须等于显示尺寸（卡面 220×320）。 |
+| 改卡后核对实现、或怀疑「卡面描述与实际效果不一致」 | [`16_cards_implementation.md`](16_cards_implementation.md) 与 [`09_cards.md`](09_cards.md) | 实现方式由 `data/cards/*.tres` 自动生成；**改完卡必须重新生成并给所有者看**，再对照 `docs/setting/cards.md` 的卡面描述检查是否一致。 |
 | 给角色配专属卡牌外框 | [`05_ui_hud/card.md`](05_ui_hud/card.md)、[`11_assets.md`](11_assets.md) 与 [`14_roles.md`](14_roles.md) | 贴图平铺放 `assets/textures/cards/<role_id>_cardframe_<状态>.png`（默认状态 `default`），挂到角色的 `card_frame_texture`；**没有角色子目录、没有卡插画**。 |
 | 调整战斗场景地面、人物落位、敌群或血条显示 | [`05_ui_hud/battle.md`](05_ui_hud/battle.md) 与 `data/in_game_settings.tres` | 坐标 / 尺寸 / 纵深与血条外观都由配置驱动；人物脚底由 `character_foot` 贴地、敌群走 `enemy_layout()`；敌人名称与血条默认隐藏、悬停单体显示，右上角按钮切换全体，中央战场（400–1500 × 180–680）不放常驻 UI。 |
 | 调整战斗状态 / 意图图标或敌人行动预告 | [`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md)、[`04_combat.md`](04_combat.md)、[`05_ui_hud/battle.md`](05_ui_hud/battle.md)、[`09_cards.md`](09_cards.md)、[`10_enemy.md`](10_enemy.md) 与 `data/in_game_settings.tres` | 共用状态分类与效果看实体 / 规则模块，卡牌清除状态看卡牌模块；意图预选在玩家回合开始、行动在敌人行动阶段结算；状态简介按战斗 HUD 约定显示。**「能量枯竭」的层数来自角色的出牌数**（`RoleDefinition.max_cards_per_turn`），改出牌数要同时看 [`14_roles.md`](14_roles.md)。 |

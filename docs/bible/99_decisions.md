@@ -1372,3 +1372,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`assets/textures/state/`（19 个新 SVG）、`data/in_game_settings.tres`（注册 19 条状态图标）、`data/status_catalog.tres`（icon_id）、`tests/combat_indicators_smoke.gd`（72）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 - **遗留：**图标为程序化矢量占位，风格与现有状态图标一致；正式美术替换同名同尺寸 SVG 即可，无需改注册。
 
+## 决策 #184 — 2026-11-12
+
+- **决策内容：**《卡牌实现方式》正式并入 Bible：新增 **`docs/bible/16_cards_implementation.md`**（由 `data/cards/*.tres` 自动生成，逐卡逐形态列出实际实现：伤害/状态/护盾/系数）；`_index.md` 的文件索引与速查表各加一行；`09_cards.md` 末尾加交叉引用。流程约定：**每次改卡后重新生成该文件并给项目所有者过目**，用于核对「卡面描述（`docs/setting/cards.md`）vs 实际实现」。
+- **理由：**用户要求为所有卡牌保留实现方式描述并随卡牌更新；把它放进 Bible 才能作为协作者的核对依据。
+- **影响：**`docs/bible/16_cards_implementation.md`（新增）、`docs/bible/_index.md`（索引 + 速查表）、`docs/bible/09_cards.md`（交叉引用）。纯文档，无代码与测试影响。
+- **遗留：**生成器当前输出为「数据直读」格式，个别行仍有解析瑕疵；下一步改为「术语名 + 公式」（如 `乾·阴 潜龙：给予自己X层潜龙 | X=30+10*注入点数`）后再给所有者过一遍。
+
