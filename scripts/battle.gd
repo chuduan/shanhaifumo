@@ -418,7 +418,6 @@ func start(new_role: RoleDefinition,
 	for enemy_state in enemy_states:
 		enemy_state.behavior.on_combat_start(enemy_state.definition)
 		_apply_starting_statuses(enemy_state)
-		enemy_state.morale = enemy_state.behavior.starting_morale()
 		if enemy_state.definition.starting_labor_gain > 0:
 			_gain_labor(enemy_state.definition.starting_labor_gain)
 	enemy_states_changed.emit()
@@ -2868,7 +2867,6 @@ func summon_enemy(enemy_id: String, limit: int = 4, owner_index: int = -1) -> bo
 		return false
 	behavior.on_combat_start(definition)
 	var summoned_state := BattleEnemyState.new(behavior, definition)
-	summoned_state.morale = behavior.starting_morale()
 	summoned_state.summon_owner = owner_index
 	_apply_starting_statuses(summoned_state)
 	enemy_states.append(summoned_state)

@@ -25,6 +25,9 @@ var hidden_dragon_attack: int:
 var temporary_strength: int:
 	get: return status_bag.value_of("temp_strength")
 	set(value): _set_status_value("temp_strength", value)
+var morale: int:
+	get: return status_bag.value_of("douzhi")
+	set(value): _set_status_value("douzhi", value)
 var strength: int:
 	get: return status_bag.value_of("strength")
 	set(value): _set_status_value("strength", value)
@@ -70,8 +73,7 @@ var armor_shield: int = 0
 ## 「玄渊陷寂」：每回合结束额外流失的数值降低百分比，以及持续回合数。
 var stat_decay_percent: int = 0
 var stat_decay_turns: int = 0
-## 「斗志」层数（凫徯「见则有兵」）：每个敌人回合开始时转化为等量「力量」，自身不再增长。
-var morale: int = 0
+## 「斗志」层数（凫徯「见则有兵」）：回合开始时转化为等量「力量」。
 ## 「九首」层数（相繇「九首」）：不承担生命功能，砍掉一头 -1；同时决定多段意图的段数。
 var heads: int:
 	get: return status_bag.value_of("jiu_shou")

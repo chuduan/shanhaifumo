@@ -1343,3 +1343,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`scripts/enemy_combat_definition.gd`、`scripts/enemy_behavior.gd`、`scripts/battle.gd`（意图读取/跳过、状态接口 stun、阶段切换眩晕）、`scripts/battle_enemy_state.gd`（删字段）、`tests/enemy_combat_smoke.gd`（断言改为 `stun_pending` + 原意图保留）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 - **遗留：**控制/战场类还有 4 项未状态化（士气、数值流失、大旱、大兵），文案待用户给定后实施。
 
+## 决策 #180 — 2026-11-12
+
+- **决策内容：**(1) 新增状态 **斗志** X（特殊）：「回合开始时，获得 X 层力量。」；词条 `douzhi`（图标复用 `morale`），词条表 58 → **59 条**（特殊 20 → 21）。(2) 运行时迁移：`BattleEnemyState.morale` 改为 bag 别名、凫徯改为 `starting_statuses({"douzhi": passive_value})`，删除 `starting_morale()` 的单独赋值；回合开始仍按斗志层数获得等量力量。(3) `states.md` 全部描述里「敌人回合」统一改为「回合」。
+- **理由：**用户要求把士气改名为斗志并写成状态；同时统一「回合」措辞（不再区分敌我回合）。
+- **影响：**`docs/setting/states.md`、`data/status_catalog.tres`、`scripts/battle_enemy_state.gd`、`enemies/fuxi.gd`、`scripts/battle.gd`、`tests/status_catalog_smoke.gd`（59/21）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**控制/战场类还剩「数值流失」「大旱」「大兵」三项未状态化，文案待定。
+

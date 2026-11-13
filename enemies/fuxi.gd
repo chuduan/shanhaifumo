@@ -13,6 +13,13 @@ func _init() -> void:
 		"rooster_crow", "peck", "battle_spirit", "wing_slam"])
 
 
+## 开局获得「斗志」层数（数值在 `data/enemies/fuxi.tres` 的 `passive_value`）。
+func starting_statuses() -> Dictionary:
+	if combat_definition == null:
+		return {}
+	return {"douzhi": maxi(combat_definition.passive_value, 0)}
+
+
 func on_enemy_turn_start(enemy_state: BattleEnemyState) -> void:
 	if enemy_state.morale > 0:
 		enemy_state.strength += enemy_state.morale
