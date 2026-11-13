@@ -831,7 +831,7 @@ func _show_catalog_status_tip(status_id: String, icon: Control) -> void:
 	if status == null:
 		return
 	var value := int(icon.get_meta("status_value", 0))
-	var description := status.description.replace("X", str(value))
+	var description := status.description.replace("{X}", str(value))
 	if status.description_at_zero != "" and value <= 0:
 		description = status.description_at_zero
 	_show_tip_text(status.display_name, description, icon)

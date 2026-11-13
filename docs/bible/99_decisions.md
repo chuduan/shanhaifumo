@@ -1449,3 +1449,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`scripts/in_game.gd`（列刷新写元数据、旧悬浮路径替换 X）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 - **遗留：**简介里的 `X` 统一按「层数/点数」替换；若某状态文案里的 X 指回合数，会显示成层数（目前无这种写法）。
 
+## 决策 #195 — 2026-11-14
+
+- **决策内容：**(1) 状态简介改用 **`{X}` 占位符**（不再用裸 `X` 做字符串替换）：`data/status_catalog.tres` 与 `data/in_game_settings.tres` 里所有状态图标/词条的局内简介，把独立 `X` 统一写成 `{X}`，**单位仍固定写在简介里**（如「受到 {X} 层灼烧」「降低 {X}% 属性」）；悬浮显示时只把 `{X}` 替换为当前数值。这样不会误伤含字母 X 的别的词。(2) 准心文案里的内部状态 id 翻成中文：通用路径按 `StatusCatalog.find(status_id).display_name` 显示；特殊状态单独映射——`steal_strength` → 「夺取目标 {X}% 属性（转为力量）」、`cleanse_and_heal` → 「移除 X 层负面并回复生命」、`burn_detonate` → 「引爆目标灼烧」。
+- **理由：**用户反馈状态简介仍显示 X、且兑的准心显示「给予 20 层 steal_strength」。
+- **影响：**`data/status_catalog.tres`、`data/in_game_settings.tres`、`scripts/in_game.gd`（替换 `{X}`）、`scripts/battle.gd`（`_status_label` 与准心文案）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**若某些状态文案里的 `{X}` 实际指「回合数」而非层数，仍按当前数值替换；需要在文案里改用别的占位符时再扩展。
+

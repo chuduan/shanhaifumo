@@ -2381,6 +2381,15 @@ func aimed_effect_lines() -> Array[String]:
 
 
 ## 单条效果的预览文案：数值取**实际值**（含注入、力量 / 属性增幅等修正）。
+## 状态 id → 中文名（准心文案用）。
+func _status_label(status_id: String) -> String:
+	if STATUS_CATALOG != null:
+		var definition := STATUS_CATALOG.find(status_id)
+		if definition != null and not definition.display_name.is_empty():
+			return definition.display_name
+	return status_id
+
+
 func _effect_preview_line(effect: CardEffectDefinition, injected: int) -> String:
 	var value := _effect_value(effect, injected)
 	var turns := effect.duration_turns
@@ -2444,9 +2453,16 @@ func _effect_preview_line(effect: CardEffectDefinition, injected: int) -> String
 		CardEffectDefinition.Kind.APPLY_STATUS:
 			if effect.status_id == "negative_random":
 				return "随机移除 %d 层负面状态" % maxi(value, 0)
+			if effect.status_id == "steal_strength":
+				return "夺取目标 %d%% 属性（转为力量）" % maxi(value, 0)
+			if effect.status_id == "cleanse_and_heal":
+				return "移除 %d 层负面并回复生命" % maxi(value, 0)
+			if effect.status_id == "burn_detonate":
+				return "引爆目标灼烧"
+			var label: String = _status_label(effect.status_id)
 			if value >= 0:
-				return "给予 %d 层%s" % [value, effect.status_id]
-			return "移除 %d 层%s" % [absi(value), effect.status_id]
+				return "给予 %d 层%s" % [value, label]
+			return "移除 %d 层%s" % [absi(value), label]
 		CardEffectDefinition.Kind.STUN_BY_TIER:
 			return "眩晕目标"
 		CardEffectDefinition.Kind.EXTRA_CAST_NEXT:

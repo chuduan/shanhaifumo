@@ -293,7 +293,7 @@ category = 2
 [sub_resource type="Resource" id="StateIcon_bleed"]
 script = ExtResource("28_indicator")
 display_name = "流血"
-description = "回合结束时受到 X × 2 点伤害"
+description = "回合结束时受到 {X} × 2 点伤害"
 indicator_id = "bleed"
 icon_texture = ExtResource("37_state_bleed")
 category = 1
@@ -301,7 +301,7 @@ category = 1
 [sub_resource type="Resource" id="StateIcon_dantian"]
 script = ExtResource("28_indicator")
 display_name = "炁行丹田"
-description = "下回合获得X点炁。"
+description = "下回合获得{X}点炁。"
 indicator_id = "dantian"
 icon_texture = ExtResource("38_state_dantian")
 category = 0
@@ -309,7 +309,7 @@ category = 0
 [sub_resource type="Resource" id="StateIcon_damage_reduction"]
 script = ExtResource("28_indicator")
 display_name = "卸力"
-description = "减少受到的X%点伤害。"
+description = "减少受到的{X}%点伤害。"
 indicator_id = "damage_reduction"
 icon_texture = ExtResource("39_state_damage_reduction")
 category = 0
@@ -317,7 +317,7 @@ category = 0
 [sub_resource type="Resource" id="StateIcon_attribute_buff"]
 script = ExtResource("28_indicator")
 display_name = "万炁归元"
-description = "增加了X%的属性。"
+description = "增加了{X}%的属性。"
 indicator_id = "myriad_qi_return_to_origin"
 icon_texture = ExtResource("40_state_attribute_buff")
 category = 0
@@ -325,7 +325,7 @@ category = 0
 [sub_resource type="Resource" id="StateIcon_origin_flow_attack"]
 script = ExtResource("28_indicator")
 display_name = "炁体源流·攻"
-description = "炁体源流增加了X伤害。"
+description = "炁体源流增加了{X}伤害。"
 indicator_id = "origin_flow_attack"
 icon_texture = ExtResource("42_state_origin_flow_attack")
 category = 0
@@ -333,7 +333,7 @@ category = 0
 [sub_resource type="Resource" id="StateIcon_origin_flow_defense"]
 script = ExtResource("28_indicator")
 display_name = "炁体源流·防"
-description = "炁体源流减免了X伤害。"
+description = "炁体源流减免了{X}伤害。"
 indicator_id = "origin_flow_defense"
 icon_texture = ExtResource("43_state_origin_flow_defense")
 category = 0
@@ -341,7 +341,7 @@ category = 0
 [sub_resource type="Resource" id="StateIcon_energy_depletion"]
 script = ExtResource("28_indicator")
 display_name = "能量枯竭"
-description = "你还能打出X张卡牌。"
+description = "你还能打出{X}张卡牌。"
 indicator_id = "energy_depletion"
 icon_texture = ExtResource("45_state_energy_depletion")
 category = 1
@@ -393,7 +393,7 @@ icon_texture = ExtResource("32_state_stun")
 script = ExtResource("28_indicator")
 indicator_id = "strength"
 display_name = "力量"
-description = "造成伤害增加X。"
+description = "造成伤害增加{X}。"
 icon_texture = ExtResource("40_state_strength")
 category = 0
 
@@ -401,7 +401,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "agility"
 display_name = "敏捷"
-description = "生成的护盾增加X。"
+description = "生成的护盾增加{X}。"
 icon_texture = ExtResource("41_state_agility")
 category = 0
 
@@ -409,7 +409,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "temporary_strength"
 display_name = "临时力量"
-description = "造成伤害增加X。"
+description = "造成伤害增加{X}。"
 icon_texture = ExtResource("42_state_temporary_strength")
 category = 0
 
@@ -417,7 +417,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "temporary_agility"
 display_name = "临时敏捷"
-description = "生成的护盾增加X。"
+description = "生成的护盾增加{X}。"
 icon_texture = ExtResource("43_state_temporary_agility")
 category = 0
 
@@ -425,7 +425,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "powerless"
 display_name = "无力"
-description = "造成的伤害减少X%。"
+description = "造成的伤害减少{X}%。"
 icon_texture = ExtResource("44_state_powerless")
 category = 1
 
@@ -441,7 +441,7 @@ category = 1
 script = ExtResource("28_indicator")
 indicator_id = "shield_break"
 display_name = "破盾"
-description = "减少生成的X%护盾。"
+description = "减少生成的{X}%护盾。"
 icon_texture = ExtResource("46_state_shield_break")
 category = 1
 
@@ -449,7 +449,7 @@ category = 1
 script = ExtResource("28_indicator")
 indicator_id = "stat_reduction"
 display_name = "数值降低"
-description = "减少了X%的属性。"
+description = "减少了{X}%的属性。"
 icon_texture = ExtResource("47_state_stat_reduction")
 category = 1
 
@@ -457,7 +457,7 @@ category = 1
 script = ExtResource("28_indicator")
 indicator_id = "thorns"
 display_name = "荆棘"
-description = "受伤时造成X点反伤"
+description = "受伤时造成{X}点反伤"
 icon_texture = ExtResource("48_state_thorns")
 category = 0
 
@@ -465,7 +465,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "burn"
 display_name = "灼烧"
-description = "每回合受到X点伤害。"
+description = "每回合受到{X}点伤害。"
 icon_texture = ExtResource("49_state_burn")
 category = 1
 
@@ -545,7 +545,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "armor"
 display_name = "覆甲"
-description = "回合结束时获得X层护盾，然后减少一层。"
+description = "回合结束时获得{X}层护盾，然后减少一层。"
 icon_texture = ExtResource("31_state_shield")
 category = 0
 
@@ -561,7 +561,7 @@ category = 2
 script = ExtResource("28_indicator")
 indicator_id = "poison"
 display_name = "中毒"
-description = "回合开始时受到X点伤害。"
+description = "回合开始时受到{X}点伤害。"
 icon_texture = ExtResource("36_intent_debuff")
 category = 1
 
@@ -593,7 +593,7 @@ category = 1
 script = ExtResource("28_indicator")
 indicator_id = "morale"
 display_name = "斗志"
-description = "回合开始时获得 X 层力量。"
+description = "回合开始时获得 {X} 层力量。"
 icon_texture = ExtResource("35_intent_buff")
 category = 0
 
@@ -601,7 +601,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "heads"
 display_name = "九首"
-description = "相繇还剩X个头。"
+description = "相繇还剩{X}个头。"
 icon_texture = ExtResource("35_intent_buff")
 category = 0
 
@@ -609,7 +609,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "huangshang"
 display_name = "黄裳"
-description = "将受到的伤害转化为**存血**，还剩X回合。"
+description = "将受到的伤害转化为**存血**，还剩{X}回合。"
 icon_texture = ExtResource("59_state_huangshang")
 category = 0
 
@@ -617,7 +617,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "stored_blood"
 display_name = "存血"
-description = "你受到了X点伤害。"
+description = "你受到了{X}点伤害。"
 icon_texture = ExtResource("60_state_stored_blood")
 category = 2
 
@@ -633,7 +633,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "shenming"
 display_name = "申命"
-description = "下X张卡牌会被额外打出一次"
+description = "下{X}张卡牌会被额外打出一次"
 icon_texture = ExtResource("62_state_shenming")
 category = 0
 
@@ -641,7 +641,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "hidden_dragon_guard"
 display_name = "潜龙·守"
-description = "敌人进攻回合结束后，对所有敌人造成相当于伤害总额X%的伤害"
+description = "敌人进攻回合结束后，对所有敌人造成相当于伤害总额{X}%的伤害"
 icon_texture = ExtResource("63_state_hidden_dragon_guard")
 category = 0
 
@@ -649,7 +649,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "hidden_dragon_attack"
 display_name = "潜龙·攻"
-description = "这个单位将要受到X点伤害。"
+description = "这个单位将要受到{X}点伤害。"
 icon_texture = ExtResource("64_state_hidden_dragon_attack")
 category = 1
 
@@ -657,7 +657,7 @@ category = 1
 script = ExtResource("28_indicator")
 indicator_id = "thunder_dormancy"
 display_name = "惊雷启蛰"
-description = "状态、意图或属性发生改变时受到最大生命值X点伤害。"
+description = "状态、意图或属性发生改变时受到最大生命值{X}点伤害。"
 icon_texture = ExtResource("65_state_thunder_dormancy")
 category = 1
 
@@ -665,7 +665,7 @@ category = 1
 script = ExtResource("28_indicator")
 indicator_id = "thunder_dormancy_count"
 display_name = "惊雷启蛰·计数"
-description = "惊雷启蛰还剩X回合。"
+description = "惊雷启蛰还剩{X}回合。"
 icon_texture = ExtResource("66_state_thunder_dormancy_count")
 category = 2
 
@@ -681,7 +681,7 @@ category = 1
 script = ExtResource("28_indicator")
 indicator_id = "mafu_omen"
 display_name = "马腹征兆"
-description = "马腹将在X回合后变换形态。"
+description = "马腹将在{X}回合后变换形态。"
 icon_texture = ExtResource("35_intent_buff")
 category = 0
 
@@ -713,7 +713,7 @@ category = 2
 script = ExtResource("28_indicator")
 indicator_id = "winter_hide"
 display_name = "冬见夏蛰"
-description = "距离蛰伏还有X回合；X==0 时为「橐蜚处于蛰伏状态」。"
+description = "距离蛰伏还有{X}回合；{X}==0 时为「橐蜚处于蛰伏状态」。"
 description_at_zero = "橐蜚处于蛰伏状态。"
 icon_texture = ExtResource("70_state_winter_hide")
 category = 0
@@ -770,7 +770,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "zhuru_huming"
 display_name = "自詨·呼名"
-description = "玩家未被恐惧时，回合结束获得 X 层力量。"
+description = "玩家未被恐惧时，回合结束获得 {X} 层力量。"
 icon_texture = ExtResource("77_state_zhuru_huming")
 category = 0
 
@@ -794,7 +794,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "dabing"
 display_name = "大兵"
-description = "回合结束时获得 X 层脆弱。"
+description = "回合结束时获得 {X} 层脆弱。"
 icon_texture = ExtResource("80_state_dabing")
 category = 0
 
@@ -802,7 +802,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "xianji"
 display_name = "陷寂"
-description = "失去 X% 属性（不会随回合恢复）。"
+description = "失去 {X}% 属性（不会随回合恢复）。"
 icon_texture = ExtResource("81_state_xianji")
 category = 0
 
@@ -810,7 +810,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "dahan"
 display_name = "大旱"
-description = "回合结束时获得 X 层灼烧。"
+description = "回合结束时获得 {X} 层灼烧。"
 icon_texture = ExtResource("82_state_dahan")
 category = 0
 
@@ -818,7 +818,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "xuanyuan"
 display_name = "玄渊"
-description = "回合结束时获得 5 层陷寂，持续X回合。"
+description = "回合结束时获得 5 层陷寂，持续{X}回合。"
 icon_texture = ExtResource("83_state_xuanyuan")
 category = 0
 
@@ -834,7 +834,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "zhuru_kongming"
 display_name = "自詨·恐鸣"
-description = "玩家被恐惧时，回合结束回复 X 点生命。"
+description = "玩家被恐惧时，回合结束回复 {X} 点生命。"
 icon_texture = ExtResource("85_state_zhuru_kongming")
 category = 0
 
@@ -850,7 +850,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "jiu_shou_kusawa"
 display_name = "九首苦泽"
-description = "回合开始时对敌方施加X层**中毒**。"
+description = "回合开始时对敌方施加{X}层**中毒**。"
 icon_texture = ExtResource("87_state_jiu_shou_kusawa")
 category = 0
 
