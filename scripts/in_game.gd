@@ -722,6 +722,10 @@ func _refresh_player_status_icons() -> void:
 	for entry in _battle.player_status_bag.entries:
 		if entry.definition == null or entry.definition.icon_id == "":
 			continue
+		if entry.definition.status_id in ["yin_yang", "five_elements"]:
+			continue
+		if entry.definition.status_id in ["yin_yang", "five_elements"]:
+			continue
 		var shown := false
 		for row in active:
 			if row.get("id", "") == entry.definition.icon_id:
@@ -825,9 +829,9 @@ func _show_catalog_status_tip(status_id: String, icon: Control) -> void:
 	var status := catalog.find(status_id) if catalog != null else null
 	if status == null:
 		return
-	var description := status.description
-	if status.description_at_zero != "" and icon.has_meta("status_value") \
-			and int(icon.get_meta("status_value")) <= 0:
+	var value := int(icon.get_meta("status_value", 0))
+	var description := status.description.replace("X", str(value))
+	if status.description_at_zero != "" and value <= 0:
 		description = status.description_at_zero
 	_show_tip_text(status.display_name, description, icon)
 
@@ -2767,8 +2771,9 @@ func _process(delta: float) -> void:
 		if not aiming:
 			_snapped_enemy = null
 		else:
-			# 刚进入瞄准：卡牌要从手牌里消失一张
+			# 刚进入瞄准：卡牌要从手牌里消失一张，并立刻显示准心
 			_refresh_hand_area()
+			_update_aim()
 	if not _extracted_energy_views.is_empty():
 		_energy_orbit_angle = fposmod(
 			_energy_orbit_angle + delta * in_game_settings.extracted_energy_orbit_speed,
