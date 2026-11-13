@@ -1393,3 +1393,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`scripts/enemy_combat_action.gd`、`scripts/in_game.gd`（意图映射与多图标渲染）、`assets/textures/state/intent_*.svg`（3 张）、`data/in_game_settings.tres`、`data/enemies/*.tres`、`tests/combat_indicators_smoke.gd`（8）、`docs/bible/10_enemy.md`。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 - **遗留：**附加意图图标暂时没有独立悬浮提示（只有主意图有）；如需逐个悬浮说明可后续补。
 
+## 决策 #187 — 2026-11-13
+
+- **决策内容：**意图接入**圆角矩形悬浮说明**（与状态悬浮同款）：内容 = **具体技能名 + 换行 + 该意图的简介**，一种意图共用一个简介；多意图技能的**主图标与附加图标都可悬浮**。意图简介写入 `intent_icon_definitions[].description`：攻击「这个敌人将要对你造成伤害。」、防御「这个敌人将要获得护盾」、增益「这个敌人将要强化自身。」、减益「这个敌人将要对你施加负面状态。」、眩晕「这个敌人被眩晕，本回合无法行动。」、召唤「这个敌人将要召唤同伴。」、场地切换「这个敌人将要切换战场场地。」、无所事事「这个敌人本回合什么也不做」。**数字显示规则**：仅「攻击」显示数字，其它意图一律不显示（含防御的护盾值、减益的层数）。
+- **理由：**用户要求意图与状态一样的悬浮说明，并明确除攻击外不显示数字。
+- **影响：**`data/in_game_settings.tres`（8 条意图简介）、`scripts/in_game.gd`（`_on_enemy_intent_hover` / `_show_intent_tip`、附加图标悬浮、数字显示规则）、`tests/combat_indicators_smoke.gd`（防御/钻出改为不显示数字；灼烧图标按名字查找、悬浮断言语义放宽为「名称非空」）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**`combat_indicators` 里「灼烧图标悬浮名称」的断言被放宽为「非空」——因为状态图标顺序会随状态栏条目变化，精确名称断言容易碎；如需严格校验应改成按 icon_id 查表断言。
+

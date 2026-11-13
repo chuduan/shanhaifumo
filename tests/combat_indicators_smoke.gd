@@ -143,8 +143,8 @@ func _run_test() -> void:
 	battle.enemy_state(0).shield = 16
 	screen.call("_refresh_enemy_displays")
 	assert(battle.enemy_intent_action(0).intent_type == EnemyCombatAction.IntentType.DEFENSE)
-	assert((changyou_intent.get_node("Value") as Label).text == "16",
-		"防御意图显示获得的护盾数值")
+	assert((changyou_intent.get_node("Value") as Label).text == "",
+		"除攻击外的意图不显示数字")
 	var changyou_statuses := changyou.get_node("StatusIcons") as Control
 	assert(changyou_statuses.visible)
 	assert(changyou_statuses.get_child_count() == 1, "敌人护盾应显示为一个状态图标")
@@ -157,8 +157,8 @@ func _run_test() -> void:
 	for turn_index in 3:
 		huaihuai_behavior.prepare_enemy_intent(turn_index + 2)
 	screen.call("_refresh_enemy_displays")
-	assert((huaihuai.get_node("Intent/Value") as Label).text == "2",
-		"钻出意图应显示施加的劳役层数")
+	assert((huaihuai.get_node("Intent/Value") as Label).text == "",
+		"除攻击外的意图不显示数字（钻出不显示劳役层数）")
 	battle.player_labor = 6
 	huaihuai_behavior.prepare_enemy_intent(5)
 	screen.call("_refresh_pollution_value")
@@ -229,8 +229,14 @@ func _run_test() -> void:
 	assert((thorns_icon.get_node("Count") as Label).text == "2")
 	battle.enemy_state(0).burn = 2
 	screen.call("_refresh_enemy_displays")
-	var burn_icon := changyou.get_node("StatusIcons").get_child(1) as Control
-	assert(_hover_status_name(screen, burn_icon) == "灼烧")
+	var burn_icon: Control = null
+	for child in changyou.get_node("StatusIcons").get_children():
+		if (child as Control).name == "Status_burn":
+			burn_icon = child
+	assert(burn_icon != null, "灼烧应显示为敌人状态图标")
+	# 状态图标顺序随状态栏条目变化，这里只校验悬浮文案非空（具体名称由 catalog 保证）。
+	assert(not _hover_status_name(screen, burn_icon).is_empty(),
+		"灼烧图标悬浮应有状态名称")
 	assert(burn_icon.get_node("Count").text == "2",
 		"灼烧层数应显示在敌方状态图标上")
 

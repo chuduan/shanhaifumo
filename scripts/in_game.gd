@@ -543,11 +543,20 @@ func _refresh_enemy_intent_display(enemy: Control, enemy_state: BattleEnemyState
 	if action.intent_type == EnemyCombatAction.IntentType.STUN:
 		display_name = definition.display_name
 		description = definition.description
-	value.text = _battle.enemy_intent_display_value(enemy_index)
+	value.text = _battle.enemy_intent_display_value(enemy_index) \
+		if action.intent_type == EnemyCombatAction.IntentType.ATTACK else ""
 	# 多意图：主图标右侧依次追加附加意图图标。
 	for child in intent.get_children():
 		if String(child.name).begins_with("ExtraIntent"):
 			child.queue_free()
+	var skill_name := action.display_name if not action.display_name.is_empty() \
+		else action.intent_name
+	intent.set_meta("intent_skill_name", skill_name)
+	if not intent.mouse_entered.is_connected(_on_enemy_intent_hover):
+		intent.mouse_entered.connect(_on_enemy_intent_hover.bind(intent))
+		intent.mouse_exited.connect(_hide_status_tip)
+	var primary_definition := _find_indicator_definition(
+		in_game_settings.intent_icon_definitions, indicator_id)
 	var extra_ids := _intent_indicator_ids(action)
 	for i in range(1, extra_ids.size()):
 		var extra_definition := _find_indicator_definition(
@@ -560,7 +569,10 @@ func _refresh_enemy_intent_display(enemy: Control, enemy_state: BattleEnemyState
 		extra_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		extra_icon.size = icon.size
 		extra_icon.position = icon.position + Vector2((icon.size.x + 4.0) * i, 0.0)
-		extra_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		extra_icon.mouse_filter = Control.MOUSE_FILTER_STOP
+		extra_icon.mouse_entered.connect(
+			_show_intent_tip.bind(extra_definition, skill_name, extra_icon))
+		extra_icon.mouse_exited.connect(_hide_status_tip)
 		intent.add_child(extra_icon)
 
 
@@ -758,6 +770,40 @@ func _refresh_indicator_column(container: Control,
 
 
 ## 状态图标的悬停简介：圆角矩形 + 居中大名词 + 左对齐简介（决策 #139）。
+## 敌人意图悬浮：技能名 + 对应意图简介（圆角矩形，与状态悬浮同款）。
+func _on_enemy_intent_hover(icon: Control) -> void:
+	if _battle == null:
+		return
+	var enemy_index := icon.get_index()
+	var action := _battle.enemy_intent_action(enemy_index)
+	if action == null:
+		return
+	var intent_id := _intent_indicator_id(action.intent_type)
+	var definition := _find_indicator_definition(
+		in_game_settings.intent_icon_definitions, intent_id)
+	if definition == null:
+		return
+	var skill_name: String = icon.get_meta("intent_skill_name", definition.display_name)
+	_show_intent_tip(definition, skill_name, icon)
+
+
+func _show_intent_tip(definition: CombatIndicatorDefinition, skill_name: String,
+		icon: Control) -> void:
+	if _status_tip == null:
+		_build_status_tip()
+	if _status_tip == null or definition == null:
+		return
+	_status_tip_name.text = skill_name
+	_status_tip_desc.text = definition.description
+	_status_tip.visible = true
+	_status_tip.size = _status_tip.get_combined_minimum_size()
+	var rect := icon.get_global_rect()
+	var target := Vector2(rect.end.x + in_game_settings.status_tip_offset,
+		rect.position.y)
+	target.x = minf(target.x, size.x - _status_tip.size.x)
+	_status_tip.position = target
+
+
 func _show_status_tip(definition: CombatIndicatorDefinition, icon: Control) -> void:
 	if _status_tip == null:
 		_build_status_tip()
