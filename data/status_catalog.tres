@@ -285,7 +285,7 @@ display_name = "冬见夏蛰"
 is_special = true
 metric = "标记"
 icon_id = "winter_hide"
-description = "距离蛰伏还有X回合。"
+description = "距离蛰伏还有X回合；X==0 时为「橐蜚处于蛰伏状态」。"
 description_at_zero = "橐蜚处于蛰伏状态。"
 
 [sub_resource type="Resource" id="Status_poison"]
@@ -313,7 +313,7 @@ display_name = "黄裳"
 is_special = false
 metric = "标记"
 icon_id = "huangshang"
-description = "将受到的伤害转化为**存血**，还剩X回合。"
+description = "将受到的伤害转化为存血，还剩X回合。"
 
 [sub_resource type="Resource" id="Status_stored_blood"]
 script = ExtResource("1_status")
@@ -388,7 +388,7 @@ display_name = "无实体"
 is_special = false
 metric = "点数"
 icon_id = ""
-description = "受到的>=1的伤害变为 1 点。回合结束时X-1。"
+description = "受到的所有伤害变为 1。"
 
 [sub_resource type="Resource" id="Status_eternal_shield"]
 script = ExtResource("1_status")
@@ -406,7 +406,7 @@ display_name = "倒地"
 is_special = true
 metric = "标记"
 icon_id = "downed"
-description = "多阶段首领换阶段时的状态，倒地期间不行动，其余状态清空。"
+description = "首领正在切换阶段，暂时无法行动。"
 
 [sub_resource type="Resource" id="Status_mafu_omen"]
 script = ExtResource("1_status")
@@ -415,7 +415,7 @@ display_name = "马腹征兆"
 is_special = true
 metric = "回合"
 icon_id = "mafu_omen"
-description = "马腹变身前的预警标记，X==0时马腹变换形态，同时X变为2，回合结束时X-1。"
+description = "马腹将在X回合后变换形态。"
 
 [sub_resource type="Resource" id="Status_wind_breeze"]
 script = ExtResource("1_status")
@@ -451,7 +451,7 @@ display_name = "九首"
 is_special = true
 metric = "层数"
 icon_id = "heads"
-description = "相繇的存续标记，X==0 时相繇倒下。"
+description = "相繇还剩X个头。"
 
 [sub_resource type="Resource" id="Status_jiu_shou_kusawa"]
 script = ExtResource("1_status")
@@ -460,7 +460,7 @@ display_name = "九首苦泽"
 is_special = false
 metric = "层数"
 icon_id = "poison"
-description = "回合开始时对敌对实体加 X 层中毒。"
+description = "回合开始时对敌方施加X层中毒。"
 
 [sub_resource type="Resource" id="Status_duan_shou"]
 script = ExtResource("1_status")
@@ -469,7 +469,7 @@ display_name = "断首"
 is_special = true
 metric = "点数"
 icon_id = "heads"
-description = "受到伤害时X=X+伤害量，X>=阈值时减少一层九首，同时X变为0。"
+description = "受到伤害会累积，累计到 4/6/8/10/12 点时砍下一颗头。"
 
 [sub_resource type="Resource" id="Status_xulei"]
 script = ExtResource("1_status")
@@ -478,7 +478,7 @@ display_name = "蓄雷"
 is_special = true
 metric = "点数"
 icon_id = "temporary_strength"
-description = "玩家每打出一张牌获得X点临时力量。"
+description = "飞鱼正在蓄雷，玩家每次出牌都会为其增加三点伤害。"
 
 [sub_resource type="Resource" id="Status_tisheng_weiruo"]
 script = ExtResource("1_status")
@@ -487,7 +487,7 @@ display_name = "啼声伪弱"
 is_special = true
 metric = "点数"
 icon_id = "weak"
-description = "玩家本回合对它造成的实际伤害累计为 X。回合结束时获得[X/10]*2点力量，然后消失。"
+description = "犨正发出婴啼诱敌，每受到10点伤害便会获得2点力量。"
 
 [sub_resource type="Resource" id="Status_fei_field_drought"]
 script = ExtResource("1_status")
@@ -496,7 +496,7 @@ display_name = "绝境·竭水之域"
 is_special = true
 metric = "标记"
 icon_id = "drought"
-description = "切换到此域时给玩家 3 层旱兆，之后每回合结束给 1 层旱兆。"
+description = "切换时给玩家 3 层旱兆，之后每回合结束给 1 层旱兆。"
 
 [sub_resource type="Resource" id="Status_fei_field_deadgrass"]
 script = ExtResource("1_status")
@@ -505,7 +505,7 @@ display_name = "绝境·死草之域"
 is_special = true
 metric = "标记"
 icon_id = "fragile"
-description = "切换到此域时给玩家 2 层脆弱，之后每回合结束给 1 层脆弱。"
+description = "切换时给玩家 2 层脆弱，之后每回合结束给 1 层脆弱。"
 
 [sub_resource type="Resource" id="Status_fei_field_plague"]
 script = ExtResource("1_status")
@@ -514,7 +514,7 @@ display_name = "绝境·大疫之域"
 is_special = true
 metric = "标记"
 icon_id = "poison"
-description = "切换到此域时给玩家 3 层中毒，之后每回合结束给 1 层中毒。"
+description = "切换时给玩家 3 层中毒，之后每回合结束给 1 层中毒。"
 
 [sub_resource type="Resource" id="Status_zhuru_huming"]
 script = ExtResource("1_status")
@@ -523,7 +523,7 @@ display_name = "自詨·呼名"
 is_special = true
 metric = "层数"
 icon_id = "strength"
-description = "玩家回合结束判定阶段，若本回合玩家未被恐惧，获得 X 层力量，直到玩家回合开始。"
+description = "玩家未被恐惧时，回合结束获得 X 层力量。"
 
 [sub_resource type="Resource" id="Status_zhuru_kongming"]
 script = ExtResource("1_status")
@@ -532,7 +532,7 @@ display_name = "自詨·恐鸣"
 is_special = true
 metric = "点数"
 icon_id = "fear"
-description = "玩家回合结束判定阶段，若本回合玩家被恐惧，回复 X 点生命，直到玩家回合开始。"
+description = "玩家被恐惧时，回合结束回复 X 点生命。"
 
 [resource]
 script = ExtResource("2_catalog")
