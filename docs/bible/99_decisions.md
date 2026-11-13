@@ -1350,3 +1350,11 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`docs/setting/states.md`、`data/status_catalog.tres`、`scripts/battle_enemy_state.gd`、`enemies/fuxi.gd`、`scripts/battle.gd`、`tests/status_catalog_smoke.gd`（59/21）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 - **遗留：**控制/战场类还剩「数值流失」「大旱」「大兵」三项未状态化，文案待定。
 
+## 决策 #181 — 2026-11-12
+
+- **决策内容：**把「数值流失」拆成两条正式状态（三段式描述）：(1) **玄渊** X（特殊）：「回合结束时获得 5 层**陷寂**，然后 X-1。」（局内：回合结束时获得 5 层陷寂，然后持续回合 -1；局外：深渊之下，暗流侵蚀。）(2) **陷寂** X（负面）：「失去 X% 属性，永久。」（局内：失去 X% 属性，不会随回合恢复；局外：气机被一点点蚕食。）词条表 59 → **61 条**（特殊 21 → 22），图标：玄渊复用 `energy_depletion`、陷寂复用 `stat_reduction`。
+- **运行时：**删除 `BattleEnemyState.stat_decay_percent / stat_decay_turns`，改为 `xuanyuan / xianji` 两个 bag 别名；敌人回合结束若「玄渊 > 0」则 `陷寂 += 5`、`玄渊 -= 1`；伤害与护盾计算的有效属性降低改为 `stat_reduction + xianji`（上限 100）；坎·阴阳「玄渊陷寂」的持续部分改为给予 **玄渊 2 回合**（立即 30% 数值降低保留）。
+- **理由：**用户给出「玄渊 / 陷寂」的最终效果文本，替换原 `stat_decay` 隐式实现，使持续流失成为可见、可叠加的永久属性降低。
+- **影响：**`docs/setting/states.md`、`data/status_catalog.tres`、`scripts/battle.gd`、`scripts/battle_enemy_state.gd`、`tests/status_catalog_smoke.gd`（61/22）、`tests/wuji_cards_smoke.gd`（断言改 `xuanyuan == 2`）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**控制/战场类还剩 **大旱**、**大兵** 两条文案待定。
+

@@ -70,9 +70,12 @@ var armor: int:
 ## 上一次由覆甲获得、将于本次敌人回合结束时清除的护盾量。
 var armor_shield: int = 0
 ## 眩晕剩余回合数（艮·闭阙按分级施加）；>0 时它在敌人行动阶段跳过行动。
-## 「玄渊陷寂」：每回合结束额外流失的数值降低百分比，以及持续回合数。
-var stat_decay_percent: int = 0
-var stat_decay_turns: int = 0
+var xuanyuan: int:
+	get: return status_bag.value_of("xuanyuan")
+	set(value): _set_status_value("xuanyuan", value)
+var xianji: int:
+	get: return status_bag.value_of("xianji")
+	set(value): _set_status_value("xianji", value)
 ## 「斗志」层数（凫徯「见则有兵」）：回合开始时转化为等量「力量」。
 ## 「九首」层数（相繇「九首」）：不承担生命功能，砍掉一头 -1；同时决定多段意图的段数。
 var heads: int:

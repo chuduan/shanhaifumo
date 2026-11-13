@@ -232,8 +232,8 @@ func _run_test() -> void:
 	assert(decay_battle.release_aim(null, 0))
 	assert(decay_battle.enemy_state(0).stat_reduction_percent == 30,
 		"玄渊陷寂：立刻 30% 数值降低")
-	assert(decay_battle.enemy_state(0).stat_decay_percent == 5,
-		"玄渊陷寂：每回合再流失 5%")
+	assert(decay_battle.enemy_state(0).xuanyuan == 2,
+		"玄渊陷寂：给予 2 回合玄渊")
 
 	# ---- 兑·幻泽：夺取的力量 = 减少的百分比 × 敌人基础伤害（向下取整）----
 	var dui := _card("dui")

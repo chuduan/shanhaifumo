@@ -1363,15 +1363,12 @@ func _enemy_turn_end() -> void:
 			_damage_enemy(index, burn_damage)
 			if phase == Phase.FINISHED:
 				return
-		if enemy.stat_decay_turns > 0:
-			enemy.stat_reduction_percent = mini(
-				enemy.stat_reduction_percent + enemy.stat_decay_percent, 100)
-			enemy.stat_decay_turns -= 1
-			_log("%s 数值继续流失 %d%%（当前 %d%%）。" % [
-				enemy.behavior.get_display_name(), enemy.stat_decay_percent,
-				enemy.stat_reduction_percent])
-			if enemy.stat_decay_turns == 0:
-				enemy.stat_decay_percent = 0
+		if enemy.xuanyuan > 0:
+			enemy.xianji += 5
+			enemy.xuanyuan -= 1
+			enemy_states_changed.emit()
+			_log("%s 的「玄渊」结算：获得 5 层陷寂（当前 %d%%）。" % [
+				enemy.behavior.get_display_name(), enemy.xianji])
 		if enemy.stat_reduction_turns > 0:
 			enemy.stat_reduction_turns -= 1
 			if enemy.stat_reduction_turns == 0:
@@ -2091,8 +2088,9 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		return false
 
 	var damage_per_hit := _enemy_damage_after_modifiers(action, enemy)
-	if enemy.stat_reduction_percent > 0:
-		damage_per_hit = floori(damage_per_hit * (100.0 - clampi(enemy.stat_reduction_percent, 0, 100)) / 100.0)
+	var effective_reduction := clampi(enemy.stat_reduction_percent + enemy.xianji, 0, 100)
+	if effective_reduction > 0:
+		damage_per_hit = floori(damage_per_hit * (100.0 - effective_reduction) / 100.0)
 	if enemy.damage_reduction_percent > 0:
 		damage_per_hit = floori(damage_per_hit * (100.0 - clampi(enemy.damage_reduction_percent, 0, 100)) / 100.0)
 	if damage_per_hit > 0 and passive_damage_reduction() > 0:
@@ -2349,9 +2347,10 @@ func _enemy_damage_after_modifiers(action: EnemyCombatAction,
 func _enemy_shield_after_modifiers(enemy: BattleEnemyState, base: int) -> int:
 	# 敏捷：每层护盾 +2，优先于百分比增减（鼓 / 钦䲹「兵戈号令」）。
 	var shield_gain := base + enemy.agility * 2
-	if enemy.stat_reduction_percent > 0:
+	var total_reduction := clampi(enemy.stat_reduction_percent + enemy.xianji, 0, 100)
+	if total_reduction > 0:
 		shield_gain = floori(shield_gain \
-			* (100.0 - clampi(enemy.stat_reduction_percent, 0, 100)) / 100.0)
+			* (100.0 - total_reduction) / 100.0)
 	if enemy.shield_reduction_percent > 0:
 		shield_gain = floori(shield_gain \
 			* (100.0 - clampi(enemy.shield_reduction_percent, 0, 100)) / 100.0)
@@ -2799,8 +2798,7 @@ func _revive_next_stage(enemy: BattleEnemyState) -> void:
 	enemy.shield_reduction_percent = 0
 	enemy.shield_reduction_turns = 0
 	enemy.behavior.stun_pending = false
-	enemy.stat_decay_percent = 0
-	enemy.stat_decay_turns = 0
+	enemy.xuanyuan = 0
 	enemy.behavior.on_stage_changed(enemy.stage)
 	enemy_states_changed.emit()
 	_log("%s 重生，进入第 %d 阶段（生命 %d）。" % [
@@ -3263,8 +3261,8 @@ func _apply_enemy_stat_reduction(percent: int, turns: int, decay_percent: int = 
 		enemy.stat_reduction_percent = mini(enemy.stat_reduction_percent + percent, 100)
 		enemy.stat_reduction_turns = maxi(enemy.stat_reduction_turns, turns)
 		if decay_percent > 0:
-			enemy.stat_decay_percent = maxi(enemy.stat_decay_percent, decay_percent)
-			enemy.stat_decay_turns = maxi(enemy.stat_decay_turns, turns)
+			# 玄渊：回合结束时获得 5 层陷寂，X=turns-1 后消失
+			enemy.xuanyuan = maxi(enemy.xuanyuan, maxi(turns, 1))
 		_log("%s 数值降低 %d%%（当前 %d%%），持续 %d 回合。" % [
 			enemy.behavior.get_display_name(), percent,
 			enemy.stat_reduction_percent, enemy.stat_reduction_turns])

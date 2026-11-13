@@ -6,8 +6,8 @@ extends SceneTree
 
 const CATALOG_PATH := "res://data/status_catalog.tres"
 const SETTINGS_PATH := "res://data/in_game_settings.tres"
-const EXPECTED_TOTAL := 59
-const EXPECTED_SPECIAL := 21
+const EXPECTED_TOTAL := 61
+const EXPECTED_SPECIAL := 22
 
 
 func _initialize() -> void:
