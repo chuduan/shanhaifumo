@@ -8,3 +8,7 @@ Thumbs.db
 
 # main 分支操作者的本机标识：**不上传**（每个人的身份不同，规则见 docs/bible/98_branch_decisions.md）
 .main_operator
+
+# AI 协作临时脚本（不要提交；应在系统临时目录创建并即时删除）
+_tmp_*
+
