@@ -25,13 +25,14 @@ script = ExtResource("2_action")
 intent_name = "tail_summon"
 display_name = "尾召同类"
 description = " "
-intent_type = 2
+intent_type = 6
 summon_enemy_id = "ershu"
 summon_limit = 4
 
 [sub_resource type="Resource" id="Action_tail_sweep"]
 script = ExtResource("2_action")
 intent_name = "tail_sweep"
+additional_intent_types = PackedInt32Array(3)
 display_name = "尾扫"
 description = " "
 intent_type = 0

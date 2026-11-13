@@ -15,6 +15,7 @@ weak_turns = 1
 [sub_resource type="Resource" id="Action_tail_sweep"]
 script = ExtResource("2_action")
 intent_name = "tail_sweep"
+additional_intent_types = PackedInt32Array(3)
 display_name = "尾扫"
 description = " "
 intent_type = 0
@@ -50,6 +51,7 @@ hit_count = 6
 [sub_resource type="Resource" id="Action_strangle"]
 script = ExtResource("2_action")
 intent_name = "strangle"
+additional_intent_types = PackedInt32Array(3)
 display_name = "绞杀"
 description = " "
 intent_type = 0

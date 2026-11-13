@@ -16,6 +16,12 @@ enum IntentType {
 	STUN,
 	## 待定：还没有归类的意图。
 	TBD,
+	## 召唤：召唤其它敌人。
+	SUMMON,
+	## 场地切换：切换蜚的绝境场地。
+	FIELD,
+	## 无所事事：本回合没有可显示的实际效果（靠被动结算）。
+	IDLE,
 }
 
 @export var intent_name: String = ""
@@ -23,6 +29,8 @@ enum IntentType {
 @export_multiline var description: String = " "
 @export_enum("攻击", "防御", "施加 buff", "施加 debuff", "眩晕", "待定")
 var intent_type: int = IntentType.ATTACK
+## 附加意图（一个技能同时显示多种意图时用）；主意图仍看 `intent_type`。
+@export var additional_intent_types: PackedInt32Array = PackedInt32Array()
 @export var intent_value: int = 0
 @export var damage_per_hit: int = 0
 @export var hit_count: int = 1

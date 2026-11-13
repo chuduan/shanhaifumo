@@ -31,6 +31,7 @@ damage_per_hit = 14
 [sub_resource type="Resource" id="Action_dormancy"]
 script = ExtResource("2_action")
 intent_name = "dormancy"
+additional_intent_types = PackedInt32Array(2)
 display_name = "蛰伏"
 description = " "
 intent_type = 2

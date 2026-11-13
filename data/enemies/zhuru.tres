@@ -33,6 +33,7 @@ shield_expiry = 1
 [sub_resource type="Resource" id="Action_fear_screech"]
 script = ExtResource("2_action")
 intent_name = "fear_screech"
+additional_intent_types = PackedInt32Array(3)
 display_name = "恐鸣"
 description = " "
 intent_type = 0

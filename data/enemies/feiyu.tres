@@ -8,7 +8,7 @@ script = ExtResource("2_action")
 intent_name = "fin_surge"
 display_name = "振鳍出水"
 description = " "
-intent_type = 2
+intent_type = 8
 
 [sub_resource type="Resource" id="Action_boar_charge"]
 script = ExtResource("2_action")

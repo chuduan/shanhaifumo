@@ -14,6 +14,7 @@ damage_per_hit = 8
 [sub_resource type="Resource" id="Action_four_ear_surge"]
 script = ExtResource("2_action")
 intent_name = "four_ear_surge"
+additional_intent_types = PackedInt32Array(3)
 display_name = "四耳兴浪"
 description = " "
 intent_type = 0

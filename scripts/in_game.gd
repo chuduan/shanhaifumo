@@ -544,6 +544,24 @@ func _refresh_enemy_intent_display(enemy: Control, enemy_state: BattleEnemyState
 		display_name = definition.display_name
 		description = definition.description
 	value.text = _battle.enemy_intent_display_value(enemy_index)
+	# 多意图：主图标右侧依次追加附加意图图标。
+	for child in intent.get_children():
+		if String(child.name).begins_with("ExtraIntent"):
+			child.queue_free()
+	var extra_ids := _intent_indicator_ids(action)
+	for i in range(1, extra_ids.size()):
+		var extra_definition := _find_indicator_definition(
+			in_game_settings.intent_icon_definitions, extra_ids[i])
+		if extra_definition == null:
+			continue
+		var extra_icon := TextureRect.new()
+		extra_icon.name = "ExtraIntent%d" % i
+		extra_icon.texture = extra_definition.icon_texture
+		extra_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		extra_icon.size = icon.size
+		extra_icon.position = icon.position + Vector2((icon.size.x + 4.0) * i, 0.0)
+		extra_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		intent.add_child(extra_icon)
 
 
 func _intent_indicator_id(intent_type: int) -> String:
@@ -558,7 +576,26 @@ func _intent_indicator_id(intent_type: int) -> String:
 			return "debuff"
 		EnemyCombatAction.IntentType.STUN:
 			return "stun"
+		EnemyCombatAction.IntentType.SUMMON:
+			return "summon"
+		EnemyCombatAction.IntentType.FIELD:
+			return "field"
+		EnemyCombatAction.IntentType.IDLE:
+			return "idle"
 	return ""
+
+
+## 一个技能要显示的全部意图 id（主意图 + 附加意图）。
+func _intent_indicator_ids(action: EnemyCombatAction) -> Array[String]:
+	var ids: Array[String] = []
+	var primary := _intent_indicator_id(action.intent_type)
+	if not primary.is_empty():
+		ids.append(primary)
+	for extra in action.additional_intent_types:
+		var extra_id := _intent_indicator_id(extra)
+		if not extra_id.is_empty() and not ids.has(extra_id):
+			ids.append(extra_id)
+	return ids
 
 
 ## 「五行」标记 → 状态图标的 id；没有五行时返回空串（见 05_ui_hud/battle.md）。

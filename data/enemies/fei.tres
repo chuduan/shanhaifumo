@@ -16,7 +16,7 @@ script = ExtResource("2_action")
 intent_name = "eye_shift"
 display_name = "独眼换域"
 description = " "
-intent_type = 3
+intent_type = 7
 intent_value = 3
 field_shift = true
 
@@ -31,6 +31,7 @@ damage_per_hit = 24
 [sub_resource type="Resource" id="Action_snake_tail_coil"]
 script = ExtResource("2_action")
 intent_name = "snake_tail_coil"
+additional_intent_types = PackedInt32Array(3)
 display_name = "蛇尾盘绕"
 description = " "
 intent_type = 1

@@ -6,6 +6,7 @@
 [sub_resource type="Resource" id="Action_cry_strike"]
 script = ExtResource("2_action")
 intent_name = "cry_strike"
+additional_intent_types = PackedInt32Array(3)
 display_name = "泣音"
 description = "造成 16 点伤害；若玩家污染实际增加，施加 2 层流血。"
 intent_type = 0
@@ -16,6 +17,7 @@ player_bleed_requires_pollution = true
 [sub_resource type="Resource" id="Action_eagle_assault"]
 script = ExtResource("2_action")
 intent_name = "eagle_assault"
+additional_intent_types = PackedInt32Array(3)
 display_name = "雕袭"
 description = "造成 3 段、每段 8 点伤害，并固定施加 2 层流血。"
 intent_type = 0

@@ -1386,3 +1386,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**上述六个 Bible 文件 + `_index.md` 的模块描述行。纯文档，无代码与测试影响。
 - **遗留：**`03_rules.md` 的卡牌数值段落仍以旧口径描述部分卡（如坎·阴阳「数值流失」），待与 `16_cards_implementation.md` 一起做一次逐卡对齐后再更新。
 
+## 决策 #186 — 2026-11-13
+
+- **决策内容：**(1) 敌人意图支持**多意图显示**：`EnemyCombatAction.additional_intent_types`，HUD 主图标 + 右侧附加图标；为 10 个「攻击/防御 + 减益」「防御 + 增益」技能补了附加意图。(2) 意图类型新增 **召唤（SUMMON）/ 场地切换（FIELD）/ 无所事事（IDLE）**，并新增 3 张意图图标，`intent_icon_definitions` 5 → **8**。(3) 修正 9 个技能的意图类型：钻出→减益、眩晕→眩晕、蛊雕·盘旋→增益、孟槐·赤豪竖→增益、犀渠·覆甲重整→增益、婴啼诱敌/振鳍出水→无所事事、尾召同类/天降→召唤、独眼换域→场地切换。
+- **理由：**用户指定「攻击+给予流血」这类技能要显示成多个意图；并确定三种新意图与上述类型归属。
+- **影响：**`scripts/enemy_combat_action.gd`、`scripts/in_game.gd`（意图映射与多图标渲染）、`assets/textures/state/intent_*.svg`（3 张）、`data/in_game_settings.tres`、`data/enemies/*.tres`、`tests/combat_indicators_smoke.gd`（8）、`docs/bible/10_enemy.md`。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**附加意图图标暂时没有独立悬浮提示（只有主意图有）；如需逐个悬浮说明可后续补。
+

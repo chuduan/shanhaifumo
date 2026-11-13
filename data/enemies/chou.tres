@@ -8,7 +8,7 @@ script = ExtResource("2_action")
 intent_name = "baby_cry_bait"
 display_name = "婴啼诱敌"
 description = " "
-intent_type = 2
+intent_type = 8
 
 [sub_resource type="Resource" id="Action_bull_charge"]
 script = ExtResource("2_action")

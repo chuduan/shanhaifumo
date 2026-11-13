@@ -15,6 +15,7 @@ shield_expiry = 1
 [sub_resource type="Resource" id="Action_yellow_serpent_bite"]
 script = ExtResource("2_action")
 intent_name = "yellow_serpent_bite"
+additional_intent_types = PackedInt32Array(3)
 display_name = "黄蛇啮噬"
 description = " "
 intent_type = 0
@@ -33,6 +34,7 @@ self_heal = 8
 [sub_resource type="Resource" id="Action_drought_glare"]
 script = ExtResource("2_action")
 intent_name = "drought_glare"
+additional_intent_types = PackedInt32Array(3)
 display_name = "旱光灼鳞"
 description = " "
 intent_type = 0

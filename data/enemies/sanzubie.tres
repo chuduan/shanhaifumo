@@ -15,6 +15,7 @@ hit_count = 9
 [sub_resource type="Resource" id="Action_tail_sweep"]
 script = ExtResource("2_action")
 intent_name = "tail_sweep"
+additional_intent_types = PackedInt32Array(3)
 display_name = "枝尾扫"
 description = " "
 intent_type = 0
