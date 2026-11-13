@@ -1407,3 +1407,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`scripts/in_game.gd`（`progress_changed` 连接、进度悬浮动态文案）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**（含 `in_game`、`combat_indicators`）。
 - **遗留：**进度为 0 时不显示图标（沿用「状态栏里值为 0 不显示」的通用规则）；若希望 0 也常驻显示，需要单独决定并调整状态栏布局与测试。
 
+## 决策 #189 — 2026-11-13
+
+- **决策内容：**移除 HUD 上独立的「进度 X/N」文字标签（`HUD/ProgressLabel` 不再创建），进度改为**只通过玩家状态栏的图标 + 悬浮**展示（决策 #188 已接入）：有进度时显示「进度」图标与当前层数，悬浮显示「当前进度：X / N；攒满后获得 1 点能量。」
+- **理由：**用户要求去掉独立进度文字，避免与状态栏重复展示。
+- **影响：**`scripts/in_game.gd`（不再调用 `_build_progress_label`；`_refresh_progress_label` 保留但空转）、`tests/in_game_smoke.gd`（断言改为「无 ProgressLabel」+「状态栏有 Status_progress 图标且层数正确」）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**进度为 0 时状态栏不显示进度图标（沿用「值为 0 不显示」规则）；若希望常驻显示需另定。
+

@@ -948,23 +948,25 @@ func _run_test() -> void:
 	var progress_battle: Battle = screen.battle()
 	assert(progress_battle != null and progress_battle.is_playable(),
 		"进度用例的战斗应能开始")
-	var progress_label := screen.get_node_or_null("HUD/ProgressLabel") as Label
-	assert(progress_label != null, "HUD 层应有进度标签")
-	assert(progress_label.mouse_filter == Control.MOUSE_FILTER_IGNORE,
-		"进度标签是纯显示，不该吃鼠标")
-	assert(progress_label.visible, "云岚有进度，进度标签应显示")
-	assert(progress_label.text == "进度 0/10",
-		"进度标签应是「进度 0/10」（实际「%s」）" % progress_label.text)
+	assert(screen.get_node_or_null("HUD/ProgressLabel") == null,
+		"独立进度文字已移除，进度改由状态栏图标显示")
 	progress_battle._gain_progress(3)
 	await process_frame
 	assert(progress_battle.progress == 3, "造成 / 受到 3 点伤害应攒 3 点进度")
-	assert(progress_label.text == "进度 3/10",
-		"进度标签应随伤害刷新（实际「%s」）" % progress_label.text)
-	# 阈值 0 的角色完全不显示进度条
+	var player_status_icons := screen.get_node_or_null(
+		"Battlefield/Player/StatusIcons") as Control
+	assert(player_status_icons != null, "玩家状态栏应存在")
+	var progress_icon: Control = null
+	for child in player_status_icons.get_children():
+		if (child as Control).name == "Status_progress":
+			progress_icon = child
+	assert(progress_icon != null, "进度应显示为状态栏图标")
+	assert((progress_icon.get_node("Count") as Label).text == "3",
+		"进度图标应显示当前进度层数")
+	# 阈值 0 的角色：没有进度图标
 	screen.start_battle(RoleDefinition.new(), PackedStringArray())
 	await process_frame
-	assert(not progress_label.visible, "阈值 0 的角色不该显示进度标签")
-	assert(progress_label.text.is_empty(), "阈值 0 时进度标签应为空")
+	assert(screen.get_node_or_null("HUD/ProgressLabel") == null, "仍不应有独立进度文字")
 	session.clear_level()
 
 	# ---- 无极：一整条缓慢旋转的阴阳鱼，点红区=阳、点深色区=阴（决策 #151）----
@@ -980,9 +982,8 @@ func _run_test() -> void:
 	await process_frame
 	var wuji_battle: Battle = screen.battle()
 	assert(wuji_battle != null and wuji_battle.is_playable(), "无极的战斗应能进入出牌阶段")
-	var wuji_progress_label := screen.get_node_or_null("HUD/ProgressLabel") as Label
-	assert(wuji_progress_label != null and wuji_progress_label.visible,
-		"无极也有进度，HUD 进度标签应显示")
+	assert(screen.get_node_or_null("HUD/ProgressLabel") == null,
+		"无极同样不再使用独立进度文字（进度走状态栏）")
 	var wuji_energy_button := screen.get_node("HUD/HandArea/EnergyButton") as TextureButton
 	var wuji_secondary_button := screen.get_node(
 		"HUD/HandArea/SecondaryEnergyButton") as TextureButton

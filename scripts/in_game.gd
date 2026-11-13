@@ -1062,7 +1062,6 @@ func _build_hud() -> void:
 	var hand := _create_group(hud, "HandArea")
 
 	_build_pollution_badge(top_left)
-	_build_progress_label(hud)
 	_build_hand_slots(hand)
 
 	var groups := {
