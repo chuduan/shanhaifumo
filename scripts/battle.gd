@@ -150,10 +150,7 @@ var player_burn: int:
 var fei_field: int = 0
 ## 蜚本回合刚换过场地：换场回合不再额外施加每回合的 1 层。
 var fei_just_shifted: bool = false
-## 「大旱」：鼓死后战场每敌人回合开始给玩家施加的灼烧层数。
-var battlefield_burn_per_turn: int = 0
-## 「大兵」：钦䲹死后战场每敌人回合开始给玩家施加的脆弱层数。
-var battlefield_fragile_per_turn: int = 0
+
 ## 上一个玩家回合是否处于恐惧（朱獳「自詨」在敌人行动时判定）。
 var player_feared_last_turn: bool = false
 ## 玩家护盾值，在下一玩家回合开始时清除。
@@ -351,8 +348,6 @@ func start(new_role: RoleDefinition,
 	player_burn = 0
 	fei_field = 0
 	fei_just_shifted = false
-	battlefield_burn_per_turn = 0
-	battlefield_fragile_per_turn = 0
 	player_shield = 0
 	wind_pressure = 0
 	player_damage_reduction_percent = 0
@@ -1201,6 +1196,16 @@ func _player_resolve_judgement() -> bool:
 				enemy.strength += gained
 				_log("%s 的「啼声伪弱」结算：累计 %d 点伤害，获得 %d 层力量。" % [
 					enemy.behavior.get_display_name(), accumulated, gained])
+	# 「大旱 / 大兵」：回合结束时获得对应层数（下一回合结算伤害）。
+	var dahan := player_status_bag.value_of("dahan")
+	if dahan > 0:
+		player_burn += dahan
+		_log("大旱：获得 %d 层灼烧（当前 %d 层）。" % [dahan, player_burn])
+	var dabing := player_status_bag.value_of("dabing")
+	if dabing > 0:
+		player_fragile += dabing
+		_log("大兵：获得 %d 层脆弱（当前 %d 层）。" % [dabing, player_fragile])
+	player_status_changed.emit()
 	return true
 
 
@@ -1285,16 +1290,7 @@ func _enemy_turn_start() -> void:
 						enemy.behavior.get_display_name(),
 						bitter_layers, player_poison])
 		# 大旱 / 大兵：鼓、钦䲹死后留下的战场减益，每个敌人回合开始时施加。
-		if battlefield_burn_per_turn > 0:
-			player_burn += battlefield_burn_per_turn
-			player_status_changed.emit()
-			_log("大旱：玩家获得 %d 层灼烧（当前 %d 层）。" % [
-				battlefield_burn_per_turn, player_burn])
-		if battlefield_fragile_per_turn > 0:
-			player_fragile += battlefield_fragile_per_turn
-			player_status_changed.emit()
-			_log("大兵：玩家获得 %d 层脆弱（当前 %d 层）。" % [
-				battlefield_fragile_per_turn, player_fragile])
+
 		# 蜚：非换场回合，在每个敌人回合开始时施加 1 层当前场地的状态。
 		_tick_fei_field()
 	_enter_phase(Phase.ENEMY_ACT)
@@ -3175,11 +3171,11 @@ func _check_digu_victory() -> bool:
 func _on_enemy_defeated(enemy: BattleEnemyState) -> void:
 	var enemy_id := enemy.behavior.get_enemy_id()
 	if enemy_id == GU_ENEMY_ID:
-		battlefield_burn_per_turn += 3
-		_log("鼓倒下，战场陷入「大旱」：每个敌人回合开始给玩家 3 层灼烧。")
+		_set_player_status("dahan", 3)
+		_log("鼓倒下，战场陷入「大旱」：回合结束给玩家 3 层灼烧。")
 	elif enemy_id == QINPEI_ENEMY_ID:
-		battlefield_fragile_per_turn += 1
-		_log("钦䲹倒下，战场陷入「大兵」：每个敌人回合开始给玩家 1 层脆弱。")
+		_set_player_status("dabing", 1)
+		_log("钦䲹倒下，战场陷入「大兵」：回合结束给玩家 1 层脆弱。")
 	elif ZHUHUAI_ORGAN_IDS.has(enemy_id):
 		_check_zhuhuai_organs_cleared()
 

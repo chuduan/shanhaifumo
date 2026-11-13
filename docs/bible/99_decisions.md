@@ -1358,3 +1358,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`docs/setting/states.md`、`data/status_catalog.tres`、`scripts/battle.gd`、`scripts/battle_enemy_state.gd`、`tests/status_catalog_smoke.gd`（61/22）、`tests/wuji_cards_smoke.gd`（断言改 `xuanyuan == 2`）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 - **遗留：**控制/战场类还剩 **大旱**、**大兵** 两条文案待定。
 
+## 决策 #182 — 2026-11-12
+
+- **决策内容：**(1) **玄渊**改为**负面**状态，局内简介改为「回合结束时获得 5 层陷寂，持续X回合。」（词条 `is_special = false`）。(2) 新增两条负面状态：**大旱** X「不可移除，回合结束时受到X层灼烧」、**大兵** X「不可移除，回合结束时受到X层脆弱」；局内简介分别为「回合结束时获得 X 层灼烧 / 脆弱」。词条表 61 → **63 条**（特殊 21，大旱/大兵为普通负面）。(3) 运行时迁移：删除 `Battle.battlefield_burn_per_turn / battlefield_fragile_per_turn` 字段；鼓倒下 → 玩家获得「大旱 3」，钦䲹倒下 → 玩家获得「大兵 1」；玩家回合结束**判定阶段末尾**按大旱/大兵层数给玩家对应灼烧/脆弱层数（次回合结算伤害）。(4) HUD 玩家侧补显示「状态栏里未被字段清单覆盖的状态」（存血、黄裳、水镜、大旱、大兵等），敌人侧只读自己的状态栏（修正此前误把玩家状态显示到敌人身上的问题）。
+- **理由：**用户给出玄渊的负面定位与两条战场减益的最终文案；战场减益改为状态后可在状态栏显示、可被规则统一处理。
+- **影响：**`docs/setting/states.md`、`data/status_catalog.tres`、`scripts/battle.gd`、`scripts/in_game.gd`、`tests/status_catalog_smoke.gd`（63/21）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**控制 / 战场类至此全部状态化；结构类（召唤归属、多阶段、形态、护盾到期）按设计保留为非状态。
+

@@ -499,8 +499,17 @@ func _refresh_enemy_status_icons(enemy: Control, enemy_state: BattleEnemyState) 
 	var intent_action := _battle.enemy_intent_action(enemy_index) if _battle != null else null
 	if intent_action != null and intent_action.skip_action:
 		active.append({"id": "stun", "count": 1})
+	for entry in enemy_state.status_bag.entries:
+		if entry.definition == null or entry.definition.icon_id == "":
+			continue
+		var shown := false
+		for row in active:
+			if row.get("id", "") == entry.definition.icon_id:
+				shown = true
+				break
+		if not shown:
+			active.append({"id": entry.definition.icon_id, "count": entry.value})
 	_apply_stack_display(active, enemy_state.status_bag)
-	_apply_stack_display(active, _battle.player_status_bag)
 	_refresh_indicator_row(status_icons, in_game_settings.status_icon_definitions,
 		active, in_game_settings.status_icon_size, in_game_settings.status_icon_gap,
 		in_game_settings.status_count_font_size)
@@ -646,6 +655,18 @@ func _refresh_player_status_icons() -> void:
 			"count": _battle.passive_calamity_progress(),
 		})
 	# 玩家状态图标**竖排**在角色左侧，从上到下（决策 #108）
+	# 状态栏里还没被字段清单覆盖的状态（存血、黄裳、水镜、大旱、大兵等）。
+	for entry in _battle.player_status_bag.entries:
+		if entry.definition == null or entry.definition.icon_id == "":
+			continue
+		var shown := false
+		for row in active:
+			if row.get("id", "") == entry.definition.icon_id:
+				shown = true
+				break
+		if not shown:
+			active.append({"id": entry.definition.icon_id, "count": entry.value})
+	_apply_stack_display(active, _battle.player_status_bag)
 	_refresh_indicator_column(status_icons, in_game_settings.status_icon_definitions,
 		active, in_game_settings.status_icon_size, in_game_settings.status_icon_gap,
 		in_game_settings.status_count_font_size)
