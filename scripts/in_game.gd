@@ -63,6 +63,16 @@ var _energy_tip_hooked: bool = false
 var _energy_spin_ready: bool = false
 ## 无极把阴 / 阳两半拼成整鱼时，两个半按钮的 SmartButton 反馈参数备份（切回不分半角色时恢复）。
 var _energy_half_feedback_backup: Dictionary = {}
+## 手牌名词提示：悬停 0.3 秒后显示（一个名词一个圆角矩形）。
+const DECK_EDITOR_SETTINGS: DeckEditorSettings = preload("res://data/deck_editor_settings.tres")
+const CARD_SETTINGS: CardSettings = preload("res://data/card_settings.tres")
+var _hand_term_timer: Timer
+var _hand_term_layer: Control
+var _hand_term_panels: Array[PanelContainer] = []
+var _hand_term_card: CardDefinition
+var _hand_term_anchor: Control
+## 开发者控制台（` / ~ 开关）。
+var _dev_console: Control
 var _status_tip: PanelContainer
 var _status_tip_name: Label
 var _status_tip_desc: Label
@@ -166,6 +176,7 @@ func _ready() -> void:
 	_setup_aim_layer()
 	_setup_discard_layer()
 	_setup_battle()
+	_build_hand_terms()
 
 
 ## 显示指定角色的局内形象：取该角色的 `ingame_texture`（见 14_roles.md）。
@@ -1357,6 +1368,171 @@ func _create_discard_mark(card: CardView, card_index: int) -> TextureRect:
 
 
 ## 鼠标悬浮：卡牌上浮、**两侧卡牌向外让开**（避免被相邻卡压住），移出后全部归位（决策 #137）。
+
+## 手牌名词提示：0.3 秒定时器 + 一个名词一个圆角矩形（与牌组编辑一致）。
+func _build_hand_terms() -> void:
+	_hand_term_timer = Timer.new()
+	_hand_term_timer.name = "HandTermTimer"
+	_hand_term_timer.one_shot = true
+	_hand_term_timer.wait_time = maxf(DECK_EDITOR_SETTINGS.term_panel_show_delay, 0.01)
+	_hand_term_timer.timeout.connect(_populate_hand_terms)
+	var hud := get_node_or_null("HUD")
+	var term_parent: Node = hud if hud != null else self
+	term_parent.add_child(_hand_term_timer)
+	_hand_term_layer = Control.new()
+	_hand_term_layer.name = "HandTermLayer"
+	_hand_term_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hand_term_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	term_parent.add_child(_hand_term_layer)
+
+
+func _clear_hand_terms() -> void:
+	for panel in _hand_term_panels:
+		if is_instance_valid(panel):
+			panel.queue_free()
+	_hand_term_panels.clear()
+
+
+func _populate_hand_terms() -> void:
+	_clear_hand_terms()
+	if _hand_term_card == null or _hand_term_anchor == null:
+		return
+	var display_mode := _battle.card_display_mode(_hand_term_card) if _battle != null else "default"
+	var text := _hand_term_card.description_for_mode(display_mode)
+	var terms: Array[String] = []
+	for term in CARD_SETTINGS.description_bold_terms:
+		if not term.is_empty() and text.contains(term) and DECK_EDITOR_SETTINGS.term_glossary.has(term):
+			terms.append(term)
+	if terms.is_empty():
+		return
+	var rect := _hand_term_anchor.get_global_rect()
+	var x := rect.end.x + DECK_EDITOR_SETTINGS.term_panel_offset
+	var y := rect.position.y
+	for term in terms:
+		var panel := _create_hand_term_panel(term, DECK_EDITOR_SETTINGS.term_glossary[term])
+		panel.position = Vector2(x, y)
+		_hand_term_layer.add_child(panel)
+		panel.size = panel.get_combined_minimum_size()
+		panel.move_to_front()
+		_hand_term_panels.append(panel)
+		y += panel.size.y + DECK_EDITOR_SETTINGS.term_panel_gap
+
+
+func _create_hand_term_panel(term: String, description: String) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = DECK_EDITOR_SETTINGS.term_panel_color
+	style.set_corner_radius_all(DECK_EDITOR_SETTINGS.term_panel_corner_radius)
+	style.border_width_left = 2
+	style.border_width_top = 2
+	style.border_width_right = 2
+	style.border_width_bottom = 2
+	style.border_color = DECK_EDITOR_SETTINGS.term_panel_border_color
+	style.content_margin_left = 14.0
+	style.content_margin_right = 14.0
+	style.content_margin_top = 10.0
+	style.content_margin_bottom = 10.0
+	panel.add_theme_stylebox_override("panel", style)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(box)
+	var name_label := Label.new()
+	name_label.text = term
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.add_theme_font_size_override("font_size", DECK_EDITOR_SETTINGS.term_name_font_size)
+	name_label.add_theme_color_override("font_color", DECK_EDITOR_SETTINGS.term_panel_text_color)
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(name_label)
+	var desc_label := Label.new()
+	desc_label.text = description
+	desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	desc_label.custom_minimum_size = Vector2(DECK_EDITOR_SETTINGS.term_panel_width, 0)
+	desc_label.add_theme_font_size_override("font_size", DECK_EDITOR_SETTINGS.term_desc_font_size)
+	desc_label.add_theme_color_override("font_color", DECK_EDITOR_SETTINGS.term_panel_text_color)
+	desc_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(desc_label)
+	return panel
+
+
+## 开发者控制台：` / ~ 开关；含标题、关闭按钮与「秒杀敌人」。
+func _toggle_dev_console() -> void:
+	if _dev_console == null:
+		_build_dev_console()
+	_dev_console.visible = not _dev_console.visible
+	if _dev_console.visible:
+		_dev_console.move_to_front()
+
+
+func _build_dev_console() -> void:
+	_dev_console = Control.new()
+	_dev_console.name = "DevConsole"
+	_dev_console.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dev_console.mouse_filter = Control.MOUSE_FILTER_STOP
+	_dev_console.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_dev_console)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.5)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_dev_console.add_child(dim)
+
+	var panel := PanelContainer.new()
+	panel.name = "ConsolePanel"
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.1, 0.1, 0.12, 0.98)
+	style.set_corner_radius_all(14)
+	style.border_width_left = 2
+	style.border_width_top = 2
+	style.border_width_right = 2
+	style.border_width_bottom = 2
+	style.border_color = Color(0.6, 0.65, 0.72, 1)
+	panel.add_theme_stylebox_override("panel", style)
+	var screen := Vector2(get_viewport().get_visible_rect().size)
+	var panel_size := Vector2(620, 360)
+	panel.position = ((screen - panel_size) / 2.0).floor()
+	panel.custom_minimum_size = panel_size
+	_dev_console.add_child(panel)
+
+	var title := Label.new()
+	title.text = "控制台"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 32)
+	title.add_theme_color_override("font_color", Color(0.9, 0.93, 0.98, 1))
+	title.position = Vector2(0, 18)
+	title.size = Vector2(panel_size.x, 40)
+	panel.add_child(title)
+
+	var close_button := Button.new()
+	close_button.text = "×"
+	close_button.add_theme_font_size_override("font_size", 28)
+	close_button.position = Vector2(panel_size.x - 58, 10)
+	close_button.size = Vector2(44, 44)
+	close_button.pressed.connect(func() -> void: _dev_console.visible = false)
+	panel.add_child(close_button)
+
+	var kill_button := Button.new()
+	kill_button.name = "KillAllEnemiesButton"
+	kill_button.text = "秒杀敌人"
+	kill_button.add_theme_font_size_override("font_size", 24)
+	kill_button.position = Vector2(40, 100)
+	kill_button.size = Vector2(240, 64)
+	kill_button.pressed.connect(_dev_kill_all_enemies)
+	panel.add_child(kill_button)
+
+
+func _dev_kill_all_enemies() -> void:
+	if _battle == null:
+		return
+	for index in _battle.enemy_states.size():
+		if _battle.enemy_state(index) != null and _battle.enemy_state(index).is_alive():
+			_battle._damage_enemy(index, 999, true)
+	_refresh_enemy_displays()
+	print("开发者控制台：对所有敌人造成 999 伤害。")
+
 func _on_hand_card_hover(entry: Dictionary, hovered: bool) -> void:
 	var node := entry.get("node") as CardView
 	if node == null:
@@ -1369,6 +1545,11 @@ func _on_hand_card_hover(entry: Dictionary, hovered: bool) -> void:
 		_apply_hand_hover_push(node)
 		_tween_card_position(node, home - Vector2(0, in_game_settings.hand_hover_lift))
 	else:
+		if _hand_term_timer != null:
+			_hand_term_timer.stop()
+		_hand_term_card = null
+		_hand_term_anchor = null
+		_clear_hand_terms()
 		if _hovered_card_view == node:
 			_hovered_card_view = null
 		_tween_card_position(node, home)
@@ -2830,6 +3011,14 @@ func _cancel_aim() -> void:
 func _input(event: InputEvent) -> void:
 	if _battle == null:
 		return
+	var key_event := event as InputEventKey
+	if key_event != null and key_event.pressed and not key_event.echo:
+		if key_event.keycode == KEY_QUOTELEFT or key_event.keycode == KEY_ASCIITILDE \
+				or key_event.physical_keycode == KEY_QUOTELEFT \
+				or key_event.physical_keycode == KEY_ASCIITILDE:
+			_toggle_dev_console()
+			get_viewport().set_input_as_handled()
+			return
 	var button := event as InputEventMouseButton
 	if button == null or not button.pressed:
 		return

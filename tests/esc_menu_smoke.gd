@@ -88,7 +88,7 @@ func _run_test() -> void:
 	# ---- 三个按钮的节点 ----
 	var button_list := menu.get_node_or_null("Panel/Center/ButtonList")
 	assert(button_list != null, "缺少按钮列")
-	assert(button_list.get_child_count() == 3)
+	assert(button_list.get_child_count() == 4)
 	for index in 3:
 		var button := button_list.get_child(index) as TextureButton
 		assert(button != null)
@@ -101,6 +101,9 @@ func _run_test() -> void:
 		assert(label != null, "%s 缺少文字" % button.name)
 		assert(label.text == settings.buttons[index].text)
 		assert(label.mouse_filter == Control.MOUSE_FILTER_IGNORE, "文字会吃掉按钮的点击")
+	var settings_button := button_list.get_child(3) as Button
+	assert(settings_button != null and settings_button.text == "设置",
+		"按钮列末尾应有「设置」按钮")
 
 	# ---- 初始关闭；按 Esc 开关；打开时暂停游戏 ----
 	assert(not menu.is_open(), "菜单应初始关闭")
