@@ -1163,6 +1163,16 @@ func _player_resolve() -> void:
 	# 玩家回合结束：敌人清理只在本玩家回合内有效的累计值（犨「啼声伪弱」）。
 	for enemy in enemy_states:
 		if enemy.is_alive():
+			var turn_end_status := enemy.behavior.player_turn_end_status()
+			if turn_end_status != "":
+				var accumulated := enemy.status_bag.value_of(turn_end_status)
+				if accumulated > 0:
+					var gained := int(accumulated / 10) * 2
+					if gained > 0:
+						enemy.strength += gained
+						_log("%s 的「啼声伪弱」结算：累计 %d 点伤害，获得 %d 层力量。" % [
+							enemy.behavior.get_display_name(), accumulated, gained])
+					enemy.status_bag.set_value(turn_end_status, 0)
 			enemy.behavior.on_player_turn_end()
 	_log("结算阶段结束。")
 	_enter_phase(Phase.PLAYER_DISCARD)
@@ -1392,6 +1402,9 @@ func _apply_effects(card: CardDefinition, injected: int) -> void:
 	for enemy in enemy_states:
 		if enemy.is_alive():
 			enemy.behavior.on_player_card_played()
+			var xulei := enemy.status_bag.value_of("xulei")
+			if xulei > 0:
+				enemy.temporary_strength += xulei
 
 
 ## 被动「阴阳无极」（决策 #115）：注入的能量与这张卡的八卦属性**相合**时，本张卡效果 +25%；
@@ -2210,6 +2223,8 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 	# 本次行动结算完毕：清理只在本回合内有效的增伤（飞鱼「赤文蓄雷」）。
 	if enemy.is_alive():
 		enemy.behavior.on_enemy_action_resolved()
+		if enemy.status_bag.value_of("xulei") > 0:
+			enemy.temporary_strength = 0
 	enemy_states_changed.emit()
 	return _check_combat_end()
 
@@ -2240,7 +2255,8 @@ func _enemy_damage_per_hit(action: EnemyCombatAction, enemy: BattleEnemyState = 
 	var damage_per_hit := action.damage_per_hit
 	if damage_per_hit > 0 and enemy != null:
 		# 「力量」与飞鱼「赤文蓄雷」：只加在**攻击意图**的基础伤害上。
-		damage_per_hit += enemy.strength + enemy.behavior.attack_bonus() \
+		damage_per_hit += enemy.strength + enemy.temporary_strength \
+			+ enemy.behavior.attack_bonus() \
 			+ enemy.behavior.damage_bonus(action.intent_name, enemy)
 	if action.bonus_damage_per_labor > 0:
 		damage_per_hit += player_labor * action.bonus_damage_per_labor
@@ -2606,20 +2622,27 @@ func _apply_starting_statuses(state: BattleEnemyState) -> void:
 			state.status_bag.set_value(status_id, value, 0, STATUS_CATALOG.find(status_id))
 
 
-## 「征兆类」状态在敌人回合结束时递减；归零时触发行为回调并重置为 2。
+## 「征兆类」状态在敌人回合结束时递减；归零时触发行为回调并重置为初始值。
 func _tick_omen_status(enemy: BattleEnemyState) -> void:
 	if enemy == null or enemy.behavior == null:
 		return
-	var omen := enemy.status_bag.value_of("mafu_omen")
-	if omen <= 0:
+	if enemy.behavior.blocks_status_tick():
 		return
-	var next_value := omen - 1
-	enemy.status_bag.set_value("mafu_omen", next_value, 0, STATUS_CATALOG.find("mafu_omen"))
-	if next_value > 0:
-		return
-	enemy.behavior.on_status_reached_zero("mafu_omen")
-	enemy.status_bag.set_value("mafu_omen", 2, 0, STATUS_CATALOG.find("mafu_omen"))
-	_log("%s 的「马腹征兆」归零：变换形态。" % enemy.behavior.get_display_name())
+	var markers := {"mafu_omen": 2, "winter_hide": 2}
+	for status_id in markers:
+		var value := enemy.status_bag.value_of(status_id)
+		if value <= 0:
+			continue
+		var next_value := value - 1
+		enemy.status_bag.set_value(status_id, next_value, 0, STATUS_CATALOG.find(status_id))
+		if next_value > 0:
+			continue
+		enemy.behavior.on_status_reached_zero(status_id)
+		enemy.status_bag.set_value(status_id, int(markers[status_id]), 0,
+			STATUS_CATALOG.find(status_id))
+		_log("%s 的「%s」归零，触发状态回调。" % [
+			enemy.behavior.get_display_name(),
+			STATUS_CATALOG.find(status_id).display_name if STATUS_CATALOG.find(status_id) else status_id])
 
 
 func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) -> void:
@@ -2635,6 +2658,11 @@ func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) ->
 	var health_loss := mini(enemy.health, amount - absorbed)
 	enemy.health -= health_loss
 	_accumulate_enemy_heads(enemy, health_loss)
+	var accumulate_id := enemy.behavior.damage_accumulates_status()
+	if accumulate_id != "" and health_loss > 0:
+		var current := enemy.status_bag.value_of(accumulate_id)
+		enemy.status_bag.set_value(accumulate_id, current + health_loss, 0,
+			STATUS_CATALOG.find(accumulate_id))
 	if had_shield and enemy.shield == 0:
 		enemy.behavior.on_enemy_shield_broken()
 	enemy_states_changed.emit()

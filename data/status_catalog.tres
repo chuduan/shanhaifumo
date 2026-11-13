@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="StatusCatalog" load_steps=57 format=3]
+[gd_resource type="Resource" script_class="StatusCatalog" load_steps=61 format=3]
 
 [ext_resource type="Script" path="res://scripts/status_definition.gd" id="1_status"]
 [ext_resource type="Script" path="res://scripts/status_catalog.gd" id="2_catalog"]
@@ -285,7 +285,7 @@ display_name = "冬见夏蛰"
 is_special = true
 metric = "标记"
 icon_id = ""
-description = "当前处于（见或蜇）状态。"
+description = "距离蛰伏还有X回合；X==0 时为「橐蜚处于蛰伏状态」。"
 
 [sub_resource type="Resource" id="Status_poison"]
 script = ExtResource("1_status")
@@ -470,6 +470,24 @@ metric = "点数"
 icon_id = "heads"
 description = "受到伤害时X=X+伤害量，X>=阈值时减少一层九首，同时X变为0。"
 
+[sub_resource type="Resource" id="Status_xulei"]
+script = ExtResource("1_status")
+status_id = "xulei"
+display_name = "蓄雷"
+is_special = true
+metric = "点数"
+icon_id = "temporary_strength"
+description = "玩家每打出一张牌获得X点临时力量。"
+
+[sub_resource type="Resource" id="Status_tisheng_weiruo"]
+script = ExtResource("1_status")
+status_id = "tisheng_weiruo"
+display_name = "啼声伪弱"
+is_special = true
+metric = "点数"
+icon_id = "weak"
+description = "玩家本回合对它造成的实际伤害累计为 X。回合结束时获得[X/10]*2点力量，然后消失。"
+
 [resource]
 script = ExtResource("2_catalog")
-statuses = Array[ExtResource("1_status")]([SubResource("Status_progress"), SubResource("Status_shield"), SubResource("Status_eternal_shield"), SubResource("Status_wind_breeze"), SubResource("Status_wind_strong"), SubResource("Status_wind_gale"), SubResource("Status_jiu_shou"), SubResource("Status_jiu_shou_kusawa"), SubResource("Status_duan_shou"), SubResource("Status_mafu_omen"), SubResource("Status_downed"), SubResource("Status_labor"), SubResource("Status_weak"), SubResource("Status_bleed"), SubResource("Status_qi_dantian"), SubResource("Status_damage_reduction"), SubResource("Status_attribute_buff"), SubResource("Status_origin_flow_attack"), SubResource("Status_origin_flow_defense"), SubResource("Status_five_cal"), SubResource("Status_strength"), SubResource("Status_agility"), SubResource("Status_temp_agility"), SubResource("Status_temp_strength"), SubResource("Status_powerless"), SubResource("Status_fragile"), SubResource("Status_shield_break"), SubResource("Status_stat_reduction"), SubResource("Status_thorns"), SubResource("Status_burn"), SubResource("Status_energy_depletion"), SubResource("Status_yin_yang"), SubResource("Status_five_elements"), SubResource("Status_earth_metal"), SubResource("Status_metal_water"), SubResource("Status_drought"), SubResource("Status_fear"), SubResource("Status_armor"), SubResource("Status_dazzle"), SubResource("Status_winter_hide"), SubResource("Status_poison"), SubResource("Status_tangle"), SubResource("Status_huangshang"), SubResource("Status_stored_blood"), SubResource("Status_water_mirror"), SubResource("Status_shenming"), SubResource("Status_hidden_dragon_guard"), SubResource("Status_hidden_dragon_attack"), SubResource("Status_thunder_dormancy"), SubResource("Status_thunder_count"), SubResource("Status_intangible")])
+statuses = Array[ExtResource("1_status")]([SubResource("Status_progress"), SubResource("Status_shield"), SubResource("Status_eternal_shield"), SubResource("Status_wind_breeze"), SubResource("Status_wind_strong"), SubResource("Status_wind_gale"), SubResource("Status_jiu_shou"), SubResource("Status_jiu_shou_kusawa"), SubResource("Status_duan_shou"), SubResource("Status_xulei"), SubResource("Status_tisheng_weiruo"), SubResource("Status_mafu_omen"), SubResource("Status_downed"), SubResource("Status_labor"), SubResource("Status_weak"), SubResource("Status_bleed"), SubResource("Status_qi_dantian"), SubResource("Status_damage_reduction"), SubResource("Status_attribute_buff"), SubResource("Status_origin_flow_attack"), SubResource("Status_origin_flow_defense"), SubResource("Status_five_cal"), SubResource("Status_strength"), SubResource("Status_agility"), SubResource("Status_temp_agility"), SubResource("Status_temp_strength"), SubResource("Status_powerless"), SubResource("Status_fragile"), SubResource("Status_shield_break"), SubResource("Status_stat_reduction"), SubResource("Status_thorns"), SubResource("Status_burn"), SubResource("Status_energy_depletion"), SubResource("Status_yin_yang"), SubResource("Status_five_elements"), SubResource("Status_earth_metal"), SubResource("Status_metal_water"), SubResource("Status_drought"), SubResource("Status_fear"), SubResource("Status_armor"), SubResource("Status_dazzle"), SubResource("Status_winter_hide"), SubResource("Status_poison"), SubResource("Status_tangle"), SubResource("Status_huangshang"), SubResource("Status_stored_blood"), SubResource("Status_water_mirror"), SubResource("Status_shenming"), SubResource("Status_hidden_dragon_guard"), SubResource("Status_hidden_dragon_attack"), SubResource("Status_thunder_dormancy"), SubResource("Status_thunder_count"), SubResource("Status_intangible")])

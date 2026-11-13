@@ -196,6 +196,21 @@ func on_enemy_action_resolved() -> void:
 
 
 ## **战斗开始时**获得的「覆甲」层数（犀渠「苍身厚甲」，数值取自 `passive_value`）。
+## 受到实际伤害时，把伤害累加到哪个状态（返回空串 = 不累计）。
+func damage_accumulates_status() -> String:
+	return ""
+
+
+## 玩家回合结束时：按该状态结算后清空（返回空串 = 无）。
+func player_turn_end_status() -> String:
+	return ""
+
+
+## 「征兆类」状态是否暂停递减（例如正在蛰伏的橐蜚）。
+func blocks_status_tick() -> bool:
+	return false
+
+
 ## 战斗开始时自带的状态（状态 id → 数值），Battle 会写进该敌人的状态栏。
 func starting_statuses() -> Dictionary:
 	return {}

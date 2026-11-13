@@ -1290,3 +1290,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **理由：**用户要求把第一批状态迁移进状态栏，并让对应敌人的行为统一为「开局获得状态」，不再用专用字段/覆写钩子。
 - **影响：**`scripts/battle_enemy_state.gd`（三个字段改 bag 别名）、`scripts/battle.gd`（开局状态写入时机、风压同步、断首阈值归零、九首苦泽读状态栏）、`enemies/zhuhuai.gd` / `xiqu.gd` / `xiangyao.gd` / `shanhui.gd`（`starting_statuses()`）、`scripts/in_game.gd`（风压按状态栏显示）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**（犀渠开局覆甲 5 层、相繇九首、山挥风压、诸怀无实体相关断言均通过）。
 
+## 决策 #172 — 2026-11-12
+
+- **决策内容：**敌人被动状态化第二批完成：(1) **冬见夏蛰**改为单状态带数字（X=距离蛰伏的剩余回合数，归零进入蛰伏 1 回合并重置 2），简介随层数切换（>0「距离蛰伏还有X回合」，0「橐蜚处于蛰伏状态」）；橐蜚开局获得 2 层，蛰伏回合通过 `blocks_status_tick()` 暂停递减。(2) 新增 **蓄雷**：飞鱼开局获得 X=`passive_value` 层，玩家每打一张牌给飞鱼 +X 点**临时力量**，行动结算后清零；敌人攻击伤害计入临时力量。(3) 新增 **啼声伪弱**：仅「婴啼诱敌」意图生效的玩家回合里，玩家造成的实际伤害累计进状态；玩家回合结束时按 `[X/10]*2` 给犨力量并清空（不再走旧的「达阈值立即触发」逻辑）。
+- **理由：**按用户给出的最终文案与规则，把三条被动统一为状态驱动，敌人逻辑改为「开局获得对应状态 / 事件累计到状态 / 阶段结算读状态」。
+- **影响：**`docs/setting/states.md`、`data/status_catalog.tres`（51 → **53 条**，特殊 13 → **15**）、`scripts/battle.gd`（出牌积累蓄雷、行动后清零、攻击伤害计临时力量、受伤累计状态、玩家回合结束结算啼声伪弱、征兆类状态支持多条与暂停）、`scripts/enemy_behavior.gd`（`damage_accumulates_status` / `player_turn_end_status` / `blocks_status_tick`）、`enemies/tuofei.gd`、`enemies/feiyu.gd`、`enemies/chou.gd`、`tests/enemy_combat_smoke.gd`（断言改为状态累计/回合结算/临时力量）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**冬见夏蛰的「两种简介」目前只写进词条 `description`（X==0 的说明），HUD 悬浮尚未按层数动态切换文案；如需要我可以补 `description_at_zero` 字段与切换逻辑。
+

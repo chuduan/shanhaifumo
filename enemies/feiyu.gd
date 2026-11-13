@@ -1,12 +1,9 @@
 extends EnemyBehavior
 
 ## 飞鱼（`feiyu`，枯山荒谷·小怪）：蓄势反击型小怪。
-##
-## 被动「赤文蓄雷」：玩家每成功打出一张牌，飞鱼本回合的攻击伤害就增加
-## `passive_value` 点；无上限，只作用于攻击意图。飞鱼本次行动结算完毕后清零。
-
-var _charge: int = 0
-
+## 被动「赤文蓄雷」由状态「蓄雷」驱动：开局获得 X = `passive_value` 层；
+## 玩家每打出一张牌，飞鱼获得 X 点**临时力量**（Battle 结算），攻击时不显示数字，
+## 行动结算完毕后临时力量清零（Battle 结算）。
 
 func _init() -> void:
 	display_name = "飞鱼"
@@ -15,18 +12,10 @@ func _init() -> void:
 
 func on_combat_start(definition: EnemyCombatDefinition = null) -> void:
 	super(definition)
-	_charge = 0
 
 
-func on_player_card_played() -> void:
+## 开局获得「蓄雷」X 层（X = 每次出牌获得的临时力量）。
+func starting_statuses() -> Dictionary:
 	if combat_definition == null:
-		return
-	_charge += maxi(combat_definition.passive_value, 0)
-
-
-func attack_bonus() -> int:
-	return _charge
-
-
-func on_enemy_action_resolved() -> void:
-	_charge = 0
+		return {}
+	return {"xulei": maxi(combat_definition.passive_value, 0)}

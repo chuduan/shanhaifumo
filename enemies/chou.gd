@@ -1,17 +1,13 @@
 extends EnemyBehavior
 
 ## 犨（`chou`，枯山荒谷·小怪）：诱骗型蛮力小怪。
-##
-## 被动「啼声伪弱」：**仅当本回合意图为「婴啼诱敌」**时，累计该玩家回合内犨
-## 实际损失的生命值（护盾吸收部分不计）；累计达到阈值立即获得一次力量，
-## 本次玩家回合内不再重复触发。玩家回合结束时清零。
-##
-## 数值来自 `data/enemies/chou.tres` 的 `passive_threshold` / `passive_value`。
+## 被动「啼声伪弱」由状态「啼声伪弱」驱动：**仅当本回合意图为「婴啼诱敌」**时，
+## 玩家对它造成的实际伤害累计进该状态；玩家回合结束时按 [X/10]*2 获得力量，然后清空。
+## 累计与结算由 Battle 统一处理，行为脚本只负责意图与「是否处于可累计状态」。
 
 const BAIT_INTENT := "baby_cry_bait"
+const ACCUMULATE_STATUS := "tisheng_weiruo"
 
-var _damage_accumulated: int = 0
-var _triggered_this_turn: bool = false
 var _in_player_turn: bool = false
 
 
@@ -22,33 +18,25 @@ func _init() -> void:
 
 func on_combat_start(definition: EnemyCombatDefinition = null) -> void:
 	super(definition)
-	_damage_accumulated = 0
-	_triggered_this_turn = false
 	_in_player_turn = false
 
 
 func prepare_enemy_intent(turn_index: int) -> void:
 	super(turn_index)
 	_in_player_turn = true
-	_damage_accumulated = 0
-	_triggered_this_turn = false
 
 
-func on_enemy_damaged(amount: int) -> int:
-	if not _in_player_turn or _triggered_this_turn:
-		return 0
-	if amount <= 0 or _current_intent != BAIT_INTENT:
-		return 0
-	if combat_definition == null:
-		return 0
-	_damage_accumulated += amount
-	if _damage_accumulated < combat_definition.passive_threshold:
-		return 0
-	_triggered_this_turn = true
-	return combat_definition.passive_value
+## 只有「婴啼诱敌」意图生效的玩家回合里才累计伤害。
+func damage_accumulates_status() -> String:
+	if _in_player_turn and _current_intent == BAIT_INTENT:
+		return ACCUMULATE_STATUS
+	return ""
+
+
+## 玩家回合结束时结算该状态（Battle 会按 [X/10]*2 给力量并清空）。
+func player_turn_end_status() -> String:
+	return ACCUMULATE_STATUS
 
 
 func on_player_turn_end() -> void:
 	_in_player_turn = false
-	_damage_accumulated = 0
-	_triggered_this_turn = false

@@ -22,6 +22,9 @@ var hidden_dragon_attack: int:
 	set(value): _set_status_value("hidden_dragon_attack", value)
 ## 「力量」层数（犨「啼声伪弱」）：每层使该敌人的攻击每段基础伤害 +1。
 ## 只在当前战斗内有效，不跨战斗保留。
+var temporary_strength: int:
+	get: return status_bag.value_of("temp_strength")
+	set(value): _set_status_value("temp_strength", value)
 var strength: int:
 	get: return status_bag.value_of("strength")
 	set(value): _set_status_value("strength", value)

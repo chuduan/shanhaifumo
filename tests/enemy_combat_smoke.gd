@@ -459,8 +459,13 @@ func _run_test() -> void:
 		assert(chou_battle.begin_aim(chou_battle.piles.hand.get_cards()[0]))
 		assert(chou_battle.release_aim(null, 0))
 	assert(chou_battle.enemy_state(0).health == 20, "三张掌心雷共 12 点伤害")
-	assert(chou_battle.enemy_state(0).strength == 2, "婴啼诱敌回合累计 10 点伤害应触发啼声伪弱")
+	assert(chou_battle.enemy_state(0).status_bag.value_of("tisheng_weiruo") == 12,
+		"啼声伪弱：本回合累计 12 点实际伤害")
 	_end_turn(chou_battle)
+	assert(chou_battle.enemy_state(0).strength == 2,
+		"玩家回合结束时按 [12/10]*2 获得 2 层力量")
+	assert(chou_battle.enemy_state(0).status_bag.value_of("tisheng_weiruo") == 0,
+		"结算后啼声伪弱清空")
 	assert(chou_battle.pollution == 0, "婴啼诱敌不造成伤害")
 	assert(chou_battle.enemy_state(0).behavior.get_intent() == "bull_charge")
 	_end_turn(chou_battle)
@@ -480,7 +485,10 @@ func _run_test() -> void:
 	for i in 2:
 		assert(feiyu_battle.begin_aim(feiyu_battle.piles.hand.get_cards()[0]))
 		assert(feiyu_battle.release_aim(null, 0))
-	assert(feiyu_battle.enemy_state(0).behavior.attack_bonus() == 6, "每张牌为飞鱼积 3 点增伤")
+	assert(feiyu_battle.enemy_state(0).temporary_strength == 6,
+		"蓄雷：两张牌共为飞鱼积 6 点临时力量")
+	assert(feiyu_battle.enemy_state(0).status_bag.value_of("xulei") == 3,
+		"蓄雷状态本身为 3（每张牌获得的临时力量）")
 	_end_turn(feiyu_battle)
 	assert(feiyu_battle.pollution == 0, "振鳍出水不造成伤害")
 	assert(feiyu_battle.enemy_state(0).behavior.attack_bonus() == 0,
