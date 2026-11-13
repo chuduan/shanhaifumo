@@ -67,7 +67,6 @@ var armor: int:
 ## 上一次由覆甲获得、将于本次敌人回合结束时清除的护盾量。
 var armor_shield: int = 0
 ## 眩晕剩余回合数（艮·闭阙按分级施加）；>0 时它在敌人行动阶段跳过行动。
-var stunned_turns: int = 0
 ## 「玄渊陷寂」：每回合结束额外流失的数值降低百分比，以及持续回合数。
 var stat_decay_percent: int = 0
 var stat_decay_turns: int = 0

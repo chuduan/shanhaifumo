@@ -895,7 +895,7 @@ func _run_test() -> void:
 	zhuhuai_battle._damage_enemy(2, 999)
 	zhuhuai_battle._damage_enemy(3, 999)
 	assert(body.intangible == 0, "器官全部清空后解除无实体")
-	assert(body.stunned_turns == 1, "解除后眩晕一回合")
+	assert(body.behavior.stun_pending, "解除后进入眩晕（意图显示为眩晕）")
 	assert(body.behavior.get_intent() == "bull_ram", "眩晕期间意图游标不推进")
 	zhuhuai_battle._damage_enemy(0, 1)
 	assert(body.health == 98, "解除无实体后按正常伤害结算")

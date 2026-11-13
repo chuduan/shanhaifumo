@@ -851,6 +851,9 @@ func _current_non_temporary_energy() -> int:
 
 
 func enemy_intent_action(index: int) -> EnemyCombatAction:
+	var state := enemy_state(index)
+	if state != null and state.behavior != null and state.behavior.stun_pending:
+		return state.definition.action_for("stunned")
 	var enemy := enemy_state(index)
 	if enemy == null or not enemy.is_alive():
 		return null
@@ -1060,13 +1063,14 @@ func _player_turn_start() -> void:
 		for enemy in enemy_states:
 			if enemy.is_alive():
 				# 诸怀本体这类敌人被眩晕时保持原意图，游标不推进，眩晕结束后从原进度继续。
-				if enemy.stunned_turns > 0 and enemy.behavior.hold_intent_when_stunned():
+				if enemy.behavior.stun_pending and enemy.behavior.hold_intent_when_stunned():
 					continue
 				enemy.behavior.prepare_enemy_intent(round_number)
 				var adjusted_intent := enemy.behavior.adjust_intent(
 					enemy.behavior.get_intent(), enemy, enemy_states)
 				if adjusted_intent != enemy.behavior.get_intent():
 					enemy.behavior.override_intent(adjusted_intent)
+
 					_log("%s 的意图调整为「%s」。" % [
 						enemy.behavior.get_display_name(),
 						_intent_display_name(enemy, adjusted_intent)])
@@ -1318,12 +1322,12 @@ func _enemy_act() -> void:
 					enemy.behavior.get_display_name(), enemy.health - health_before,
 					health_before, enemy.health])
 			var intent := enemy.behavior.get_intent()
-			_log(enemy.behavior.on_enemy_act())
-			if enemy.stunned_turns > 0:
-				enemy.stunned_turns -= 1
+			if enemy.behavior.stun_pending:
+				enemy.behavior.stun_pending = false
 				enemy_states_changed.emit()
 				_log("%s 被眩晕，跳过行动。" % enemy.behavior.get_display_name())
 				continue
+			_log(enemy.behavior.on_enemy_act())
 			if intent.is_empty():
 				continue
 			var action := enemy.definition.action_for(intent)
@@ -2603,7 +2607,7 @@ func _apply_generic_status(status_id: String, layers: int, turns: int, heal_per_
 		"stun":
 			for enemy in enemy_states:
 				if enemy != null and enemy.is_alive():
-					enemy.stunned_turns = maxi(enemy.stunned_turns + layers, 0)
+					enemy.behavior.apply_stun_intent()
 		"yellow_robe":
 			yellow_robe_turns = maxi(yellow_robe_turns, maxi(turns, 1))
 		"water_mirror":
@@ -2795,7 +2799,7 @@ func _revive_next_stage(enemy: BattleEnemyState) -> void:
 	enemy.damage_reduction_turns = 0
 	enemy.shield_reduction_percent = 0
 	enemy.shield_reduction_turns = 0
-	enemy.stunned_turns = 0
+	enemy.behavior.stun_pending = false
 	enemy.stat_decay_percent = 0
 	enemy.stat_decay_turns = 0
 	enemy.behavior.on_stage_changed(enemy.stage)
@@ -3194,7 +3198,7 @@ func _check_zhuhuai_organs_cleared() -> void:
 	if body == null or not body.is_alive() or body.intangible <= 0:
 		return
 	body.intangible = 0
-	body.stunned_turns = 1
+	body.behavior.apply_stun_intent()
 	enemy_states_changed.emit()
 	_log("诸怀的三个器官全部清空，「无实体」解除，本回合眩晕。")
 
@@ -3308,7 +3312,7 @@ func _stun_by_tier(points: int) -> void:
 		_log("闭阙：%d 点不足以眩晕 %s（需要 %d 点）。" % [
 			points, enemy.behavior.get_display_name(), required])
 		return
-	enemy.stunned_turns = maxi(enemy.stunned_turns, 1)
+	enemy.behavior.apply_stun_intent()
 	enemy_states_changed.emit()
 	_log("闭阙：%s 被眩晕 1 回合。" % enemy.behavior.get_display_name())
 

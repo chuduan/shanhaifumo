@@ -40,6 +40,8 @@ const COMBAT_DATA_DIR := "res://data/enemies/"
 
 var _intent_cursor: int = 0
 var _current_intent: String = ""
+## 本回合被眩晕：下一次意图强制为「眩晕」，该次行动跳过（只跳一次）。
+var stun_pending: bool = false
 var _pending_conditional_intent: String = ""
 ## 本敌人的战斗数值配置（`on_combat_start` 时由战斗传入）：被动数值从
 ## `passive_value` / `passive_threshold` 读取，避免把可调数值写死在脚本里。
@@ -260,6 +262,12 @@ func intent_suffix() -> String:
 
 
 ## 被眩晕时是否**保持当前意图、不推进游标**（诸怀本体：眩晕结束后从原进度继续）。
+## 施加眩晕：只打标记（显示层替换为「眩晕」，行动层跳过），不覆盖底层意图，
+## 这样「眩晕时保留原意图与游标」的敌人（诸怀本体）仍能继续原进度。
+func apply_stun_intent() -> void:
+	stun_pending = true
+
+
 func hold_intent_when_stunned() -> bool:
 	return false
 

@@ -31,8 +31,23 @@ enum Tier {
 @export var actions: Array[EnemyCombatAction] = []
 
 
+var _generic_stunned_action: EnemyCombatAction
+
+
+## 通用「眩晕」意图：任何敌人都能用，不需要在 .tres 里单独配数据。
+func _stunned_action() -> EnemyCombatAction:
+	if _generic_stunned_action == null:
+		_generic_stunned_action = EnemyCombatAction.new()
+		_generic_stunned_action.intent_name = "stunned"
+		_generic_stunned_action.display_name = "眩晕"
+		_generic_stunned_action.intent_type = EnemyCombatAction.IntentType.STUN
+	return _generic_stunned_action
+
+
 func action_for(intent_name: String) -> EnemyCombatAction:
 	for action in actions:
 		if action != null and action.intent_name == intent_name:
 			return action
+	if intent_name == "stunned":
+		return _stunned_action()
 	return null

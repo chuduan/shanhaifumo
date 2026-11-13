@@ -1336,3 +1336,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **理由：**用户要求回合结束细分阶段，保证「先结算效果、再变化数值」，避免同一回合内效果受到数值变化影响。
 - **影响：**`scripts/battle.gd`（`_player_resolve` 拆分与新函数）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**（含 `battle`、`enemy_combat`、`card_effects`、`in_game`）。
 
+## 决策 #179 — 2026-11-12
+
+- **决策内容：**「眩晕」正式改为**意图**（玩家与敌人共用，不再是状态）：(1) `EnemyCombatDefinition.action_for("stunned")` 提供**内置通用眩晕意图**（`intent_type = STUN`、显示「眩晕」、不造成伤害），任何敌人都可用，无需在 `.tres` 里逐条配置；(2) `EnemyBehavior.stun_pending` 标记驱动：施加眩晕时只打标记，**不覆盖底层意图**（因此「眩晕时保留原意图与游标」的敌人如诸怀本体仍按原进度继续），意图**显示**时替换为眩晕；(3) 行动阶段若 `stun_pending` 为真则跳过本次行动并清除标记（**只跳一次**，多层施加不累积）；(4) 删除 `BattleEnemyState.stunned_turns` 字段与所有递减逻辑。
+- **理由：**用户此前定过「眩晕改成意图」；本次补充确认：内置通用意图、立即生效、只跳一次。
+- **影响：**`scripts/enemy_combat_definition.gd`、`scripts/enemy_behavior.gd`、`scripts/battle.gd`（意图读取/跳过、状态接口 stun、阶段切换眩晕）、`scripts/battle_enemy_state.gd`（删字段）、`tests/enemy_combat_smoke.gd`（断言改为 `stun_pending` + 原意图保留）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**控制/战场类还有 4 项未状态化（士气、数值流失、大旱、大兵），文案待用户给定后实施。
+
