@@ -16,6 +16,7 @@ script = ExtResource("2_effect")
 status_id = "yellow_robe"
 kind = 37
 mode = 1
+amount = 1
 duration_turns = 3
 
 [sub_resource type="Resource" id="Effect_3"]

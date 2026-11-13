@@ -881,9 +881,9 @@ func _show_status_tip(definition: CombatIndicatorDefinition, icon: Control) -> v
 	if _status_tip == null or definition == null:
 		return
 	_status_tip_name.text = definition.display_name
-	var description := definition.description
-	if icon.has_meta("status_value") and int(icon.get_meta("status_value")) <= 0 \
-			and not definition.description_at_zero.is_empty():
+	var value := int(icon.get_meta("status_value", 0))
+	var description := _format_status_description(definition.description, value)
+	if value <= 0 and not definition.description_at_zero.is_empty():
 		description = definition.description_at_zero
 	if definition.indicator_id == "progress" and _battle != null:
 		description = "当前进度：%d / %d；攒满后获得 1 点能量。" % [
@@ -944,6 +944,7 @@ func _build_status_tip() -> void:
 		in_game_settings.status_tip_text_color)
 	_status_tip_desc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_status_tip_desc)
+	_status_tip.z_index = 20
 	_status_tip.visible = false
 	add_child(_status_tip)
 
@@ -3126,7 +3127,11 @@ func _input(event: InputEvent) -> void:
 	if button == null or not button.pressed:
 		return
 	if button.button_index == MOUSE_BUTTON_RIGHT:
-		# 按在能量圆圈上时由圆圈的手势处理（单击 1 点 / 按住连续 / 双击全部）
+		# 有已提取的能量时，右键优先退款（即使鼠标停在能量按钮上）
+		if _battle.extracted_points() > 0:
+			_cancel_aim()
+			get_viewport().set_input_as_handled()
+			return
 		if _pointer_on_energy_button():
 			return
 		if _battle.aimed_card() != null or _battle.extracted_points() > 0:

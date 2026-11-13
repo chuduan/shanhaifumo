@@ -245,8 +245,8 @@ func _run_test() -> void:
 	assert(steal_battle.extract_point(1))
 	assert(steal_battle.begin_aim(dui))
 	assert(steal_battle.release_aim(null, 0))
-	assert(steal_battle.player_strength == steal_expected,
-		"夺取的力量应是 30%（20 + 10×1）× 基础伤害向下取整")
+	assert(steal_battle.player_temporary_strength == steal_expected,
+		"夺取的力量应是 30%（20 + 10×1）× 基础伤害向下取整（临时力量）")
 	assert(steal_target.stat_reduction_percent == 30,
 		"夺取同时给目标 30% 数值降低")
 

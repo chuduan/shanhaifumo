@@ -178,6 +178,9 @@ var element_state: int:
 	get: return player_status_bag.value_of("five_elements")
 	set(value): _set_player_status("five_elements", value)
 ## 力量：每点使攻击牌的每段**基础伤害** +1（兑·幻泽「夺取」可获得）。
+var player_temporary_strength: int:
+	get: return player_status_bag.value_of("temp_strength")
+	set(value): _set_player_status("temp_strength", value)
 var player_strength: int:
 	get: return player_status_bag.value_of("strength")
 	set(value): _set_player_status("strength", value)
@@ -1222,6 +1225,9 @@ func _player_resolve_cleanup() -> void:
 	if player_fragile > 0:
 		player_fragile -= 1
 		player_status_changed.emit()
+	if player_temporary_strength > 0:
+		player_temporary_strength = 0
+		player_status_changed.emit()
 	# 「土生金」「金生水」：持有者（玩家）回合结束时各减 1 层（决策 #137）。
 	if earth_metal_turns > 0:
 		earth_metal_turns -= 1
@@ -2043,24 +2049,29 @@ func _player_negative_status_count(status_id: String) -> int:
 
 ## 玩家受到伤害时的统一钩子：黄裳转存血、水镜反伤、潜龙·守挂潜龙·攻。
 ## **进度不在这里加**（伤害路径已经统一结算过，重复加会把进度算两遍）。
-func _player_take_damage(amount: int, _shield_lost: int = 0) -> void:
-	if amount <= 0:
+func _player_take_damage(amount: int, shield_lost: int = 0) -> void:
+	if amount <= 0 and shield_lost <= 0:
 		return
-	var remaining := amount
-	# 水镜：反弹等量伤害，上限为当前护盾（cards.md 口径）。
-	if water_mirror_turns > 0 and player_shield > 0:
-		var reflected := mini(remaining, player_shield)
+	var remaining := maxi(amount, 0)
+	# 水镜（states.md）：损失护盾时，对伤害来源造成等量伤害。
+	if water_mirror_turns > 0 and shield_lost > 0:
 		var target := _random_alive_enemy_index()
-		if reflected > 0 and target >= 0:
-			_damage_enemy(target, reflected, true)
-			_log("水镜：反弹 %d 点伤害（上限为当前护盾 %d）。" % [reflected, player_shield])
+		if target >= 0:
+			_damage_enemy(target, shield_lost, true)
+			_log("水镜：损失 %d 点护盾，对敌人反击 %d 点。" % [shield_lost, shield_lost])
+	# 潜龙·守（states.md）：受伤时所有敌人获得「伤害 × X%」点潜龙·攻。
+	if hidden_dragon_guard_percent > 0 and remaining > 0:
+		var attack := maxi(ceili(float(remaining) * float(hidden_dragon_guard_percent) / 100.0), 1)
+		for enemy in enemy_states:
+			if enemy != null and enemy.is_alive():
+				enemy.hidden_dragon_attack += attack
+		_log("潜龙·守：敌人获得 %d 点潜龙·攻。" % attack)
 	# 黄裳：记录本回合受到的污染值为存血（伤害照常扣污染）。
 	if yellow_robe_turns > 0:
 		stored_blood += remaining
 		_log("黄裳：记录 %d 点污染为存血（存血 %d）。" % [remaining, stored_blood])
 	pollution = clampi(pollution + remaining, 0, pollution_max)
 	pollution_changed.emit()
-
 
 
 func _random_alive_enemy_index() -> int:
@@ -2521,6 +2532,7 @@ func _gain_progress(actual_damage: int) -> void:
 		exchanges += 1
 	if exchanges > 0:
 		energy += exchanges
+		_clamp_energy_to_max()
 		var gained_text := "%d 点%s" % [exchanges, _energy_name()]
 		if has_secondary_energy():
 			secondary_energy += exchanges
@@ -2637,7 +2649,7 @@ func _apply_generic_status(status_id: String, layers: int, turns: int, heal_per_
 				if steal_action != null:
 					intent_damage = maxi(steal_action.damage_per_hit, 0)
 			var stolen := int(floor(float(layers) * float(intent_damage) / 100.0))
-			player_strength += maxi(stolen, 0)
+			player_temporary_strength += maxi(stolen, 0)
 			# 夺取同时给目标等量的「数值降低」（描述里的 20%+10%/点）
 			if target_index >= 0 and target_index < enemy_states.size():
 				var steal_target := enemy_states[target_index]
@@ -3346,7 +3358,7 @@ func _steal_stat(percent: int) -> void:
 	var action := enemy.definition.action_for(enemy.behavior.get_intent())
 	var base_damage := action.damage_per_hit if action != null else 0
 	var stolen := floori(float(percent) * float(base_damage) / 100.0)
-	player_strength += stolen
+	player_temporary_strength += stolen
 	enemy.stat_reduction_percent = mini(enemy.stat_reduction_percent + percent, 100)
 	enemy.stat_reduction_turns = maxi(enemy.stat_reduction_turns, 1)
 	_log("夺取 %s 的 %d%%：基础伤害 %d → 获得 %d 点力量（当前 %d）。" % [
