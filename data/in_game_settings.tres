@@ -707,96 +707,147 @@ category = 0
 [sub_resource type="Resource" id="StateIcon_progress"]
 script = ExtResource("28_indicator")
 indicator_id = "progress"
+display_name = "进度"
+description = "获取能量的进度。"
 icon_texture = ExtResource("71_state_progress")
 category = 0
 [sub_resource type="Resource" id="StateIcon_yin_yang"]
 script = ExtResource("28_indicator")
 indicator_id = "yin_yang"
+display_name = "阴阳"
+description = "你目前处于（阴或阳）状态。"
 icon_texture = ExtResource("72_state_yin_yang")
 category = 0
 [sub_resource type="Resource" id="StateIcon_five_elements"]
 script = ExtResource("28_indicator")
 indicator_id = "five_elements"
+display_name = "五行"
+description = "你目前处于（金、木、水、火、土）状态。"
 icon_texture = ExtResource("73_state_five_elements")
 category = 0
 [sub_resource type="Resource" id="StateIcon_intangible"]
 script = ExtResource("28_indicator")
+display_name = "无实体"
+description = "受到的所有伤害变为 1。"
 indicator_id = "intangible"
 icon_texture = ExtResource("74_state_intangible")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_eternal_shield"]
 script = ExtResource("28_indicator")
+display_name = "永恒护盾"
+description = "消耗伤害时优先于普通护盾被扣减。"
 indicator_id = "eternal_shield"
 icon_texture = ExtResource("75_state_eternal_shield")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_tisheng_weiruo"]
 script = ExtResource("28_indicator")
+display_name = "啼声伪弱"
+description = "犨正发出婴啼诱敌，每受到10点伤害便会获得2点力量。"
 indicator_id = "tisheng_weiruo"
 icon_texture = ExtResource("76_state_tisheng_weiruo")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_zhuru_huming"]
 script = ExtResource("28_indicator")
+display_name = "自詨·呼名"
+description = "玩家未被恐惧时，回合结束获得 X 层力量。"
 indicator_id = "zhuru_huming"
 icon_texture = ExtResource("77_state_zhuru_huming")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_xulei"]
 script = ExtResource("28_indicator")
+display_name = "蓄雷"
+description = "飞鱼正在蓄雷，玩家每次出牌都会为其增加三点伤害。"
 indicator_id = "xulei"
 icon_texture = ExtResource("78_state_xulei")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_fei_field_deadgrass"]
 script = ExtResource("28_indicator")
+display_name = "绝境·死草之域"
+description = "切换时给玩家 2 层**脆弱**，之后每回合结束给 1 层**脆弱**。"
 indicator_id = "fei_field_deadgrass"
 icon_texture = ExtResource("79_state_fei_field_deadgrass")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_dabing"]
 script = ExtResource("28_indicator")
+display_name = "大兵"
+description = "回合结束时获得 X 层脆弱。"
 indicator_id = "dabing"
 icon_texture = ExtResource("80_state_dabing")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_xianji"]
 script = ExtResource("28_indicator")
+display_name = "陷寂"
+description = "失去 X% 属性（不会随回合恢复）。"
 indicator_id = "xianji"
 icon_texture = ExtResource("81_state_xianji")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_dahan"]
 script = ExtResource("28_indicator")
+display_name = "大旱"
+description = "回合结束时获得 X 层灼烧。"
 indicator_id = "dahan"
 icon_texture = ExtResource("82_state_dahan")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_xuanyuan"]
 script = ExtResource("28_indicator")
+display_name = "玄渊"
+description = "回合结束时获得 5 层陷寂，持续X回合。"
 indicator_id = "xuanyuan"
 icon_texture = ExtResource("83_state_xuanyuan")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_fei_field_drought"]
 script = ExtResource("28_indicator")
+display_name = "绝境·竭水之域"
+description = "切换时给玩家 3 层**旱兆**，之后每回合结束给 1 层**旱兆**。"
 indicator_id = "fei_field_drought"
 icon_texture = ExtResource("84_state_fei_field_drought")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_zhuru_kongming"]
 script = ExtResource("28_indicator")
+display_name = "自詨·恐鸣"
+description = "玩家被恐惧时，回合结束回复 X 点生命。"
 indicator_id = "zhuru_kongming"
 icon_texture = ExtResource("85_state_zhuru_kongming")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_dazzle"]
 script = ExtResource("28_indicator")
 indicator_id = "dazzle"
+display_name = "眴目"
+description = "本回合只能执行 1 次行动。"
 icon_texture = ExtResource("86_state_dazzle")
 category = 0
 [sub_resource type="Resource" id="StateIcon_jiu_shou_kusawa"]
 script = ExtResource("28_indicator")
 indicator_id = "jiu_shou_kusawa"
+display_name = "九首苦泽"
+description = "回合开始时对敌方施加X层**中毒**。"
 icon_texture = ExtResource("87_state_jiu_shou_kusawa")
 category = 0
 [sub_resource type="Resource" id="StateIcon_fei_field_plague"]
 script = ExtResource("28_indicator")
+display_name = "绝境·大疫之域"
+description = "切换时给玩家 3 层**中毒**，之后每回合结束给 1 层**中毒**。"
 indicator_id = "fei_field_plague"
 icon_texture = ExtResource("88_state_fei_field_plague")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_duan_shou"]
 script = ExtResource("28_indicator")
 indicator_id = "duan_shou"
+display_name = "断首"
+description = "受到伤害会累积，累计到 4/6/8/10/12 点时砍下一颗头。"
 icon_texture = ExtResource("89_state_duan_shou")
 category = 0
 

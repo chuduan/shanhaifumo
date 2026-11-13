@@ -1799,7 +1799,8 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 		CardEffectDefinition.Kind.APPLY_ENEMY_STAT_REDUCTION:
 			_apply_enemy_stat_reduction(maxi(_effect_value(effect, injected), 0),
 				maxi(effect.duration_turns, 1),
-				maxi(effect.amount2 + effect.inject_bonus2 * injected, 0))
+				maxi(effect.amount2 + effect.inject_bonus2 * injected, 0),
+				maxi(effect.inject_bonus2 * _mode_injected(injected, effect.mode), 0))
 		CardEffectDefinition.Kind.APPLY_ENEMY_DAMAGE_REDUCTION:
 			_apply_enemy_damage_reduction(maxi(_effect_value(effect, injected), 0),
 				maxi(effect.duration_turns, 1))
@@ -3249,7 +3250,8 @@ func _effect_target_indices() -> Array[int]:
 
 
 ## 给敌人施加「数值降低」：它造成的伤害与获得的护盾各 -X%。
-func _apply_enemy_stat_reduction(percent: int, turns: int, decay_percent: int = 0) -> void:
+func _apply_enemy_stat_reduction(percent: int, turns: int, decay_percent: int = 0,
+		extra_rounds: int = 0) -> void:
 	if percent <= 0:
 		return
 	for index in _effect_target_indices():
@@ -3257,8 +3259,8 @@ func _apply_enemy_stat_reduction(percent: int, turns: int, decay_percent: int = 
 		enemy.stat_reduction_percent = mini(enemy.stat_reduction_percent + percent, 100)
 		enemy.stat_reduction_turns = maxi(enemy.stat_reduction_turns, turns)
 		if decay_percent > 0:
-			# 玄渊：回合结束时获得 5 层陷寂，X=turns-1 后消失
-			enemy.xuanyuan = maxi(enemy.xuanyuan, maxi(turns, 1))
+			# 玄渊：回合结束时获得 5 层陷寂，X=turns+额外回合
+			enemy.xuanyuan = maxi(enemy.xuanyuan, maxi(turns, 1) + extra_rounds)
 		_log("%s 数值降低 %d%%（当前 %d%%），持续 %d 回合。" % [
 			enemy.behavior.get_display_name(), percent,
 			enemy.stat_reduction_percent, enemy.stat_reduction_turns])
