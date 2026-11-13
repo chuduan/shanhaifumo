@@ -825,13 +825,34 @@ func _show_intent_tip(definition: CombatIndicatorDefinition, skill_name: String,
 
 
 ## 状态悬浮：优先按状态词条取名称与「局内简介」，避免共用图标时显示错名。
+## 状态简介占位符：{X} / {X × 2} / {阴阳状态} / {五行状态}。
+func _format_status_description(text: String, value: int) -> String:
+	var result := text
+	result = result.replace("{X × 2}", str(value * 2))
+	result = result.replace("{X×2}", str(value * 2))
+	result = result.replace("{X*2}", str(value * 2))
+	result = result.replace("{X}", str(value))
+	if result.contains("{阴阳状态}"):
+		var yin := _battle != null and _battle.yin_yang_state == 1
+		result = result.replace("{阴阳状态}", "阴" if yin else "阳")
+	if result.contains("{五行状态}"):
+		var element_names := {
+			"five_elements_metal": "金", "five_elements_wood": "木",
+			"five_elements_water": "水", "five_elements_fire": "火",
+			"five_elements_earth": "土",
+		}
+		var element_id := _element_indicator_id(_battle.element_state) if _battle != null else ""
+		result = result.replace("{五行状态}", String(element_names.get(element_id, "无")))
+	return result
+
+
 func _show_catalog_status_tip(status_id: String, icon: Control) -> void:
 	var catalog := load("res://data/status_catalog.tres") as StatusCatalog
 	var status := catalog.find(status_id) if catalog != null else null
 	if status == null:
 		return
 	var value := int(icon.get_meta("status_value", 0))
-	var description := status.description.replace("{X}", str(value))
+	var description := _format_status_description(status.description, value)
 	if status.description_at_zero != "" and value <= 0:
 		description = status.description_at_zero
 	_show_tip_text(status.display_name, description, icon)

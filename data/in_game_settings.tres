@@ -293,7 +293,7 @@ category = 2
 [sub_resource type="Resource" id="StateIcon_bleed"]
 script = ExtResource("28_indicator")
 display_name = "流血"
-description = "回合结束时受到 {X} × 2 点伤害"
+description = "回合结束时受到 {X × 2} 点伤害"
 indicator_id = "bleed"
 icon_texture = ExtResource("37_state_bleed")
 category = 1
@@ -713,7 +713,7 @@ category = 2
 script = ExtResource("28_indicator")
 indicator_id = "winter_hide"
 display_name = "冬见夏蛰"
-description = "距离蛰伏还有{X}回合；{X}==0 时为「橐蜚处于蛰伏状态」。"
+description = "X!=0 时为「距离蛰伏还有{X}回合」；X==0 时为「橐蜚处于蛰伏状态」。"
 description_at_zero = "橐蜚处于蛰伏状态。"
 icon_texture = ExtResource("70_state_winter_hide")
 category = 0
@@ -730,7 +730,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "yin_yang"
 display_name = "阴阳"
-description = "你目前处于（阴或阳）状态。"
+description = "你目前处于{阴阳状态}状态。"
 icon_texture = ExtResource("72_state_yin_yang")
 category = 0
 
@@ -738,7 +738,7 @@ category = 0
 script = ExtResource("28_indicator")
 indicator_id = "five_elements"
 display_name = "五行"
-description = "你目前处于（金、木、水、火、土）状态。"
+description = "你目前处于{五行状态}状态。"
 icon_texture = ExtResource("73_state_five_elements")
 category = 0
 
@@ -865,7 +865,7 @@ category = 0
 [sub_resource type="Resource" id="StateIcon_duan_shou"]
 script = ExtResource("28_indicator")
 display_name = "断首"
-description = "受到伤害会累积，累计到 4/6/8/10/12 点时砍下一颗头。"
+description = "受到伤害会累积，累计到 {当前阈值} 点时砍下一颗头。"
 indicator_id = "duan_shou"
 icon_texture = ExtResource("89_state_duan_shou")
 category = 0

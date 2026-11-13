@@ -1456,3 +1456,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`data/status_catalog.tres`、`data/in_game_settings.tres`、`scripts/in_game.gd`（替换 `{X}`）、`scripts/battle.gd`（`_status_label` 与准心文案）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 - **遗留：**若某些状态文案里的 `{X}` 实际指「回合数」而非层数，仍按当前数值替换；需要在文案里改用别的占位符时再扩展。
 
+## 决策 #196 — 2026-11-14
+
+- **决策内容：**同步用户改写的 `docs/setting/states.md` 局内简介：全部 `X` 改为 `{X}` 占位（单位仍写在文案里，如 `{X}层`、`{X}%`、`{X × 2}`），阴阳/五行改用 `{阴阳状态}` / `{五行状态}`；这些文案已同步进 `data/status_catalog.tres` 的 `description` 与 `data/in_game_settings.tres` 的状态图标 `description`。悬浮显示新增统一格式化 `_format_status_description()`：支持 `{X}`、`{X × 2}`（及 `{X×2}` / `{X*2}`）、`{阴阳状态}`（按当前阴阳显示阴/阳）、`{五行状态}`（按当前五行显示金木水火土）。
+- **理由：**用户明确要求文案写 `{X}`、单位固定写在简介里；并改写了阴阳/五行的表述。
+- **影响：**`data/status_catalog.tres`、`data/in_game_settings.tres`、`scripts/in_game.gd`。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**目前只支持上述几种占位符；周转型文案（如 `{X回合}`）如需要再扩展。
+

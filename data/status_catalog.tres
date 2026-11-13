@@ -93,7 +93,7 @@ display_name = "断首"
 is_special = true
 metric = "点数"
 icon_id = "duan_shou"
-description = "受到伤害会累积，累计到 4/6/8/10/12 点时砍下一颗头。"
+description = "受到伤害会累积，累计到 {当前阈值} 点时砍下一颗头。"
 description_specific = "X，特殊：相繇**九首**的计数，受到伤害时X=X+伤害量，X>=阈值时减少一层**九首**，同时X变为0。阈值依次为 4 / 6 / 8 / 10 / 12 / 12 / 12 / 12 / 12 点。"
 description_out_battle = "刀落之处，一头应声。"
 
@@ -267,7 +267,7 @@ script = ExtResource("1_status")
 status_id = "bleed"
 display_name = "流血"
 icon_id = "bleed"
-description = "回合结束时受到 {X} × 2 点伤害"
+description = "回合结束时受到 {X × 2} 点伤害"
 description_specific = "X，负面：回合结束时收到2*X点伤害，然后总层数减少 1。"
 description_out_battle = "伤口未曾止住。"
 
@@ -446,7 +446,7 @@ display_name = "阴阳"
 is_special = true
 metric = "标记"
 icon_id = "yin_yang"
-description = "你目前处于（阴或阳）状态。"
+description = "你目前处于{阴阳状态}状态。"
 description_specific = "特殊：无极专属，仅用于标注当前阴阳状态。打出注入了阴、阳能量的卡牌后改变。"
 description_out_battle = "一点阴阳在身。"
 
@@ -457,7 +457,7 @@ display_name = "五行"
 is_special = true
 metric = "标记"
 icon_id = "five_elements"
-description = "你目前处于（金、木、水、火、土）状态。"
+description = "你目前处于{五行状态}状态。"
 description_specific = "特殊：无极专属，仅用于标注当前五行状态。打出一张卡后改成当前五行状态。"
 description_out_battle = "五行流转不定。"
 
@@ -526,7 +526,7 @@ display_name = "冬见夏蛰"
 is_special = true
 metric = "标记"
 icon_id = "winter_hide"
-description = "距离蛰伏还有{X}回合；{X}==0 时为「橐蜚处于蛰伏状态」。"
+description = "X!=0 时为「距离蛰伏还有{X}回合」；X==0 时为「橐蜚处于蛰伏状态」。"
 description_specific = "X，特殊：橐蜚的节奏标记，X 为距离「蛰伏」的剩余回合数；X==0 时进入蛰伏 1 回合并重置为 2。"
 description_out_battle = "见则飞，蛰则藏。"
 
