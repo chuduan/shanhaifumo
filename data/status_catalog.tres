@@ -11,6 +11,8 @@ is_special = true
 metric = "标记"
 icon_id = ""
 description = "获取能量的进度。"
+description_specific = "X，特殊：部分角色的能量获取方式。"
+description_out_battle = "一点一滴积攒的修行。"
 
 [sub_resource type="Resource" id="Status_shield"]
 script = ExtResource("1_status")
@@ -20,6 +22,8 @@ is_special = false
 metric = "点数"
 icon_id = "shield"
 description = "抵挡伤害，回合开始时消失"
+description_specific = "X，正面：每 1 点护盾抵挡 1 点伤害，先于污染值扣减；"
+description_out_battle = "一层薄薄的护体之气。"
 
 [sub_resource type="Resource" id="Status_labor"]
 script = ExtResource("1_status")
@@ -29,6 +33,8 @@ is_special = false
 metric = "层数"
 icon_id = "labor"
 description = "3层时获得虚弱"
+description_specific = "X，负面：3 层后回合开始时获得 1 层虚弱。"
+description_out_battle = "被役使的身体愈发迟钝。"
 
 [sub_resource type="Resource" id="Status_weak"]
 script = ExtResource("1_status")
@@ -38,6 +44,8 @@ is_special = false
 metric = "百分比"
 icon_id = "weak"
 description = "减少造成的25%伤害"
+description_specific = "X，负面：伤害降低 25%，持续X回合，回合结束时减少一层。"
+description_out_battle = "手上使不出力气。"
 
 [sub_resource type="Resource" id="Status_bleed"]
 script = ExtResource("1_status")
@@ -47,6 +55,8 @@ is_special = false
 metric = "层数"
 icon_id = "bleed"
 description = "回合结束时受到 X × 2 点伤害"
+description_specific = "X，负面：回合结束时收到2*X点伤害，然后总层数减少 1。"
+description_out_battle = "伤口未曾止住。"
 
 [sub_resource type="Resource" id="Status_qi_dantian"]
 script = ExtResource("1_status")
@@ -56,6 +66,8 @@ is_special = false
 metric = "点数"
 icon_id = "dantian"
 description = "下回合获得X点炁。"
+description_specific = "X，正面:下回合开始时获得X点炁。"
+description_out_battle = "炁沉丹田，静待蓄发。"
 
 [sub_resource type="Resource" id="Status_damage_reduction"]
 script = ExtResource("1_status")
@@ -65,6 +77,8 @@ is_special = false
 metric = "百分比"
 icon_id = "damage_reduction"
 description = "减少受到的X%点伤害。"
+description_specific = "X，正面：减少受到的X%点伤害，回合开始时消失"
+description_out_battle = "借势化去锋芒。"
 
 [sub_resource type="Resource" id="Status_attribute_buff"]
 script = ExtResource("1_status")
@@ -74,6 +88,8 @@ is_special = false
 metric = "百分比"
 icon_id = "myriad_qi_return_to_origin"
 description = "增加了X%的属性。"
+description_specific = "X，正面：造成伤害增加X%,获得护盾增加X%，回合开始时消失"
+description_out_battle = "万炁归拢，气机充盈。"
 
 [sub_resource type="Resource" id="Status_origin_flow_attack"]
 script = ExtResource("1_status")
@@ -83,6 +99,8 @@ is_special = false
 metric = "标记"
 icon_id = "origin_flow_attack"
 description = "炁体源流增加了X伤害。"
+description_specific = "X，正面：造成伤害增加X。"
+description_out_battle = "源流奔涌，锋芒毕露。"
 
 [sub_resource type="Resource" id="Status_origin_flow_defense"]
 script = ExtResource("1_status")
@@ -92,6 +110,8 @@ is_special = false
 metric = "标记"
 icon_id = "origin_flow_defense"
 description = "炁体源流减免了X伤害。"
+description_specific = "X，正面：收到伤害减少X。"
+description_out_battle = "源流护体，固若山岩。"
 
 [sub_resource type="Resource" id="Status_five_cal"]
 script = ExtResource("1_status")
@@ -101,6 +121,8 @@ is_special = false
 metric = "层数"
 icon_id = "five_calamities"
 description = "使用5点炁后对随机敌人造成5点伤害。"
+description_specific = "X，正面：达到5层时清空，对随机敌人造成5点伤害。"
+description_out_battle = "五劫煞炁缠身。"
 
 [sub_resource type="Resource" id="Status_strength"]
 script = ExtResource("1_status")
@@ -110,6 +132,8 @@ is_special = false
 metric = "点数"
 icon_id = "strength"
 description = "造成伤害增加X。"
+description_specific = "X，正面：使基础伤害增加X点。"
+description_out_battle = "筋骨迸发的蛮力。"
 
 [sub_resource type="Resource" id="Status_agility"]
 script = ExtResource("1_status")
@@ -119,6 +143,8 @@ is_special = false
 metric = "点数"
 icon_id = "agility"
 description = "生成的护盾增加X。"
+description_specific = "X，正面：每次生成护盾时，将这个数值直接增加X点，这个增加优先于百分比增减。"
+description_out_battle = "身法轻捷如风。"
 
 [sub_resource type="Resource" id="Status_temp_agility"]
 script = ExtResource("1_status")
@@ -128,6 +154,8 @@ is_special = false
 metric = "点数"
 icon_id = "temporary_agility"
 description = "生成的护盾增加X。"
+description_specific = "X，正面：每次生成护盾时，将这个数值直接增加X点，这个增加优先于百分比增减。回合结束后消失。"
+description_out_battle = "一时身轻。"
 
 [sub_resource type="Resource" id="Status_temp_strength"]
 script = ExtResource("1_status")
@@ -137,6 +165,8 @@ is_special = false
 metric = "点数"
 icon_id = "temporary_strength"
 description = "造成伤害增加X。"
+description_specific = "X,正面：使基础伤害增加X点。回合结束后消失。"
+description_out_battle = "一时气盛。"
 
 [sub_resource type="Resource" id="Status_powerless"]
 script = ExtResource("1_status")
@@ -146,6 +176,8 @@ is_special = false
 metric = "百分比"
 icon_id = "powerless"
 description = "造成的伤害减少X%。"
+description_specific = "X，负面：使造成的伤害减少X%。回合结束后消失。"
+description_out_battle = "气力被抽空。"
 
 [sub_resource type="Resource" id="Status_fragile"]
 script = ExtResource("1_status")
@@ -155,6 +187,8 @@ is_special = false
 metric = "百分比"
 icon_id = "fragile"
 description = "减少生成的50%护盾。"
+description_specific = "X，负面：使生成的护盾量减少50%。回合结束时X-1."
+description_out_battle = "护体之气摇摇欲坠。"
 
 [sub_resource type="Resource" id="Status_shield_break"]
 script = ExtResource("1_status")
@@ -164,6 +198,8 @@ is_special = false
 metric = "百分比"
 icon_id = "shield_break"
 description = "减少生成的X%护盾。"
+description_specific = "X，负面：使生成的护盾量减少X%。回合结束后消失。"
+description_out_battle = "护盾应声而碎。"
 
 [sub_resource type="Resource" id="Status_stat_reduction"]
 script = ExtResource("1_status")
@@ -173,6 +209,8 @@ is_special = false
 metric = "百分比"
 icon_id = "stat_reduction"
 description = "减少了X%的属性。"
+description_specific = "X，负面：造成伤害减少X%,获得护盾减少X%，回合结束时消失。"
+description_out_battle = "气势被压了一头。"
 
 [sub_resource type="Resource" id="Status_thorns"]
 script = ExtResource("1_status")
@@ -182,6 +220,8 @@ is_special = false
 metric = "点数"
 icon_id = "thorns"
 description = "受伤时造成X点反伤"
+description_specific = "X，正面：每次受到攻击时对攻击来源造成X点伤害，该伤害不会被荆棘反伤。"
+description_out_battle = "尖刺倒竖，触之见血。"
 
 [sub_resource type="Resource" id="Status_burn"]
 script = ExtResource("1_status")
@@ -191,6 +231,8 @@ is_special = false
 metric = "层数"
 icon_id = "burn"
 description = "每回合受到X点伤害。"
+description_specific = "X，负面：回合结束时受到X点伤害，然后层数减少1。"
+description_out_battle = "火焰舔舐皮肉。"
 
 [sub_resource type="Resource" id="Status_energy_depletion"]
 script = ExtResource("1_status")
@@ -200,6 +242,8 @@ is_special = false
 metric = "标记"
 icon_id = "energy_depletion"
 description = "你还能打出X张卡牌。"
+description_specific = "X，负面：不可移除，每打出一张卡牌X-1，X==0时无法打出卡牌。回合开始时将X恢复到出牌数。"
+description_out_battle = "气海见底，再也挤不出炁。"
 
 [sub_resource type="Resource" id="Status_yin_yang"]
 stackable = false
@@ -210,6 +254,8 @@ is_special = true
 metric = "标记"
 icon_id = ""
 description = "你目前处于（阴或阳）状态。"
+description_specific = "特殊：无极专属，仅用于标注当前阴阳状态。打出注入了阴、阳能量的卡牌后改变。"
+description_out_battle = "一点阴阳在身。"
 
 [sub_resource type="Resource" id="Status_five_elements"]
 stackable = false
@@ -220,6 +266,8 @@ is_special = true
 metric = "标记"
 icon_id = ""
 description = "你目前处于（金、木、水、火、土）状态。"
+description_specific = "特殊：无极专属，仅用于标注当前五行状态。打出一张卡后改成当前五行状态。"
+description_out_battle = "五行流转不定。"
 
 [sub_resource type="Resource" id="Status_earth_metal"]
 script = ExtResource("1_status")
@@ -229,6 +277,8 @@ is_special = false
 metric = "百分比"
 icon_id = "earth_metal"
 description = "金之力使你获得5%伤害增幅。"
+description_specific = "X，正面：增加造成的5%点伤害，回合结束时X-1。"
+description_out_battle = "土气生金，锋芒渐长。"
 
 [sub_resource type="Resource" id="Status_metal_water"]
 script = ExtResource("1_status")
@@ -238,6 +288,8 @@ is_special = false
 metric = "百分比"
 icon_id = "metal_water"
 description = "水之力使你获得5%受伤减免。"
+description_specific = "X，正面：减少受到的5%点伤害，回合结束时X-1。"
+description_out_battle = "金气得水，寒意护身。"
 
 [sub_resource type="Resource" id="Status_drought"]
 script = ExtResource("1_status")
@@ -247,6 +299,8 @@ is_special = false
 metric = "层数"
 icon_id = "drought"
 description = "降低污染值时会优先降低旱兆的层数。"
+description_specific = "X，负面：玩家每次执行降低污染值的行动时，原降污量先被旱兆层数抵消；抵消量为原降污量与旱兆层数两者较小值，实际降污量 = 原降污量 - 抵消量（最低为 0），并消耗等量旱兆。可无限叠加。"
+description_out_battle = "久旱不雨，土地龟裂。"
 
 [sub_resource type="Resource" id="Status_fear"]
 stackable = false
@@ -257,6 +311,8 @@ is_special = false
 metric = "标记"
 icon_id = "fear"
 description = "不能执行造成伤害的行动。"
+description_specific = "负面：玩家持有时，无法打出能造成伤害的卡牌；敌人持有时，造成伤害变为0。回合结束时消失。"
+description_out_battle = "心胆俱寒，不敢动手。"
 
 [sub_resource type="Resource" id="Status_armor"]
 script = ExtResource("1_status")
@@ -266,6 +322,8 @@ is_special = false
 metric = "层数"
 icon_id = "armor"
 description = "回合结束时获得X层护盾，然后减少一层。"
+description_specific = "X，正面：回合结束时获得X层护盾，然后X-1。"
+description_out_battle = "甲片层层覆身。"
 
 [sub_resource type="Resource" id="Status_dazzle"]
 stackable = false
@@ -276,6 +334,8 @@ is_special = false
 metric = "标记"
 icon_id = "armor"
 description = "本回合只能执行 1 次行动。"
+description_specific = "负面：玩家持有时，能量枯竭在回合开始时变成1；敌人持有时，该回合最多执行 1 次意图。回合结束时消失。"
+description_out_battle = "目眩眼花，只来得及做一件事。"
 
 [sub_resource type="Resource" id="Status_winter_hide"]
 stackable = false
@@ -286,7 +346,8 @@ is_special = true
 metric = "标记"
 icon_id = "winter_hide"
 description = "距离蛰伏还有X回合；X==0 时为「橐蜚处于蛰伏状态」。"
-description_at_zero = "橐蜚处于蛰伏状态。"
+description_specific = "X，特殊：橐蜚的节奏标记，X 为距离「蛰伏」的剩余回合数；X==0 时进入蛰伏 1 回合并重置为 2。"
+description_out_battle = "见则飞，蛰则藏。"
 
 [sub_resource type="Resource" id="Status_poison"]
 script = ExtResource("1_status")
@@ -296,6 +357,8 @@ is_special = false
 metric = "层数"
 icon_id = "poison"
 description = "回合开始时受到X点伤害。"
+description_specific = "X，负面：回合开始时受到X点伤害，然后层数减少1。"
+description_out_battle = "毒入血脉，缓缓侵蚀。"
 
 [sub_resource type="Resource" id="Status_tangle"]
 script = ExtResource("1_status")
@@ -305,6 +368,8 @@ is_special = false
 metric = "层数"
 icon_id = "tangle"
 description = "被蛇身缠住，每回合结束时受到缠绞层数的伤害。"
+description_specific = "X，负面：玩家每回合结束时受到等于层数的伤害。"
+description_out_battle = "蛇身缠身，越挣越紧。"
 
 [sub_resource type="Resource" id="Status_huangshang"]
 script = ExtResource("1_status")
@@ -313,7 +378,9 @@ display_name = "黄裳"
 is_special = false
 metric = "标记"
 icon_id = "huangshang"
-description = "将受到的伤害转化为存血，还剩X回合。"
+description = "将受到的伤害转化为**存血**，还剩X回合。"
+description_specific = "X，正面：将受到的污染值转化为**存血**，回合开始时X-1。"
+description_out_battle = "黄裳蔽体，伤害化为存血。"
 
 [sub_resource type="Resource" id="Status_stored_blood"]
 script = ExtResource("1_status")
@@ -323,6 +390,8 @@ is_special = true
 metric = "标记"
 icon_id = "stored_blood"
 description = "你受到了X点伤害。"
+description_specific = "X，特殊：标记受到的伤害，无效果。"
+description_out_battle = "暗中记下的伤。"
 
 [sub_resource type="Resource" id="Status_water_mirror"]
 script = ExtResource("1_status")
@@ -332,6 +401,8 @@ is_special = false
 metric = "标记"
 icon_id = "water_mirror"
 description = "反弹受到的伤害。"
+description_specific = "X，正面：损失护盾时，对伤害来源造成等同于损失护盾量的伤害，回合开始时X-1。"
+description_out_battle = "水镜照影，伤我者自伤。"
 
 [sub_resource type="Resource" id="Status_shenming"]
 script = ExtResource("1_status")
@@ -341,6 +412,8 @@ is_special = false
 metric = "标记"
 icon_id = "shenming"
 description = "下X张卡牌会被额外打出一次"
+description_specific = "X，正面：状态存在时，额外打出一次打出的卡牌，打出卡牌时X-1。"
+description_out_battle = "一命既申，出手再续。"
 
 [sub_resource type="Resource" id="Status_hidden_dragon_guard"]
 script = ExtResource("1_status")
@@ -350,6 +423,8 @@ is_special = false
 metric = "百分比"
 icon_id = "hidden_dragon_guard"
 description = "敌人进攻回合结束后，对所有敌人造成相当于伤害总额X%的伤害"
+description_specific = "X，正面：受伤时所有敌人获得受到伤害*X%点**潜龙·攻**，回合开始时消失。"
+description_out_battle = "潜龙在渊，守而后发。"
 
 [sub_resource type="Resource" id="Status_hidden_dragon_attack"]
 script = ExtResource("1_status")
@@ -359,6 +434,8 @@ is_special = false
 metric = "点数"
 icon_id = "hidden_dragon_attack"
 description = "这个单位将要受到X点伤害。"
+description_specific = "X，负面：回合结束时受到X点伤害并消失。"
+description_out_battle = "潜龙出渊，锋芒直指。"
 
 [sub_resource type="Resource" id="Status_thunder_dormancy"]
 stackable = false
@@ -369,6 +446,8 @@ is_special = false
 metric = "百分比"
 icon_id = "thunder_dormancy"
 description = "状态、意图或属性发生改变时受到最大生命值X点伤害。"
+description_specific = "X，负面：不可叠加，获得状态时、状态消失时、回合结束时受到（生命值上限*X%）点伤害。"
+description_out_battle = "惊雷未动，蛰虫先觉。"
 
 [sub_resource type="Resource" id="Status_thunder_count"]
 stackable = false
@@ -379,6 +458,8 @@ is_special = true
 metric = "标记"
 icon_id = "thunder_dormancy_count"
 description = "惊雷启蛰还剩X回合。"
+description_specific = "X，特殊：不可叠加，用于记录**惊雷启蛰**的回合数，X==0时移除所有敌对单位身上最先受到的惊雷启蛰，回合开始时X-1。"
+description_out_battle = "雷声将止。"
 
 [sub_resource type="Resource" id="Status_intangible"]
 stackable = false
@@ -389,6 +470,8 @@ is_special = false
 metric = "点数"
 icon_id = ""
 description = "受到的所有伤害变为 1。"
+description_specific = "X，正面：受到的>=1的伤害变为 1 点。回合结束时X-1。"
+description_out_battle = "身如虚影，刀斧难着。"
 
 [sub_resource type="Resource" id="Status_eternal_shield"]
 script = ExtResource("1_status")
@@ -398,6 +481,8 @@ is_special = false
 metric = "点数"
 icon_id = "shield"
 description = "消耗伤害时优先于普通护盾被扣减。"
+description_specific = "X，正面：消耗伤害时优先于普通护盾被扣减。"
+description_out_battle = "不随回合散去的护体之气。"
 
 [sub_resource type="Resource" id="Status_downed"]
 script = ExtResource("1_status")
@@ -407,6 +492,8 @@ is_special = true
 metric = "标记"
 icon_id = "downed"
 description = "首领正在切换阶段，暂时无法行动。"
+description_specific = "特殊：多阶段首领换阶段时的状态，倒地期间不行动，其余状态清空。"
+description_out_battle = "首领伏地，伺机再起。"
 
 [sub_resource type="Resource" id="Status_mafu_omen"]
 script = ExtResource("1_status")
@@ -416,6 +503,8 @@ is_special = true
 metric = "回合"
 icon_id = "mafu_omen"
 description = "马腹将在X回合后变换形态。"
+description_specific = "X，特殊：马腹变身前的预警标记，X==0时马腹变换形态，同时X变为2，回合结束时X-1。"
+description_out_battle = "人面之下，虎身将露。"
 
 [sub_resource type="Resource" id="Status_wind_breeze"]
 script = ExtResource("1_status")
@@ -425,6 +514,8 @@ is_special = true
 metric = "标记"
 icon_id = "wind_breeze"
 description = "当前为微风。"
+description_specific = "特殊：山挥专属的战场风势。"
+description_out_battle = "风起于青萍之末。"
 
 [sub_resource type="Resource" id="Status_wind_strong"]
 script = ExtResource("1_status")
@@ -434,6 +525,8 @@ is_special = true
 metric = "标记"
 icon_id = "wind_strong"
 description = "强劲的风使你的伤害降低20%，但是护盾增加了20%。"
+description_specific = "特殊：山挥专属的战场风势。"
+description_out_battle = "风势渐急，衣袂作响。"
 
 [sub_resource type="Resource" id="Status_wind_gale"]
 script = ExtResource("1_status")
@@ -443,6 +536,8 @@ is_special = true
 metric = "标记"
 icon_id = "wind_gale"
 description = "刮起狂风，你的伤害降低35%，护盾增加35%。"
+description_specific = "特殊：山挥专属的战场风势。"
+description_out_battle = "狂风卷地，飞沙走石。"
 
 [sub_resource type="Resource" id="Status_jiu_shou"]
 script = ExtResource("1_status")
@@ -452,6 +547,8 @@ is_special = true
 metric = "层数"
 icon_id = "heads"
 description = "相繇还剩X个头。"
+description_specific = "X，特殊：相繇的存续标记，X==0 时相繇倒下。"
+description_out_battle = "一颗头便是一条命。"
 
 [sub_resource type="Resource" id="Status_jiu_shou_kusawa"]
 script = ExtResource("1_status")
@@ -460,7 +557,9 @@ display_name = "九首苦泽"
 is_special = false
 metric = "层数"
 icon_id = "poison"
-description = "回合开始时对敌方施加X层中毒。"
+description = "回合开始时对敌方施加X层**中毒**。"
+description_specific = "X，正面：回合开始时对敌对实体加 X 层**中毒**。"
+description_out_battle = "苦泽之水，毒从中来。"
 
 [sub_resource type="Resource" id="Status_duan_shou"]
 script = ExtResource("1_status")
@@ -470,6 +569,8 @@ is_special = true
 metric = "点数"
 icon_id = "heads"
 description = "受到伤害会累积，累计到 4/6/8/10/12 点时砍下一颗头。"
+description_specific = "X，特殊：相繇**九首**的计数，受到伤害时X=X+伤害量，X>=阈值时减少一层**九首**，同时X变为0。阈值依次为 4 / 6 / 8 / 10 / 12 / 12 / 12 / 12 / 12 点。"
+description_out_battle = "刀落之处，一头应声。"
 
 [sub_resource type="Resource" id="Status_xulei"]
 script = ExtResource("1_status")
@@ -479,6 +580,8 @@ is_special = true
 metric = "点数"
 icon_id = "temporary_strength"
 description = "飞鱼正在蓄雷，玩家每次出牌都会为其增加三点伤害。"
+description_specific = "X，特殊：玩家每打出一张牌获得X点**临时力量**。"
+description_out_battle = "赤文在身，雷意渐蓄。"
 
 [sub_resource type="Resource" id="Status_tisheng_weiruo"]
 script = ExtResource("1_status")
@@ -488,6 +591,8 @@ is_special = true
 metric = "点数"
 icon_id = "weak"
 description = "犨正发出婴啼诱敌，每受到10点伤害便会获得2点力量。"
+description_specific = "X，特殊：玩家本回合对它造成的实际伤害累计为 X。回合结束时获得[X/10]*2点力量，然后消失。"
+description_out_battle = "婴啼声起，诱人近身。"
 
 [sub_resource type="Resource" id="Status_fei_field_drought"]
 script = ExtResource("1_status")
@@ -496,7 +601,9 @@ display_name = "绝境·竭水之域"
 is_special = true
 metric = "标记"
 icon_id = "drought"
-description = "切换时给玩家 3 层旱兆，之后每回合结束给 1 层旱兆。"
+description = "切换时给玩家 3 层**旱兆**，之后每回合结束给 1 层**旱兆**。"
+description_specific = "特殊：蜚的场地状态；切换到此域时给玩家 3 层**旱兆**，之后每回合结束给 1 层**旱兆**。"
+description_out_battle = "枯竭之域，旱兆缠身。"
 
 [sub_resource type="Resource" id="Status_fei_field_deadgrass"]
 script = ExtResource("1_status")
@@ -505,7 +612,9 @@ display_name = "绝境·死草之域"
 is_special = true
 metric = "标记"
 icon_id = "fragile"
-description = "切换时给玩家 2 层脆弱，之后每回合结束给 1 层脆弱。"
+description = "切换时给玩家 2 层**脆弱**，之后每回合结束给 1 层**脆弱**。"
+description_specific = "特殊：蜚的场地状态；切换到此域时给玩家 2 层**脆弱**，之后每回合结束给 1 层**脆弱**。"
+description_out_battle = "草木枯死之域，护盾难以凝聚。"
 
 [sub_resource type="Resource" id="Status_fei_field_plague"]
 script = ExtResource("1_status")
@@ -514,7 +623,9 @@ display_name = "绝境·大疫之域"
 is_special = true
 metric = "标记"
 icon_id = "poison"
-description = "切换时给玩家 3 层中毒，之后每回合结束给 1 层中毒。"
+description = "切换时给玩家 3 层**中毒**，之后每回合结束给 1 层**中毒**。"
+description_specific = "特殊：蜚的场地状态；切换到此域时给玩家 3 层**中毒**，之后每回合结束给 1 层**中毒**。"
+description_out_battle = "疫病弥漫之域，中毒持续加深。"
 
 [sub_resource type="Resource" id="Status_zhuru_huming"]
 script = ExtResource("1_status")
@@ -524,6 +635,8 @@ is_special = true
 metric = "层数"
 icon_id = "strength"
 description = "玩家未被恐惧时，回合结束获得 X 层力量。"
+description_specific = "X，特殊：玩家回合结束判定阶段，若本回合玩家未被恐惧，获得 X 层力量，直到玩家回合开始。"
+description_out_battle = "呼名相应，气力骤增。"
 
 [sub_resource type="Resource" id="Status_zhuru_kongming"]
 script = ExtResource("1_status")
@@ -533,6 +646,8 @@ is_special = true
 metric = "点数"
 icon_id = "fear"
 description = "玩家被恐惧时，回合结束回复 X 点生命。"
+description_specific = "X，特殊：玩家回合结束判定阶段，若本回合玩家被恐惧，回复 X 点生命，直到玩家回合开始。"
+description_out_battle = "恐鸣入耳，血气得复。"
 
 [resource]
 script = ExtResource("2_catalog")

@@ -34,6 +34,11 @@ func _initialize() -> void:
 		assert(status.display_name != "", "%s 要有显示名" % status.status_id)
 		assert(not seen.has(status.status_id), "status_id 不能重复：%s" % status.status_id)
 		seen[status.status_id] = true
+		assert(status.description_specific != "",
+			"%s 要有「具体」描述" % status.status_id)
+		assert(status.description != "", "%s 要有「局内」简介" % status.status_id)
+		assert(status.description_out_battle != "",
+			"%s 要有「局外」简介" % status.status_id)
 		if not status.is_special:
 			assert(status.metric != "", "%s（非特殊）要有计量方式" % status.status_id)
 			assert(status.description != "", "%s（非特殊）要有局内简介" % status.status_id)

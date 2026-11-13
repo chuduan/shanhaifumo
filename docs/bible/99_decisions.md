@@ -1316,3 +1316,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **理由：**玩家只能看见简介；简介缺少数值会让场地/朱獳类机制无法判断收益。
 - **影响：**docs/setting/states.md（5 条简介 + 断首）、data/status_catalog.tres（description 同步）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 
+## 决策 #176 — 2026-11-12
+
+- **决策内容：**状态描述统一拆成**三段**：(1) **具体**（规则原文，玩家不可见）= 原「X，分类：正文」；(2) **局内简介**（玩家局内可见，HUD 悬浮文案）= 带具体数值的简版；(3) **局外简介**（先写着、暂不应用）= 一句风味的定位描述。states.md 全部 58 条改为「标题行 + 具体/局内/局外 三子项」；StatusDefinition 新增 description_specific / description_out_battle（description 继续作为局内文案，HUD 不改动）；词条表逐条回填三段；status_catalog_smoke 增加「三段都非空」断言。
+- **理由：**玩家只能看到局内简介，需要数值；具体描述保留完整规则给实现与设计；局外简介为后续局外展示预留。
+- **影响：**docs/setting/states.md（58 条重排）、scripts/status_definition.gd、data/status_catalog.tres（每块三段）、	ests/status_catalog_smoke.gd。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**局外简介是我拟写的，**等你逐条判断**；不适用的直接改 states.md 的「局外：」行，我再同步词条表即可。
+

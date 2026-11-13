@@ -22,3 +22,8 @@ class_name StatusDefinition
 
 ## 数值为 0 时使用的简介（例如「冬见夏蛰」在蛰伏时切换文案）；留空表示沿用 description。
 @export var description_at_zero: String = ""
+
+## 具体描述（规则原文，玩家不可见）。
+@export var description_specific: String = ""
+## 局外简介（先写着、暂不应用）。
+@export var description_out_battle: String = ""
