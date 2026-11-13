@@ -1139,76 +1139,102 @@ func _settle_zhuru_statuses() -> void:
 
 func _player_resolve() -> void:
 	_expire_enemy_shields(EnemyCombatAction.ShieldExpiry.AFTER_PLAYER_RESOLVE)
+	if not _player_resolve_judgement():
+		return
+	_player_resolve_cleanup()
+	_log("结算阶段结束。")
+	_enter_phase(Phase.PLAYER_DISCARD)
+
+
+## 判定阶段：执行所有「回合结束时」的**状态效果**（伤害/治疗/给力量等），不改层数。
+## 返回 false 表示战斗已结束、应提前退出。
+func _player_resolve_judgement() -> bool:
 	if player_bleed > 0:
 		var pollution_gain := player_bleed * COMBAT_RULES.player_bleed_pollution_per_layer
-		player_bleed -= 1
 		pollution += pollution_gain
 		pollution_changed.emit()
-		player_status_changed.emit()
-		_log("玩家流血增加 %d 点污染，剩余 %d 层流血（污染 %d/%d）。" % [
-			pollution_gain, player_bleed, pollution, pollution_max])
+		_log("玩家流血增加 %d 点污染（污染 %d/%d）。" % [
+			pollution_gain, pollution, pollution_max])
 		if _check_combat_end():
-			return
+			# 即使因此判负，流血仍按「回合结束时」减少 1 层（消除阶段照常执行这一项）。
+			player_bleed -= 1
+			player_status_changed.emit()
+			return false
+	# 缠绞：受到「层数」点伤害（按污染值结算），层数不自动减少。
+	if player_tangle > 0:
+		pollution += player_tangle
+		pollution_changed.emit()
+		_log("缠绞：受到 %d 点伤害（污染 %d/%d），缠绞仍有 %d 层。" % [
+			player_tangle, pollution, pollution_max, player_tangle])
+		if _check_combat_end():
+			return false
+	# 灼烧：受到「层数」点伤害（按污染值结算），层数在消除阶段 -1。
+	if player_burn > 0:
+		var burn_damage := player_burn
+		pollution += burn_damage
+		pollution_changed.emit()
+		_log("灼烧：受到 %d 点伤害（污染 %d/%d）。" % [
+			burn_damage, pollution, pollution_max])
+		if _check_combat_end():
+			player_burn -= 1
+			player_status_changed.emit()
+			return false
+	_tick_thunder_dormancy()
+	_tick_hidden_dragon_attack()
+	# 恐惧：记录本回合是否恐惧（供朱獳「自詨」判定）。
+	player_feared_last_turn = player_fear
+	_settle_zhuru_statuses()
+	# 犨「啼声伪弱」：按累计伤害给力量（清零在消除阶段）。
+	for enemy in enemy_states:
+		if not enemy.is_alive():
+			continue
+		var turn_end_status := enemy.behavior.player_turn_end_status()
+		if turn_end_status == "":
+			continue
+		var accumulated := enemy.status_bag.value_of(turn_end_status)
+		if accumulated > 0:
+			var gained := int(accumulated / 10) * 2
+			if gained > 0:
+				enemy.strength += gained
+				_log("%s 的「啼声伪弱」结算：累计 %d 点伤害，获得 %d 层力量。" % [
+					enemy.behavior.get_display_name(), accumulated, gained])
+	return true
+
+
+## 消除阶段：只处理带「回合结束时」钩子的状态的**数值变化**。
+func _player_resolve_cleanup() -> void:
+	if player_bleed > 0:
+		player_bleed -= 1
+		player_status_changed.emit()
+	if player_burn > 0:
+		player_burn -= 1
+		player_status_changed.emit()
 	if player_weak_turns > 0:
 		player_weak_turns -= 1
 		player_status_changed.emit()
-	_tick_thunder_dormancy()
-	_tick_hidden_dragon_attack()
-# 「土生金」「金生水」：持有者（玩家）回合结束时各减 1 层（决策 #137）
+	if player_fragile > 0:
+		player_fragile -= 1
+		player_status_changed.emit()
+	# 「土生金」「金生水」：持有者（玩家）回合结束时各减 1 层（决策 #137）。
 	if earth_metal_turns > 0:
 		earth_metal_turns -= 1
 		player_status_changed.emit()
 	if metal_water_turns > 0:
 		metal_water_turns -= 1
 		player_status_changed.emit()
-	# 缠绞：回合结束受到「层数」点伤害（按污染值结算），层数不自动减少。
-	if player_tangle > 0:
-		pollution += player_tangle
-		pollution_changed.emit()
-		player_status_changed.emit()
-		_log("缠绞：受到 %d 点伤害（污染 %d/%d），缠绞仍有 %d 层。" % [
-			player_tangle, pollution, pollution_max, player_tangle])
-		if _check_combat_end():
-			return
-	# 灼烧：回合结束受到「层数」点伤害（按污染值结算），然后层数 -1。
-	if player_burn > 0:
-		var burn_damage := player_burn
-		player_burn -= 1
-		pollution += burn_damage
-		pollution_changed.emit()
-		player_status_changed.emit()
-		_log("灼烧：受到 %d 点伤害（污染 %d/%d），灼烧剩余 %d 层。" % [
-			burn_damage, pollution, pollution_max, player_burn])
-		if _check_combat_end():
-			return
-	# 脆弱：每回合结束 -1 层。
-	if player_fragile > 0:
-		player_fragile -= 1
-		player_status_changed.emit()
-	# 恐惧：记录本回合是否恐惧（供朱獳「自詨」判定），然后消失。
-	player_feared_last_turn = player_fear
-	_settle_zhuru_statuses()
+	# 恐惧随回合结束消失。
 	if player_fear:
 		player_fear = false
 		player_status_changed.emit()
 		_log("恐惧随回合结束消失。")
-	# 玩家回合结束：敌人清理只在本玩家回合内有效的累计值（犨「啼声伪弱」）。
+	# 敌人侧：只在本玩家回合内有效的累计值清零。
 	for enemy in enemy_states:
-		if enemy.is_alive():
-			var turn_end_status := enemy.behavior.player_turn_end_status()
-			if turn_end_status != "":
-				var accumulated := enemy.status_bag.value_of(turn_end_status)
-				if accumulated > 0:
-					var gained := int(accumulated / 10) * 2
-					if gained > 0:
-						enemy.strength += gained
-						_log("%s 的「啼声伪弱」结算：累计 %d 点伤害，获得 %d 层力量。" % [
-							enemy.behavior.get_display_name(), accumulated, gained])
-					enemy.status_bag.set_value(turn_end_status, 0)
-			enemy.behavior.on_player_turn_end()
-	_log("结算阶段结束。")
-	_enter_phase(Phase.PLAYER_DISCARD)
-
+		if not enemy.is_alive():
+			continue
+		var turn_end_status := enemy.behavior.player_turn_end_status()
+		if turn_end_status != "":
+			enemy.status_bag.set_value(turn_end_status, 0)
+		enemy.behavior.on_player_turn_end()
 
 ## 弃牌阶段：**手牌为空时直接跳过**；否则停下来等界面选择要丢弃的牌
 ## （`is_discard_selectable()` 为真，界面调用 `confirm_discard()` 结束本阶段）。
