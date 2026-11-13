@@ -1323,3 +1323,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**docs/setting/states.md（58 条重排）、scripts/status_definition.gd、data/status_catalog.tres（每块三段）、	ests/status_catalog_smoke.gd。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 - **遗留：**局外简介是我拟写的，**等你逐条判断**；不适用的直接改 states.md 的「局外：」行，我再同步词条表即可。
 
+## 决策 #177 — 2026-11-12
+
+- **决策内容：**敌人被动状态化第三批运行时（3/4）：(1) **蜚场地状态**：新增 `_sync_fei_field_status()`，换场时移除旧场地状态、写入新场地状态（`fei_field_drought/deadgrass/plague`），蜚倒下清场时一并清除；每回合施加层数仍由 `_tick_fei_field` 结算。(2) **朱獳**：删除行为脚本里「行动开始」的即时结算，改为在**玩家回合结束判定阶段**由 `_settle_zhuru_statuses()` 按「本回合是否被恐惧」给予 `自詨·呼名`（+X 力量）或 `自詨·恐鸣`（回 X 生命），状态保留到玩家回合开始并清除。(3) **诸怀器官**：人目改固定循环「空-行动-空」、彘耳改「行动-空-行动」、四角每回合行动；空回合 `_current_intent = ""`，不显示意图、不行动（只改循环，血量与行动配置不变）。
+- **理由：**按用户确认的口径把第三批被动改为状态驱动；蜚场地状态化、朱獳判定阶段化、器官独立循环。
+- **影响：**`scripts/battle.gd`（`_sync_fei_field_status` / `_settle_zhuru_statuses` / 回合开始清理）、`enemies/zhuru.gd`、`enemies/zhuhuai_eye.gd`、`enemies/zhuhuai_ear.gd`。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**「回合结束拆分判定阶段 / 消除阶段」尚未重构 `_player_resolve`——当前效果与部分数值变化仍是顺序执行，需要单独一次结构调整（把所有状态的「回合结束时」数值变化集中到消除阶段，其余按各自钩子）。
+
