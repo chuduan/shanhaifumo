@@ -1,56 +1,53 @@
-[gd_resource type="Resource" script_class="CardDefinition" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="CardDefinition" format=3 uid="uid://cppnh7y2b2sh7"]
 
-[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
-[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+[ext_resource type="Script" uid="uid://c6dqhfc1etns1" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" uid="uid://b8wsupeiuvw82" path="res://scripts/card_effect_definition.gd" id="2_effect"]
 
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
-kind = 0
 mode = 1
 amount = 8
 inject_bonus = 4
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
+apply_to_all = true
 kind = 22
 mode = 2
 amount = 10
 inject_bonus = 5
 duration_turns = 1
-apply_to_all = true
 
 [sub_resource type="Resource" id="Effect_3"]
 script = ExtResource("2_effect")
+apply_to_all = true
 kind = 23
 mode = 2
 amount = 40
 inject_bonus = 10
 duration_turns = 1
-apply_to_all = true
 
 [sub_resource type="Resource" id="Effect_4"]
 script = ExtResource("2_effect")
+apply_to_all = true
 kind = 35
 mode = 3
 amount = 3
 inject_bonus = 1
 duration_turns = 2
-apply_to_all = true
 
 [resource]
 script = ExtResource("1_card")
 card_id = "zhen"
 role_id = "wuji"
 display_name = "震"
-description_both = "惊雷启蛰：每当有敌人的状态、意图或属性发生改变时，造成相当于其3%最大生命值的伤害，持续2回合；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外造成1%最大生命值伤害。"
-description_yin = "雷鸣：本回合减少所有敌人10%伤害，减少40%将要生成的护盾；每注入1点阴，额外减少5%伤害，减少10%护盾。"
-description_yang = "雷罚：对目标造成8点伤害；每注入1点阳，额外造成4点伤害。"
-description_short = "阳：造成8点伤害，每注入1点阳额外造成4点。阴：给予敌人10%伤害降低与40%护盾生成降低，每注入1点阴额外给予5%与10%。阴阳：持续2回合，每当敌人状态变化时造成3%最大生命值伤害，每多注入1点阴或阳额外造成1%。"
 description = "阳·雷罚：对目标造成8点伤害；每注入1点阳，额外造成4点伤害。阴·雷鸣：本回合减少所有敌人10%伤害，减少40%将要生成的护盾；每注入1点阴，额外减少5%伤害，减少10%护盾。阴阳·惊雷启蛰：每当有敌人的状态、意图或属性发生改变时，造成相当于其3%最大生命值的伤害，持续2回合；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外造成1%最大生命值伤害。"
+description_short = "阳：造成8点伤害，每注入1点阳额外造成4点。阴：给予敌人10%伤害降低与40%护盾生成降低，每注入1点阴额外给予5%与10%。阴阳：持续2回合，每当敌人状态变化时造成3%最大生命值伤害，每多注入1点阴或阳额外造成1%。"
+description_yang = "雷罚：对目标造成8点伤害；每注入1点阳，额外造成4点伤害。"
+description_yin = "雷鸣：本回合减少所有敌人10%伤害，减少40%将要生成的护盾；每注入1点阴，额外减少5%伤害，减少10%护盾。"
+description_both = "惊雷启蛰：每当有敌人的状态、意图或属性发生改变时，造成相当于其3%最大生命值的伤害，持续2回合；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外造成1%最大生命值伤害。"
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3"), SubResource("Effect_4")])
+target = 1
 polarity = 2
 element = 2
-target = 1
-effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3"), SubResource("Effect_4")])
 target_yang = 1
-target_yin = 0
-target_both = 0

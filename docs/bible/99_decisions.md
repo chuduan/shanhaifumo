@@ -1442,3 +1442,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`data/in_game_settings.tres`（意图/状态图标元数据）、`scripts/in_game.gd`（状态栏跳过、悬浮数值替换、瞄准即时刷新）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 - **遗留：**`StateIcon_stun` 保留但已无状态使用；阴阳/五行状态词条仍在 bag 中（只是不显示图标）。
 
+## 决策 #194 — 2026-11-13
+
+- **决策内容：**状态悬浮简介里的 `X` 一律替换为**当前实际数值**：玩家状态栏（`_refresh_indicator_column`）此前没有记录当前值，已补 `status_value` 元数据；`_show_status_tip`（字段驱动状态）与 `_show_catalog_status_tip`（词条驱动状态）两条路径都按该数值替换 `X`，数值为 0 时仍优先使用 `description_at_zero`。
+- **理由：**上一轮只在词条路径替换 X，字段驱动的状态仍显示「X」。
+- **影响：**`scripts/in_game.gd`（列刷新写元数据、旧悬浮路径替换 X）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**简介里的 `X` 统一按「层数/点数」替换；若某状态文案里的 X 指回合数，会显示成层数（目前无这种写法）。
+

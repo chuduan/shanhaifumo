@@ -1,69 +1,66 @@
-[gd_resource type="Resource" script_class="CardDefinition" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="CardDefinition" format=3 uid="uid://cbtx88u3oyoy4"]
 
-[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
-[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+[ext_resource type="Script" uid="uid://c6dqhfc1etns1" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" uid="uid://b8wsupeiuvw82" path="res://scripts/card_effect_definition.gd" id="2_effect"]
 
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
+apply_to_all = true
 kind = 11
 mode = 1
 amount = 3
 inject_bonus = 1
-apply_to_all = true
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
+apply_to_all = true
 kind = 24
 mode = 1
 amount = 1
 inject_bonus = 1
-apply_to_all = true
 
 [sub_resource type="Resource" id="Effect_3"]
 script = ExtResource("2_effect")
-kind = 0
 mode = 2
 amount = 4
 inject_bonus = 1
 
 [sub_resource type="Resource" id="Effect_4"]
 script = ExtResource("2_effect")
-kind = 37
 status_id = "burn_detonate"
+kind = 37
 mode = 2
 amount = 1
 inject_bonus = 1
 
 [sub_resource type="Resource" id="Effect_5"]
 script = ExtResource("2_effect")
+apply_to_all = true
 kind = 11
 mode = 3
 amount = 4
 inject_bonus = 1
-apply_to_all = true
 
 [sub_resource type="Resource" id="Effect_6"]
 script = ExtResource("2_effect")
+apply_to_all = true
 kind = 24
 mode = 3
 amount = 3
 inject_bonus = 1
-apply_to_all = true
 
 [resource]
 script = ExtResource("1_card")
 card_id = "li"
 role_id = "wuji"
 display_name = "离"
-description_both = "离明焚曜：对所有敌人造成4点伤害，并施加3层灼烧；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外造成1点伤害，并额外施加1层灼烧。"
-description_yin = "灼魂：对目标造成4点伤害，并引爆目标身上的灼烧，每层灼烧额外造成1点伤害；每注入1点阴，额外造成1点伤害，且每层灼烧额外造成1点伤害。"
-description_yang = "燎原：对所有敌人造成3点伤害；每注入1点阳，额外造成1点伤害并附加1层灼烧。"
-description_short = "阳：对所有敌人造成3点伤害并给予1层灼烧，每注入1点阳额外造成1点伤害、给予1层。阴：造成4点伤害并引爆灼烧，每层额外造成1点，每注入1点阴额外造成1点、每层额外1点。阴阳：对所有敌人造成4点伤害并给予3层灼烧，每多注入1点阴或阳额外造成1点、给予1层。"
 description = "阳·燎原：对所有敌人造成3点伤害；每注入1点阳，额外造成1点伤害并附加1层灼烧。阴·灼魂：对目标造成4点伤害，并引爆目标身上的灼烧，每层灼烧额外造成1点伤害；每注入1点阴，额外造成1点伤害，且每层灼烧额外造成1点伤害。阴阳·离明焚曜：对所有敌人造成4点伤害，并施加3层灼烧；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外造成1点伤害，并额外施加1层灼烧。"
+description_short = "阳：对所有敌人造成3点伤害并给予1层灼烧，每注入1点阳额外造成1点伤害、给予1层。阴：造成4点伤害并引爆灼烧，每层额外造成1点，每注入1点阴额外造成1点、每层额外1点。阴阳：对所有敌人造成4点伤害并给予3层灼烧，每多注入1点阴或阳额外造成1点、给予1层。"
+description_yang = "燎原：对所有敌人造成3点伤害；每注入1点阳，额外造成1点伤害并附加1层灼烧。"
+description_yin = "灼魂：对目标造成4点伤害，并引爆目标身上的灼烧，每层灼烧额外造成1点伤害；每注入1点阴，额外造成1点伤害，且每层灼烧额外造成1点伤害。"
+description_both = "离明焚曜：对所有敌人造成4点伤害，并施加3层灼烧；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外造成1点伤害，并额外施加1层灼烧。"
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3"), SubResource("Effect_4"), SubResource("Effect_5"), SubResource("Effect_6")])
+target = 1
 polarity = 1
 element = 4
-target = 1
-effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3"), SubResource("Effect_4"), SubResource("Effect_5"), SubResource("Effect_6")])
-target_yang = 0
 target_yin = 1
-target_both = 0

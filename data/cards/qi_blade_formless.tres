@@ -1,11 +1,10 @@
-[gd_resource type="Resource" script_class="CardDefinition" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="CardDefinition" format=3 uid="uid://iv1opwpkspnw"]
 
-[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
-[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+[ext_resource type="Script" uid="uid://c6dqhfc1etns1" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" uid="uid://b8wsupeiuvw82" path="res://scripts/card_effect_definition.gd" id="2_effect"]
 
 [sub_resource type="Resource" id="Effect_damage"]
 script = ExtResource("2_effect")
-kind = 0
 amount = 3
 inject_hits_per_point = 1
 
@@ -15,5 +14,5 @@ card_id = "qi_blade_formless"
 role_id = "yunlan"
 display_name = "炁刃·无形"
 description = "造成3点伤害；每注入1点炁额外造成1次。"
-target = 1
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_damage")])
+target = 1

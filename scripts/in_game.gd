@@ -784,6 +784,7 @@ func _refresh_indicator_column(container: Control,
 			continue
 		var icon := _create_indicator_icon(definition, int(active[index]["count"]),
 			icon_size, count_font_size, String(active[index].get("status_id", "")))
+		icon.set_meta("status_value", int(active[index]["count"]))
 		icon.position.y = float(index) * (icon_size.y + gap)
 		container.add_child(icon)
 

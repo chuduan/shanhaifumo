@@ -1,11 +1,10 @@
-[gd_resource type="Resource" script_class="CardDefinition" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="CardDefinition" format=3 uid="uid://b2u3t3vl2imi5"]
 
-[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
-[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+[ext_resource type="Script" uid="uid://c6dqhfc1etns1" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" uid="uid://b8wsupeiuvw82" path="res://scripts/card_effect_definition.gd" id="2_effect"]
 
 [sub_resource type="Resource" id="Effect_damage"]
 script = ExtResource("2_effect")
-kind = 0
 amount = 5
 inject_bonus = 2
 
@@ -22,5 +21,5 @@ card_id = "qi_spirit_wind_blade"
 role_id = "yunlan"
 display_name = "炁灵风刃"
 description = "造成5点伤害，并施加一层流血；每注入1点炁伤害增加2，每注入3点炁增加一层流血。"
-target = 1
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_damage"), SubResource("Effect_bleed")])
+target = 1
