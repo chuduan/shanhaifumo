@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="InGameSettings" load_steps=140 format=3]
+[gd_resource type="Resource" script_class="InGameSettings" load_steps=178 format=3]
 
 [ext_resource type="Script" path="res://scripts/in_game_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/hud_slot_definition.gd" id="2_hud_slot"]
@@ -77,6 +77,26 @@
 [ext_resource type="Texture2D" path="res://assets/textures/state/wind_gale.svg" id="69_state_wind_gale"]
 
 [ext_resource type="Texture2D" path="res://assets/textures/state/winter_hide.svg" id="70_state_winter_hide"]
+
+[ext_resource type="Texture2D" path="res://assets/textures/state/progress.svg" id="71_state_progress"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/yin_yang.svg" id="72_state_yin_yang"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/five_elements.svg" id="73_state_five_elements"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/intangible.svg" id="74_state_intangible"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/eternal_shield.svg" id="75_state_eternal_shield"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/tisheng_weiruo.svg" id="76_state_tisheng_weiruo"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/zhuru_huming.svg" id="77_state_zhuru_huming"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/xulei.svg" id="78_state_xulei"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/fei_field_deadgrass.svg" id="79_state_fei_field_deadgrass"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/dabing.svg" id="80_state_dabing"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/xianji.svg" id="81_state_xianji"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/dahan.svg" id="82_state_dahan"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/xuanyuan.svg" id="83_state_xuanyuan"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/fei_field_drought.svg" id="84_state_fei_field_drought"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/zhuru_kongming.svg" id="85_state_zhuru_kongming"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/dazzle.svg" id="86_state_dazzle"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/jiu_shou_kusawa.svg" id="87_state_jiu_shou_kusawa"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/fei_field_plague.svg" id="88_state_fei_field_plague"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/duan_shou.svg" id="89_state_duan_shou"]
 
 [sub_resource type="Resource" id="HudSlot_deck"]
 script = ExtResource("2_hud_slot")
@@ -684,6 +704,102 @@ description_at_zero = "橐蜚处于蛰伏状态。"
 icon_texture = ExtResource("70_state_winter_hide")
 category = 0
 
+[sub_resource type="Resource" id="StateIcon_progress"]
+script = ExtResource("28_indicator")
+indicator_id = "progress"
+icon_texture = ExtResource("71_state_progress")
+category = 0
+[sub_resource type="Resource" id="StateIcon_yin_yang"]
+script = ExtResource("28_indicator")
+indicator_id = "yin_yang"
+icon_texture = ExtResource("72_state_yin_yang")
+category = 0
+[sub_resource type="Resource" id="StateIcon_five_elements"]
+script = ExtResource("28_indicator")
+indicator_id = "five_elements"
+icon_texture = ExtResource("73_state_five_elements")
+category = 0
+[sub_resource type="Resource" id="StateIcon_intangible"]
+script = ExtResource("28_indicator")
+indicator_id = "intangible"
+icon_texture = ExtResource("74_state_intangible")
+category = 0
+[sub_resource type="Resource" id="StateIcon_eternal_shield"]
+script = ExtResource("28_indicator")
+indicator_id = "eternal_shield"
+icon_texture = ExtResource("75_state_eternal_shield")
+category = 0
+[sub_resource type="Resource" id="StateIcon_tisheng_weiruo"]
+script = ExtResource("28_indicator")
+indicator_id = "tisheng_weiruo"
+icon_texture = ExtResource("76_state_tisheng_weiruo")
+category = 0
+[sub_resource type="Resource" id="StateIcon_zhuru_huming"]
+script = ExtResource("28_indicator")
+indicator_id = "zhuru_huming"
+icon_texture = ExtResource("77_state_zhuru_huming")
+category = 0
+[sub_resource type="Resource" id="StateIcon_xulei"]
+script = ExtResource("28_indicator")
+indicator_id = "xulei"
+icon_texture = ExtResource("78_state_xulei")
+category = 0
+[sub_resource type="Resource" id="StateIcon_fei_field_deadgrass"]
+script = ExtResource("28_indicator")
+indicator_id = "fei_field_deadgrass"
+icon_texture = ExtResource("79_state_fei_field_deadgrass")
+category = 0
+[sub_resource type="Resource" id="StateIcon_dabing"]
+script = ExtResource("28_indicator")
+indicator_id = "dabing"
+icon_texture = ExtResource("80_state_dabing")
+category = 0
+[sub_resource type="Resource" id="StateIcon_xianji"]
+script = ExtResource("28_indicator")
+indicator_id = "xianji"
+icon_texture = ExtResource("81_state_xianji")
+category = 0
+[sub_resource type="Resource" id="StateIcon_dahan"]
+script = ExtResource("28_indicator")
+indicator_id = "dahan"
+icon_texture = ExtResource("82_state_dahan")
+category = 0
+[sub_resource type="Resource" id="StateIcon_xuanyuan"]
+script = ExtResource("28_indicator")
+indicator_id = "xuanyuan"
+icon_texture = ExtResource("83_state_xuanyuan")
+category = 0
+[sub_resource type="Resource" id="StateIcon_fei_field_drought"]
+script = ExtResource("28_indicator")
+indicator_id = "fei_field_drought"
+icon_texture = ExtResource("84_state_fei_field_drought")
+category = 0
+[sub_resource type="Resource" id="StateIcon_zhuru_kongming"]
+script = ExtResource("28_indicator")
+indicator_id = "zhuru_kongming"
+icon_texture = ExtResource("85_state_zhuru_kongming")
+category = 0
+[sub_resource type="Resource" id="StateIcon_dazzle"]
+script = ExtResource("28_indicator")
+indicator_id = "dazzle"
+icon_texture = ExtResource("86_state_dazzle")
+category = 0
+[sub_resource type="Resource" id="StateIcon_jiu_shou_kusawa"]
+script = ExtResource("28_indicator")
+indicator_id = "jiu_shou_kusawa"
+icon_texture = ExtResource("87_state_jiu_shou_kusawa")
+category = 0
+[sub_resource type="Resource" id="StateIcon_fei_field_plague"]
+script = ExtResource("28_indicator")
+indicator_id = "fei_field_plague"
+icon_texture = ExtResource("88_state_fei_field_plague")
+category = 0
+[sub_resource type="Resource" id="StateIcon_duan_shou"]
+script = ExtResource("28_indicator")
+indicator_id = "duan_shou"
+icon_texture = ExtResource("89_state_duan_shou")
+category = 0
+
 [resource]
 script = ExtResource("1_settings")
 background_texture = ExtResource("3_stage_background")
@@ -711,7 +827,7 @@ enemy_health_bar_fill_color = Color(0.701961, 0.14902, 0.12549, 1)
 enemy_health_bar_text_color = Color(0.968627, 0.945098, 0.909804, 1)
 enemy_health_bar_border_width = 1
 enemy_health_bar_font_size = 16
-status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_damage_reduction"), SubResource("StateIcon_attribute_buff"), SubResource("StateIcon_origin_flow_attack"), SubResource("StateIcon_origin_flow_defense"), SubResource("StateIcon_five_calamities"), SubResource("StateIcon_energy_depletion"), SubResource("StateIcon_strength"), SubResource("StateIcon_agility"), SubResource("StateIcon_temporary_strength"), SubResource("StateIcon_temporary_agility"), SubResource("StateIcon_powerless"), SubResource("StateIcon_fragile"), SubResource("StateIcon_shield_break"), SubResource("StateIcon_stat_reduction"), SubResource("StateIcon_thorns"), SubResource("StateIcon_burn"), SubResource("StateIcon_yin_yang_yang"), SubResource("StateIcon_yin_yang_yin"), SubResource("StateIcon_five_elements_metal"), SubResource("StateIcon_five_elements_wood"), SubResource("StateIcon_five_elements_water"), SubResource("StateIcon_five_elements_fire"), SubResource("StateIcon_five_elements_earth"), SubResource("StateIcon_earth_metal"), SubResource("StateIcon_metal_water"), SubResource("StateIcon_armor"), SubResource("StateIcon_wind_pressure"), SubResource("StateIcon_poison"), SubResource("StateIcon_tangle"), SubResource("StateIcon_drought"), SubResource("StateIcon_fear"), SubResource("StateIcon_morale"), SubResource("StateIcon_heads"), SubResource("StateIcon_huangshang"), SubResource("StateIcon_stored_blood"), SubResource("StateIcon_water_mirror"), SubResource("StateIcon_shenming"), SubResource("StateIcon_hidden_dragon_guard"), SubResource("StateIcon_hidden_dragon_attack"), SubResource("StateIcon_thunder_dormancy"), SubResource("StateIcon_thunder_dormancy_count"), SubResource("StateIcon_downed"), SubResource("StateIcon_mafu_omen"), SubResource("StateIcon_wind_breeze"), SubResource("StateIcon_wind_strong"), SubResource("StateIcon_wind_gale"), SubResource("StateIcon_winter_hide")])
+status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_damage_reduction"), SubResource("StateIcon_attribute_buff"), SubResource("StateIcon_origin_flow_attack"), SubResource("StateIcon_origin_flow_defense"), SubResource("StateIcon_five_calamities"), SubResource("StateIcon_energy_depletion"), SubResource("StateIcon_strength"), SubResource("StateIcon_agility"), SubResource("StateIcon_temporary_strength"), SubResource("StateIcon_temporary_agility"), SubResource("StateIcon_powerless"), SubResource("StateIcon_fragile"), SubResource("StateIcon_shield_break"), SubResource("StateIcon_stat_reduction"), SubResource("StateIcon_thorns"), SubResource("StateIcon_burn"), SubResource("StateIcon_yin_yang_yang"), SubResource("StateIcon_yin_yang_yin"), SubResource("StateIcon_five_elements_metal"), SubResource("StateIcon_five_elements_wood"), SubResource("StateIcon_five_elements_water"), SubResource("StateIcon_five_elements_fire"), SubResource("StateIcon_five_elements_earth"), SubResource("StateIcon_earth_metal"), SubResource("StateIcon_metal_water"), SubResource("StateIcon_armor"), SubResource("StateIcon_wind_pressure"), SubResource("StateIcon_poison"), SubResource("StateIcon_tangle"), SubResource("StateIcon_drought"), SubResource("StateIcon_fear"), SubResource("StateIcon_morale"), SubResource("StateIcon_heads"), SubResource("StateIcon_huangshang"), SubResource("StateIcon_stored_blood"), SubResource("StateIcon_water_mirror"), SubResource("StateIcon_shenming"), SubResource("StateIcon_hidden_dragon_guard"), SubResource("StateIcon_hidden_dragon_attack"), SubResource("StateIcon_thunder_dormancy"), SubResource("StateIcon_thunder_dormancy_count"), SubResource("StateIcon_downed"), SubResource("StateIcon_mafu_omen"), SubResource("StateIcon_wind_breeze"), SubResource("StateIcon_wind_strong"), SubResource("StateIcon_wind_gale"), SubResource("StateIcon_winter_hide"), SubResource("StateIcon_progress"), SubResource("StateIcon_yin_yang"), SubResource("StateIcon_five_elements"), SubResource("StateIcon_intangible"), SubResource("StateIcon_eternal_shield"), SubResource("StateIcon_tisheng_weiruo"), SubResource("StateIcon_zhuru_huming"), SubResource("StateIcon_xulei"), SubResource("StateIcon_fei_field_deadgrass"), SubResource("StateIcon_dabing"), SubResource("StateIcon_xianji"), SubResource("StateIcon_dahan"), SubResource("StateIcon_xuanyuan"), SubResource("StateIcon_fei_field_drought"), SubResource("StateIcon_zhuru_kongming"), SubResource("StateIcon_dazzle"), SubResource("StateIcon_jiu_shou_kusawa"), SubResource("StateIcon_fei_field_plague"), SubResource("StateIcon_duan_shou")])
 intent_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("IntentIcon_attack"), SubResource("IntentIcon_defense"), SubResource("IntentIcon_buff"), SubResource("IntentIcon_debuff"), SubResource("IntentIcon_stun")])
 status_icon_size = Vector2(32, 32)
 status_icon_gap = 8.0

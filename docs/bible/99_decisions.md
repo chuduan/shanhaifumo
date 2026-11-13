@@ -1365,3 +1365,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`docs/setting/states.md`、`data/status_catalog.tres`、`scripts/battle.gd`、`scripts/in_game.gd`、`tests/status_catalog_smoke.gd`（63/21）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 - **遗留：**控制 / 战场类至此全部状态化；结构类（召唤归属、多阶段、形态、护盾到期）按设计保留为非状态。
 
+## 决策 #183 — 2026-11-12
+
+- **决策内容：**为全部状态接入**独立图标**：审计 63 条词条后，新增 **19 个 64×64 SVG 图标**（4 个原本无图标：进度/阴阳/五行/无实体；15 个原本与其它状态共用图标：永恒护盾、啼声伪弱、自詨·呼名、蓄雷、绝境·死草之域、大兵、陷寂、大旱、玄渊、绝境·竭水之域、自詨·恐鸣、眴目、九首苦泽、绝境·大疫之域、断首），词条 `icon_id` 全部指向专属图标；HUD 状态图标 53 → **72**。
+- **理由：**玩家需要通过图标快速区分状态，共用图标会造成混淆（如「大旱」与「灼烧」「陷寂」与「数值降低」）。
+- **影响：**`assets/textures/state/`（19 个新 SVG）、`data/in_game_settings.tres`（注册 19 条状态图标）、`data/status_catalog.tres`（icon_id）、`tests/combat_indicators_smoke.gd`（72）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**图标为程序化矢量占位，风格与现有状态图标一致；正式美术替换同名同尺寸 SVG 即可，无需改注册。
+
