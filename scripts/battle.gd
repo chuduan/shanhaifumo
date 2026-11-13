@@ -1178,7 +1178,6 @@ func _player_resolve_judgement() -> bool:
 			player_status_changed.emit()
 			return false
 	_tick_thunder_dormancy()
-	_tick_hidden_dragon_attack()
 	# 恐惧：记录本回合是否恐惧（供朱獳「自詨」判定）。
 	player_feared_last_turn = player_fear
 	_settle_zhuru_statuses()
@@ -1400,6 +1399,7 @@ func _enemy_turn_end() -> void:
 			_tick_omen_status(enemy)
 			enemy.behavior.on_enemy_turn_end(round_number)
 	enemy_states_changed.emit()
+	_tick_hidden_dragon_attack()
 	_log("敌人回合 · 回合结束。")
 	round_number += 1
 	_enter_phase(Phase.PLAYER_TURN_START)
@@ -1865,6 +1865,8 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 			if pollution < old_pollution:
 				_gain_progress(old_pollution - pollution)
 			_log("对自己造成 %d 点伤害（污染 %d → %d）。" % [signed, old_pollution, pollution])
+			if effect.damage_source == CardEffectDefinition.DamageSource.PERCENT_STORED_BLOOD:
+				stored_blood = 0
 		CardEffectDefinition.Kind.APPLY_STATUS:
 			_apply_generic_status(effect.status_id, _effect_value(effect, injected),
 				effect.duration_turns, effect.amount2)
@@ -2041,27 +2043,24 @@ func _player_negative_status_count(status_id: String) -> int:
 
 ## 玩家受到伤害时的统一钩子：黄裳转存血、水镜反伤、潜龙·守挂潜龙·攻。
 ## **进度不在这里加**（伤害路径已经统一结算过，重复加会把进度算两遍）。
-func _player_take_damage(amount: int, shield_lost: int = 0) -> void:
+func _player_take_damage(amount: int, _shield_lost: int = 0) -> void:
 	if amount <= 0:
 		return
-	if water_mirror_turns > 0 and shield_lost > 0:
+	var remaining := amount
+	# 水镜：反弹等量伤害，上限为当前护盾（cards.md 口径）。
+	if water_mirror_turns > 0 and player_shield > 0:
+		var reflected := mini(remaining, player_shield)
 		var target := _random_alive_enemy_index()
-		if target >= 0:
-			_damage_enemy(target, shield_lost, true)
-			_log("水镜：损失 %d 点护盾，对敌人反击 %d 点。" % [shield_lost, shield_lost])
-	if hidden_dragon_guard_percent > 0:
-		var attack := maxi(ceili(float(amount) * float(hidden_dragon_guard_percent) / 100.0), 1)
-		for enemy in enemy_states:
-			if enemy != null and enemy.is_alive():
-				enemy.hidden_dragon_attack += attack
-		_log("潜龙·守：敌人获得 %d 点潜龙·攻。" % attack)
+		if reflected > 0 and target >= 0:
+			_damage_enemy(target, reflected, true)
+			_log("水镜：反弹 %d 点伤害（上限为当前护盾 %d）。" % [reflected, player_shield])
+	# 黄裳：记录本回合受到的污染值为存血（伤害照常扣污染）。
 	if yellow_robe_turns > 0:
-		stored_blood += amount
-		pollution_changed.emit()
-		_log("黄裳：%d 点伤害转为存血（存血 %d）。" % [amount, stored_blood])
-		return
-	pollution = clampi(pollution + amount, 0, pollution_max)
+		stored_blood += remaining
+		_log("黄裳：记录 %d 点污染为存血（存血 %d）。" % [remaining, stored_blood])
+	pollution = clampi(pollution + remaining, 0, pollution_max)
 	pollution_changed.emit()
+
 
 
 func _random_alive_enemy_index() -> int:
@@ -2656,20 +2655,17 @@ func _apply_generic_status(status_id: String, layers: int, turns: int, heal_per_
 	_log("状态 %s %+d 层（%d 回合）。" % [status_id, layers, turns])
 
 
-## 回合结束：所有敌人的潜龙·攻结算（受到等量伤害后清零）。
+## 回合结束：潜龙·守（乾·阴）——本轮玩家造成的伤害总额 X% 打全体（cards.md 口径）。
 func _tick_hidden_dragon_attack() -> void:
-	var any := false
-	for index in enemy_states.size():
-		var enemy := enemy_states[index]
-		if enemy == null or not enemy.is_alive() or enemy.hidden_dragon_attack <= 0:
-			continue
-		any = true
-		var damage := enemy.hidden_dragon_attack
-		enemy.hidden_dragon_attack = 0
-		_damage_enemy(index, damage, true)
-		_log("潜龙·攻：敌人受到 %d 点伤害。" % damage)
-	if any:
-		enemy_states_changed.emit()
+	if hidden_dragon_guard_percent <= 0:
+		return
+	var echo := floori(float(damage_dealt_this_round) * float(hidden_dragon_guard_percent) / 100.0)
+	hidden_dragon_guard_percent = 0
+	if echo <= 0:
+		return
+	_log("潜龙：本轮造成 %d 点伤害，回响 %d 点打全体。" % [damage_dealt_this_round, echo])
+	_damage_all_enemies(echo)
+	enemy_states_changed.emit()
 
 
 ## 战斗开始时把敌人行为脚本自带的状态写进状态栏。
