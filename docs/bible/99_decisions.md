@@ -1303,3 +1303,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **理由：**完成决策 #172 中「两种简介切换」的遗留，并让第二批新增状态在 HUD 真正可见。
 - **影响：**`scripts/status_definition.gd`、`scripts/combat_indicator_definition.gd`、`data/status_catalog.tres`、`data/in_game_settings.tres`、`assets/textures/state/winter_hide.svg`、`scripts/in_game.gd`、`scripts/enemy_behavior.gd`、`scripts/battle.gd`、`enemies/tuofei.gd`、`tests/combat_indicators_smoke.gd`（53）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 
+## 决策 #174 — 2026-11-12
+
+- **决策内容：**敌人被动状态化第三批的**状态定义**落地（运行时迁移随后）：(1) 蜚新增三条场地状态 **绝境·竭水之域 / 绝境·死草之域 / 绝境·大疫之域**（特殊）：切换到此域时分别给玩家 3 / 2 / 3 层旱兆 / 脆弱 / 中毒，之后每回合结束由场地状态给 1 层；(2) 朱獳新增 **自詨·呼名** X（玩家回合结束判定阶段，若本回合玩家未被恐惧，获得 X 层力量）与 **自詨·恐鸣** X（若被恐惧，回复 X 点生命），状态直到玩家回合开始不变。
+- **规则口径（已确认）：**回合结束拆成「**判定阶段 → 消除阶段**」：判定阶段执行所有状态效果；消除阶段**只处理带「回合结束时」钩子的状态**的数值变化，其它状态的数值按各自钩子的定义变化。诸怀的四角 / 人目 / 彘耳改为**三个独立敌人**、各自独立意图循环（人目＝空-行动-空、彘耳＝行动-空-行动、四角＝每回合行动），「空」回合不显示意图、不行动；只改循环，血量与行动配置不变。
+- **影响：**`docs/setting/states.md`、`data/status_catalog.tres`（53 → **58 条**，特殊 15 → **20**）、`tests/status_catalog_smoke.gd`。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留（下一步）：**第三批的**运行时**尚未迁移：蜚的场地状态写入/切换（`fei_field` → 状态栏 + 每回合给层）、朱獳判定阶段的状态给予、诸怀三器官循环改造、以及「判定/消除」两阶段拆分（涉及 `_player_resolve` 重排）。
+
