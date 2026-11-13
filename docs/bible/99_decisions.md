@@ -1297,3 +1297,9 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`docs/setting/states.md`、`data/status_catalog.tres`（51 → **53 条**，特殊 13 → **15**）、`scripts/battle.gd`（出牌积累蓄雷、行动后清零、攻击伤害计临时力量、受伤累计状态、玩家回合结束结算啼声伪弱、征兆类状态支持多条与暂停）、`scripts/enemy_behavior.gd`（`damage_accumulates_status` / `player_turn_end_status` / `blocks_status_tick`）、`enemies/tuofei.gd`、`enemies/feiyu.gd`、`enemies/chou.gd`、`tests/enemy_combat_smoke.gd`（断言改为状态累计/回合结算/临时力量）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 - **遗留：**冬见夏蛰的「两种简介」目前只写进词条 `description`（X==0 的说明），HUD 悬浮尚未按层数动态切换文案；如需要我可以补 `description_at_zero` 字段与切换逻辑。
 
+## 决策 #173 — 2026-11-12
+
+- **决策内容：**「冬见夏蛰」收尾：(1) `StatusDefinition` / `CombatIndicatorDefinition` 新增 `description_at_zero`，HUD 状态图标在数值为 0 时改用该简介；(2) `冬见夏蛰` 词条简介改为「距离蛰伏还有X回合。」+ `description_at_zero = "橐蜚处于蛰伏状态。"`；(3) 新增 64×64 图标 `winter_hide`（月牙+圆点），状态图标 52 → **53**；(4) 敌人状态栏里「尚未被字段清单显示的状态」按 bag 条目补显示（冬见夏蛰、蓄雷、啼声伪弱、九首等可直接看到）；(5) 蛰伏期间「冬见夏蛰」保持 0（显示蛰伏简介），蛰伏行动结算后由 `resets_status_after_action()` 重置为 2。
+- **理由：**完成决策 #172 中「两种简介切换」的遗留，并让第二批新增状态在 HUD 真正可见。
+- **影响：**`scripts/status_definition.gd`、`scripts/combat_indicator_definition.gd`、`data/status_catalog.tres`、`data/in_game_settings.tres`、`assets/textures/state/winter_hide.svg`、`scripts/in_game.gd`、`scripts/enemy_behavior.gd`、`scripts/battle.gd`、`enemies/tuofei.gd`、`tests/combat_indicators_smoke.gd`（53）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+

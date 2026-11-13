@@ -284,8 +284,9 @@ status_id = "winter_hide"
 display_name = "冬见夏蛰"
 is_special = true
 metric = "标记"
-icon_id = ""
-description = "距离蛰伏还有X回合；X==0 时为「橐蜚处于蛰伏状态」。"
+icon_id = "winter_hide"
+description = "距离蛰伏还有X回合。"
+description_at_zero = "橐蜚处于蛰伏状态。"
 
 [sub_resource type="Resource" id="Status_poison"]
 script = ExtResource("1_status")

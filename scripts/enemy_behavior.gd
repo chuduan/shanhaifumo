@@ -206,6 +206,11 @@ func player_turn_end_status() -> String:
 	return ""
 
 
+## 某些行动结算后需要把状态重置为指定值（如蛰伏结束重置冬见夏蛰）；空字典 = 不重置。
+func resets_status_after_action() -> Dictionary:
+	return {}
+
+
 ## 「征兆类」状态是否暂停递减（例如正在蛰伏的橐蜚）。
 func blocks_status_tick() -> bool:
 	return false

@@ -30,6 +30,13 @@ func on_status_reached_zero(status_id: String) -> void:
 		_dormant = true
 
 
+## 蛰伏行动本身结束后，把「冬见夏蛰」重置回 2。
+func resets_status_after_action() -> Dictionary:
+	if get_intent() == DORMANCY_INTENT:
+		return {"winter_hide": 2}
+	return {}
+
+
 ## 蛰伏回合不递减「冬见夏蛰」（否则蛰伏结束就只剩 1 回合「见」）。
 func blocks_status_tick() -> bool:
 	return _dormant

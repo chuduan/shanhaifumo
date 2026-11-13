@@ -672,6 +672,7 @@ func _refresh_indicator_row(container: Control,
 			continue
 		var icon := _create_indicator_icon(definition, int(active[index]["count"]),
 			icon_size, count_font_size)
+		icon.set_meta("status_value", int(active[index]["count"]))
 		icon.position.x = float(index) * (icon_size.x + gap)
 		container.add_child(icon)
 
@@ -705,7 +706,11 @@ func _show_status_tip(definition: CombatIndicatorDefinition, icon: Control) -> v
 	if _status_tip == null or definition == null:
 		return
 	_status_tip_name.text = definition.display_name
-	_status_tip_desc.text = definition.description
+	var description := definition.description
+	if icon.has_meta("status_value") and int(icon.get_meta("status_value")) <= 0 \
+			and not definition.description_at_zero.is_empty():
+		description = definition.description_at_zero
+	_status_tip_desc.text = description
 	_status_tip.visible = true
 	_status_tip.size = _status_tip.get_combined_minimum_size()
 	var rect := icon.get_global_rect()

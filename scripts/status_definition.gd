@@ -19,3 +19,6 @@ class_name StatusDefinition
 @export var icon_id: String = ""
 ## 局内简介（`states.md` 的「简介」原文）。
 @export var description: String = ""
+
+## 数值为 0 时使用的简介（例如「冬见夏蛰」在蛰伏时切换文案）；留空表示沿用 description。
+@export var description_at_zero: String = ""

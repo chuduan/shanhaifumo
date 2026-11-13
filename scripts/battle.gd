@@ -2223,6 +2223,10 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 	# 本次行动结算完毕：清理只在本回合内有效的增伤（飞鱼「赤文蓄雷」）。
 	if enemy.is_alive():
 		enemy.behavior.on_enemy_action_resolved()
+		var resets := enemy.behavior.resets_status_after_action()
+		for status_id in resets:
+			enemy.status_bag.set_value(status_id, int(resets[status_id]), 0,
+				STATUS_CATALOG.find(status_id))
 		if enemy.status_bag.value_of("xulei") > 0:
 			enemy.temporary_strength = 0
 	enemy_states_changed.emit()
@@ -2638,8 +2642,10 @@ func _tick_omen_status(enemy: BattleEnemyState) -> void:
 		if next_value > 0:
 			continue
 		enemy.behavior.on_status_reached_zero(status_id)
-		enemy.status_bag.set_value(status_id, int(markers[status_id]), 0,
-			STATUS_CATALOG.find(status_id))
+		if status_id != "winter_hide":
+			# 冬见夏蛰在蛰伏期间保持 0（简介切换），由蛰伏行动结束后重置
+			enemy.status_bag.set_value(status_id, int(markers[status_id]), 0,
+				STATUS_CATALOG.find(status_id))
 		_log("%s 的「%s」归零，触发状态回调。" % [
 			enemy.behavior.get_display_name(),
 			STATUS_CATALOG.find(status_id).display_name if STATUS_CATALOG.find(status_id) else status_id])
