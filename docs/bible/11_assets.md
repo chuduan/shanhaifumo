@@ -193,3 +193,10 @@
 3. 同组多态贴图保持**同一画布尺寸**；按钮贴图的画布比例应与 `MenuSettings.button_size` 一致，否则会拉伸变形。
 4. 换图属于资源改动，不需要同步本文件以外的模块；但若同时改了 `MenuSettings` 的字段，要更新上表。
 5. 运行工程确认主界面背景与按钮三态显示正常（悬停、按下各试一次）。
+
+
+## 状态图标（决策 #183）
+
+- `assets/textures/state/`：所有状态图标 SVG，统一 64×64、圆底 + 浅色图形；按正面 / 负面 / 特殊分底色。
+- 注册在 `data/in_game_settings.tres` 的 `status_icon_definitions`（当前 72 条），词条通过 `icon_id` 引用。
+- 新增状态时必须：加 SVG → 注册图标（带 `display_name` / `description`）→ 词条 `icon_id` 指向它 → 更新 `combat_indicators_smoke` 的数量断言。

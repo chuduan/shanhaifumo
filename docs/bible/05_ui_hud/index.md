@@ -13,3 +13,12 @@
 | 卡面组件 | [`card.md`](card.md) | 卡面层级、尺寸、贴图与交互边界 |
 | 奇遇弹窗 | [`../15_event_ui.md`](../15_event_ui.md) | 分支、效果、结果三步流程与插画资源位 |
 | 未实现事项 | [`status.md`](status.md) | 跨界面的占位与待接入口 |
+
+
+## 状态图标与悬浮（决策 #175–#183）
+
+- **状态图标 72 个**：`data/in_game_settings.tres` 的 `status_icon_definitions`；每条都要有 `display_name` 与 `description`（否则悬浮只有框没有字）。
+- **悬浮文案 = 词条的「局内简介」**（`StatusDefinition.description`），玩家只看得到这一层；该文案必须含具体数值。
+- **`description_at_zero`**：数值为 0 时替换文案（例：冬见夏蛰在蛰伏时显示「橐蜚处于蛰伏状态」）。
+- **不可叠加状态**：HUD 展开为多条、各显示各的数字（`_apply_stack_display`）。
+- 图标资源在 `assets/textures/state/*.svg`（64×64，圆底 + 浅色图形）；替换正式美术时保持同名同尺寸即可。

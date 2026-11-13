@@ -149,3 +149,13 @@
 | 倒地 | `downed` | 多阶段首领换阶段时的状态，倒地期间不行动、其余状态清空（特殊） |
 | 马腹征兆 | `mafu_omen` | 马腹变身预警：初始 2，敌人回合结束 -1；归零时当回合结束变换形态并重置为 2（特殊） |
 
+
+## 状态体系（架构大改后，决策 #161–#183）
+
+- **词条表是权威数据**：`data/status_catalog.tres`（`StatusCatalog`），当前 **63 条**（特殊 21 条）。每条 `StatusDefinition` 含：`status_id`、`display_name`、`is_special`、`stackable`、`metric`、`icon_id`、**三段描述**（`description_specific` 具体 / `description` 局内 / `description_out_battle` 局外）。
+- **玩家与敌人共用词条**：非特殊状态两边同一份定义；运行时数值分侧存放（`Battle.player_status_bag` / `BattleEnemyState.status_bag`），都是 `StatusBag`。
+- **状态栏 = `StatusBag`**：空即没有状态；获得时塞 `StatusEntry`（引用词条 + `value` + `turns`），失去时删除。`stackable = true` 再次获得合并数值；`false` 保留多条、HUD 各显示各的数字。
+- **三条描述**：具体（规则原文，仅内部）；局内（玩家在 HUD 悬浮看到，必须含具体数值）；局外（风味，暂不应用）。
+- **特殊状态**（`is_special`）：进度、阴阳、五行、冬见夏蛰、风压三档、存血、惊雷启蛰·计数、倒地、马腹征兆、九首、断首、蓄雷、啼声伪弱、玄渊、自詨两条、蜚三场地等。
+- **不再算状态**：污染值（`Battle` 字段）、眩晕（已改为**意图**）。
+- **校验**：`tests/status_catalog_smoke.gd`（63/21、id 唯一、三段非空、图标可解析）与 `tests/status_bag_smoke.gd`（合并/多条/扣减）。

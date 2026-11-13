@@ -138,3 +138,17 @@
 每张卡每个形态的实际实现（伤害/状态/护盾/系数）见 [`16_cards_implementation.md`](16_cards_implementation.md)，
 由 `data/cards/*.tres` 自动生成；**每次改卡后重新生成并给项目所有者过目**，用于核对「卡面描述 vs 实际实现」。
 
+
+## 卡牌效果的三接口（决策 #154）
+
+局内效果统一为三种接口，数值配置在 `data/cards/*.tres`：
+
+| 接口 | 效果 kind | 说明 |
+|---|---|---|
+| **能量** | `GAIN_ENERGY` + `energy_mode` / `energy_pool` | 常驻 / 临时 / 下回合；主能量 / 第二能量 / 两者 |
+| **伤害** | `DAMAGE` / `DAMAGE_ALL_ENEMIES` / `DAMAGE_PERCENT_MAX_HEALTH_ALL` / `DAMAGE_DIRECT` / `DAMAGE_SELF` | `DAMAGE_SELF` 可取负（回复/降污）；`damage_source` 支持固定 / 按已损生命% / 按存血% |
+| **状态** | `APPLY_STATUS` + `status_id` | 负层数 = 移除；复合 id：`negative_random` / `steal_strength` / `cleanse_and_heal` / `burn_detonate` / 各特殊状态 |
+
+- **白名单**：护盾类（`GAIN_*SHIELD`）、召唤残影（`SUMMON_CLONE`）、四张被动卡保留专用实现。
+- **每形态参数**：`CardDefinition.target_yang / target_yin / target_both` 与 `needs_target_for_mode()` 决定该形态是否需要选目标（震·阴无、离·阴有等）。
+- **实现核对**：每次改卡后用 [`16_cards_implementation.md`](16_cards_implementation.md) 对照 `docs/setting/cards.md` 描述。
