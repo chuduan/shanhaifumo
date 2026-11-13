@@ -564,8 +564,10 @@ func _refresh_enemy_intent_display(enemy: Control, enemy_state: BattleEnemyState
 	var skill_name := action.display_name if not action.display_name.is_empty() \
 		else action.intent_name
 	intent.set_meta("intent_skill_name", skill_name)
-	if not intent.mouse_entered.is_connected(_on_enemy_intent_hover):
-		intent.mouse_entered.connect(_on_enemy_intent_hover.bind(intent))
+	intent.mouse_filter = Control.MOUSE_FILTER_STOP
+	if not intent.has_meta("intent_hover_hooked"):
+		intent.set_meta("intent_hover_hooked", true)
+		intent.mouse_entered.connect(_on_enemy_intent_hover.bind(enemy_index, intent))
 		intent.mouse_exited.connect(_hide_status_tip)
 	var primary_definition := _find_indicator_definition(
 		in_game_settings.intent_icon_definitions, indicator_id)
@@ -784,10 +786,9 @@ func _refresh_indicator_column(container: Control,
 
 ## 状态图标的悬停简介：圆角矩形 + 居中大名词 + 左对齐简介（决策 #139）。
 ## 敌人意图悬浮：技能名 + 对应意图简介（圆角矩形，与状态悬浮同款）。
-func _on_enemy_intent_hover(icon: Control) -> void:
+func _on_enemy_intent_hover(enemy_index: int, intent_control: Control) -> void:
 	if _battle == null:
 		return
-	var enemy_index := icon.get_index()
 	var action := _battle.enemy_intent_action(enemy_index)
 	if action == null:
 		return
@@ -796,8 +797,9 @@ func _on_enemy_intent_hover(icon: Control) -> void:
 		in_game_settings.intent_icon_definitions, intent_id)
 	if definition == null:
 		return
-	var skill_name: String = icon.get_meta("intent_skill_name", definition.display_name)
-	_show_intent_tip(definition, skill_name, icon)
+	var skill_name: String = intent_control.get_meta(
+		"intent_skill_name", definition.display_name)
+	_show_intent_tip(definition, skill_name, intent_control)
 
 
 func _show_intent_tip(definition: CombatIndicatorDefinition, skill_name: String,

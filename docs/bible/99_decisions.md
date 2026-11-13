@@ -1428,3 +1428,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`scripts/settings_overlay.gd`（新增）、`scripts/main_menu.gd`、`scripts/esc_menu.gd`、`scripts/in_game.gd`（控制台窗口、状态悬浮）、`tests/main_menu_smoke.gd`、`tests/esc_menu_smoke.gd`。验证：全量 21/22，唯一失败的 `in_game` 是动画时序抖动（单独复跑两次均通过）。
 - **遗留：**`in_game` 的「提取能量图标尺寸」断言在整套并发跑时偶发失败，属于测试时序问题，后续可加 `await` 稳定；设置界面目前只有标题与两个关闭按钮，后续设置项直接往 `SettingsOverlay` 内容区加。
 
+## 决策 #192 — 2026-11-13
+
+- **决策内容：**(1) 修复状态图标悬浮显示错名：此前批量补悬浮文案时把 **61 个**状态图标的 `display_name` 误写成「眩晕」，已按**状态词条**逐一回填名称与局内简介；非词条的 9 个图标（stun / 阴阳两半 / 五行五个 / wind_pressure）单独回填「眩晕 / 阴 / 阳 / 金木水火土 / 风压」。(2) 修复敌人意图悬浮：原先用 `intent.get_index()` 当敌人索引导致取错对象、且每次刷新重复连接；改为 `bind(enemy_index, intent)` 以真实敌人索引取意图，并用 `intent_hover_hooked` 元数据保证只挂一次；`Intent` 节点设为 `MOUSE_FILTER_STOP`。
+- **理由：**用户反馈大量不同图标都叫「眩晕」，且敌人意图完全没有悬浮提示。
+- **影响：**`data/in_game_settings.tres`（72 个状态图标名称/简介）、`scripts/in_game.gd`（意图悬浮回调与连接）。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
+- **遗留：**`stun` 状态图标已无状态使用（眩晕改为意图），暂时保留未删。
+

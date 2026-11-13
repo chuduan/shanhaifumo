@@ -260,620 +260,619 @@ label_color = Color(0.913725, 0.882353, 0.823529, 1)
 
 [sub_resource type="Resource" id="StateIcon_labor"]
 script = ExtResource("28_indicator")
-indicator_id = "labor"
 display_name = "劳役"
 description = "3层时获得虚弱"
+indicator_id = "labor"
 icon_texture = ExtResource("29_state_labor")
 category = 1
 
 [sub_resource type="Resource" id="StateIcon_weak"]
 script = ExtResource("28_indicator")
-indicator_id = "weak"
 display_name = "虚弱"
 description = "减少造成的25%伤害"
+indicator_id = "weak"
 icon_texture = ExtResource("30_state_weak")
 category = 1
 
 [sub_resource type="Resource" id="StateIcon_shield"]
 script = ExtResource("28_indicator")
-indicator_id = "shield"
 display_name = "护盾"
 description = "抵挡伤害，回合开始时消失"
+indicator_id = "shield"
 icon_texture = ExtResource("31_state_shield")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_stun"]
 script = ExtResource("28_indicator")
-indicator_id = "stun"
 display_name = "眩晕"
 description = "无法行动。"
+indicator_id = "stun"
 icon_texture = ExtResource("32_state_stun")
 category = 2
 
 [sub_resource type="Resource" id="StateIcon_bleed"]
 script = ExtResource("28_indicator")
-indicator_id = "bleed"
 display_name = "流血"
-description = "玩家回合结算增加层数 × 2 污染；敌人回合结束受到层数 × 2 伤害。"
+description = "回合结束时受到 X × 2 点伤害"
+indicator_id = "bleed"
 icon_texture = ExtResource("37_state_bleed")
 category = 1
 
 [sub_resource type="Resource" id="StateIcon_dantian"]
 script = ExtResource("28_indicator")
-indicator_id = "dantian"
 display_name = "炁行丹田"
-description = "下回合获得对应数量的炁。"
+description = "下回合获得X点炁。"
+indicator_id = "dantian"
 icon_texture = ExtResource("38_state_dantian")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_damage_reduction"]
 script = ExtResource("28_indicator")
+display_name = "卸力"
+description = "减少受到的X%点伤害。"
 indicator_id = "damage_reduction"
-display_name = "伤害减免"
-description = "减少受到的对应百分比伤害，回合开始时消失。"
 icon_texture = ExtResource("39_state_damage_reduction")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_attribute_buff"]
 script = ExtResource("28_indicator")
-indicator_id = "myriad_qi_return_to_origin"
 display_name = "万炁归元"
-description = "提升对应百分比的伤害与护盾，回合开始时消失。"
+description = "增加了X%的属性。"
+indicator_id = "myriad_qi_return_to_origin"
 icon_texture = ExtResource("40_state_attribute_buff")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_origin_flow_attack"]
 script = ExtResource("28_indicator")
-indicator_id = "origin_flow_attack"
 display_name = "炁体源流·攻"
-description = "炁体源流带来的伤害增幅，随持有的炁增加。"
+description = "炁体源流增加了X伤害。"
+indicator_id = "origin_flow_attack"
 icon_texture = ExtResource("42_state_origin_flow_attack")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_origin_flow_defense"]
 script = ExtResource("28_indicator")
-indicator_id = "origin_flow_defense"
 display_name = "炁体源流·防"
-description = "炁体源流带来的伤害减免，随持有的炁增加。"
+description = "炁体源流减免了X伤害。"
+indicator_id = "origin_flow_defense"
 icon_texture = ExtResource("43_state_origin_flow_defense")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_energy_depletion"]
 script = ExtResource("28_indicator")
-indicator_id = "energy_depletion"
 display_name = "能量枯竭"
-description = "你还能打出卡牌的数量；每打出一张非被动卡减 1 层，为 0 时无法再出牌。回合开始时恢复。"
+description = "你还能打出X张卡牌。"
+indicator_id = "energy_depletion"
 icon_texture = ExtResource("45_state_energy_depletion")
 category = 1
 
 [sub_resource type="Resource" id="StateIcon_five_calamities"]
 script = ExtResource("28_indicator")
-indicator_id = "five_calamities"
 display_name = "煞炁五劫"
-description = "每使用 5 点炁积累 1 层，达到 5 层时对随机敌人造成伤害并清空。"
+description = "使用5点炁后对随机敌人造成5点伤害。"
+indicator_id = "five_calamities"
 icon_texture = ExtResource("44_state_five_calamities")
 category = 0
 
 [sub_resource type="Resource" id="IntentIcon_attack"]
 script = ExtResource("28_indicator")
 indicator_id = "attack"
-display_name = "攻击"
-description = "这个敌人将要对你造成伤害。"
 icon_texture = ExtResource("33_intent_attack")
 
 [sub_resource type="Resource" id="IntentIcon_defense"]
 script = ExtResource("28_indicator")
 indicator_id = "defense"
-display_name = "防御"
-description = "这个敌人将要获得护盾"
 icon_texture = ExtResource("34_intent_defense")
 
 [sub_resource type="Resource" id="IntentIcon_buff"]
 script = ExtResource("28_indicator")
 indicator_id = "buff"
-display_name = "增益"
-description = "这个敌人将要强化自身。"
 icon_texture = ExtResource("35_intent_buff")
 
 [sub_resource type="Resource" id="IntentIcon_debuff"]
 script = ExtResource("28_indicator")
 indicator_id = "debuff"
-display_name = "减益"
-description = "这个敌人将要对你施加负面状态。"
 icon_texture = ExtResource("36_intent_debuff")
 
 [sub_resource type="Resource" id="IntentIcon_stun"]
 script = ExtResource("28_indicator")
 indicator_id = "stun"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("32_state_stun")
 
 [sub_resource type="Resource" id="StateIcon_strength"]
 script = ExtResource("28_indicator")
+display_name = "力量"
+description = "造成伤害增加X。"
 indicator_id = "strength"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("40_state_strength")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_agility"]
 script = ExtResource("28_indicator")
+display_name = "敏捷"
+description = "生成的护盾增加X。"
 indicator_id = "agility"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("41_state_agility")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_temporary_strength"]
 script = ExtResource("28_indicator")
+display_name = "临时力量"
+description = "造成伤害增加X。"
 indicator_id = "temporary_strength"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("42_state_temporary_strength")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_temporary_agility"]
 script = ExtResource("28_indicator")
+display_name = "临时敏捷"
+description = "生成的护盾增加X。"
 indicator_id = "temporary_agility"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("43_state_temporary_agility")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_powerless"]
 script = ExtResource("28_indicator")
+display_name = "无力"
+description = "造成的伤害减少X%。"
 indicator_id = "powerless"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("44_state_powerless")
 category = 1
 
 [sub_resource type="Resource" id="StateIcon_fragile"]
 script = ExtResource("28_indicator")
+display_name = "脆弱"
+description = "减少生成的50%护盾。"
 indicator_id = "fragile"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("45_state_fragile")
 category = 1
 
 [sub_resource type="Resource" id="StateIcon_shield_break"]
 script = ExtResource("28_indicator")
+display_name = "破盾"
+description = "减少生成的X%护盾。"
 indicator_id = "shield_break"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("46_state_shield_break")
 category = 1
 
 [sub_resource type="Resource" id="StateIcon_stat_reduction"]
 script = ExtResource("28_indicator")
+display_name = "数值降低"
+description = "减少了X%的属性。"
 indicator_id = "stat_reduction"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("47_state_stat_reduction")
 category = 1
 
 [sub_resource type="Resource" id="StateIcon_thorns"]
 script = ExtResource("28_indicator")
+display_name = "荆棘"
+description = "受伤时造成X点反伤"
 indicator_id = "thorns"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("48_state_thorns")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_burn"]
 script = ExtResource("28_indicator")
+display_name = "灼烧"
+description = "每回合受到X点伤害。"
 indicator_id = "burn"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("49_state_burn")
 category = 1
 
 [sub_resource type="Resource" id="StateIcon_yin_yang_yang"]
 script = ExtResource("28_indicator")
+display_name = "阳"
+description = "当前处于阳。"
 indicator_id = "yin_yang_yang"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("52_state_yin_yang_yang")
 category = 2
 
 [sub_resource type="Resource" id="StateIcon_yin_yang_yin"]
 script = ExtResource("28_indicator")
+display_name = "阴"
+description = "当前处于阴。"
 indicator_id = "yin_yang_yin"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("53_state_yin_yang_yin")
 category = 2
 
 [sub_resource type="Resource" id="StateIcon_five_elements_metal"]
 script = ExtResource("28_indicator")
+display_name = "金"
+description = "当前处于金。"
 indicator_id = "five_elements_metal"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("54_state_five_elements_metal")
 category = 2
 
 [sub_resource type="Resource" id="StateIcon_five_elements_wood"]
 script = ExtResource("28_indicator")
+display_name = "木"
+description = "当前处于木。"
 indicator_id = "five_elements_wood"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("55_state_five_elements_wood")
 category = 2
 
 [sub_resource type="Resource" id="StateIcon_five_elements_water"]
 script = ExtResource("28_indicator")
+display_name = "水"
+description = "当前处于水。"
 indicator_id = "five_elements_water"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("56_state_five_elements_water")
 category = 2
 
 [sub_resource type="Resource" id="StateIcon_five_elements_fire"]
 script = ExtResource("28_indicator")
+display_name = "火"
+description = "当前处于火。"
 indicator_id = "five_elements_fire"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("57_state_five_elements_fire")
 category = 2
 
 [sub_resource type="Resource" id="StateIcon_five_elements_earth"]
 script = ExtResource("28_indicator")
+display_name = "土"
+description = "当前处于土。"
 indicator_id = "five_elements_earth"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("58_state_five_elements_earth")
 category = 2
 
 [sub_resource type="Resource" id="StateIcon_earth_metal"]
 script = ExtResource("28_indicator")
+display_name = "土生金"
+description = "金之力使你获得5%伤害增幅。"
 indicator_id = "earth_metal"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("40_state_strength")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_metal_water"]
 script = ExtResource("28_indicator")
+display_name = "金生水"
+description = "水之力使你获得5%受伤减免。"
 indicator_id = "metal_water"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("39_state_damage_reduction")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_armor"]
 script = ExtResource("28_indicator")
+display_name = "覆甲"
+description = "回合结束时获得X层护盾，然后减少一层。"
 indicator_id = "armor"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("31_state_shield")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_wind_pressure"]
 script = ExtResource("28_indicator")
+display_name = "风压"
+description = "当前风势。"
 indicator_id = "wind_pressure"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("35_intent_buff")
 category = 2
 
 [sub_resource type="Resource" id="StateIcon_poison"]
 script = ExtResource("28_indicator")
+display_name = "中毒"
+description = "回合开始时受到X点伤害。"
 indicator_id = "poison"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("36_intent_debuff")
 category = 1
 
 [sub_resource type="Resource" id="StateIcon_tangle"]
 script = ExtResource("28_indicator")
+display_name = "缠绞"
+description = "被蛇身缠住，每回合结束时受到缠绞层数的伤害。"
 indicator_id = "tangle"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("36_intent_debuff")
 category = 1
 
 [sub_resource type="Resource" id="StateIcon_drought"]
 script = ExtResource("28_indicator")
+display_name = "旱兆"
+description = "降低污染值时会优先降低旱兆的层数。"
 indicator_id = "drought"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("36_intent_debuff")
 category = 1
 
 [sub_resource type="Resource" id="StateIcon_fear"]
 script = ExtResource("28_indicator")
+display_name = "恐惧"
+description = "不能执行造成伤害的行动。"
 indicator_id = "fear"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("32_state_stun")
 category = 1
 
 [sub_resource type="Resource" id="StateIcon_morale"]
 script = ExtResource("28_indicator")
+display_name = "斗志"
+description = "回合开始时获得 X 层力量。"
 indicator_id = "morale"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("35_intent_buff")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_heads"]
 script = ExtResource("28_indicator")
+display_name = "九首"
+description = "相繇还剩X个头。"
 indicator_id = "heads"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("35_intent_buff")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_huangshang"]
 script = ExtResource("28_indicator")
+display_name = "黄裳"
+description = "将受到的伤害转化为**存血**，还剩X回合。"
 indicator_id = "huangshang"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("59_state_huangshang")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_stored_blood"]
 script = ExtResource("28_indicator")
+display_name = "存血"
+description = "你受到了X点伤害。"
 indicator_id = "stored_blood"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("60_state_stored_blood")
 category = 2
+
 [sub_resource type="Resource" id="StateIcon_water_mirror"]
 script = ExtResource("28_indicator")
+display_name = "水镜"
+description = "反弹受到的伤害。"
 indicator_id = "water_mirror"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("61_state_water_mirror")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_shenming"]
 script = ExtResource("28_indicator")
+display_name = "申命"
+description = "下X张卡牌会被额外打出一次"
 indicator_id = "shenming"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("62_state_shenming")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_hidden_dragon_guard"]
 script = ExtResource("28_indicator")
+display_name = "潜龙·守"
+description = "敌人进攻回合结束后，对所有敌人造成相当于伤害总额X%的伤害"
 indicator_id = "hidden_dragon_guard"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("63_state_hidden_dragon_guard")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_hidden_dragon_attack"]
 script = ExtResource("28_indicator")
+display_name = "潜龙·攻"
+description = "这个单位将要受到X点伤害。"
 indicator_id = "hidden_dragon_attack"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("64_state_hidden_dragon_attack")
 category = 1
+
 [sub_resource type="Resource" id="StateIcon_thunder_dormancy"]
 script = ExtResource("28_indicator")
+display_name = "惊雷启蛰"
+description = "状态、意图或属性发生改变时受到最大生命值X点伤害。"
 indicator_id = "thunder_dormancy"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("65_state_thunder_dormancy")
 category = 1
+
 [sub_resource type="Resource" id="StateIcon_thunder_dormancy_count"]
 script = ExtResource("28_indicator")
+display_name = "惊雷启蛰·计数"
+description = "惊雷启蛰还剩X回合。"
 indicator_id = "thunder_dormancy_count"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("66_state_thunder_dormancy_count")
 category = 2
+
 [sub_resource type="Resource" id="StateIcon_downed"]
 script = ExtResource("28_indicator")
+display_name = "倒地"
+description = "首领正在切换阶段，暂时无法行动。"
 indicator_id = "downed"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("32_state_stun")
 category = 1
 
 [sub_resource type="Resource" id="StateIcon_mafu_omen"]
 script = ExtResource("28_indicator")
+display_name = "马腹征兆"
+description = "马腹将在X回合后变换形态。"
 indicator_id = "mafu_omen"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("35_intent_buff")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_wind_breeze"]
 script = ExtResource("28_indicator")
+display_name = "风压·微风"
+description = "当前为微风。"
 indicator_id = "wind_breeze"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("67_state_wind_breeze")
 category = 2
+
 [sub_resource type="Resource" id="StateIcon_wind_strong"]
 script = ExtResource("28_indicator")
+display_name = "风压·劲风"
+description = "强劲的风使你的伤害降低20%，但是护盾增加了20%。"
 indicator_id = "wind_strong"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("68_state_wind_strong")
 category = 2
+
 [sub_resource type="Resource" id="StateIcon_wind_gale"]
 script = ExtResource("28_indicator")
+display_name = "风压·狂风"
+description = "刮起狂风，你的伤害降低35%，护盾增加35%。"
 indicator_id = "wind_gale"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("69_state_wind_gale")
 category = 2
 
 [sub_resource type="Resource" id="StateIcon_winter_hide"]
 script = ExtResource("28_indicator")
+display_name = "冬见夏蛰"
+description = "距离蛰伏还有X回合；X==0 时为「橐蜚处于蛰伏状态」。"
 indicator_id = "winter_hide"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 description_at_zero = "橐蜚处于蛰伏状态。"
 icon_texture = ExtResource("70_state_winter_hide")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_progress"]
 script = ExtResource("28_indicator")
+display_name = "进度"
+description = "获取能量的进度。"
 indicator_id = "progress"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("71_state_progress")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_yin_yang"]
 script = ExtResource("28_indicator")
+display_name = "阴阳"
+description = "你目前处于（阴或阳）状态。"
 indicator_id = "yin_yang"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("72_state_yin_yang")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_five_elements"]
 script = ExtResource("28_indicator")
+display_name = "五行"
+description = "你目前处于（金、木、水、火、土）状态。"
 indicator_id = "five_elements"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("73_state_five_elements")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_intangible"]
 script = ExtResource("28_indicator")
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
+display_name = "无实体"
+description = "受到的所有伤害变为 1。"
 indicator_id = "intangible"
 icon_texture = ExtResource("74_state_intangible")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_eternal_shield"]
 script = ExtResource("28_indicator")
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
+display_name = "永恒护盾"
+description = "消耗伤害时优先于普通护盾被扣减。"
 indicator_id = "eternal_shield"
 icon_texture = ExtResource("75_state_eternal_shield")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_tisheng_weiruo"]
 script = ExtResource("28_indicator")
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
+display_name = "啼声伪弱"
+description = "犨正发出婴啼诱敌，每受到10点伤害便会获得2点力量。"
 indicator_id = "tisheng_weiruo"
 icon_texture = ExtResource("76_state_tisheng_weiruo")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_zhuru_huming"]
 script = ExtResource("28_indicator")
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
+display_name = "自詨·呼名"
+description = "玩家未被恐惧时，回合结束获得 X 层力量。"
 indicator_id = "zhuru_huming"
 icon_texture = ExtResource("77_state_zhuru_huming")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_xulei"]
 script = ExtResource("28_indicator")
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
+display_name = "蓄雷"
+description = "飞鱼正在蓄雷，玩家每次出牌都会为其增加三点伤害。"
 indicator_id = "xulei"
 icon_texture = ExtResource("78_state_xulei")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_fei_field_deadgrass"]
 script = ExtResource("28_indicator")
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
+display_name = "绝境·死草之域"
+description = "切换时给玩家 2 层**脆弱**，之后每回合结束给 1 层**脆弱**。"
 indicator_id = "fei_field_deadgrass"
 icon_texture = ExtResource("79_state_fei_field_deadgrass")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_dabing"]
 script = ExtResource("28_indicator")
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
+display_name = "大兵"
+description = "回合结束时获得 X 层脆弱。"
 indicator_id = "dabing"
 icon_texture = ExtResource("80_state_dabing")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_xianji"]
 script = ExtResource("28_indicator")
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
+display_name = "陷寂"
+description = "失去 X% 属性（不会随回合恢复）。"
 indicator_id = "xianji"
 icon_texture = ExtResource("81_state_xianji")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_dahan"]
 script = ExtResource("28_indicator")
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
+display_name = "大旱"
+description = "回合结束时获得 X 层灼烧。"
 indicator_id = "dahan"
 icon_texture = ExtResource("82_state_dahan")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_xuanyuan"]
 script = ExtResource("28_indicator")
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
+display_name = "玄渊"
+description = "回合结束时获得 5 层陷寂，持续X回合。"
 indicator_id = "xuanyuan"
 icon_texture = ExtResource("83_state_xuanyuan")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_fei_field_drought"]
 script = ExtResource("28_indicator")
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
+display_name = "绝境·竭水之域"
+description = "切换时给玩家 3 层**旱兆**，之后每回合结束给 1 层**旱兆**。"
 indicator_id = "fei_field_drought"
 icon_texture = ExtResource("84_state_fei_field_drought")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_zhuru_kongming"]
 script = ExtResource("28_indicator")
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
+display_name = "自詨·恐鸣"
+description = "玩家被恐惧时，回合结束回复 X 点生命。"
 indicator_id = "zhuru_kongming"
 icon_texture = ExtResource("85_state_zhuru_kongming")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_dazzle"]
 script = ExtResource("28_indicator")
+display_name = "眴目"
+description = "本回合只能执行 1 次行动。"
 indicator_id = "dazzle"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("86_state_dazzle")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_jiu_shou_kusawa"]
 script = ExtResource("28_indicator")
+display_name = "九首苦泽"
+description = "回合开始时对敌方施加X层**中毒**。"
 indicator_id = "jiu_shou_kusawa"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("87_state_jiu_shou_kusawa")
 category = 0
+
 [sub_resource type="Resource" id="StateIcon_fei_field_plague"]
 script = ExtResource("28_indicator")
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
+display_name = "绝境·大疫之域"
+description = "切换时给玩家 3 层**中毒**，之后每回合结束给 1 层**中毒**。"
 indicator_id = "fei_field_plague"
 icon_texture = ExtResource("88_state_fei_field_plague")
 category = 0
 
 [sub_resource type="Resource" id="StateIcon_duan_shou"]
 script = ExtResource("28_indicator")
+display_name = "断首"
+description = "受到伤害会累积，累计到 4/6/8/10/12 点时砍下一颗头。"
 indicator_id = "duan_shou"
-display_name = "眩晕"
-description = "这个敌人被眩晕，本回合无法行动。"
 icon_texture = ExtResource("89_state_duan_shou")
 category = 0
 
 [sub_resource type="Resource" id="IntentIcon_summon"]
 script = ExtResource("28_indicator")
 indicator_id = "summon"
-display_name = "召唤"
-description = "这个敌人将要召唤同伴。"
 icon_texture = ExtResource("90_intent_summon")
 
 [sub_resource type="Resource" id="IntentIcon_field"]
 script = ExtResource("28_indicator")
 indicator_id = "field"
-display_name = "场地切换"
-description = "这个敌人将要切换战场场地。"
 icon_texture = ExtResource("91_intent_field")
 
 [sub_resource type="Resource" id="IntentIcon_idle"]
 script = ExtResource("28_indicator")
 indicator_id = "idle"
-display_name = "无所事事"
-description = "这个敌人本回合什么也不做"
 icon_texture = ExtResource("92_intent_idle")
 
 [resource]
