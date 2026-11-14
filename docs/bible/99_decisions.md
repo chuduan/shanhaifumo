@@ -1477,3 +1477,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`scripts/in_game_settings.gd`、`data/in_game_settings.tres`、`scripts/in_game.gd`（`_build_energy_dots`）。验证：`in_game` 冒烟测试通过（10 个圆点、亮色数量=阴+阳）。
 - **遗留：**默认角度按截图估算；若仍有偏差，直接改这三个配置值即可，不需要动代码。
 
+## 决策 #199 — 2026-11-14
+
+- **决策内容：**无极能量圆点新增整体顺时针旋转配置 energy_dot_rotation_degrees（默认 **20°**），叠加到阳 / 阴两段弧的中心角上。
+- **理由：**用户确认整体还需顺时针旋转约 20° 才能对齐阴阳鱼。
+- **影响：**scripts/in_game_settings.gd、data/in_game_settings.tres、scripts/in_game.gd。验证：in_game 冒烟测试通过。
+- **遗留：**若仍有偏差，直接调 energy_dot_rotation_degrees / 两段中心角即可。
+

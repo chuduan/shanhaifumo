@@ -2139,6 +2139,7 @@ func _build_energy_dots(button: TextureButton) -> void:
 			var ratio := float(index) / 4.0
 			var center_degrees := in_game_settings.energy_dot_yang_center_degrees if side == 0 \
 				else in_game_settings.energy_dot_yin_center_degrees
+			center_degrees += in_game_settings.energy_dot_rotation_degrees
 			var degrees := center_degrees - in_game_settings.energy_dot_arc_span_degrees / 2.0 \
 				+ in_game_settings.energy_dot_arc_span_degrees * ratio
 			var angle := deg_to_rad(degrees)

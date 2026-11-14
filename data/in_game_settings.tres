@@ -1033,6 +1033,7 @@ energy_spin_degrees_per_second = 6.0
 energy_dot_yang_center_degrees = 180.0
 energy_dot_yin_center_degrees = 0.0
 energy_dot_arc_span_degrees = 120.0
+energy_dot_rotation_degrees = 20.0
 energy_dot_size = 10.0
 energy_dot_inset = 7.0
 energy_dot_filled_color = Color(1, 0.86, 0.45, 1)
