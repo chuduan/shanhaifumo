@@ -352,6 +352,10 @@ func find_hud_slot(slot_id: String) -> HudSlotDefinition:
 
 @export_group("能量圆点与悬浮提示")
 ## 5+5 能量圆点：亮色 = 有、暗色 = 无。
+## 无极能量圆点：阳 / 阴两段弧的中心角与张角（度，0°=右、90°=下）。
+@export var energy_dot_yang_center_degrees: float = 180.0
+@export var energy_dot_yin_center_degrees: float = 0.0
+@export var energy_dot_arc_span_degrees: float = 120.0
 @export var energy_dot_filled_color: Color = Color(0.96, 0.82, 0.5, 0.95)
 @export var energy_dot_empty_color: Color = Color(0.3, 0.28, 0.24, 0.85)
 @export var energy_dot_size: float = 10.0

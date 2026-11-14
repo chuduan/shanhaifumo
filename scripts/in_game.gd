@@ -2137,7 +2137,10 @@ func _build_energy_dots(button: TextureButton) -> void:
 			style.set_corner_radius_all(int(dot_size / 2.0))
 			dot.add_theme_stylebox_override("panel", style)
 			var ratio := float(index) / 4.0
-			var degrees := -150.0 + 120.0 * ratio if side == 0 else 30.0 + 120.0 * ratio
+			var center_degrees := in_game_settings.energy_dot_yang_center_degrees if side == 0 \
+				else in_game_settings.energy_dot_yin_center_degrees
+			var degrees := center_degrees - in_game_settings.energy_dot_arc_span_degrees / 2.0 \
+				+ in_game_settings.energy_dot_arc_span_degrees * ratio
 			var angle := deg_to_rad(degrees)
 			dot.position = center + Vector2(cos(angle), sin(angle)) * radius - Vector2(dot_size, dot_size) / 2.0
 			layer.add_child(dot)

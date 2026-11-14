@@ -1470,3 +1470,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`scripts/card_effect_definition.gd`、`scripts/battle.gd`、`data/cards/kan.tres`、`data/cards/dui.tres`、`data/status_catalog.tres`、`data/in_game_settings.tres`、`assets/textures/state/zekun.svg`、`docs/setting/states.md`、`docs/bug解决.md`、两个计数测试。验证：**全量 22 项 PASS=22 FAIL=0**。
 - **遗留：**泽困与数值降低是两条并列状态，若以后希望合并显示，可去掉其中一个。
 
+## 决策 #198 — 2026-11-14
+
+- **决策内容：**无极能量圆点不再写死「上半弧 / 下半弧」，改为按 `InGameSettings` 配置摆位：`energy_dot_yang_center_degrees`（阳弧中心角，默认 180°）、`energy_dot_yin_center_degrees`（阴弧中心角，默认 0°）、`energy_dot_arc_span_degrees`（张角，默认 120°）；每段 5 个点沿该弧均分。默认把阳放左侧、阴放右侧，与阴阳鱼配色对齐。
+- **理由：**卡面阴阳鱼的分界线是斜的，旧的上下两段弧使高亮点落在错误色区。
+- **影响：**`scripts/in_game_settings.gd`、`data/in_game_settings.tres`、`scripts/in_game.gd`（`_build_energy_dots`）。验证：`in_game` 冒烟测试通过（10 个圆点、亮色数量=阴+阳）。
+- **遗留：**默认角度按截图估算；若仍有偏差，直接改这三个配置值即可，不需要动代码。
+
