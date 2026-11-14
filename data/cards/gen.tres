@@ -41,6 +41,9 @@ inject_bonus = 5
 [sub_resource type="Resource" id="Effect_6"]
 script = ExtResource("2_effect")
 kind = 17
+mode = 3
+amount = 20
+inject_bonus = 5
 
 [resource]
 script = ExtResource("1_card")

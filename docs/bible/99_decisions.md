@@ -1484,3 +1484,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**scripts/in_game_settings.gd、data/in_game_settings.tres、scripts/in_game.gd。验证：in_game 冒烟测试通过。
 - **遗留：**若仍有偏差，直接调 energy_dot_rotation_degrees / 两段中心角即可。
 
+## 决策 #200 — 2026-11-14
+
+- **决策内容：**修复艮·阴阳 / 坤·阴阳「最大生命值护盾」为 0% 的数据缺失：两张卡的 GAIN_SHIELD_PERCENT_MAX_HEALTH（kind 17）效果补上 mode = 3、mount = 20、inject_bonus = 5（即阴阳形态 20% 最大生命护盾，每额外注入 +5%）。旧数据只有 kind，导致所有形态都按 0% 结算。
+- **理由：**用户反馈艮·阴阳获得 0% 护盾。
+- **影响：**data/cards/gen.tres、data/cards/kun.tres、docs/bug解决.md（新增 BUG-9）。验证：wuji_cards / card_effects / attle / in_game 冒烟通过。
+- **遗留：**护盾类效果没有默认值兜底，后续加新卡时要检查 mount 是否填写。
+
