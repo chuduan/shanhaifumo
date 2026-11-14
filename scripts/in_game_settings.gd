@@ -356,8 +356,8 @@ func find_hud_slot(slot_id: String) -> HudSlotDefinition:
 @export var energy_dot_yang_center_degrees: float = 180.0
 @export var energy_dot_yin_center_degrees: float = 0.0
 @export var energy_dot_arc_span_degrees: float = 120.0
-## 两段弧整体顺时针旋转角（度，正数=顺时针）。
-@export var energy_dot_rotation_degrees: float = 20.0
+## 两段弧整体旋转角（度，正数=逆时针、负数=顺时针）。
+@export var energy_dot_rotation_degrees: float = -20.0
 @export var energy_dot_filled_color: Color = Color(0.96, 0.82, 0.5, 0.95)
 @export var energy_dot_empty_color: Color = Color(0.3, 0.28, 0.24, 0.85)
 @export var energy_dot_size: float = 10.0
