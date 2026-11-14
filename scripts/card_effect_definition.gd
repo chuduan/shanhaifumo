@@ -55,6 +55,8 @@ enum Kind {
 	DAMAGE_SELF,
 	## 通用状态接口：按 `status_id` 加 / 减层。
 	APPLY_STATUS,
+	## 对**目标敌人**施加状态（`status_id`，层数/回合走 amount/duration_turns）。
+	APPLY_ENEMY_STATUS,
 }
 
 

@@ -2461,6 +2461,9 @@ func _effect_preview_line(effect: CardEffectDefinition, injected: int) -> String
 			if value >= 0:
 				return "对自己造成 %d 点伤害" % value
 			return "回复 %d 点生命" % absi(value)
+		CardEffectDefinition.Kind.APPLY_ENEMY_STATUS:
+			var enemy_label: String = _status_label(effect.status_id)
+			return "对目标施加 %d 层%s" % [maxi(value, 0), enemy_label]
 		CardEffectDefinition.Kind.APPLY_STATUS:
 			if effect.status_id == "negative_random":
 				return "随机移除 %d 层负面状态" % maxi(value, 0)

@@ -1463,3 +1463,10 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`data/status_catalog.tres`、`data/in_game_settings.tres`、`scripts/in_game.gd`。验证：**全量 22 项冒烟测试 PASS=22 FAIL=0**。
 - **遗留：**目前只支持上述几种占位符；周转型文案（如 `{X回合}`）如需要再扩展。
 
+## 决策 #197 — 2026-11-14
+
+- **决策内容：**(1) 坎·阴阳改为对敌施加 **陷寂 30（每额外注入 +5）+ 玄渊 2 回合（每额外注入 +1 回合）**，不再给「数值降低」；新增通用效果 kind `APPLY_ENEMY_STATUS`（`status_id` + `amount`/`inject_bonus` + `duration_turns`），对目标敌人写状态栏，准心显示「对目标施加 X 层<状态名>」。(2) 新增状态 **泽困 X**（显示「数值降低」剩余回合数）：兑·阴在挂数值降低的同时给敌人挂泽困 3，敌方回合结束递减；词条/图标/`states.md` 三处同步，状态总数 63 → 64、状态图标 72 → 73。
+- **理由：**用户指出坎·阴阳应立即给「陷寂」（永久减属性）而不是「数值降低」；兑·阴本身没问题，但玩家看不到剩余回合，需要独立状态承载显示。
+- **影响：**`scripts/card_effect_definition.gd`、`scripts/battle.gd`、`data/cards/kan.tres`、`data/cards/dui.tres`、`data/status_catalog.tres`、`data/in_game_settings.tres`、`assets/textures/state/zekun.svg`、`docs/setting/states.md`、`docs/bug解决.md`、两个计数测试。验证：**全量 22 项 PASS=22 FAIL=0**。
+- **遗留：**泽困与数值降低是两条并列状态，若以后希望合并显示，可去掉其中一个。
+
