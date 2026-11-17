@@ -4,11 +4,15 @@ class_name BattleEnemyState
 ## 敌人状态栏（决策 #162/#164）：可增删的状态条目从这里管理。
 var status_bag: StatusBag = StatusBag.new()
 const STATUS_CATALOG: StatusCatalog = preload("res://data/status_catalog.tres")
+## 敏捷层数上限（鼓 / 钦䲹「兵戈号令」）。
+const AGILITY_CAP := 6
 var behavior: EnemyBehavior
 var definition: EnemyCombatDefinition
 var health: int = 0
 var shield: int = 0
 var shield_expiry: int = EnemyCombatAction.ShieldExpiry.NONE
+## 获得当前护盾时的回合数（决策 C6）：护盾在持有者自己的回合边界（敌人回合开始）清除。
+var shield_granted_round: int = -1
 var bleed: int:
 	get: return status_bag.value_of("bleed")
 	set(value): _set_status_value("bleed", value)
@@ -88,7 +92,10 @@ var head_damage: int:
 ## 召唤者的下标（-1 表示不是召唤物）：用于「每只天犬最多拥有 1 只兵犬」这类按召唤者计数。
 var summon_owner: int = -1
 ## 「敏捷」层数（鼓 / 钦䲹「兵戈号令」）：每层使该敌人生成护盾时直接 +2，优先于百分比增减，上限 6 层。
-var agility: int = 0
+## 走统一状态栏（决策 C7），写入时统一夹到 `AGILITY_CAP`。
+var agility: int:
+	get: return status_bag.value_of("agility")
+	set(value): _set_status_value("agility", clampi(value, 0, AGILITY_CAP))
 ## 「无实体」层数（诸怀「三障护体」）：受到的任何伤害每段都变为 1 点；器官全部清空时整体移除。
 var intangible: int:
 	get: return status_bag.value_of("intangible")

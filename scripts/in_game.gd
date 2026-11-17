@@ -210,6 +210,11 @@ func start_battle(role: RoleDefinition,
 		return
 	_clear_extracted_energy_views()
 	_completed_stage_number = 0
+	# 同一局内进入下一阶段时场景不重建，背景与地面要跟着当前阶段换。
+	if _background != null:
+		_background.texture = _stage_background_texture()
+	if _ground != null:
+		_ground.texture = _stage_ground_texture()
 	var starting_energy_override := -1
 	var starting_pollution_override := -1
 	var starting_event_strength_override := -1
@@ -1087,7 +1092,7 @@ func _show_default_enemies() -> void:
 func _build_background() -> void:
 	var background := TextureRect.new()
 	background.name = "Background"
-	background.texture = in_game_settings.background_texture
+	background.texture = _stage_background_texture()
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	background.stretch_mode = TextureRect.STRETCH_SCALE
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1096,11 +1101,40 @@ func _build_background() -> void:
 	_background = background
 
 
+## 关卡背景优先取 `level<关卡号>_<阶段号>_background.png`；
+## 该文件不存在（或还没选关）时回退到 `in_game_settings.background_texture`。
+func _stage_background_texture() -> Texture2D:
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if session != null and session.has_selected_level() and session.selected_level != null:
+		var path := "res://assets/textures/levels/level%d_%d_background.png" % [
+			session.selected_level.level_number, session.current_stage_number(),
+		]
+		if ResourceLoader.exists(path):
+			var stage_texture := load(path) as Texture2D
+			if stage_texture != null:
+				return stage_texture
+	return in_game_settings.background_texture
+
+
+## 地面带与阶段背景用同一套编号；缺文件时回退到 `in_game_settings.ground_texture`。
+func _stage_ground_texture() -> Texture2D:
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if session != null and session.has_current_encounter():
+		var path := "res://assets/textures/battle/battle_ground_%d_%d.png" % [
+			session.selected_level.level_number, session.current_stage_number(),
+		]
+		if ResourceLoader.exists(path):
+			var stage_texture := load(path) as Texture2D
+			if stage_texture != null:
+				return stage_texture
+	return in_game_settings.ground_texture
+
+
 func _build_ground() -> void:
 	var rect := in_game_settings.ground_rect
 	var ground := TextureRect.new()
 	ground.name = "Ground"
-	ground.texture = in_game_settings.ground_texture
+	ground.texture = _stage_ground_texture()
 	ground.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	# 地面贴图的画布尺寸就是显示尺寸，所以直接拉伸不产生额外变形
 	ground.stretch_mode = TextureRect.STRETCH_SCALE

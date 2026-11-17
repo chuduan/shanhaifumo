@@ -1033,6 +1033,31 @@ func _run_test() -> void:
 		"亮色圆点数应等于阴 + 阳（实际 %d）" % filled)
 	session.clear_level()
 
+	# 关卡背景：选了关就按 `level<关卡号>_<阶段号>_background.png` 取，未选关回退到设置里的默认图。
+	var stage_level := LevelButtonDefinition.new()
+	stage_level.level_number = 1
+	var stage_encounter := LevelEncounterDefinition.new()
+	stage_encounter.stage_number = 1
+	stage_encounter.enemy_ids = PackedStringArray(["changyou"])
+	stage_level.encounters.append(stage_encounter)
+	session.selected_level = stage_level
+	session.encounter_index = 0
+	var stage_texture: Texture2D = screen._stage_background_texture()
+	assert(stage_texture != null, "选关后应能取到阶段背景")
+	if stage_texture != null:
+		assert(stage_texture.resource_path.ends_with("level1_1_background.png"),
+			"阶段背景应按关卡号 + 阶段号取（实际 %s）" % stage_texture.resource_path)
+	var stage_ground: Texture2D = screen._stage_ground_texture()
+	assert(stage_ground != null, "选关后应能取到阶段地面")
+	if stage_ground != null:
+		assert(stage_ground.resource_path.ends_with("battle_ground_1_1.png"),
+			"阶段地面应按关卡号 + 阶段号取（实际 %s）" % stage_ground.resource_path)
+	session.clear_level()
+	var fallback_texture: Texture2D = screen._stage_background_texture()
+	assert(fallback_texture == settings.background_texture, "未选关时应回退到设置里的默认背景")
+	var fallback_ground: Texture2D = screen._stage_ground_texture()
+	assert(fallback_ground == settings.ground_texture, "未选关时地面应回退到设置里的默认图")
+
 	print("In game smoke test passed.")
 	quit()
 

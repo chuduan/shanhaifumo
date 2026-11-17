@@ -100,7 +100,7 @@
 - **恐鸣**（攻击 / 施加恐惧）：对玩家造成 15 点伤害，并施加恐惧。
 - **预设意图循环**：自詨呼名 → 狐扑 → 鱼翼蔽身 → 恐鸣 → 回到自詨呼名。
 
-朱獳生命值为 46，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。已接入运行时：行为脚本 `enemies/zhuru.gd`（被动「自詨」在每次敌人行动开始判定，恐惧的施加与限制由 `Battle.player_fear` 结算）、数值资源 `data/enemies/zhuru.tres`，并已配置进龙隐竹林（关卡 2）阶段 3 的遭遇。
+朱獳生命值为 46，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。已接入运行时：行为脚本 `enemies/zhuru.gd`（被动「自詨」在每次敌人行动开始判定，恐惧的施加与限制由 `Battle.player_fear` 结算）、数值资源 `data/enemies/zhuru.tres`，并已配置进龙隐竹林（关卡 1）阶段 3 的遭遇。
 
 ### 犨（`chou`，枯山荒谷·小怪）
 
@@ -113,7 +113,9 @@
 - **低伏喘息**（防御 / 蓄势）：自身获得 10 点护盾，不造成伤害。
 - **预设意图循环**：婴啼诱敌 → 蛮牛冲撞 → 苍身践踏 → 低伏喘息 → 回到婴啼诱敌。
 
-犨生命值为 32，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。行为脚本为 `enemies/chou.gd`，数值资源为 `data/enemies/chou.tres`，运行时已接入（被动与五个意图均由冒烟测试覆盖）；当前 [`../setting/levels.md`](../setting/levels.md) 的六关阵容里**没有安排犨上场**，重新排入时只需在 `data/map_settings.tres` 的对应遭遇里加 `chou`。
+犨生命值为 32，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。行为脚本为 `enemies/chou.gd`，数值资源为 `data/enemies/chou.tres`，运行时已接入（被动与五个意图均由冒烟测试覆盖）。
+
+> **暂不上场**：犨目前不接入任何正式关卡（[`../setting/levels.md`](../setting/levels.md) 的六关阵容里没有它）。代码与资源**保留备用**，不删除；将来重新排入时，只需在 `data/map_settings.tres` 的对应遭遇里加 `chou`。
 
 ### 飞鱼（`feiyu`，枯山荒谷·小怪）
 
@@ -126,7 +128,7 @@
 - **赤文放电**（攻击）：赤色纹路亮起电光，造成 12 点基础伤害，加上本回合「赤文蓄雷」累积的增伤。
 - **预设意图循环**：振鳍出水 → 豚突 → 潜回水底 → 赤文放电 → 回到振鳍出水。
 
-飞鱼生命值为 26，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。行为脚本为 `enemies/feiyu.gd`，数值资源为 `data/enemies/feiyu.tres`，已接入枯山荒谷（关卡 3）阶段 2。
+飞鱼生命值为 26，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。行为脚本为 `enemies/feiyu.gd`，数值资源为 `data/enemies/feiyu.tres`，已接入枯山荒谷（关卡 2）阶段 2。
 
 ### 犀渠（`xiqu`，枯山荒谷·精英怪）
 
@@ -139,7 +141,7 @@
 - **覆甲重整**（防御 / 恢复覆甲）：恢复 1 层覆甲，不设上限；不造成伤害。
 - **预设意图循环**：婴啼连撞 → 犀角冲撞 → 犀甲崩 → 覆甲重整 → 回到婴啼连撞。
 
-犀渠生命值为 54，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。行为脚本为 `enemies/xiqu.gd`，数值资源为 `data/enemies/xiqu.tres`，已接入枯山荒谷（关卡 3）阶段 3。
+犀渠生命值为 54，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。行为脚本为 `enemies/xiqu.gd`，数值资源为 `data/enemies/xiqu.tres`，已接入枯山荒谷（关卡 2）阶段 3。
 
 ### 当扈（`danghu`，风岩石林·小怪）
 
@@ -152,7 +154,7 @@
 - **振髯腾空**（防御 / 表现）：自身获得 10 点护盾，不造成伤害。
 - **预设意图循环**：雉啄 → 振髯眩目 → 低掠扑击 → 振髯腾空 → 回到雉啄。
 
-当扈生命值为 27，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。已接入运行时：行为脚本 `enemies/danghu.gd`、数值资源 `data/enemies/danghu.tres`，并已配置进风岩石林（关卡 4）阶段 1–2 的遭遇。眴目目前只接入玩家侧，通过「下回合能量枯竭变为 1」实现。
+当扈生命值为 27，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。已接入运行时：行为脚本 `enemies/danghu.gd`、数值资源 `data/enemies/danghu.tres`，并已配置进风岩石林（关卡 3）阶段 1–2 的遭遇。眴目目前只接入玩家侧，通过「下回合能量枯竭变为 1」实现。
 
 ### 橐蜚（`tuofei`，风岩石林·小怪）
 
@@ -164,7 +166,7 @@
 - **一足崩**（攻击）：对玩家造成 14 点伤害。
 - **预设意图循环**：枭影掠 → 人面诡鸣 → 一足崩 → 回到枭影掠；每执行 2 次意图后插入 1 次蛰伏，蛰伏不推进循环。
 
-橐蜚生命值为 30，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。已接入运行时：行为脚本 `enemies/tuofei.gd`（「冬见夏蛰」的见/蛰周期在行为脚本里推进）、数值资源 `data/enemies/tuofei.tres`；当前 [`../setting/levels.md`](../setting/levels.md) 把橐蜚排在风岩石林（关卡 4）阶段 4，该阶段尚未配置遭遇，所以本轮**未安排上场**。
+橐蜚生命值为 30，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。已接入运行时：行为脚本 `enemies/tuofei.gd`（「冬见夏蛰」的见/蛰周期在行为脚本里推进）、数值资源 `data/enemies/tuofei.tres`；当前 [`../setting/levels.md`](../setting/levels.md) 把橐蜚排在风岩石林（关卡 3）阶段 4，该阶段尚未配置遭遇，所以本轮**未安排上场**。
 
 ### 耳鼠（`ershu`，泑泽水渊·小怪）
 
@@ -177,7 +179,7 @@
 - **尾扫**（攻击）：对玩家造成 12 点伤害。
 - **预设意图循环**：尾飞掠 → 獆犬吠 → 尾召同类 → 尾扫 → 回到尾飞掠。
 
-耳鼠生命值为 24，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。已接入运行时：行为脚本 `enemies/ershu.gd`、数值资源 `data/enemies/ershu.tres`，召唤由 `Battle.summon_enemy()` 结算，并已配置进泑泽水渊（关卡 5）阶段 1–2 的遭遇。
+耳鼠生命值为 24，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。已接入运行时：行为脚本 `enemies/ershu.gd`、数值资源 `data/enemies/ershu.tres`，召唤由 `Battle.summon_enemy()` 结算，并已配置进泑泽水渊（关卡 4）阶段 1–2 的遭遇。
 
 ### 孟槐（`menghuai`，泑泽水渊·小怪）
 
@@ -190,7 +192,7 @@
 - **貆毛卷**（攻击）：对玩家造成 13 点伤害。
 - **预设意图循环**：貆身撞 → 赤豪竖 → 缩身伏 → 貆毛卷 → 回到貆身撞。
 
-孟槐生命值为 29，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。已接入运行时：行为脚本 `enemies/menghuai.gd`、数值资源 `data/enemies/menghuai.tres`；赤豪竖的荆棘在敌人回合开始时统一清除，反伤只在玩家主动攻击命中时触发，并已配置进泑泽水渊（关卡 5）阶段 2 的遭遇。
+孟槐生命值为 29，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。已接入运行时：行为脚本 `enemies/menghuai.gd`、数值资源 `data/enemies/menghuai.tres`；赤豪竖的荆棘在敌人回合开始时统一清除，反伤只在玩家主动攻击命中时触发，并已配置进泑泽水渊（关卡 4）阶段 2 的遭遇。
 
 ### 山挥（`shanhui`，泑泽水渊·精英怪）
 
@@ -203,7 +205,7 @@
 - **风歇**（恢复 / 风压）：风压切换为微风；恢复自身 8 点生命值；不造成伤害。
 - **预设意图循环**：扬风蓄势 → 善投连掷 → 笑面重投 → 风歇 → 回到扬风蓄势。
 
-山挥生命值为 50，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。已接入运行时：行为脚本 `enemies/shanhui.gd`；数值资源 `data/enemies/shanhui.tres`；风压档位由行动字段 `wind_pressure_to` 切换，`Battle.wind_pressure` 结算对玩家的伤害与护盾修正，并已配置进泑泽水渊（关卡 5）阶段 3 的遭遇。
+山挥生命值为 50，技能数值见 [`03_rules.md`](03_rules.md) 与 [`../setting/enemies.md`](../setting/enemies.md)。已接入运行时：行为脚本 `enemies/shanhui.gd`；数值资源 `data/enemies/shanhui.tres`；风压档位由行动字段 `wind_pressure_to` 切换，`Battle.wind_pressure` 结算对玩家的伤害与护盾修正，并已配置进泑泽水渊（关卡 4）阶段 3 的遭遇。
 
 ### 猲狙（`xieju`，龙隐竹林·小怪）
 
@@ -216,7 +218,7 @@
 - **鼠目潜伺**（防御）：自身获得 12 点护盾，不造成伤害。
 - **预设意图循环**：豚鸣蓄势 → 狼扑 → 赤首撕咬 → 鼠目潜伺 → 回到豚鸣蓄势。
 
-猲狙生命值为 28，数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/xieju.gd`（被动返回力量层数，由 `Battle._notify_player_damaged()` 统一结算），数值资源 `data/enemies/xieju.tres`，已配置进龙隐竹林（关卡 2）阶段 1–2。
+猲狙生命值为 28，数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/xieju.gd`（被动返回力量层数，由 `Battle._notify_player_damaged()` 统一结算），数值资源 `data/enemies/xieju.tres`，已配置进龙隐竹林（关卡 1）阶段 1–2。
 
 ### 䖺䗤（`tiaorong`，龙隐竹林·强怪）
 
@@ -229,7 +231,7 @@
 - **旱光灼鳞**（攻击 / 施加旱兆）：对玩家造成 14 点伤害，并额外施加 3 层旱兆。
 - **预设意图循环**：振翼洒光 → 黄蛇啮噬 → 潜游暗涌 → 旱光灼鳞 → 回到振翼洒光。
 
-䖺䗤生命值为 36，数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/tiaorong.gd`（`on_player_turn_start()` 返回 1 层旱兆），数值资源 `data/enemies/tiaorong.tres`，已配置进龙隐竹林（关卡 2）阶段 2。
+䖺䗤生命值为 36，数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/tiaorong.gd`（`on_player_turn_start()` 返回 1 层旱兆），数值资源 `data/enemies/tiaorong.tres`，已配置进龙隐竹林（关卡 1）阶段 2。
 
 ### 三足鳖（`sanzubie`，枯山荒谷·小怪）
 
@@ -242,7 +244,7 @@
 - **蛊疫喷**（弱化）：对玩家施加 4 层中毒，不造成伤害。
 - **预设意图循环**：三足连踏 → 枝尾扫 → 潜鳖伏 → 蛊疫喷 → 回到三足连踏。
 
-三足鳖生命值为 31，数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/sanzubie.gd`、数值资源 `data/enemies/sanzubie.tres`，已配置进枯山荒谷（关卡 3）阶段 1–2。
+三足鳖生命值为 31，数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/sanzubie.gd`、数值资源 `data/enemies/sanzubie.tres`，已配置进枯山荒谷（关卡 2）阶段 1–2。
 
 ### 凫徯（`fuxi`，风岩石林·小怪）
 
@@ -255,7 +257,7 @@
 - **双翼扑**（攻击）：对玩家造成 14 点伤害。
 - **预设意图循环**：雄鸡啼 → 啄击 → 战意昂 → 双翼扑 → 回到雄鸡啼；斗志大于 0 后「战意昂」被替换为「啄击」，即 雄鸡啼 → 啄击 → 双翼扑。
 
-凫徯生命值为 29，数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/fuxi.gd`（`adjust_intent()` 做意图替换，`on_enemy_turn_start()` 把斗志转为力量），数值资源 `data/enemies/fuxi.tres`，已配置进风岩石林（关卡 4）阶段 2。
+凫徯生命值为 29，数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/fuxi.gd`（`adjust_intent()` 做意图替换，`on_enemy_turn_start()` 把斗志转为力量），数值资源 `data/enemies/fuxi.tres`，已配置进风岩石林（关卡 3）阶段 2。
 
 ### 狰（`zheng`，风岩石林·精英怪）
 
@@ -268,7 +270,7 @@
 - **五尾蔽身**（防御）：自身获得 18 点护盾，不造成伤害。
 - **预设意图循环**：五尾连扫 → 独角挑 → 击石鸣 → 五尾蔽身 → 回到五尾连扫。
 
-狰生命值为 50，数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/zheng.gd`（`hit_count_bonus()` 把多段意图固定在 5 段），数值资源 `data/enemies/zheng.tres`，已配置进风岩石林（关卡 4）阶段 3。
+狰生命值为 50，数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/zheng.gd`（`hit_count_bonus()` 把多段意图固定在 5 段），数值资源 `data/enemies/zheng.tres`，已配置进风岩石林（关卡 3）阶段 3。
 
 ### 天犬（`tianquan`，钟山极境·小怪）
 
@@ -281,7 +283,7 @@
 - **吠影**（攻击）：对玩家造成 13 点伤害。
 - **预设意图循环**：赤犬扑 → 天降 → 兵戈起 → 吠影 → 回到赤犬扑。
 
-天犬生命值为 29，数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/tianquan.gd`（`adjust_intent()` 用 `summon_owner` 判断自己的兵犬是否在场），数值资源 `data/enemies/tianquan.tres`，已配置进钟山极境（关卡 6）阶段 1–2。
+天犬生命值为 29，数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/tianquan.gd`（`adjust_intent()` 用 `summon_owner` 判断自己的兵犬是否在场），数值资源 `data/enemies/tianquan.tres`，已配置进钟山极境（海经关卡 5）阶段 1–2。
 
 ### 兵犬（`bingquan`，天犬召唤物）
 
@@ -302,7 +304,7 @@
 - **麈口咬**（攻击）：对玩家造成 14 点伤害。
 - **预设意图循环**：玄鳞潜 → 黑水噬 → 缠身 → 麈口咬 → 回到玄鳞潜。
 
-玄蛇生命值为 28，数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/xuanshe.gd`、数值资源 `data/enemies/xuanshe.tres`，已配置进钟山极境（关卡 6）阶段 2。
+玄蛇生命值为 28，数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/xuanshe.gd`、数值资源 `data/enemies/xuanshe.tres`，已配置进钟山极境（海经关卡 5）阶段 2。
 
 ### 相繇（`xiangyao`，钟山极境·精英怪）
 
@@ -316,7 +318,7 @@
 - **自环蓄**（增益）：自身获得 2 层力量，不造成伤害。
 - **预设意图循环**：九首齐出 → 苦泽吐 → 九首暴怒 → 自环蓄 → 回到九首齐出。
 
-相繇生命值为 95，数值见 [`03_rules.md`](03_rules.md)（阈值表配置在 `EnemyCombatDefinition.passive_thresholds`）。行为脚本 `enemies/xiangyao.gd`（`starting_heads()`、`damage_bonus()`、`hit_count_bonus()`），数值资源 `data/enemies/xiangyao.tres`，已配置进钟山极境（关卡 6）阶段 3。
+相繇生命值为 95，数值见 [`03_rules.md`](03_rules.md)（阈值表配置在 `EnemyCombatDefinition.passive_thresholds`）。行为脚本 `enemies/xiangyao.gd`（`starting_heads()`、`damage_bonus()`、`hit_count_bonus()`），数值资源 `data/enemies/xiangyao.tres`，已配置进钟山极境（海经关卡 5）阶段 3。
 
 ### 九尾狐（`jiuweihu`，青丘密林·领主）
 
@@ -329,7 +331,7 @@
 - **第二阶段意图**：六尾连扫（6 段 × 4）→ 绞杀（18 并施加虚弱 1）→ 婴啼（虚弱 2）→ 狐步（18 护盾）。
 - **第三阶段意图**：九尾连扫（9 段 × 4）→ 噬咬（20）→ 咆哮（自身 +3 力量、清除一种负面状态）→ 九尾蔽身（24 护盾）。
 
-九尾狐生命值为 240（三阶段 `60` / `80` / `100`），数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/jiuweihu.gd`（`on_stage_changed()` 切换意图表、`required_action_names()` 供配置校验），数值资源 `data/enemies/jiuweihu.tres`（`stage_healths`），已配置进青丘密林（关卡 1）阶段 5。多阶段与倒地的通用能力在 `Battle._knock_down_enemy()` / `_revive_next_stage()` 与 `BattleEnemyState.is_in_combat()`。
+九尾狐生命值为 240（三阶段 `60` / `80` / `100`），数值见 [`03_rules.md`](03_rules.md)。行为脚本 `enemies/jiuweihu.gd`（`on_stage_changed()` 切换意图表、`required_action_names()` 供配置校验），数值资源 `data/enemies/jiuweihu.tres`（`stage_healths`），已配置进青丘密林（关卡 0）阶段 5。多阶段与倒地的通用能力在 `Battle._knock_down_enemy()` / `_revive_next_stage()` 与 `BattleEnemyState.is_in_combat()`。
 
 ### 蜚（`fei`，龙隐竹林·领主）
 
@@ -342,7 +344,7 @@
 - **意图循环**：白首冲撞（14）→ 独眼换域 → 旱地践踏（24）→ 蛇尾盘绕（20 护盾 + 额外 1 层中毒）。
 - 蜚倒下时场地与场地状态一并清除。
 
-行为脚本 `enemies/fei.gd`，数值资源 `data/enemies/fei.tres`；场地逻辑在 `Battle._shift_fei_field()` / `_tick_fei_field()` / `_clear_fei_field_if_no_source()`，已配置进龙隐竹林（关卡 2）阶段 5。
+行为脚本 `enemies/fei.gd`，数值资源 `data/enemies/fei.tres`；场地逻辑在 `Battle._shift_fei_field()` / `_tick_fei_field()` / `_clear_fei_field_if_no_source()`，已配置进龙隐竹林（关卡 1）阶段 5。
 
 ### 马腹（`mafu`，枯山荒谷·领主）
 
@@ -353,7 +355,7 @@
 - **人面意图**：婴啼（虚弱 2）→ 聚面蓄势（+3 力量）→ 轻笑（虚弱 1）→ 人面护身（16 护盾）。
 - **虎身意图**：虎身扑击（20）→ 虎啸（+2 力量）→ 虎尾横扫（4 段 × 5）→ 裂喉噬咬（16）。
 
-行为脚本 `enemies/mafu.gd`（两套意图表、`prepare_enemy_intent()` 里完成切换、`status_marks()` 给出预告图标），数值资源 `data/enemies/mafu.tres`，已配置进枯山荒谷（关卡 3）阶段 5。
+行为脚本 `enemies/mafu.gd`（两套意图表、`prepare_enemy_intent()` 里完成切换、`status_marks()` 给出预告图标），数值资源 `data/enemies/mafu.tres`，已配置进枯山荒谷（关卡 2）阶段 5。
 
 ### 鼓 与 钦䲹（`gu` / `qinpei`，风岩石林·领主，双神共战）
 
@@ -365,7 +367,7 @@
 - **帝乃戮之**：两者都存活、且各自生命低于自身上限 `30%`（鼓 `<33`、钦䲹 `<27`）时，每次伤害结算后立即判定，当场胜利。
 - **战场减益**：鼓倒下 → 战场「大旱」，每个敌人回合开始给玩家 `3` 层灼烧；钦䲹倒下 → 战场「大兵」，每个敌人回合开始给玩家 `1` 层脆弱。
 
-行为脚本 `enemies/gu.gd` / `enemies/qinpei.gd`（`adjust_intent()` 处理满层跳过），数值资源 `data/enemies/gu.tres` / `qinpei.tres`；战场减益与「帝乃戮之」在 `Battle._on_enemy_defeated()` / `_check_digu_victory()`，已配置进风岩石林（关卡 4）阶段 5。
+行为脚本 `enemies/gu.gd` / `enemies/qinpei.gd`（`adjust_intent()` 处理满层跳过），数值资源 `data/enemies/gu.tres` / `qinpei.tres`；战场减益与「帝乃戮之」在 `Battle._on_enemy_defeated()` / `_check_digu_victory()`，已配置进风岩石林（关卡 3）阶段 5。
 
 ### 诸怀（`zhuhuai`，泑泽水渊·领主）
 
@@ -379,7 +381,7 @@
 - **本体意图**：牛身重撞（18）→ 鸣雁长鸣（+1 力量）→ 牛身践踏（3 段 × 6）。
 - **器官清空**：三个器官全部归零时解除「无实体」，本体眩晕一回合（不行动、**意图游标不推进**）。
 
-行为脚本 `enemies/zhuhuai.gd` / `zhuhuai_horn.gd` / `zhuhuai_eye.gd` / `zhuhuai_ear.gd`，数值资源同名四份；无实体在 `Battle._damage_enemy()` 里压伤害、器官清空判定在 `_check_zhuhuai_organs_cleared()`，已配置进泑泽水渊（关卡 5）阶段 5。
+行为脚本 `enemies/zhuhuai.gd` / `zhuhuai_horn.gd` / `zhuhuai_eye.gd` / `zhuhuai_ear.gd`，数值资源同名四份；无实体在 `Battle._damage_enemy()` 里压伤害、器官清空判定在 `_check_zhuhuai_organs_cleared()`，已配置进泑泽水渊（关卡 4）阶段 5。
 
 `enemies/` 中的 `example.gd` 仍是交付格式示例（示例山魈，意图循环 `attack → attack → defend`），完成正式敌人后可以删除。
 
@@ -387,7 +389,7 @@
 
 - **敌人属性与数值**：猾褢、长右与蛊雕的设计数值已记录于 [`03_rules.md`](03_rules.md)，且均已建立数值资源并接入运行时。
 - **意图的种类与预告方式**：`intent_names` 现在**由作者自定**（只是种类名），落地后由工程侧统一收口成固定词表；「意图名 → 具体效果」的映射与数值也归 `data/`。
-- **敌人怎么上场**：战斗场景已接入敌人行为与战斗数值；关卡遭遇当前配置了山经关卡 1–6 的阶段 1–3，关卡 1–5 另有阶段 5 领主（九尾狐、蜚、马腹、鼓 + 钦䲹、诸怀），关卡 1 另有阶段 4 奇遇；关卡 2–5 的阶段 4 奇遇与钟山极境的阶段 4–5 仍待定（见 [`12_levels.md`](12_levels.md)）。
+- **敌人怎么上场**：战斗场景已接入敌人行为与战斗数值；关卡遭遇当前配置了山经关卡 0–5 的阶段 1–3，关卡 0–4 另有阶段 5 领主（九尾狐、蜚、马腹、鼓 + 钦䲹、诸怀），关卡 0 另有阶段 4 奇遇；关卡 0–4 的阶段 4 奇遇与钟山极境的阶段 4–5 仍待定（见 [`12_levels.md`](12_levels.md)）。
 - **多敌人**：排布算法已就绪（并排 + 前后错位 + 数量多时自动缩小），但**敌人个体之间还没有任何交互逻辑**（选目标、群体效果等）；目前唯一的个体间关系是召唤物的 `summon_owner`（用于判断「自己的兵犬是否在场」）。
 - **职责边界**：本模块记录敌人专属机制，共用状态语义归 [`02_entities.md`](02_entities.md)；后者已记录各敌人涉及的状态规则，其余通用实体规则仍待补充。
 - **召唤机制**：已接入（`Battle.summon_enemy(enemy_id, limit, owner_index)`），包含上限判定、「召唤当回合不行动」与 `set_enemy_states()` 重建；耳鼠（上限 4）、天犬（上限 1）使用它。

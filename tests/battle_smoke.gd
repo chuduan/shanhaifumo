@@ -381,6 +381,33 @@ func _run_test() -> void:
 	assert(no_progress_battle.progress == 0 and no_progress_battle.energy == 0,
 		"阈值为 0 的角色不该累积 / 兑换进度")
 
+	# ---- 决策 C5：流血属于伤害，先扣护盾、不足的部分才转为污染值 ----
+	var bleed_battle := Battle.new()
+	assert(bleed_battle.start(role, PackedStringArray(["changyou"]), -1, test_deck))
+	var bleed_per_layer: int = Battle.COMBAT_RULES.player_bleed_pollution_per_layer
+	bleed_battle.player_shield = 3
+	bleed_battle.retained_shield = 0
+	bleed_battle.player_bleed = 2
+	var bleed_pollution_before := bleed_battle.pollution
+	assert(bleed_battle._player_resolve_judgement(), "流血结算不该直接结束战斗")
+	var bleed_total := 2 * bleed_per_layer
+	assert(bleed_battle.player_shield == 0, "流血应先扣光护盾")
+	assert(bleed_battle.pollution == bleed_pollution_before + maxi(bleed_total - 3, 0),
+		"护盾抵掉部分后，剩余流血才进污染（污染 %d → %d）" % [
+			bleed_pollution_before, bleed_battle.pollution])
+
+	# ---- 决策 C6：敌方护盾在持有者自己的回合开始清除 ----
+	var shield_battle := Battle.new()
+	assert(shield_battle.start(role, PackedStringArray(["changyou"]), -1, test_deck))
+	var shield_enemy := shield_battle.enemy_state(0)
+	shield_enemy.shield = 12
+	shield_enemy.shield_granted_round = shield_battle.round_number
+	shield_battle._enemy_turn_start()
+	assert(shield_enemy.shield == 12, "同一回合拿到的护盾，当回合的敌人回合开始时仍在")
+	shield_battle.round_number += 1
+	shield_battle._enemy_turn_start()
+	assert(shield_enemy.shield == 0, "下一回合的敌人回合开始时，上一回合的护盾应清除")
+
 	print("Battle smoke test passed.")
 	quit()
 

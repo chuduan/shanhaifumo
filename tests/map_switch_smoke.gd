@@ -107,7 +107,8 @@ func _run_test() -> void:
 	assert(map.get_current_map_index() == 1)
 	assert(is_equal_approx(fish_group.rotation, PI))
 	assert(buttons.get_child_count() == sea.level_buttons.size())
-	var sea_button := buttons.get_node_or_null("SeaLevel0Button") as TextureButton
+	assert(sea.level_buttons.size() == 1, "海经第一关是钟山极境")
+	var sea_button := buttons.get_node_or_null("Level5Button") as TextureButton
 	assert(sea_button != null)
 	assert((sea_button.position + sea_button.size * 0.5).is_equal_approx(sea.level_buttons[0].button_position))
 

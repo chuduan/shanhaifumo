@@ -699,7 +699,6 @@ func confirm_discard(indices: Array = []) -> bool:
 
 ## 弃牌阶段的收尾：到期护盾、剩余临时炁，然后进入敌人回合。
 func _end_discard_phase() -> void:
-	_expire_enemy_shields(EnemyCombatAction.ShieldExpiry.AFTER_PLAYER_DISCARD)
 	_expire_temporary_energy()
 	_enter_phase(Phase.ENEMY_TURN_START)
 
@@ -1139,7 +1138,6 @@ func _settle_zhuru_statuses() -> void:
 
 
 func _player_resolve() -> void:
-	_expire_enemy_shields(EnemyCombatAction.ShieldExpiry.AFTER_PLAYER_RESOLVE)
 	if not _player_resolve_judgement():
 		return
 	_player_resolve_cleanup()
@@ -1151,11 +1149,18 @@ func _player_resolve() -> void:
 ## 返回 false 表示战斗已结束、应提前退出。
 func _player_resolve_judgement() -> bool:
 	if player_bleed > 0:
-		var pollution_gain := player_bleed * COMBAT_RULES.player_bleed_pollution_per_layer
-		pollution += pollution_gain
+		# 决策 C5：流血属于伤害——先扣护盾，不足的部分才转为污染值。
+		var bleed_damage := player_bleed * COMBAT_RULES.player_bleed_pollution_per_layer
+		var bleed_absorbed := mini(player_shield, bleed_damage)
+		player_shield -= bleed_absorbed
+		retained_shield = maxi(retained_shield - bleed_absorbed, 0)
+		if bleed_absorbed > 0:
+			player_status_changed.emit()
+		var pollution_gain := bleed_damage - bleed_absorbed
+		_player_take_damage(pollution_gain, bleed_absorbed)
 		pollution_changed.emit()
-		_log("玩家流血增加 %d 点污染（污染 %d/%d）。" % [
-			pollution_gain, pollution, pollution_max])
+		_log("玩家流血造成 %d 点伤害，护盾抵消 %d 点（污染 %d/%d）。" % [
+			pollution_gain, bleed_absorbed, pollution, pollution_max])
 		if _check_combat_end():
 			# 即使因此判负，流血仍按「回合结束时」减少 1 层（消除阶段照常执行这一项）。
 			player_bleed -= 1
@@ -1277,6 +1282,22 @@ func _enemy_turn_start() -> void:
 				enemy.thorns = 0
 				thorns_cleared = true
 		if thorns_cleared:
+			enemy_states_changed.emit()
+		# 决策 C6：敌方的护盾在**持有者自己的回合开始**清除——
+		# 上一回合拿到的护盾到此为止，不依赖它这一回合是否执行行动。
+		var shields_cleared := false
+		for enemy in enemy_states:
+			if enemy.shield <= 0 or enemy.shield_granted_round < 0:
+				continue
+			if enemy.shield_granted_round >= round_number:
+				continue
+			_log("%s 的护盾在回合开始时消失（%d 点）。" % [
+				enemy.behavior.get_display_name(), enemy.shield])
+			enemy.shield = 0
+			enemy.shield_expiry = EnemyCombatAction.ShieldExpiry.NONE
+			enemy.armor_shield = 0
+			shields_cleared = true
+		if shields_cleared:
 			enemy_states_changed.emit()
 		for enemy in enemy_states:
 			if enemy.is_alive():
@@ -2190,6 +2211,8 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		var shield_gain := _enemy_shield_after_modifiers(enemy, action.shield_gain)
 		enemy.shield += shield_gain
 		enemy.shield_expiry = action.shield_expiry
+		# 决策 C6：记录获得护盾的回合，到期改由持有者自己的回合开始判定。
+		enemy.shield_granted_round = round_number
 		_log("%s 获得 %d 点护盾。" % [
 			enemy.behavior.get_display_name(), shield_gain])
 	if action.labor_gain > 0:
@@ -3375,13 +3398,8 @@ func _note_enemy_changed(_index: int) -> void:
 	pass
 
 
-func _expire_enemy_shields(expiry: int) -> void:
-	for enemy in enemy_states:
-		if enemy.shield > 0 and enemy.shield_expiry == expiry:
-			enemy.shield = 0
-			enemy.shield_expiry = EnemyCombatAction.ShieldExpiry.NONE
-			_log("%s 的护盾消失。" % enemy.behavior.get_display_name())
-	enemy_states_changed.emit()
+## 决策 C6 之后，敌方护盾的到期改在 `_enemy_turn_start()`（持有者自己的回合边界）处理，
+## 这里不再保留按行动配置（`ShieldExpiry`）到期的入口。
 
 
 func _is_live_enemy(index: int) -> bool:

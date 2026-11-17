@@ -33,7 +33,7 @@
 | `mainmenu/esc_menu_panel.png` | **ESC 菜单的面板底**（一张贴图，不占满屏幕） | 720×560 | 纯色 `#E9E1D2`（宣纸米白，画在图片内） | `EscMenuSettings.panel_texture` → `EscMenu/Panel` |
 | `map/mountain_map_background.png` | 「山经」地图背景：一张长卷式山海全景（上为泑泽水渊、右为龙隐竹林、中为枯山荒谷、左为风岩石林、左下为青丘密林） | **1520×1080**（用户后来换的版本；原为 1920×1080） | 用户提供的美术成品，**不做任何修改**；按原始像素**居中**摆放（不缩放、不裁剪，两侧各留 200px 空白） | `MapDefinition.background_texture`（`map_id = "mountain"`）→ `MapScreen/Background` |
 | `map/sea_map_background.png` | 「海经」地图背景 | 1920×1080 | 纯色 `#E9E1D2`（**仍是占位**，等海经美术） | `MapDefinition.background_texture`（`map_id = "sea"`）→ `MapScreen/Background` |
-| `map/qingqiu_button.png` | **青丘密林的关卡按钮**（画卷式：左侧水墨山景 + 右侧「青丘密林 / 【南山经】」字样 + 金色箭头） | 1282×507 | 用户提供的美术成品，**背景是纸面（不是透明）**；显示时等比缩到 `448×177` | `LevelButtonDefinition.texture_normal`（`level_number = 1`）→ 山经地图的 `LevelButtons/Level1Button`（`hide_number = true`） |
+| `map/qingqiu_button.png` | **青丘密林的关卡按钮**（画卷式：左侧水墨山景 + 右侧「青丘密林 / 【南山经】」字样 + 金色箭头） | 1282×507 | 用户提供的美术成品，**背景是纸面（不是透明）**；显示时等比缩到 `448×177` | `LevelButtonDefinition.texture_normal`（`level_number = 0`）→ 山经地图的 `LevelButtons/Level1Button`（`hide_number = true`） |
 | `map/level_button_normal.png` | 关卡按钮普通态 | 160×160 | 纯色 `#2F2B26`（圆形，画在图片内） | `MapSettings.button_texture_normal` → 每个关卡按钮的 `texture_normal` |
 | `map/level_button_hover.png` | 关卡按钮悬停态 | 160×160 | 纯色 `#423C34`（圆形，画在图片内） | `MapSettings.button_texture_hover` → 每个关卡按钮的 `texture_hover` |
 | `map/level_button_pressed.png` | 关卡按钮按下态 | 160×160 | 纯色 `#1C1916`（圆形，画在图片内） | `MapSettings.button_texture_pressed` → 每个关卡按钮的 `texture_pressed` |
@@ -74,7 +74,7 @@
 | `events/lushu/release_result.png` | 鹿蜀「放走灵兽」结果插画 | 待美术提供 | 水墨调性；尺寸由 `EventPopupSettings.image_size` 决定 | 预留：放走分支 `EventBranchDefinition.result_texture` |
 | `events/lushu/consume_result.png` | 鹿蜀「吃掉灵兽」结果插画 | 待美术提供 | 水墨调性；尺寸由 `EventPopupSettings.image_size` 决定 | 预留：吃掉分支 `EventBranchDefinition.result_texture` |
 | `roles/yunlan_energy.png` | **云岚的能量图标**（螺旋）：战斗场景手牌区左下角的圆圈里显示它 | 100×100 | 白底 + 黑螺旋，**完全不透明**（显示时由 `assets/shaders/circular_mask.gdshader` 裁成圆） | `RoleDefinition.energy_texture` → `InGame/HUD/HandArea/EnergyButton` |
-| `battle/battle_ground{关卡号}_{阶段号}.png` | **战斗地面带**：远端边界线 + **站立线**（世界坐标 y=770，人物脚底就压在这条线上），一直铺到屏幕底部。**每个关卡阶段一张**，与阶段背景一一对应 | 1920×520 | 淡墨 `#C8BFB0`；站立线以下压深为 `#B3AA9B`（近处地面）；两条线为墨 `#2F2B26`（3px） | `InGameSettings.ground_texture` → `InGame/Ground`；**当前固定用 `battle_ground_0_1`**，关卡与阶段接上传递后改为按当前关卡/阶段取图 |
+| `battle/battle_ground{关卡号}_{阶段号}.png` | **战斗地面带**：远端边界线 + **站立线**（世界坐标 y=770，人物脚底就压在这条线上），一直铺到屏幕底部。**每个关卡阶段一张**，与阶段背景一一对应 | 1920×520 | 淡墨 `#C8BFB0`；站立线以下压深为 `#B3AA9B`（近处地面）；两条线为墨 `#2F2B26`（3px） | `InGameSettings.ground_texture` 是**缺图回退**；`InGame._stage_ground_texture()` 按当前关卡号 / 阶段号取 `battle_ground{关卡号}_{阶段号}.png` |
 | `enemies/enemy_placeholder.png` | **敌人占位剪影**（头 + 身，半透明墨色）。敌人美术尚未制作 | 240×360 | 墨 `#2F2B26`、alpha 210（画在图片内） | `InGameSettings.enemy_texture` → `Battlefield/Enemies/Enemy*`；按比例缩进落位框（**立绘类贴图，画布 ≠ 显示尺寸**，与下方「画布尺寸」约定里的例外一致） |
 | `ui_hud/hud_square_button_normal/hover/pressed.png` | 战斗 HUD 右上角方形按钮三态（卡组 / 设置共用） | 64×64 | 墨色圆角矩形：`#2F2B26` / `#423C34` / `#1C1916` | `hud_slots` 的 `DeckButton`、`SettingsButton` |
 | `ui_hud/hud_circle_normal/hover/pressed.png` | 战斗 HUD 小圆圈**占位**三态（圆环，内部透明）。**只在角色没有图案时回落到它**——正常显示的是角色图案 | 84×84 | 墨色圆环、线宽 6，三态同上 | `hud_slots` 的 `EnergyButton`、`UltimateButton`（回落用） |
@@ -125,7 +125,7 @@
 | `state/event_strength.svg` | 鹿蜀奇遇力量状态图标（占位图） | 64×64 | 简洁色块与力量符号 | `InGameSettings.status_icon_definitions` → `event_strength` |
 | `state/event_thorns.svg` | 鹿蜀奇遇荆棘状态图标（占位图） | 64×64 | 简洁色块与荆棘符号 | `InGameSettings.status_icon_definitions` → `event_thorns` |
 | `state/burn.svg` | 灼烧状态图标（占位图） | 64×64 | 简洁色块与火焰符号 | `InGameSettings.status_icon_definitions` → `burn` |
-| `levels/level{关卡号}_{阶段号}_background.png` | 关卡内**阶段背景**：每个关卡 5 个阶段各一张（1–2 普通敌人、3 精英敌人、4 奇遇、5 领主敌人，见 [`12_levels.md`](12_levels.md)） | 1920×1080 | 纯色 `#E9E1D2`（宣纸米白，画在图片内） | `InGameSettings.background_texture` → `InGame/Background`；**当前固定用 `level0_1`**，关卡与阶段接上传递后改为按当前关卡/阶段取图 |
+| `levels/level{关卡号}_{阶段号}_background.png` | 关卡内**阶段背景**：每个关卡 5 个阶段各一张（1–2 普通敌人、3 精英敌人、4 奇遇、5 领主敌人，见 [`12_levels.md`](12_levels.md)） | 1920×1080 | 纯色 `#E9E1D2`（宣纸米白，画在图片内） | `InGameSettings.background_texture` 是**缺图回退**；`InGame._stage_background_texture()` 按当前关卡号 / 阶段号取 `level{关卡号}_{阶段号}_background.png`，同一局内进入下一阶段时 `start_battle()` 会换图 |
 | `map/dark_fish_normal.png`、`map/dark_fish_hover.png`、`map/dark_fish_pressed.png` | 深色龙纹阴鱼三态 | 288×395（三张同画布） | 按切割示意下方红圈左半圆弧分割；普通、暖金悬停、加深按下状态烘焙在图内 | `MapSettings.dark_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/DarkFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
 | `map/light_fish_normal.png`、`map/light_fish_hover.png`、`map/light_fish_pressed.png` | 浅色龙纹阳鱼三态 | 291×395（三张同画布） | 按切割示意上方红圈右半圆弧分割；普通、暖金悬停、加深按下状态烘焙在图内 | `MapSettings.light_fish_texture_normal` / `_hover` / `_pressed` → `MapScreen/FishGroup/LightFish` 的 `texture_normal` / `texture_hover` / `texture_pressed` |
 

@@ -7,7 +7,7 @@
 
 - **Godot 4.7.2**（GDScript）做的 2D **水墨风回合制卡牌**游戏，工程名「山海伏魔录」。
 - 玩法骨架：局外按「主界面 → 地图界面（选关卡）→ 角色选择界面 → 局内界面」依次推进；**一关固定 5 个阶段**（两次普通敌人战斗、一次精英敌人战斗、一次奇遇、一次领主敌人战斗）；战斗内按「玩家回合 5 阶段 + 敌人回合 3 阶段」循环。
-- **当前进度**：主界面 / 地图界面 / 角色选择界面 / 战斗场景都可运行；战斗已接通敌人伤害与行动、玩家污染值 / 劳役 / 虚弱 / 流血、胜负判定及遭遇推进。山经关卡号 `1` 阶段 1–3 战斗、阶段 4 鹿蜀奇遇弹窗及六项奇遇效果已接入；力量跨战斗保留至本关结束，阶段 5 尚未配置；另有一个任何场景按 Esc 都能开的全局菜单。角色目前只有**云岚**一名（已接入界面），猾褢、长右与蛊雕已有战斗数据和行为。
+- **当前进度**：以 [`bible/12_levels.md`](bible/12_levels.md) 的「关卡状态表」为**唯一权威记录**（设计状态 / 资源配置状态 / 场景接入状态 / 测试状态四列），本文件不复述进度。上手需要的稳定事实：主界面 / 地图界面 / 角色选择界面 / 战斗场景都可运行；战斗已接通敌人伤害与行动、玩家污染值 / 劳役 / 虚弱 / 流血 / 中毒 / 缠绞 / 旱兆 / 恐惧、护盾 / 荆棘 / 覆甲 / 风压 / 绝境场地、胜负判定与遭遇推进；力量跨战斗保留至本关结束；另有一个任何场景按 Esc 都能开的全局菜单。可选角色是**云岚**与**无极**两名。
 - **具体还差什么、下一步做什么**：看 [`Priority_Backlog.md`](Priority_Backlog.md)（按优先级列全，标 `❓` 的是必须等项目所有者拍板的问题）。
 - **设计的权威全在 [`bible/`](bible/_index.md)**：动手前先读 [`docs/bible/_index.md`](bible/_index.md)，那里有不变量清单与「改什么该查哪个文件」的速查表。本文件不重复设计内容，只讲怎么上手。
 
@@ -42,7 +42,7 @@ godot --path <仓库根目录> --headless --script res://tests/encounter_integra
 | `docs/Priority_Backlog.md` | **未完成事项总表**：优先级、现状、卡在哪个未定问题上。**动手前先看它** |
 | `docs/setting/` | 手写设定草稿（**需求输入**，不是权威定义）；入口是本目录的 [`index.md`](setting/index.md)，写明各文件的用途与**内容更新规范**（AI 不改写人写的文字、新增条目先给草案并确认） |
 | `docs/handoff.md` | 本文件 |
-| `tests/` | 冒烟测试（19 个），无窗口运行 |
+| `tests/` | 冒烟测试（`*_smoke.gd`，数量以目录为准），无窗口运行；统一入口 `tools/run_smoke_tests.ps1` |
 | `data/decks/` | **卡组**：`<role_id>.tres`（`DeckDefinition` = 若干「卡 + 张数」） |
 | `data/roles/` | **角色定义**：`<role_id>.tres`（`RoleDefinition`），供角色选择界面与战斗场景共同引用 |
 | `tools/` | 开发期工具，**不参与游戏运行、不打包** |
@@ -96,11 +96,22 @@ godot --path <仓库根目录> --headless --script res://tests/encounter_integra
 
 ## 5. 改完怎么验证（按范围选测试，不要默认跑全量）
 
-19 个无窗口冒烟测试，各自独立。**没有统一的测试 runner**——每个测试就是一个 `SceneTree` 脚本，
-靠输出里有没有 PASS 标记判断过没过。
+冒烟测试在 `tests/*_smoke.gd`，各自独立。**统一入口是 `tools/run_smoke_tests.ps1`**：它自动扫描目录里的
+`*_smoke.gd`（**不写死数量**，新增测试不用改脚本），逐个在独立进程里跑、各自超时，结果是
+`PASS / FAIL / TIMEOUT / NOT_RUN` 四类：
 
-**默认工作流是「选范围」，不是「跑全量」**：局部改动只跑受影响的测试，只有命中 §5.6 的升级条件才跑满 18 项。
-机械地每次都跑 18 项既慢又没意义——已经通过、且这次改动碰不到的测试，重复跑一遍不会提供新信息。
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_smoke_tests.ps1 -List
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_smoke_tests.ps1 -Only enemy_combat,in_game
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_smoke_tests.ps1 -TimeoutSeconds 240
+```
+
+- 判定口径不变：**只认输出里的 `test passed`**，不看退出码。
+- `-Only` 之外的测试记为 `NOT_RUN`（不参与通过判定）；有 `FAIL` 或 `TIMEOUT` 时脚本返回 1，但**不会中断其它测试**。
+- 日志写到 `%TEMP%`，全绿时自动删除；`-KeepLogs` 可保留。默认 180 秒超时，慢测试用 `-TimeoutSeconds` 放宽。
+
+**默认工作流是「选范围」，不是「跑全量」**：局部改动只跑受影响的测试，只有命中 §5.6 的升级条件才跑全部。
+机械地每次都跑全部既慢又没意义——已经通过、且这次改动碰不到的测试，重复跑一遍不会提供新信息。
 
 | 步骤 | 做什么 | 怎么做 |
 |---|---|---|
@@ -117,13 +128,14 @@ godot --path <仓库根目录> --headless --script res://tests/encounter_integra
 1. **资源先导入**：新增 / 修改贴图、`.tres`、`.svg` 后必须先 `--import`。
 2. **结果只看 PASS 标记**：断言失败时 Godot 只打印 `Assertion failed` 然后**挂住不退出**，
    所以**不能看退出码**（挂住的进程退出码为空），只能看输出里有没有 `test passed`。
-3. **逐个执行 + 独立超时 + 超时 `Stop-Process`**：不能并行起多个 Godot 进程。
+3. **逐个执行 + 独立超时 + 超时结束进程**：不能并行起多个 Godot 进程。
+   `tools/run_smoke_tests.ps1` 已自动做这件事（逐个起进程、各自超时、超时 `Kill()`），手工跑单项时才需要自己盯超时。
 
 判定规则固定为：
 
 - 输出含 `SCRIPT ERROR` / `Parse Error` / `Assertion failed` → **失败**
 - 没有 `test passed` → **失败**（即使进程正常退出）
-- 超时 → **失败**，并强制 `Stop-Process`
+- 超时 → **失败**，并强制结束进程
 - 只有「未命中错误关键字 **且** 命中 `test passed`」才算通过
 
 **未执行的测试一律记为「未运行」，绝不能在汇报里写成通过。**
@@ -195,44 +207,23 @@ git diff --cached --name-only   # 已暂存
 不导入就开测，典型报错是 `No loader found for resource` 或 `[ext_resource] referenced non-existent resource`，
 会让**所有**读这份资源的测试一起失败——所以一旦见到这类报错，先回来补导入再重跑，不要去改测试。
 
-### 5.5 怎么执行（子集也要逐个跑、逐个超时）
+### 5.5 怎么执行（用统一入口，子集也逐个跑、逐个超时）
 
 ```powershell
-$GODOT = 'D:\rj\godot\Godot_v4.7.2-stable_win64.exe'   # 换成本机 Godot 4 可执行文件
-$tests = @('card_effects', 'deck_editor', 'card_view')   # ← 只放本次选中的测试（不带 _smoke）
-$fail = @(); $ran = @()
-foreach ($name in $tests) {
-  $log = Join-Path $env:TEMP ("smoke_" + $name + ".log")
-  $p = Start-Process -FilePath $GODOT -NoNewWindow -PassThru `
-    -ArgumentList ('--headless --path "' + (Get-Location) + '" --script res://tests/' + $name + '_smoke.gd') `
-    -RedirectStandardOutput $log -RedirectStandardError ($log + '.err')
-  if (-not $p.WaitForExit(200000)) {               # 超时 = 断言挂住 = 失败
-    Stop-Process -Id $p.Id -Force
-    Write-Output ("TIMEOUT: " + $name); $fail += $name; $ran += $name; continue
-  }
-  $text = (Get-Content -LiteralPath $log -Raw -ErrorAction SilentlyContinue) `
-    + (Get-Content -LiteralPath ($log + '.err') -Raw -ErrorAction SilentlyContinue)
-  $ran += $name
-  if ($text -match 'SCRIPT ERROR|Parse Error|Assertion failed') {
-    Write-Output ("FAIL: " + $name)
-    ($text -split "`r?`n" | Select-String -Pattern 'SCRIPT ERROR|Assertion failed|at: _run_test' | ForEach-Object { $_.Line })
-    $fail += $name
-  } elseif ($text -match 'test passed') { Write-Output ("PASS: " + $name) }
-  else { Write-Output ("NO PASS MARKER: " + $name); $fail += $name }
-}
-Write-Output ("ran: " + $ran.Count + " | failures: " + ($fail -join ', '))
+# 只跑本次选中的测试（不带 _smoke）；-Only 之外记为 NOT_RUN
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_smoke_tests.ps1 -Only card_effects,deck_editor,card_view
+
+# 跑全部（测试清单自动扫描，不写死数量）
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_smoke_tests.ps1 -TimeoutSeconds 240
 ```
 
-只跑一个时直接跑：
+入口脚本会为每项起**独立进程**、各自超时（默认 180 秒）、互不阻塞，并按 `test passed` 判定
+PASS / FAIL / TIMEOUT / NOT_RUN；有失败时返回 1 并打印出错行。日志在 `%TEMP%`，全绿自动删除（`-KeepLogs` 保留）。
+
+只跑一个、想看完整输出时直接跑：
 
 ```powershell
 & $GODOT --headless --path . --script res://tests/card_effects_smoke.gd
-```
-
-跑全量就把 `$tests` 换成下面这一行（**18 项，不要漏项**，顺序与 §5.8 一致）：
-
-```powershell
-$tests = @('main_menu', 'map_screen', 'map_switch', 'role_select', 'in_game', 'enemy_health_bar', 'combat_indicators', 'ultimate', 'enemy_library', 'esc_menu', 'card_piles', 'card_view', 'deck_editor', 'card_effects', 'battle', 'enemy_combat', 'encounter_integration', 'discard_phase', 'wuji_cards', 'status_catalog', 'status_bag')
 ```
 
 ### 5.6 三个范围与升级规则
@@ -241,9 +232,9 @@ $tests = @('main_menu', 'map_screen', 'map_switch', 'role_select', 'in_game', 'e
 |---|---|---|
 | **A 局部** | 改动只落在一个模块内，且不碰公共数据结构 / Autoload / 场景结构 | 1–3 个测试 |
 | **B 关联** | 改动横跨 2–3 个模块，或改了被多处读取的数据资源 | 4–9 个测试（按 §5.3 的「关联」列并集） |
-| **C 完整** | 命中下面任意一条 | 全部 18 项 |
+| **C 完整** | 命中下面任意一条 | 全部测试（清单见 §5.8，数量以 `tests/` 目录为准） |
 
-**必须跑完整 18 项的情况（命中任一即升级）：**
+**必须跑完整测试集的情况（命中任一即升级）：**
 
 1. 改 `scripts/battle.gd` 的**阶段机 / 信号 / 公共字段 / 结算顺序 / 胜负判定 / 牌堆守恒**。
 2. 改公共基础类：`card_definition.gd`、`card_effect_definition.gd`、`deck_definition.gd`、`deck_entry_definition.gd`、`role_definition.gd`。
@@ -259,7 +250,7 @@ $tests = @('main_menu', 'map_screen', 'map_switch', 'role_select', 'in_game', 'e
 **不必跑全量的典型情况：**
 
 - 只改卡牌描述 / 插画 → `deck_editor` + `card_view`（改了效果数值才需要再加 `card_effects`）
-- 只改某张卡的效果数值 → `card_effects` + `battle`（数值断言）+ 相关界面测试
+- 只改某张卡的效果数值 → `card_effects` + `battle`（数值断言）+ 相关界面测试；**并重新生成 `docs/bible/16_cards_implementation.md`**（`godot --headless --path . --script res://tools/generate_card_implementation.gd`）
 - 只改战斗 HUD 的某个元素 → `in_game` + 该项所属测试（血条 / 状态图标 / 弃牌）
 - 只改敌人某个行动的数值 → `enemy_combat`（+ `combat_indicators` 若意图类型变了）
 - 只改 `docs/` 或 `readme.md` → 不跑测试，只做 §5.9
@@ -291,7 +282,9 @@ assert(session.save_deck_for_role(role, TEST_DECK.thunder_deck(10)))
 5. 再跑**与这次修复相关的关联测试**（修复可能改了别的行为）。
 6. 按 §5.6 **重新评估范围**：修复碰到别的模块就升级；不确定 → 全量。
 
-### 5.8 18 项测试的功能映射
+### 5.8 冒烟测试的功能映射
+
+测试清单以 `tests/` 目录为准（自动扫描，数量会随新增测试变化）；下表说明每个测试直接验证什么。
 
 | # | 测试 | 直接验证 | 关联 / 会被什么波及 |
 |---|---|---|---|
@@ -313,6 +306,9 @@ assert(session.save_deck_for_role(role, TEST_DECK.thunder_deck(10)))
 | 16 | `enemy_combat` | 猾褢 / 长右 / 蛊雕数值与行为、流血、条件行动、关卡阶段配置 | `enemies/*.gd`、`data/enemies`、`battle.gd`、`map_settings` |
 | 17 | `encounter_integration` | 遭遇加载、首战炁与跨战保留、临时炁清除、阶段推进与未配置阻断 | `GameSession`、`map_settings`、`in_game.gd` |
 | 18 | `discard_phase` | 弃牌阶段：无手牌跳过、任意张、场景变暗范围、变暗后仍可交互、中心提示与「√」、已选卡横排与点卡取消 | `battle.gd` 弃牌部分、`in_game.gd`、`in_game_settings` |
+| 19 | `event_popup` | 奇遇弹窗：场景加载、选项按钮、鹿蜀事件数据 | `scenes/EventPopup.tscn`、`data/events`、`15_event_ui.md` |
+| 20 | `status_catalog` | 状态词条表：可加载、id 唯一、特殊/普通划分、非特殊状态都有计量与简介、图标 id 能在 HUD 表里找到 | `data/status_catalog.tres`、`status_catalog.gd`、`in_game_settings` |
+| 21 | `status_bag` | 状态栏：可叠加合并数值、不可叠加保留多条、按 id 取值 / 扣减 / 清空 | `status_bag.gd`、`status_entry.gd` |
 
 两套对照关系（便于反查）：
 

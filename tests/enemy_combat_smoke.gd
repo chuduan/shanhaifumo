@@ -93,7 +93,9 @@ func _run_test() -> void:
 		"zhuhuai", "zhuhuai_horn", "zhuhuai_eye", "zhuhuai_ear",
 	]))
 
-	var level_six := map_settings.maps[0].level_buttons[5]
+	# 钟山极境属于海经（海经第一关），编号仍是 5，所以背景贴图继续用 level5_*。
+	var level_six := map_settings.maps[1].level_buttons[0]
+	assert(map_settings.maps[0].level_buttons.size() == 5, "山经只有 0–4 五关")
 	assert(level_six.display_name == "钟山极境")
 	assert(level_six.encounters.size() == 3, "钟山极境配置了前三个阶段")
 	assert(level_six.encounters[0].enemy_ids == PackedStringArray(["tianquan", "tianquan"]))

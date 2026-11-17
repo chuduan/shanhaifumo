@@ -33,20 +33,19 @@ func _run_test() -> void:
 	assert(mountain.background_texture.get_size() == Vector2(1520, 1080),
 		"山经背景应按原始像素 1520×1080 使用，不做任何缩放")
 	# 山经 1–6 共 6 关，每关一个按钮（龙隐竹林占用关卡号 2，风岩石林移到 4）
-	assert(mountain.level_buttons.size() == 6)
+	assert(mountain.level_buttons.size() == 5)
 	var expected_levels := [
 		["青丘密林", "南山经"],
 		["龙隐竹林", "东山经"],
 		["枯山荒谷", "中山经"],
 		["风岩石林", "西山经"],
 		["泑泽水渊", "北山经"],
-		["钟山极境", "中山经"],
 	]
 	var seen_positions := {}
 	for index in mountain.level_buttons.size():
 		var definition := mountain.level_buttons[index]
-		assert(definition.button_id == "Level%dButton" % (index + 1))
-		assert(definition.level_number == index + 1)
+		assert(definition.button_id == "Level%dButton" % index)
+		assert(definition.level_number == index)
 		assert(definition.target_scene_path == "res://scenes/RoleSelect.tscn")
 		assert(definition.display_name == expected_levels[index][0],
 			"第 %d 关的名字不对（实际 %s）" % [index, definition.display_name])
@@ -75,11 +74,11 @@ func _run_test() -> void:
 	assert(sea.entry_fish == MapDefinition.EntryFish.DARK)
 	assert(sea.background_texture != null)
 	assert(sea.background_texture != mountain.background_texture)
-	assert(sea.level_buttons.size() == 1)
-	assert(sea.level_buttons[0].button_id == "SeaLevel0Button")
-	assert(sea.level_buttons[0].button_position == Vector2(960, 540))
-	# 关卡按钮都接角色选择界面（局外流程第二步 → 第三步）。
-	assert(sea.level_buttons[0].target_scene_path == "res://scenes/RoleSelect.tscn")
+	# 海经第一关是钟山极境（编号 5，山经只到 4）。
+	assert(sea.level_buttons.size() == 1, "海经配置了第一关钟山极境")
+	assert(sea.level_buttons[0].button_id == "Level5Button")
+	assert(sea.level_buttons[0].level_number == 5)
+	assert(sea.level_buttons[0].display_name == "钟山极境")
 
 	# 卷轴拆成「轴体 + 桌面」两块：横向拼成一条，两条正好拼满全屏；滑动距离 = 桌面宽度。
 	assert(settings.scroll_axle_texture != null)
@@ -241,8 +240,8 @@ func _run_test() -> void:
 	assert(buttons != null)
 	assert(buttons.get_child_count() == mountain.level_buttons.size())
 
-	# 关卡按钮的圆心坐标必须落回配置值（Level1Button 是青丘密林的专属贴图，这里验占位圆）。
-	var first_button := buttons.get_node_or_null("Level2Button") as TextureButton
+	# 关卡按钮的圆心坐标必须落回配置值（Level0Button 是青丘密林的专属贴图，这里验占位圆）。
+	var first_button := buttons.get_node_or_null("Level1Button") as TextureButton
 	assert(first_button != null)
 	assert((first_button.position + first_button.size * 0.5).is_equal_approx(mountain.level_buttons[1].button_position))
 
@@ -263,11 +262,11 @@ func _run_test() -> void:
 		var button := child as TextureButton
 		if button == null:
 			continue
-		if button.name == "Level1Button":
+		if button.name == "Level0Button":
 			assert(button.texture_normal == qingqiu.texture_normal,
-				"第 1 关应显示青丘密林的画卷按钮")
+				"青丘密林应显示自己的画卷按钮")
 			assert(button.size.is_equal_approx(qingqiu.button_size),
-				"第 1 关按钮尺寸应与配置一致")
+				"青丘密林按钮尺寸应与配置一致")
 			assert(button.get_node_or_null("ButtonLabel") == null,
 				"贴图自带关卡名，不该再渲染数字")
 			var qingqiu_mask: BitMap = button.texture_click_mask
