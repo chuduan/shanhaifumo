@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 11
+amount = 5
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 38
+amount = 1
+status_id = "red_heat"
+
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("2_effect")
+kind = 36
+amount = 1
+
+[resource]
+script = ExtResource("1_card")
+card_id = "babi_q"
+role_id = "wangyinshaonian"
+display_name = "芭比Q·祝融焚"
+description = "对全体造成5点伤害并施加红温；污染值+1。"
+description_short = "对全体造成5点伤害并施加红温；污染值+1。"
+battery_cost = 30
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")])
+target = 0

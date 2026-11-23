@@ -1,0 +1,30 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_evolution_definition.gd" id="2_evolution"]
+
+[sub_resource type="Resource" id="DivineEvolution"]
+script = ExtResource("2_evolution")
+display_name = "道化菩提"
+description = "仅可作为首张卡；打出后结束回合并消耗。之后每打出一张卡获得2点护盾，每次受击施加1层梵音。"
+role_action_id = "yinian_bodhi_enlightenment"
+role_action_values = PackedInt32Array(2, 1)
+
+[sub_resource type="Resource" id="DemonEvolution"]
+script = ExtResource("2_evolution")
+display_name = "道化阎罗"
+description = "仅可作为首张卡；打出后结束回合并消耗。之后每打出一张卡对全体施加1层灼烧。"
+role_action_id = "yinian_yama_enlightenment"
+role_action_values = PackedInt32Array(1)
+
+[resource]
+script = ExtResource("1_card")
+card_id = "zen_heart"
+role_id = "yinian"
+display_name = "禅心悟道"
+description = "觉醒值增加5%。"
+target = 0
+role_action_id = "yinian_zen_heart"
+role_action_values = PackedInt32Array(5)
+divine_evolution = SubResource("DivineEvolution")
+demon_evolution = SubResource("DemonEvolution")

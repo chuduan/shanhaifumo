@@ -22,7 +22,7 @@ func _hover_status_name(screen: Control, icon: Control) -> String:
 func _run_test() -> void:
 	var settings := load(IN_GAME_SETTINGS) as InGameSettings
 	assert(settings != null)
-	assert(settings.status_icon_definitions.size() == 73)
+	assert(settings.status_icon_definitions.size() == 101)
 	assert(settings.intent_icon_definitions.size() == 8)
 	for definition in settings.status_icon_definitions:
 		assert(definition.icon_texture.get_size() == Vector2(64, 64))
@@ -54,12 +54,13 @@ func _run_test() -> void:
 			== CombatIndicatorDefinition.Category.POSITIVE)
 		assert(not settings.status_icon_definitions[index].display_name.is_empty(),
 			"被动状态图标应有名称")
-	# 「能量枯竭」（决策 #105）：负面、有名称，简介说明「还能打几张」
+	# 「能量枯竭」（决策 #105）：负面、有名称，简介说明归零后可继续出牌但会受伤
 	assert(settings.status_icon_definitions[11].indicator_id == "energy_depletion")
 	assert(settings.status_icon_definitions[11].category
 		== CombatIndicatorDefinition.Category.NEGATIVE)
 	assert(settings.status_icon_definitions[11].display_name == "能量枯竭")
-	assert(not settings.status_icon_definitions[11].description.is_empty())
+	assert(settings.status_icon_definitions[11].description.contains("层数为0后仍可出牌"))
+	assert(settings.status_icon_definitions[11].description.contains("最大污染值5%的伤害"))
 	# 力量 / 荆棘 / 灼烧：与分支合并后统一成通用 id（决策 #129）
 	assert(settings.status_icon_definitions[12].indicator_id == "strength")
 	assert(settings.status_icon_definitions[12].category

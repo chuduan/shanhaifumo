@@ -10,6 +10,8 @@ const PASSIVE_QI_BODY_ORIGIN_FLOW := "qi_body_origin_flow"
 const PASSIVE_FIVE_CALAMITIES := "five_calamities_of_malignant_qi"
 const PASSIVE_YINYANG_WUJI := "yinyangwuji"
 const PASSIVE_DAOHE_WUXING := "daohewuxing"
+const WANGYIN_ROLE_ID := "wangyinshaonian"
+const WANGYIN_CARD_SCRIPT := preload("res://scripts/wangyin_card_definition.gd")
 
 ## 风压档位名（下标即 `wind_pressure`）。
 const WIND_PRESSURE_NAMES: Array[String] = ["微风", "劲风", "狂风"]
@@ -37,7 +39,14 @@ signal logged(message: String)
 signal hand_changed()
 signal enemy_states_changed()
 signal pollution_changed()
-signal player_status_changed()
+signal player_status_changed
+## 一念 50% 神魔进化完成。
+signal yinian_evolved
+## 现世本我：需要玩家从抽到的两张里选择弃牌。
+signal xianshi_choice_required(cards: Array)
+signal play_choice_required(cards: Array)
+## 每个伤害段/格挡段/回血都会发一次；interval/lifetime 为 0 时用设置默认值。
+signal combat_number(kind: String, target: String, index: int, amount: int, interval: float, lifetime: float)
 ## 「进度」变化（造成 / 受到伤害累积、或攒够阈值换能量）时发出，界面据此刷新 HUD。
 signal progress_changed()
 signal combat_ended(victory: bool)
@@ -81,8 +90,51 @@ var temporary_energy: int = 0
 ## 角色只有一种能量时它恒为 0（见 `has_secondary_energy()`）。
 var secondary_energy: int = 0
 
-## 本回合已经打出的**非被动卡**张数；由「能量枯竭」的剩余层数反推，玩家回合开始时清零。
+## 本回合已经打出的**非被动卡**张数；玩家回合开始时清零。
 var cards_played_this_turn: int = 0
+## 网瘾少年当前打出技能的低电伤害状态，仅在该次技能效果结算期间有效。
+var _wangyin_low_battery_resolution: bool = false
+## 本回合跳过敌方行动（一次性）。
+var _skip_enemy_turn_once: bool = false
+## 一键三连：卡牌 id → 档位（0/1/2 对应 0/20/40 电，3/6/12 伤害）。
+var _sanjian_tier: Dictionary = {}
+## 网瘾三被动：包浆层数 / 弹幕点数 / 单技能计数 / 满层待触发。
+var _wy_baojang: int = 0
+var _wy_barrage: int = 0
+var _wy_skill_baojang: int = 0
+var _wy_skill_barrage: int = 0
+var _wy_baojang_pending: bool = false
+## 断网重连：累计消耗 / 缓存层数 / 缓存剩余回合 / 单技能计数。
+var _wy_spent_accum: int = 0
+var _wy_cache: int = 0
+var _wy_cache_turns: int = 0
+var _wy_skill_cache: int = 0
+## 每场一次的致命保护是否已用。
+var _wy_reconnect_used: bool = false
+## 一念：觉醒值（0-100）、伤害累计余数、路线（god/demon）、已发放阶段。
+var _yinian_awaken: int = 0
+var _yinian_accum: int = 0
+var _yinian_route: String = ""
+var _yinian_stage_given: int = 0
+var _nine_lives_turns: int = 0
+var _nine_lives_bonus: int = 0
+## 一念阶段标记：神 75% 每回合属性削减；100% 终极形态。
+var _yinian_god_reduction: bool = false
+var _yinian_final_form: bool = false
+var _yinian_final_god: bool = false
+## 现世本我：待选择的牌与等待标记。
+var _xianshi_cards: Array[CardDefinition] = []
+var awaiting_xianshi: bool = false
+var awaiting_play_choice: bool = false
+var _play_choice_cards: Array[CardDefinition] = []
+var _play_choice_chosen: CardDefinition
+var _play_choice_source: String = "draw"
+var _current_cast_card: CardDefinition
+## 最近一次出牌实际支付的电量。
+var _last_paid_amount: int = 0
+## 假嘟：敌人额外行动一次（待触发）。
+var _extra_enemy_action_pending: bool = false
+var _wangyin_card_ready_rounds: Dictionary = {}
 
 ## 当前轮数，从 1 开始。
 var round_number: int = 1
@@ -120,6 +172,8 @@ var player_bleed: int:
 var player_action_limit_pending: int:
 	get: return player_status_bag.value_of("dazzle")
 	set(value): _set_player_status("dazzle", value)
+## 眴目生效的本玩家回合出牌硬上限；不受能量枯竭归零后超额出牌规则影响。
+var _player_action_limit_this_turn: int = 0
 ## 「中毒」层数（三足鳖、相繇、玄蛇等）：玩家回合开始受到「层数」点伤害（按污染值结算），
 ## 然后层数 -1；不触发「玩家实际受伤」类效果。
 var player_poison: int:
@@ -237,8 +291,10 @@ var hidden_dragon_guard_percent: int:
 ## 内部：防止「惊雷启蛰」在它自己造成的伤害里无限递归。
 var _triggering_enemy_change: bool = false
 ## 内部：当前这条效果是否强制作用于全体敌人（`CardEffectDefinition.apply_to_all`）。
+var _last_effect_damage: int = 0
 var _effect_force_all: bool = false
 ## 「阴阳无极·相合」给**本张卡**的临时增强百分比，结算完这张卡后清零。
+var _effect_bonus_percent: int = 0
 var _cast_bonus_percent: int = 0
 ## 上一张带五行标记的卡的五行（「道合五行」用）；0 = 还没有。
 var last_card_element: int = 0
@@ -258,9 +314,10 @@ var event_pollution_protection_value: int = 0
 var event_double_opening_attacks: bool = false
 var _skip_first_player_turn: bool = false
 
-## **能量枯竭**的层数 = 本回合**还剩几张非被动卡可以打出**（见 [`02_entities.md`] 的状态约定）。
+## **能量枯竭**的层数 = 本回合还剩几张正常出牌额度（见 [`02_entities.md`] 的状态约定）。
 ## 开局与每个玩家回合开始时重置为角色的**出牌数**（`RoleDefinition.max_cards_per_turn`），
-## 每成功打出一张非被动卡减 1，减到 0 就不能再出牌。角色没有出牌数时它为 0 且**不构成限制**。
+## 每成功打出一张非被动卡减 1；归零后仍能出牌，但每张超额卡受到最大污染值 5% 的伤害。
+## 角色没有出牌数时不拥有此状态。
 ## **不可移除**：它不在 `CombatRules.negative_player_status_ids` 里，所以「静炁凝神」不会选中它。
 var player_energy_depletion: int:
 	get: return player_status_bag.value_of("energy_depletion")
@@ -342,6 +399,7 @@ func start(new_role: RoleDefinition,
 	player_weak_turns = 0
 	player_bleed = 0
 	player_action_limit_pending = 0
+	_player_action_limit_this_turn = 0
 	player_poison = 0
 	player_tangle = 0
 	player_drought = 0
@@ -397,6 +455,8 @@ func start(new_role: RoleDefinition,
 	_extracted_energy_kinds.clear()
 	temporary_energy = 0
 	secondary_energy = role.secondary_starting_energy if role != null else 0
+	_wangyin_low_battery_resolution = false
+	_wangyin_card_ready_rounds.clear()
 	cards_played_this_turn = 0
 	player_energy_depletion = _cards_per_turn()
 	_ultimate_used_round = -1
@@ -439,10 +499,13 @@ func play_card(card: CardDefinition) -> bool:
 		_log("现在不是出牌阶段，不能出牌。")
 		return false
 	if not can_play_more_cards():
-		_log("本回合已经打出 %d 张，不能再出牌了。" % cards_played_this_turn)
+		_log("本回合已达到行动次数上限，不能再出牌了。")
 		return false
 	if card == null or not piles.hand.has_card(card):
 		_log("这张牌不在手牌里，不能出牌。")
+		return false
+	if not can_play_card(card):
+		_log("电量不足或卡牌仍在冷却，不能打出「%s」。" % card.display_name)
 		return false
 	if player_fear and _card_can_damage(card):
 		_log("恐惧：本回合无法打出能造成伤害的牌。")
@@ -455,12 +518,18 @@ func play_card(card: CardDefinition) -> bool:
 		return false
 	if not piles.play_card(card):
 		return false
+	_wangyin_low_battery_resolution = _pay_wangyin_card_cost(card)
 	var injected := _extracted_points
-	_consume_energy_depletion()
+	_record_wuji_secret_technique_form(card)
+	var overplayed := _consume_energy_depletion()
+	if overplayed and _apply_energy_depletion_overplay_damage():
+		return true
 	last_damage = 0
 	_log("打出「%s」（注入 %d 点%s）。" % [
 		card.display_name, injected, _energy_name()])
 	_apply_effects(card, injected)
+	_current_cast_card = null
+	_wangyin_low_battery_resolution = false
 	_spend_qi_for_passive(injected)
 	_clear_extracted_energy()
 	_clamp_energy_to_max()
@@ -477,6 +546,9 @@ func begin_aim(card: CardDefinition) -> bool:
 		return false
 	if card == null or not piles.hand.has_card(card):
 		_log("这张牌不在手牌里，不能出牌。")
+		return false
+	if not can_play_card(card):
+		_log("电量不足或卡牌仍在冷却，不能使用「%s」。" % card.display_name)
 		return false
 	if player_fear and _card_can_damage(card):
 		_log("恐惧：本回合无法打出能造成伤害的牌。")
@@ -498,6 +570,8 @@ func begin_aim(card: CardDefinition) -> bool:
 ## `kind` 0 = 主能量（云岚的炁 / 无极的阴），1 = 第二种能量（无极的阳）——两池**分开计数**。
 func extract_point(kind: int = 0) -> bool:
 	if phase != Phase.PLAYER_PLAY or _aimed_card != null:
+		return false
+	if role != null and role.role_id == WANGYIN_ROLE_ID:
 		return false
 	# 没有「阴阳无极」被动卡时，阴 / 阳**不能同时提取**：切换种类会先退回另一种已提取的点数（决策 #137）。
 	if not has_passive_card(PASSIVE_YINYANG_WUJI):
@@ -573,24 +647,62 @@ func cancel_aim() -> void:
 func release_aim(target: Node = null, target_index: int = -1) -> bool:
 	if _aimed_card == null:
 		return false
+	if _play_choice_chosen != null and _aimed_card == _play_choice_chosen:
+		var choice_needs_target := _aimed_card.needs_target_for_mode(_mode_name_for(_aimed_card))
+		if choice_needs_target and _encounter_active and not _is_live_enemy(target_index):
+			return false
+		var choice_card := _aimed_card
+		_aimed_card = null
+		_active_target_index = target_index
+		# 三选一：打出前能量枯竭 +1，随后按正常出牌消耗 1 层。
+		player_energy_depletion += 1
+		var depletion_before_consume := player_energy_depletion
+		var choice_overplayed := _consume_energy_depletion()
+		# 无出牌次数上限的角色不会走上面的扣层逻辑，这里保证仍消耗 1 层。
+		if player_energy_depletion == depletion_before_consume:
+			player_energy_depletion = maxi(player_energy_depletion - 1, 0)
+			choice_overplayed = false
+		player_status_changed.emit()
+		if choice_overplayed and _apply_energy_depletion_overplay_damage():
+			_play_choice_chosen = null
+			_play_choice_cards.clear()
+			_active_target_index = -1
+			return true
+		_apply_effects(choice_card, 0)
+		piles.discard_pile.add_card(choice_card)
+		_play_choice_chosen = null
+		_play_choice_cards.clear()
+		_active_target_index = -1
+		hand_changed.emit()
+		player_status_changed.emit()
+		return true
 	if not can_play_more_cards():
-		_log("本回合已经打出 %d 张，不能再出牌了。" % cards_played_this_turn)
+		_log("本回合已达到行动次数上限，不能再出牌了。")
 		return false
 	var needs_target := _aimed_card.needs_target_for_mode(_mode_name_for(_aimed_card))
 	if needs_target and _encounter_active and not _is_live_enemy(target_index):
 		_log("释放失败：必须指定一名仍在战斗中的敌人。")
 		return false
 	var card := _aimed_card
+	if not can_play_card(card):
+		_log("电量不足或卡牌仍在冷却，不能释放「%s」。" % card.display_name)
+		return false
 	if not piles.play_card(card):
 		return false
+	_wangyin_low_battery_resolution = _pay_wangyin_card_cost(card)
 	var injected := _extracted_points
 	_aimed_card = null
-	_consume_energy_depletion()
+	_record_wuji_secret_technique_form(card)
+	var overplayed := _consume_energy_depletion()
+	if overplayed and _apply_energy_depletion_overplay_damage():
+		return true
 	_active_target_index = target_index
+	_current_cast_card = card
 	last_damage = 0
 	_log("对%s释放「%s」（注入 %d 点）。" % [
 		_target_label(target), card.display_name, injected])
 	_apply_effects(card, injected)
+	_wangyin_low_battery_resolution = false
 	_active_target_index = -1
 	_spend_qi_for_passive(injected)
 	_clear_extracted_energy()
@@ -700,6 +812,9 @@ func confirm_discard(indices: Array = []) -> bool:
 ## 弃牌阶段的收尾：到期护盾、剩余临时炁，然后进入敌人回合。
 func _end_discard_phase() -> void:
 	_expire_temporary_energy()
+	if role != null and role.role_id == WANGYIN_ROLE_ID:
+		secondary_energy = 0
+		player_status_changed.emit()
 	_enter_phase(Phase.ENEMY_TURN_START)
 
 
@@ -767,6 +882,15 @@ func extracted_kind_at(index: int) -> int:
 ## 手牌卡面该显示**哪一路描述**（决策 #137）：有已提取的点数就按提取的种类（阴 / 阳 / 阴阳），
 ## 一点都没提取就按玩家当前的阴阳状态。云岚的卡（没有阴阳标记）返回 `default`。
 func card_display_mode(definition: CardDefinition) -> String:
+	if definition != null and definition.role_id == "yinian":
+		if _yinian_awaken < 50:
+			return "default"
+		var route := _yinian_route_id()
+		if route == "god":
+			return "yang"
+		if route == "demon":
+			return "yin"
+		return "default"
 	if definition == null or definition.polarity == CardDefinition.Polarity.NONE:
 		return "default"
 	var yin_points := extracted_points_of_kind(0)
@@ -780,66 +904,249 @@ func card_display_mode(definition: CardDefinition) -> String:
 	return "yin" if yin_yang_state == 1 else "yang"
 
 
-## 本回合还能不能再打出一张非被动卡（「能量枯竭」还有层数才行）。
+## 本回合是否允许打出非被动卡；能量枯竭归零后仍可出牌，但会受到伤害。
 func can_play_more_cards() -> bool:
-	if _cards_per_turn() <= 0:
+	return _player_action_limit_this_turn <= 0 \
+		or cards_played_this_turn < _player_action_limit_this_turn
+
+
+## 卡牌是否能支付网瘾少年的电量成本，且不在卡牌冷却中。
+func can_play_card(card: CardDefinition) -> bool:
+	if card != null and String(card.get("role_action_id")) == "chanxin_skip" \
+			and cards_played_this_turn > 0:
+		return false
+	if card == null or role == null or role.role_id != WANGYIN_ROLE_ID:
+		return card != null
+	if card.get_script() != WANGYIN_CARD_SCRIPT:
 		return true
-	return player_energy_depletion > 0
+	var battery_cost := maxi(int(card.get("battery_cost")), 0)
+	var ready_round := int(_wangyin_card_ready_rounds.get(card.card_id, 0))
+	return energy + secondary_energy >= battery_cost \
+		and round_number >= ready_round
 
 
-## 本回合已经打出的非被动卡张数（玩家回合开始时清零）。
+## 支付网瘾少年的卡牌电量：先扣回合电量，再扣常规电量；返回支付后是否低于 20。
+## 抛硬币：返回 0 或 1（0=反面，1=正面）。
+func _coin_flip() -> int:
+	return randi() % 2
+
+
+## 卡面显示用的当前实际耗电（不扣费）。
+## 一键三连的当前档位与耗电/伤害。
+func sanjian_tier(card: CardDefinition) -> int:
+	if card == null:
+		return 0
+	return int(_sanjian_tier.get(card.card_id, 0))
+
+
+func cycle_sanjian_tier(card: CardDefinition) -> int:
+	if card == null:
+		return 0
+	if player_status_bag.value_of("yanglongxia") > 0:
+		return sanjian_tier(card)
+	var tier := (sanjian_tier(card) + 1) % 3
+	_sanjian_tier[card.card_id] = tier
+	player_status_changed.emit()
+	return tier
+
+
+func _sanjian_cost(card: CardDefinition) -> int:
+	if player_status_bag.value_of("yanglongxia") > 0:
+		return 0
+	return [0, 20, 40][sanjian_tier(card)]
+
+
+func preview_battery_cost(card: CardDefinition) -> int:
+	if card == null:
+		return 0
+	var raw_cost = card.get("battery_cost")
+	var cost := maxi(int(raw_cost), 0) if raw_cost != null else 0
+	if role == null or role.role_id != WANGYIN_ROLE_ID:
+		return cost
+	if String(card.get("role_action_id")) == "sanjian":
+		return _sanjian_cost(card)
+	if player_status_bag.value_of("yanglongxia") > 0:
+		return 0
+	if player_status_bag.value_of("shengdian") > 0:
+		return floori(float(cost) * 0.5)
+	return cost
+
+
+func _record_wuji_secret_technique_form(card: CardDefinition) -> void:
+	var run_session := _run_session()
+	if run_session == null:
+		return
+	run_session.record_wuji_secret_technique_form(
+		role.role_id, card.card_id, _mode_name_for(card))
+
+func _cards_per_turn() -> int:
+	if role == null:
+		return 0
+	return role.max_cards_per_turn
+
+
+## 支付网瘾卡电量：先扣本回合电量、再扣普通电量；返回是否进入低电。
+func _pay_wangyin_card_cost(card: CardDefinition) -> bool:
+	if role == null or role.role_id != WANGYIN_ROLE_ID \
+			or card.get_script() != WANGYIN_CARD_SCRIPT:
+		return false
+	var before_total := energy + secondary_energy
+	var remaining_cost := maxi(int(card.get("battery_cost")), 0)
+	if String(card.get("role_action_id")) == "sanjian":
+		remaining_cost = _sanjian_cost(card)
+	var free_layers := player_status_bag.value_of("yanglongxia")
+	if free_layers > 0:
+		remaining_cost = 0
+		player_status_bag.set_value("yanglongxia", free_layers - 1, 0,
+			STATUS_CATALOG.find("yanglongxia"))
+		_log("养龙虾：本次出牌免费（剩余 %d 张）。" % maxi(free_layers - 1, 0))
+	elif player_status_bag.value_of("shengdian") > 0:
+		remaining_cost = floori(float(remaining_cost) * 0.5)
+		player_status_bag.set_value("shengdian", 0, 0, STATUS_CATALOG.find("shengdian"))
+		_log("省电模式：本次消耗减半为 %d。" % remaining_cost)
+	var turn_spent := mini(secondary_energy, remaining_cost)
+	secondary_energy -= turn_spent
+	remaining_cost -= turn_spent
+	energy -= remaining_cost
+	var cooldown_rounds := maxi(int(card.get("cooldown_rounds")), 0)
+	if cooldown_rounds > 0:
+		_wangyin_card_ready_rounds[card.card_id] = round_number + cooldown_rounds
+	_last_paid_amount = before_total - (energy + secondary_energy)
+	if passive_card != null \
+			and String(passive_card.get("role_action_id")) == "wangyin_passive_duanwang":
+		_wy_spent_accum += _last_paid_amount
+		while _wy_spent_accum >= 20 and _wy_cache < 3 and _wy_skill_cache < 2:
+			_wy_spent_accum -= 20
+			_wy_skill_cache += 1
+			_wy_cache += 1
+			_wy_cache_turns = 2
+			_log("断网重连：获得 1 层缓存（%d 层）。" % _wy_cache)
+	player_status_changed.emit()
+	return energy + secondary_energy < 20
+
+
+## 网瘾：主动伤害的低电修正（支付后总电量 <20 时减半）。
+func _apply_wangyin_low_battery_damage(amount: int) -> int:
+	if not _wangyin_low_battery_resolution or amount <= 0:
+		return amount
+	return maxi(floori(float(amount) * 0.5), 1)
+
+
+## 网瘾：持续伤害也按当前总电量判断低电。
+func _wangyin_dot_damage(amount: int) -> int:
+	if role == null or role.role_id != WANGYIN_ROLE_ID or amount <= 0:
+		return amount
+	if energy + secondary_energy >= 20:
+		return amount
+	return maxi(floori(float(amount) * 0.5), 1)
+
+
 func played_cards_this_turn() -> int:
 	return cards_played_this_turn
 
 
 ## 角色的**出牌数**（每回合能打出的非被动卡张数）；0 表示不限制。
+
 func cards_per_turn() -> int:
 	return _cards_per_turn()
 
 
 ## 角色是否带「能量枯竭」这个状态——只有配了**出牌数**的角色才有（云岚、无极都有）。
+
 func has_energy_depletion() -> bool:
 	return _cards_per_turn() > 0
 
 
 ## 角色的出牌数（`RoleDefinition.max_cards_per_turn`，0 = 不限制）。
-func _cards_per_turn() -> int:
-	return maxi(role.max_cards_per_turn, 0) if role != null else 0
 
-
-## 用掉一层「能量枯竭」：打出一张非被动卡后调用。层数归零后本回合就不能再出牌。
-func _consume_energy_depletion() -> void:
+func _consume_energy_depletion() -> bool:
 	cards_played_this_turn += 1
 	if _cards_per_turn() <= 0:
-		return
+		return false
+	var overplayed := player_energy_depletion <= 0
 	player_energy_depletion = maxi(player_energy_depletion - 1, 0)
 	player_status_changed.emit()
-	if player_energy_depletion == 0:
-		_log("能量枯竭：本回合已打出 %d 张牌，不能再出牌。" % cards_played_this_turn)
+	if overplayed:
+		_log("能量枯竭：层数为 0，本张牌结算后会受到最大污染值 %d%% 的伤害。" % [
+			COMBAT_RULES.energy_depletion_overplay_damage_percent])
+	elif player_energy_depletion == 0:
+		_log("能量枯竭：本回合已用尽；仍可出牌，但每张非被动牌都会受伤。")
+	return overplayed
 
 
-## 当前出牌阶段是否可以使用角色奥义。
+func _apply_energy_depletion_overplay_damage() -> bool:
+	var damage := floori(float(pollution_max)
+		* float(maxi(COMBAT_RULES.energy_depletion_overplay_damage_percent, 0)) / 100.0)
+	if damage <= 0:
+		return false
+	var absorbed := mini(player_shield, damage)
+	player_shield -= absorbed
+	retained_shield = maxi(retained_shield - absorbed, 0)
+	var pollution_damage := damage - absorbed
+	_player_take_damage(pollution_damage, absorbed)
+	pollution_changed.emit()
+	player_status_changed.emit()
+	_gain_progress(pollution_damage)
+	if pollution_damage > 0:
+		_notify_player_damaged(pollution_damage)
+	return true
+
+
 func can_use_ultimate() -> bool:
-	return phase == Phase.PLAYER_PLAY and role != null \
-		and _aimed_card == null \
-		and role.ultimate_temporary_energy_multiplier > 0 \
-		and (_ultimate_used_round < 0
-			or round_number - _ultimate_used_round > role.ultimate_cooldown_rounds) \
-		and _current_non_temporary_energy() > 0
+	if phase != Phase.PLAYER_PLAY or role == null or _aimed_card != null:
+		return false
+	var ultimate := _selected_ultimate()
+	if ultimate == null or _current_non_temporary_energy() <= 0:
+		return false
+	if ultimate.ultimate_id == "baguaguidao":
+		var run_session := _run_session()
+		if run_session == null or not run_session.is_wuji_secret_technique_unsealed():
+			return false
+	return _ultimate_used_round < 0 \
+		or round_number - _ultimate_used_round > ultimate.ultimate_cooldown_rounds
 
 
-## 使用角色奥义：把当前非临时能量按角色配置转为临时能量。
+## 使用角色奥义：按当前选中的 UltimateDefinition 结算。
 func activate_ultimate() -> bool:
 	if not can_use_ultimate():
 		return false
+	var ultimate := _selected_ultimate()
+	if ultimate == null:
+		return false
+	if ultimate.ultimate_id == "baguaguidao":
+		var run_session := _run_session()
+		if run_session == null:
+			return false
+		for effect in ultimate.ultimate_effects:
+			if effect != null:
+				_apply_effect(effect, 0)
+		if not run_session.consume_wuji_secret_technique():
+			return false
+		player_status_changed.emit()
+		_log("八卦归道：秘技已使用，解封进度推进。")
+		return true
 	var base_energy := _current_non_temporary_energy()
-	var gained_energy := base_energy * role.ultimate_temporary_energy_multiplier
+	var gained_energy := base_energy * ultimate.ultimate_temporary_energy_multiplier
 	energy += gained_energy
 	temporary_energy += gained_energy
 	_ultimate_used_round = round_number
-	_log("%s：获得 %d 点临时%s。" % [
-		role.ultimate_name, gained_energy, _energy_name()])
+	_log("%s：获得 %d 点临时%s。" % [ultimate.ultimate_name, gained_energy, _energy_name()])
 	return true
+
+
+## 当前选中的奥义（优先会话记录，否则角色的第一个）。
+func _selected_ultimate() -> UltimateDefinition:
+	var run_session := _run_session()
+	if run_session != null:
+		return run_session.selected_ultimate_for(role)
+	return role.ultimates[0] if role != null and not role.ultimates.is_empty() else null
+
+
+func _run_session() -> GameSession:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return null
+	return tree.root.get_node_or_null("RunSession") as GameSession
 
 
 func _current_non_temporary_energy() -> int:
@@ -967,6 +1274,41 @@ func _enter_phase(next_phase: Phase) -> void:
 ## 第 1 轮**不再回复**：开局已经给过 `starting_energy`，第 1 轮再 +1 会变成 4 点。
 ## 规则见 [`03_rules.md`](03_rules.md) 的「已定的数值」。
 func _player_turn_start() -> void:
+	# 菩提固御：接下来两回合，每回合 +10 护盾（不含获得当回合）。
+	if player_status_bag.has("puti_guard"):
+		var puti_left := player_status_bag.value_of("puti_guard")
+		if puti_left > 0:
+			_gain_player_shield(10)
+			player_status_bag.set_value("puti_guard", puti_left - 1, 0,
+				STATUS_CATALOG.find("puti_guard"))
+			_log("菩提固御：获得 10 点护盾（剩余 %d 回合）。" % (puti_left - 1))
+	_effect_bonus_percent = 0
+	# 一念·神 75%：每回合开始时对敌人施加 20% 属性削减（1 回合，不叠加）。
+	if _yinian_god_reduction:
+		for enemy in enemy_states:
+			if enemy != null and enemy.is_alive():
+				enemy.stat_reduction_percent = maxi(enemy.stat_reduction_percent, 20)
+				enemy.stat_reduction_turns = maxi(enemy.stat_reduction_turns, 1)
+		enemy_states_changed.emit()
+	# 九世轮回身：每回合获得 5+递增 点保留护盾。
+	if _nine_lives_turns > 0:
+		_nine_lives_turns -= 1
+		_nine_lives_bonus += 5
+		retained_shield += 5 + _nine_lives_bonus
+		_log("九世轮回身：获得 %d 点保留防御。" % (5 + _nine_lives_bonus))
+	# 断网重连：缓存持续 2 回合。
+	if _wy_cache_turns > 0:
+		_wy_cache_turns -= 1
+		if _wy_cache_turns == 0 and _wy_cache > 0:
+			_wy_cache = 0
+			_log("缓存到期。")
+	# 电子榨菜：回合开始时若仍有护盾，按护盾值 50% 降低污染值。
+	if player_status_bag.value_of("dianzizhacai") > 0 and player_shield > 0:
+		var relief := floori(float(player_shield) * 0.5)
+		if relief > 0:
+			pollution = maxi(pollution - relief, 0)
+			pollution_changed.emit()
+			_log("电子榨菜：护盾 %d，降低污染 %d。" % [player_shield, relief])
 	# 朱獳的「自詨」状态只在上一玩家回合结束后保留，回合开始清除。
 	for enemy in enemy_states:
 		if enemy != null:
@@ -1020,9 +1362,11 @@ func _player_turn_start() -> void:
 	if _cards_per_turn() > 0 and player_energy_depletion != _cards_per_turn():
 		player_energy_depletion = _cards_per_turn()
 		status_changed = true
-	# 眴目：敌人行动时施加的限制在这个玩家回合生效，把能量枯竭压到上限
+	# 眴目：敌人行动时施加的限制在这个玩家回合生效，保留独立硬上限。
+	_player_action_limit_this_turn = 0
 	if player_action_limit_pending > 0:
 		player_energy_depletion = mini(player_energy_depletion, player_action_limit_pending)
+		_player_action_limit_this_turn = player_action_limit_pending
 		_log("眴目：本回合最多打出 %d 张牌（能量枯竭 %d）。" % [
 			player_action_limit_pending, player_energy_depletion])
 		player_action_limit_pending = 0
@@ -1074,12 +1418,17 @@ func _player_turn_start() -> void:
 					enemy.behavior.get_display_name(),
 					_intent_display_name(enemy, enemy.behavior.get_intent())])
 		enemy_states_changed.emit()
-	if round_number > 1 and role != null and role.energy_per_turn > 0:
+	var is_wangyin := role != null and role.role_id == WANGYIN_ROLE_ID
+	if (round_number > 1 or is_wangyin) and role != null and role.energy_per_turn > 0:
 		energy += role.energy_per_turn
+		if is_wangyin and role.energy_max > 0:
+			energy = mini(energy, role.energy_max)
 		_log("回合开始：回复 %d 点%s，当前 %d 点。" % [
 			role.energy_per_turn, _energy_name(), energy])
-	if round_number > 1 and role != null and role.secondary_energy_per_turn > 0:
+	if (round_number > 1 or is_wangyin) and role != null and role.secondary_energy_per_turn > 0:
 		secondary_energy += role.secondary_energy_per_turn
+		if is_wangyin and role.secondary_energy_max > 0:
+			secondary_energy = mini(secondary_energy, role.secondary_energy_max)
 		_log("回合开始：回复 %d 点%s，当前 %d 点。" % [
 			role.secondary_energy_per_turn, secondary_energy_name(), secondary_energy])
 	_refresh_passive_qi_snapshot()
@@ -1185,6 +1534,14 @@ func _player_resolve_judgement() -> bool:
 			player_burn -= 1
 			player_status_changed.emit()
 			return false
+	# 泣血屏障：回合结束对全体造成记录伤害 50%。
+	if player_status_bag.has("qixue_barrier"):
+		var qixue := player_status_bag.value_of("qixue_barrier")
+		player_status_bag.remove("qixue_barrier")
+		player_status_changed.emit()
+		if qixue > 0:
+			_damage_all_enemies(maxi(floori(float(qixue) * 0.5), 1))
+			_log("泣血屏障：记录 %d，反伤 %d。" % [qixue, maxi(floori(float(qixue) * 0.5), 1)])
 	_tick_thunder_dormancy()
 	# 恐惧：记录本回合是否恐惧（供朱獳「自詨」判定）。
 	player_feared_last_turn = player_fear
@@ -1218,6 +1575,10 @@ func _player_resolve_judgement() -> bool:
 
 ## 消除阶段：只处理带「回合结束时」钩子的状态的**数值变化**。
 func _player_resolve_cleanup() -> void:
+	# 网瘾少年：本回合电量在回合结束时清零（下回合开始时再补 20）。
+	if role != null and role.role_id == WANGYIN_ROLE_ID and secondary_energy > 0:
+		secondary_energy = 0
+		player_status_changed.emit()
 	if player_bleed > 0:
 		player_bleed -= 1
 		player_status_changed.emit()
@@ -1232,6 +1593,10 @@ func _player_resolve_cleanup() -> void:
 		player_status_changed.emit()
 	if player_temporary_strength > 0:
 		player_temporary_strength = 0
+		player_status_changed.emit()
+	# 电子榨菜：回合结束消失。
+	if player_status_bag.value_of("dianzizhacai") > 0:
+		player_status_bag.set_value("dianzizhacai", 0, 0, STATUS_CATALOG.find("dianzizhacai"))
 		player_status_changed.emit()
 	# 「土生金」「金生水」：持有者（玩家）回合结束时各减 1 层（决策 #137）。
 	if earth_metal_turns > 0:
@@ -1270,6 +1635,12 @@ func _player_discard() -> void:
 
 
 func _enemy_turn_start() -> void:
+	_sync_extra_turn_statuses()
+	if _skip_enemy_turn_once:
+		_skip_enemy_turn_once = false
+		_log("跳过敌方回合。")
+		_enemy_turn_end()
+		return
 	if not _encounter_active:
 		_log("敌人回合 · 回合开始：没有配置遭遇敌人。")
 	else:
@@ -1308,6 +1679,8 @@ func _enemy_turn_start() -> void:
 					_log("%s 获得 %d 层力量（当前 %d 层）。" % [
 						enemy.behavior.get_display_name(),
 						enemy.strength - strength_before, enemy.strength])
+				if enemy.behavior is ZhulongBehavior:
+					_apply_zhulong_environment_passive(enemy)
 				var bitter_layers := enemy.status_bag.value_of("jiu_shou_kusawa")
 				if bitter_layers > 0:
 					player_poison += bitter_layers
@@ -1320,6 +1693,46 @@ func _enemy_turn_start() -> void:
 		# 蜚：非换场回合，在每个敌人回合开始时施加 1 层当前场地的状态。
 		_tick_fei_field()
 	_enter_phase(Phase.ENEMY_ACT)
+
+
+## 烛龙环境被动仅在其存活的敌人回合开始结算一次。
+func _apply_zhulong_environment_passive(enemy: BattleEnemyState) -> void:
+	if enemy == null or not enemy.is_alive() or not (enemy.behavior is ZhulongBehavior):
+		return
+	var definition := enemy.definition
+	var behavior := enemy.behavior as ZhulongBehavior
+	var enemy_changed := false
+	match behavior.environment_key():
+		"day_summer":
+			if definition.day_summer_player_burn > 0:
+				player_burn += definition.day_summer_player_burn
+				player_status_changed.emit()
+				_log("昼 + 夏：玩家获得 %d 层灼烧（当前 %d 层）。" % [
+					definition.day_summer_player_burn, player_burn])
+		"day_winter":
+			if definition.day_winter_player_fragile > 0:
+				player_fragile += definition.day_winter_player_fragile
+				player_status_changed.emit()
+				_log("昼 + 冬：玩家获得 %d 层脆弱（当前 %d 层）。" % [
+					definition.day_winter_player_fragile, player_fragile])
+		"night_summer":
+			if definition.night_summer_self_shield > 0:
+				var shield_gain := _enemy_shield_after_modifiers(
+					enemy, definition.night_summer_self_shield)
+				enemy.shield += shield_gain
+				enemy.shield_expiry = EnemyCombatAction.ShieldExpiry.NONE
+				enemy.shield_granted_round = round_number
+				enemy_changed = shield_gain > 0
+				_log("夜 + 夏：烛龙获得 %d 点护盾（当前 %d 点）。" % [
+					shield_gain, enemy.shield])
+		"night_winter":
+			if definition.night_winter_self_strength > 0:
+				enemy.strength += definition.night_winter_self_strength
+				enemy_changed = true
+				_log("夜 + 冬：烛龙获得 %d 层力量（当前 %d 层）。" % [
+					definition.night_winter_self_strength, enemy.strength])
+	if enemy_changed:
+		enemy_states_changed.emit()
 
 
 func _enemy_act() -> void:
@@ -1364,12 +1777,19 @@ func _enemy_act() -> void:
 
 
 func _enemy_turn_end() -> void:
+	# 假嘟：敌人额外行动一次（只触发一次）。
+	if _extra_enemy_action_pending:
+		_extra_enemy_action_pending = false
+		_log("假嘟：敌人额外行动一次。")
+		_enter_phase(Phase.ENEMY_ACT)
+		return
 	for index in enemy_states.size():
 		var enemy := enemy_states[index]
 		if not enemy.is_alive():
 			continue
 		if enemy.bleed > 0:
-			var bleed_damage := enemy.bleed * COMBAT_RULES.enemy_bleed_damage_per_layer
+			var bleed_damage := _wangyin_dot_damage(
+				enemy.bleed * COMBAT_RULES.enemy_bleed_damage_per_layer)
 			enemy.bleed -= 1
 			_log("%s 流血受到 %d 点伤害，流血剩余 %d 层。" % [
 				enemy.behavior.get_display_name(), bleed_damage, enemy.bleed])
@@ -1377,7 +1797,8 @@ func _enemy_turn_end() -> void:
 			if phase == Phase.FINISHED:
 				return
 		if enemy.is_alive() and enemy.burn > 0:
-			var burn_damage := enemy.burn * COMBAT_RULES.event_burn_damage_per_layer
+			var burn_damage := _wangyin_dot_damage(
+				enemy.burn * COMBAT_RULES.event_burn_damage_per_layer)
 			enemy.burn = maxi(enemy.burn - COMBAT_RULES.event_burn_decay_per_turn, 0)
 			enemy_states_changed.emit()
 			_log("%s 灼烧受到 %d 点伤害，灼烧剩余 %d 层。" % [
@@ -1385,6 +1806,17 @@ func _enemy_turn_end() -> void:
 			_damage_enemy(index, burn_damage)
 			if phase == Phase.FINISHED:
 				return
+			# 息壤种：附着敌人，每回合结束造成 1 点伤害并给施加者 1 层包浆。
+			var seed_layers := enemy.status_bag.value_of("xirang")
+			if seed_layers > 0 and enemy.is_alive():
+				_damage_enemy(index, 1)
+				var baojang_now := player_status_bag.value_of("baojang")
+				player_status_bag.set_value("baojang", mini(baojang_now + 1, 5), 0,
+					STATUS_CATALOG.find("baojang"))
+				player_status_changed.emit()
+				_log("息壤种：%s 受到 1 点伤害，包浆 +1。" % enemy.behavior.get_display_name())
+				if phase == Phase.FINISHED:
+					return
 		if enemy.xuanyuan > 0:
 			enemy.xianji += 5
 			enemy.xuanyuan -= 1
@@ -1427,7 +1859,28 @@ func _enemy_turn_end() -> void:
 			enemy.behavior.on_enemy_turn_end(round_number)
 	enemy_states_changed.emit()
 	_tick_hidden_dragon_attack()
+	# 黄泉讼：回合数递减，到期追加 20% 记录伤害。
+	for enemy in enemy_states:
+		if enemy == null or not enemy.is_alive() or not enemy.status_bag.has("huangquan_suit"):
+			continue
+		var turns_left := enemy.status_bag.turns_of("huangquan_suit")
+		if turns_left > 1:
+			enemy.status_bag.set_turns("huangquan_suit", turns_left - 1)
+		else:
+			var recorded := enemy.status_bag.value_of("huangquan_suit")
+			enemy.status_bag.remove("huangquan_suit")
+			var index := enemy_states.find(enemy)
+			if recorded > 0:
+				_damage_enemy_direct(index, maxi(floori(float(recorded) * 0.2), 1))
+				_log("黄泉讼：%s 追加 %d 点伤害。" % [enemy.behavior.get_display_name(), maxi(floori(float(recorded) * 0.2), 1)])
 	_log("敌人回合 · 回合结束。")
+	# 尊嘟：本回合结束后获得一个额外回合（不增加轮数）。
+	if player_status_bag.value_of("zundu") > 0:
+		player_status_bag.set_value("zundu", 0, 0, STATUS_CATALOG.find("zundu"))
+		player_status_changed.emit()
+		_log("尊嘟：获得一个额外回合。")
+		_enter_phase(Phase.PLAYER_TURN_START)
+		return
 	round_number += 1
 	_enter_phase(Phase.PLAYER_TURN_START)
 
@@ -1438,12 +1891,70 @@ func _enemy_turn_end() -> void:
 ## **无极的阴阳分路**（决策 #112 / #114）：按这张卡注入的阴 / 阳点数选一路——
 ## 只注阳走「阳」、只注阴走「阴」、两种都注走「阴阳」（前 1 阴 + 1 阳是门槛），
 ## 一点没注则按玩家当前的阴阳状态走。`CardEffectDefinition.mode` 不是这一路的效果会被跳过。
+## 一键三连：按档位三段伤害；低电先折半再分段，每段最低 1。
+func _apply_sanjian(card: CardDefinition) -> void:
+	var total: int = 6 if player_status_bag.value_of("yanglongxia") > 0 else [3, 6, 12][sanjian_tier(card)]
+	if _wangyin_low_battery_resolution and total > 0:
+		total = maxi(floori(float(total) * 0.5), 1)
+	var each := maxi(floori(float(total) / 3.0), 1)
+	for i in 3:
+		var target := _effect_target_indices()
+		if target.is_empty():
+			break
+		_damage_enemy(target[0], each, true)
+	_log("一键三连：档位 %d，总伤害 %d，每段 %d。" % [sanjian_tier(card), total, each])
+
+
+## 每次主动技能开始前重置「单技能」计数。
+func _wy_reset_skill_counters() -> void:
+	_wy_skill_baojang = 0
+	_wy_skill_barrage = 0
+	_wy_skill_cache = 0
+
+
+## 出牌结束后消费「满层待触发」：给主目标 +1 层电子包浆并返还 10 电。
+func _wy_consume_pending() -> void:
+	if not _wy_baojang_pending:
+		return
+	_wy_baojang_pending = false
+	var targets := _effect_target_indices()
+	if targets.is_empty():
+		return
+	var target := enemy_states[targets[0]]
+	if target != null and target.is_alive():
+		target.status_bag.set_value("electronic_baojang",
+			target.status_bag.value_of("electronic_baojang") + 1, 0,
+			STATUS_CATALOG.find("electronic_baojang"))
+		energy = mini(energy + 10, role.energy_max if role != null and role.energy_max > 0 else energy + 10)
+		_log("电子包浆：主目标 +1 层，返还 10 点电量。")
+
+
 func _apply_effects(card: CardDefinition, injected: int) -> void:
 	var previous_element := last_card_element
 	var cast_mode := _cast_mode_for(card, injected)
 	var mode_injected := _mode_injected(injected, cast_mode)
-	_apply_card_state_markers(card)
+	var daohua_puti_on := player_status_bag.has("daohua_puti")
+	var daohua_yanluo_on := player_status_bag.has("daohua_yanluo")
 	_apply_yinyang_wuji(card, cast_mode, mode_injected)
+	_wy_reset_skill_counters()
+	if String(card.get("role_action_id")) == "chanxin_awaken":
+		_yinian_awaken = mini(_yinian_awaken + 5, 100)
+		_yinian_apply_stage()
+		_log("禅心悟道：获得 5% 觉醒。")
+		return
+	if String(card.get("role_action_id")) == "chanxin_skip":
+		_yinian_awaken = mini(_yinian_awaken + 5, 100)
+		_yinian_apply_stage()
+		_log("禅心悟道：获得 5% 觉醒，跳过本回合。")
+		end_turn()
+		return
+	if String(card.get("role_action_id")) == "sanjian":
+		_apply_sanjian(card)
+		_wy_consume_pending()
+		_apply_daohe_wuxing(previous_element, card)
+		_clamp_energy_to_max()
+		_cast_bonus_percent = 0
+		return
 	if card.effects.is_empty():
 		_log("「%s」没有任何效果（只进弃牌堆）。" % card.display_name)
 	else:
@@ -1476,6 +1987,14 @@ func _apply_effects(card: CardDefinition, injected: int) -> void:
 			if phase == Phase.FINISHED:
 				break
 		_apply_clone_copy(card, mode_injected, cast_mode)
+	if daohua_puti_on:
+		_gain_player_shield(2)
+	if daohua_yanluo_on:
+		for enemy in enemy_states:
+			if enemy != null and enemy.is_alive():
+				enemy.burn += 1
+		_log("道化阎罗：全体 +1 层灼烧。")
+	_wy_consume_pending()
 	_apply_daohe_wuxing(previous_element, card)
 	_clamp_energy_to_max()
 	_cast_bonus_percent = 0
@@ -1667,25 +2186,50 @@ func _apply_clone_copy(card: CardDefinition, mode_injected: int, cast_mode: Card
 			_damage_enemy(_active_target_index, copy_damage, true)
 
 
+## 玩家获得假嘟/尊嘟后转换成对应的回合标记。
+func _sync_extra_turn_statuses() -> void:
+	if player_status_bag.value_of("jiadu") > 0:
+		player_status_bag.set_value("jiadu", 0, 0, STATUS_CATALOG.find("jiadu"))
+		_extra_enemy_action_pending = true
+		_log("假嘟：下一次敌方回合额外行动一次。")
+
+
+
+## 伤害数字事件：kind = damage / block / heal。
+func _emit_combat_number(kind: String, target: String, index: int, amount: int,
+		interval: float = 0.0, lifetime: float = 0.0) -> void:
+	if amount <= 0:
+		return
+	combat_number.emit(kind, target, index, amount, interval, lifetime)
+
+
 func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 	_effect_force_all = effect.apply_to_all
 	match effect.kind:
 		CardEffectDefinition.Kind.DAMAGE:
-			var amount := _player_damage_after_modifiers(
-				_effect_value(effect, injected))
+			var amount := _apply_wangyin_low_battery_damage(_player_damage_after_modifiers(
+				_effect_value(effect, injected)))
 			if _encounter_active and not _is_live_enemy(_active_target_index):
 				push_error("伤害效果没有有效的敌人目标，效果未能结算。")
 				return
 			var hits := maxi(
 				effect.hit_count + effect.inject_hits_per_point * injected, 1)
+			var damage_targets: Array[int] = [_active_target_index]
+			if player_status_bag.has("fati_final") and not _effect_force_all:
+				damage_targets.clear()
+				for index in enemy_states.size():
+					if _is_live_enemy(index):
+						damage_targets.append(index)
 			for _hit in hits:
 				last_damage += amount
 				total_damage += amount
 				if _encounter_active:
-					_damage_enemy(_active_target_index, amount, true)
-					_apply_run_burn(_active_target_index)
+					for target_index in damage_targets:
+						_damage_enemy(target_index, amount, true)
+						_apply_run_burn(target_index)
 					if phase == Phase.FINISHED:
 						break
+			_last_effect_damage = amount * hits
 			if hits > 1:
 				_log("每段造成 %d 点伤害，共 %d 段。" % [amount, hits])
 			else:
@@ -1702,6 +2246,130 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 				enemy.bleed += bleed
 				enemy_states_changed.emit()
 			_log("施加 %d 层流血。" % bleed)
+		CardEffectDefinition.Kind.DAMAGE_IF_TARGET_NEGATIVE:
+			for index in _effect_target_indices():
+				var neg_target := enemy_states[index]
+				if neg_target == null or not neg_target.is_alive():
+					continue
+				var has_negative := false
+				for entry in neg_target.status_bag.entries:
+					if entry.definition != null and entry.value > 0 \
+							and entry.definition.category == CombatIndicatorDefinition.Category.NEGATIVE:
+						has_negative = true
+						break
+				var base_dmg := maxi(_effect_value(effect, injected), 0)
+				var total_dmg := base_dmg + (maxi(effect.amount2, 0) if has_negative else 0)
+				_damage_enemy(index, total_dmg, true)
+				if has_negative:
+					_log("目标带负面：额外造成 %d 点伤害。" % maxi(effect.amount2, 0))
+		CardEffectDefinition.Kind.GAIN_ENERGY_IF_LOW:
+			var low_gain := maxi(_effect_value(effect, injected), 0)
+			var high_gain := maxi(effect.amount2, 0)
+			var gain := low_gain if energy + secondary_energy < 20 else high_gain
+			if gain > 0:
+				energy += gain
+				_clamp_energy_to_max()
+				player_status_changed.emit()
+				_log("电量回收：获得 %d 点电量。" % gain)
+		CardEffectDefinition.Kind.BUFF_NEXT_EFFECTS:
+			_effect_bonus_percent = maxi(_effect_value(effect, injected), 0)
+			_log("法相真身：本回合后续卡牌效果 +%d%%。" % _effect_bonus_percent)
+		CardEffectDefinition.Kind.XIANSHI_DRAW_CHOOSE:
+			if _current_cast_card != null and bool(_current_cast_card.get("choice_play")):
+				_start_play_choice(_current_cast_card)
+				return
+			var drawn_cards := piles.draw(2)
+			if drawn_cards.size() < 2:
+				_log("现世本我：抽牌不足 2 张，按实际数量处理。")
+			_xianshi_cards = drawn_cards
+			awaiting_xianshi = true
+			hand_changed.emit()
+			xianshi_choice_required.emit(drawn_cards)
+			_log("现世本我：请选择 1 张弃掉。")
+		CardEffectDefinition.Kind.RAKSHA_BURN:
+			var player_lost := maxi(pollution_max - pollution, 0)
+			var snapshot: Array[Dictionary] = []
+			for enemy in enemy_states:
+				if enemy == null or not enemy.is_alive():
+					continue
+				snapshot.append({
+					"enemy": enemy,
+					"damage": 20 + player_lost + maxi(enemy.max_health - enemy.health, 0),
+					"burn": 5 + int(floor(float(player_lost) / 5.0))
+						+ int(floor(float(maxi(enemy.max_health - enemy.health, 0)) / 5.0)),
+				})
+			for entry in snapshot:
+				var target_enemy: BattleEnemyState = entry["enemy"]
+				var index := enemy_states.find(target_enemy)
+				if index >= 0 and target_enemy.is_alive():
+					_damage_enemy_direct(index, int(entry["damage"]))
+					target_enemy.burn += int(entry["burn"])
+					_log("罗刹焚世劫：%d 伤害 / %d 层灼烧。" % [entry["damage"], entry["burn"]])
+		CardEffectDefinition.Kind.NINE_LIVES_DEFENSE:
+			_nine_lives_turns = 9
+			_nine_lives_bonus = 0
+			_log("九世轮回身：9 回合内防御不消失，每回合递增 5 点。")
+		CardEffectDefinition.Kind.COIN_STATUS:
+			var parts := effect.status_id.split("|")
+			var heads := _coin_flip() == 1
+			var picked := parts[0] if heads else (parts[1] if parts.size() > 1 else parts[0])
+			_apply_generic_status(picked, maxi(_effect_value(effect, injected), 1), 0, 0)
+			_log("抛硬币：%s → %s。" % ["正面" if heads else "反面", picked])
+		CardEffectDefinition.Kind.COIN_DAMAGE_OR_SHIELD:
+			if _coin_flip() == 1:
+				for index in _effect_target_indices():
+					_damage_enemy(index, maxi(_effect_value(effect, injected), 0), true)
+				_log("抛硬币：正面，造成伤害。")
+			else:
+				_gain_player_shield(maxi(effect.amount2, 0))
+				_remove_random_player_negative_statuses(1)
+				_log("抛硬币：反面，获得护盾并清除负面。")
+		CardEffectDefinition.Kind.DAMAGE_ALL_IF_HP_HIGH:
+			var my_health := pollution_max - pollution
+			var enemy_total := 0
+			for enemy in enemy_states:
+				if enemy != null and enemy.is_alive():
+					enemy_total += enemy.health
+			if my_health > enemy_total:
+				piles.draw(1)
+				hand_changed.emit()
+				_damage_all_enemies(maxi(_effect_value(effect, injected), 0))
+				_log("遥遥领先：生命 %d > 敌方总和 %d，抽牌并全体伤害。" % [my_health, enemy_total])
+		CardEffectDefinition.Kind.DRAW_CARDS:
+			var draw_count := maxi(_effect_value(effect, injected), 0)
+			piles.draw(draw_count)
+			hand_changed.emit()
+			_log("抽 %d 张牌。" % draw_count)
+		CardEffectDefinition.Kind.SKIP_ENEMY_TURN:
+			_skip_enemy_turn_once = true
+			_log("本回合跳过敌方行动。")
+		CardEffectDefinition.Kind.CONDITIONAL_DAMAGE:
+			for index in _effect_target_indices():
+				var target_value := enemy_states[index]
+				if target_value == null or not target_value.is_alive():
+					continue
+				var base: int = maxi(_effect_value(effect, injected), 0)
+				var extra: int = maxi(effect.amount2, 0) if target_value.shield > 0 else 0
+				_damage_enemy(index, base + extra, true)
+				if extra > 0:
+					target_value.shield = maxi(target_value.shield - 2, 0)
+					enemy_states_changed.emit()
+		CardEffectDefinition.Kind.DAMAGE_BY_STATUS_LAYERS:
+			for index in _effect_target_indices():
+				var target_status := enemy_states[index]
+				if target_status == null or not target_status.is_alive():
+					continue
+				var layers := target_status.status_bag.value_of(effect.status_id)
+				var dmg := maxi(floori(float(layers) * float(effect.amount) / 100.0), 0)
+				if dmg > 0:
+					_damage_enemy(index, dmg, true)
+					_last_effect_damage += dmg
+		CardEffectDefinition.Kind.MODIFY_CARDS_PER_TURN:
+			var extra_cards := maxi(_effect_value(effect, injected), 0)
+			if extra_cards > 0:
+				player_energy_depletion = maxi(player_energy_depletion - extra_cards, 0)
+				player_status_changed.emit()
+				_log("本回合可出牌数 +%d。" % extra_cards)
 		CardEffectDefinition.Kind.GAIN_ENERGY:
 			var gained_energy := maxi(_effect_value(effect, injected), 0)
 			match effect.energy_mode:
@@ -1741,6 +2409,13 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 			_reduce_pollution(recovered)
 			_log("降低 %d 点污染（%d → %d）。" % [
 				old_pollution - pollution, old_pollution, pollution])
+		CardEffectDefinition.Kind.REDUCE_POLLUTION_PERCENT_MAX:
+			var recovery_percent := maxi(_effect_value(effect, injected), 0)
+			var recovery := floori(float(pollution_max) * float(recovery_percent) / 100.0)
+			var old_pollution := pollution
+			_reduce_pollution(recovery)
+			_log("回复最大污染值 %d%%（污染 %d → %d）。" % [
+				recovery_percent, old_pollution, pollution])
 		CardEffectDefinition.Kind.GAIN_PLAYER_SHIELD:
 			var shield_gain := _gain_player_shield(maxi(_effect_value(effect, injected), 0))
 			_log("获得 %d 点护盾（当前 %d）。" % [shield_gain, player_shield])
@@ -1780,7 +2455,13 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 		CardEffectDefinition.Kind.DAMAGE_DIRECT:
 			var direct_damage := maxi(_effect_value(effect, injected), 0)
 			damage_dealt_this_round += direct_damage
-			_damage_enemy_direct(_active_target_index, direct_damage)
+			if player_status_bag.has("fati_final") and not _effect_force_all:
+				for index in enemy_states.size():
+					if _is_live_enemy(index):
+						_damage_enemy_direct(index, direct_damage)
+			else:
+				_damage_enemy_direct(_active_target_index, direct_damage)
+			_last_effect_damage = direct_damage
 			_log("直接减少目标 %d 点生命值（无视护盾）。" % direct_damage)
 		CardEffectDefinition.Kind.GAIN_STRENGTH:
 			var strength_gain := maxi(_effect_value(effect, injected), 0)
@@ -1897,6 +2578,42 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 		CardEffectDefinition.Kind.APPLY_STATUS:
 			_apply_generic_status(effect.status_id, _effect_value(effect, injected),
 				effect.duration_turns, effect.amount2)
+		CardEffectDefinition.Kind.APPLY_ENEMY_STATUS:
+			for index in _effect_target_indices():
+				var status_target := enemy_states[index]
+				if status_target == null or not status_target.is_alive():
+					continue
+				var layers := maxi(_effect_value(effect, injected), 0)
+				if layers <= 0:
+					continue
+				var status_definition := STATUS_CATALOG.find(effect.status_id)
+				status_target.status_bag.set_value(effect.status_id,
+					status_target.status_bag.value_of(effect.status_id) + layers,
+					effect.duration_turns, status_definition)
+				_log("对 %s 施加 %d 层%s。" % [status_target.behavior.get_display_name(),
+					layers, _status_label(effect.status_id)])
+			enemy_states_changed.emit()
+		CardEffectDefinition.Kind.APPLY_STATUS_BY_LAST_DAMAGE:
+			var last_layers := maxi(
+				floori(float(_last_effect_damage) * float(effect.amount) / 100.0), 1)
+			for index in _effect_target_indices():
+				var last_target := enemy_states[index]
+				if last_target == null or not last_target.is_alive():
+					continue
+				last_target.status_bag.set_value(effect.status_id,
+					last_target.status_bag.value_of(effect.status_id) + last_layers,
+					effect.duration_turns, STATUS_CATALOG.find(effect.status_id))
+			enemy_states_changed.emit()
+		CardEffectDefinition.Kind.APPLY_STATUS_BY_TARGET_STATUS:
+			for index in _effect_target_indices():
+				var source_target := enemy_states[index]
+				if source_target == null or not source_target.is_alive():
+					continue
+				var existing := source_target.status_bag.value_of(effect.status_id)
+				var extra := maxi(floori(float(existing) * float(effect.amount) / 100.0), 1)
+				source_target.status_bag.set_value(effect.status_id, existing + extra,
+					effect.duration_turns, STATUS_CATALOG.find(effect.status_id))
+			enemy_states_changed.emit()
 		CardEffectDefinition.Kind.APPLY_THUNDER_DORMANCY:
 			var thunder := maxi(_effect_value(effect, injected), 0)
 			for index in enemy_states.size():
@@ -1937,6 +2654,9 @@ func _player_damage_after_modifiers(base_damage: int) -> int:
 	if player_attribute_buff_percent > 0:
 		damage = floori(float(damage) \
 			* (100.0 + float(player_attribute_buff_percent)) / 100.0)
+	var zengshang := player_status_bag.value_of("zengshang")
+	if zengshang > 0:
+		damage = floori(float(damage) * (100.0 + float(zengshang)) / 100.0)
 	damage += passive_damage_bonus()
 	if _cast_bonus_percent > 0:
 		damage = floori(float(damage) * (100.0 + float(_cast_bonus_percent)) / 100.0)
@@ -2070,10 +2790,46 @@ func _player_negative_status_count(status_id: String) -> int:
 
 ## 玩家受到伤害时的统一钩子：黄裳转存血、水镜反伤、潜龙·守挂潜龙·攻。
 ## **进度不在这里加**（伤害路径已经统一结算过，重复加会把进度算两遍）。
-func _player_take_damage(amount: int, shield_lost: int = 0) -> void:
+func _player_take_damage(amount: int, shield_lost: int = 0, source_enemy: int = -1) -> void:
 	if amount <= 0 and shield_lost <= 0:
 		return
 	var remaining := maxi(amount, 0)
+	if shield_lost > 0:
+		_emit_combat_number("block", "player", 0, shield_lost)
+	if remaining > 0:
+		_emit_combat_number("damage", "player", 0, remaining)
+	# 泣血屏障：记录本回合受到的总伤害（含护盾吸收）。
+	if player_status_bag.has("qixue_barrier"):
+		var recorded := player_status_bag.value_of("qixue_barrier")
+		player_status_bag.set_value("qixue_barrier", recorded + amount,
+			player_status_bag.turns_of("qixue_barrier"), STATUS_CATALOG.find("qixue_barrier"))
+	# 道化菩提：受到敌人攻击时给攻击者 1 层梵音。
+	if source_enemy >= 0 and player_status_bag.has("daohua_puti"):
+		var foe := enemy_state(source_enemy)
+		if foe != null and foe.is_alive():
+			foe.status_bag.set_value("fanin", foe.status_bag.value_of("fanin") + 1, 0,
+				STATUS_CATALOG.find("fanin"))
+	# 断网重连：每层缓存减少 1 点受到的伤害。
+	if _wy_cache > 0 and role != null and role.role_id == WANGYIN_ROLE_ID:
+		var reduced := mini(_wy_cache, remaining)
+		remaining -= reduced
+		if reduced > 0:
+			_log("缓存：减免 %d 点伤害（剩余 %d 层）。" % [reduced, _wy_cache])
+	# 首次致命伤害：清空缓存、保留 1 点生命、清除自身负面（每场一次）。
+	if role != null and role.role_id == WANGYIN_ROLE_ID and not _wy_reconnect_used \
+			and pollution + remaining >= pollution_max:
+		_wy_reconnect_used = true
+		_wy_cache = 0
+		_wy_cache_turns = 0
+		pollution = maxi(pollution_max - 1, 0)
+		for entry in player_status_bag.entries.duplicate():
+			if entry.definition != null and entry.definition.category \
+					== CombatIndicatorDefinition.Category.NEGATIVE:
+				player_status_bag.set_value(entry.definition.status_id, 0, 0, entry.definition)
+		pollution_changed.emit()
+		player_status_changed.emit()
+		_log("断网重连：保留 1 点生命，清除负面（本场一次）。")
+		return
 	# 水镜（states.md）：损失护盾时，对伤害来源造成等量伤害。
 	if water_mirror_turns > 0 and shield_lost > 0:
 		var target := _random_alive_enemy_index()
@@ -2091,7 +2847,12 @@ func _player_take_damage(amount: int, shield_lost: int = 0) -> void:
 	if yellow_robe_turns > 0:
 		stored_blood += remaining
 		_log("黄裳：记录 %d 点污染为存血（存血 %d）。" % [remaining, stored_blood])
+	var lost := mini(remaining, maxi(pollution_max - pollution, 0))
 	pollution = clampi(pollution + remaining, 0, pollution_max)
+	if _yinian_route_id() == "demon":
+		_yinian_add(lost)
+	elif _yinian_route_id() == "god":
+		_yinian_add(shield_lost)
 	pollution_changed.emit()
 
 
@@ -2150,7 +2911,7 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 				event_pollution_protection_value = 0
 				_log("白首夺髓护佑生效，污染值改为 %d 并消耗护佑。" % pollution)
 			else:
-				_player_take_damage(pollution_damage, absorbed)
+				_player_take_damage(pollution_damage, absorbed, enemy_states.find(enemy))
 			pollution_changed.emit()
 			_log("%s 对玩家造成 %d 点伤害，护盾抵消 %d 点（污染 %d/%d）。" % [
 				enemy.behavior.get_display_name(), pollution_damage, absorbed,
@@ -2487,6 +3248,16 @@ func _effect_preview_line(effect: CardEffectDefinition, injected: int) -> String
 		CardEffectDefinition.Kind.APPLY_ENEMY_STATUS:
 			var enemy_label: String = _status_label(effect.status_id)
 			return "对目标施加 %d 层%s" % [maxi(value, 0), enemy_label]
+		CardEffectDefinition.Kind.BUFF_NEXT_EFFECTS:
+			return "本回合后续卡牌效果 +%d%%" % maxi(value, 0)
+		CardEffectDefinition.Kind.XIANSHI_DRAW_CHOOSE:
+			return "三选一：选择 1 张%s" % ("打出" if effect.inject_bonus == 0 else "处理")
+		CardEffectDefinition.Kind.DAMAGE_BY_STATUS_LAYERS:
+			return "造成目标「%s」层数 %d%% 的伤害" % [_status_label(effect.status_id), maxi(value, 0)]
+		CardEffectDefinition.Kind.APPLY_STATUS_BY_LAST_DAMAGE:
+			return "按本次伤害 %d%% 施加%s（至少 1 层）" % [maxi(value, 0), _status_label(effect.status_id)]
+		CardEffectDefinition.Kind.APPLY_STATUS_BY_TARGET_STATUS:
+			return "按目标已有%s的 %d%% 追加层数（至少 1 层）" % [_status_label(effect.status_id), maxi(value, 0)]
 		CardEffectDefinition.Kind.APPLY_STATUS:
 			if effect.status_id == "negative_random":
 				return "随机移除 %d 层负面状态" % maxi(value, 0)
@@ -2527,10 +3298,16 @@ func _effect_preview_line(effect: CardEffectDefinition, injected: int) -> String
 
 
 func _effect_value(effect: CardEffectDefinition, injected: int) -> int:
+	var value := effect.amount
 	if effect.inject_threshold > 0:
-		return effect.amount + floori(
-			float(injected) / effect.inject_threshold) * effect.inject_bonus
-	return effect.amount + effect.inject_bonus * injected
+		value += floori(float(injected) / effect.inject_threshold) * effect.inject_bonus
+	else:
+		value += effect.inject_bonus * injected
+	# 法相真身 / 佛陀 / 罗刹真身：本回合后续卡牌效果 +X%。
+	if _effect_bonus_percent > 0 \
+			and effect.kind != CardEffectDefinition.Kind.BUFF_NEXT_EFFECTS:
+		value = floori(float(value) * (100.0 + float(_effect_bonus_percent)) / 100.0)
+	return value
 
 
 func _clear_extracted_energy() -> void:
@@ -2615,6 +3392,23 @@ func _tick_thunder_dormancy() -> void:
 ## 旧字段别名写入：按词条 id 设值（<=0 即移除）。
 func _set_player_status(status_id: String, value: int) -> void:
 	player_status_bag.set_value(status_id, value, 0, STATUS_CATALOG.find(status_id))
+
+
+## 网瘾：成功给敌人施加负面 → 包浆 +1（每技能最多 2 层，上限 5）。
+func _wy_on_negative_applied() -> void:
+	if role == null or role.role_id != WANGYIN_ROLE_ID:
+		return
+	if passive_card == null or String(passive_card.get("role_action_id")) != "wangyin_passive_baojang":
+		return
+	if _wy_skill_baojang >= 2 or _wy_baojang >= 5:
+		return
+	_wy_skill_baojang += 1
+	_wy_baojang += 1
+	if _wy_baojang >= 5:
+		_wy_baojang = 0
+		_wy_baojang_pending = true
+		_log("电子包浆满 5 层：下一次主动技能附加包浆并返还 10 电。")
+	player_status_changed.emit()
 
 
 func _apply_generic_status(status_id: String, layers: int, turns: int, heal_per_layer: int = 0) -> void:
@@ -2758,7 +3552,174 @@ func _tick_omen_status(enemy: BattleEnemyState) -> void:
 			STATUS_CATALOG.find(status_id).display_name if STATUS_CATALOG.find(status_id) else status_id])
 
 
+## 网瘾：命中带任意负面的目标 → 弹幕 +1（每技能≤2，满 4 清空并回 20 电 + 4 护盾）。
+func _wy_on_hit_negative(enemy: BattleEnemyState) -> void:
+	if role == null or role.role_id != WANGYIN_ROLE_ID or enemy == null:
+		return
+	if passive_card == null or String(passive_card.get("role_action_id")) != "wangyin_passive_danmu":
+		return
+	if _wy_skill_barrage >= 2 or _wy_barrage >= 4:
+		return
+	var has_negative := false
+	for entry in enemy.status_bag.entries:
+		if entry.definition != null and entry.value > 0 \
+				and entry.definition.category == CombatIndicatorDefinition.Category.NEGATIVE:
+			has_negative = true
+			break
+	if not has_negative:
+		return
+	_wy_skill_barrage += 1
+	_wy_barrage += 1
+	if _wy_barrage >= 4:
+		_wy_barrage = 0
+		energy = mini(energy + 20, role.energy_max if role.energy_max > 0 else energy + 20)
+		_gain_player_shield(4)
+		_log("弹幕护体满 4 点：获得 20 电与 4 护盾。")
+	player_status_changed.emit()
+
+
+## 一念路线：由被动卡决定（伏魔罗刹=魔，法天象地=神）。
+## 对外只读：一念当前路线（god / demon / 空）。
+func yinian_route() -> String:
+	return _yinian_route_id()
+
+
+func _yinian_route_id() -> String:
+	if _yinian_route.is_empty() and passive_card != null:
+		var action := String(passive_card.get("role_action_id"))
+		if action == "yinian_passive_luocha":
+			_yinian_route = "demon"
+		elif action == "yinian_passive_fati":
+			_yinian_route = "god"
+	return _yinian_route
+
+
+## 累积符合条件的伤害：每 10 点 +5% 觉醒，余数保留。
+## 一念觉醒值（0-100），供 HUD 显示。
+func awaken_percent() -> int:
+	return _yinian_awaken
+
+
+## 现世本我：玩家选定弃掉第 discard_index 张，其余保留在手牌。
+## 三选一：从指定牌堆取最多 3 张，等待玩家选择后直接打出。
+func _start_play_choice(card: CardDefinition) -> void:
+	var pile := piles.draw_pile
+	_play_choice_source = String(card.get("choice_pile"))
+	if _play_choice_source == "discard":
+		pile = piles.discard_pile
+	_play_choice_cards.clear()
+	while _play_choice_cards.size() < 3 and not pile.is_empty():
+		var picked := pile.take_at(0)
+		if picked != null:
+			_play_choice_cards.append(picked)
+	if _play_choice_cards.is_empty():
+		_log("三选一：牌堆为空，无法选择。")
+		return
+	awaiting_play_choice = true
+	play_choice_required.emit(_play_choice_cards.duplicate())
+
+
+func has_choice_aim() -> bool:
+	return _play_choice_chosen != null
+
+
+## 玩家选择第 index 张，进入瞄准/打出流程。
+func resolve_play_choice(index: int) -> bool:
+	if not awaiting_play_choice or index < 0 or index >= _play_choice_cards.size():
+		return false
+	_play_choice_chosen = _play_choice_cards[index]
+	awaiting_play_choice = false
+	_aimed_card = _play_choice_chosen
+	return true
+
+
+## 取消瞄准：回到三选一画面。
+func cancel_choice_aim() -> void:
+	if _play_choice_chosen == null:
+		return
+	_play_choice_chosen = null
+	_aimed_card = null
+	awaiting_play_choice = true
+	play_choice_required.emit(_play_choice_cards.duplicate())
+
+
+func resolve_xianshi(discard_index: int) -> void:
+	if not awaiting_xianshi or discard_index < 0 or discard_index >= _xianshi_cards.size():
+		return
+	var discard_target := _xianshi_cards[discard_index]
+	awaiting_xianshi = false
+	_xianshi_cards.clear()
+	piles.discard_card(discard_target)
+	hand_changed.emit()
+	player_status_changed.emit()
+	_log("现世本我：弃掉「%s」。" % discard_target.display_name)
+
+
+func _yinian_add(amount: int) -> void:
+	if role == null or role.role_id != "yinian" or amount <= 0:
+		return
+	if _yinian_route_id().is_empty():
+		return
+	_yinian_accum += amount
+	while _yinian_accum >= 10:
+		_yinian_accum -= 10
+		_yinian_awaken = mini(_yinian_awaken + 5, 100)
+		_yinian_apply_stage()
+	player_status_changed.emit()
+
+
+## 阶段奖励：25 / 50 / 75 / 100。
+func _yinian_apply_stage() -> void:
+	while _yinian_stage_given < _yinian_awaken:
+		var next_stage := _yinian_stage_given + 5
+		_yinian_stage_given = next_stage
+		if next_stage % 25 != 0:
+			continue
+		var demon := _yinian_route_id() == "demon"
+		match next_stage:
+			25:
+				_apply_generic_status("attribute_buff", 25 if demon else 20, 0, 0)
+				_log("觉醒 25%%：获得 %d%% 属性增幅。" % (25 if demon else 20))
+			50:
+				_yinian_evolve()
+				_log("觉醒 50%%：全卡组进化，解锁奥义。")
+			75:
+				_apply_generic_status("attribute_buff", 25 if demon else 20, 0, 0)
+				if not demon:
+					_yinian_god_reduction = true
+				_log("觉醒 75%%：额外属性增幅%s。" % ("；每回合削减敌人 20% 属性" if not demon else ""))
+			100:
+				_yinian_final_form = true
+				_yinian_final_god = not demon
+				player_status_bag.set_value("fati_final", 1, 0, STATUS_CATALOG.find("fati_final"))
+				_log("觉醒 100%%：终极形态生效（%s）。" % ("神：全体攻击、单体+50%" if not demon else "魔：无视护盾、25% 吸血"))
+
+
+## 50% 觉醒：把四个牌堆中的卡替换成神/魔进化版本。
+func _yinian_evolve() -> void:
+	var key := "divine_evolution" if _yinian_route_id() == "god" else "demon_evolution"
+	piles.evolve_all(func(card: CardDefinition) -> CardDefinition:
+		var evolved = card.get(key)
+		return evolved as CardDefinition if evolved is CardDefinition else card)
+	hand_changed.emit()
+	player_status_changed.emit()
+	yinian_evolved.emit()
+	_log('神魔进化：全卡组已更新。')
+
+
 func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) -> void:
+	if from_player_attack and _yinian_final_form:
+		if not _yinian_final_god:
+			# 魔 100%：无视护盾，25% 吸血。
+			_damage_enemy_direct(index, amount)
+			_reduce_pollution(maxi(floori(float(amount) * 0.25), 0))
+			return
+		var alive_count := 0
+		for enemy in enemy_states:
+			if enemy != null and enemy.is_alive():
+				alive_count += 1
+		if alive_count <= 1:
+			amount = floori(float(amount) * 1.5)
 	var enemy := enemy_state(index)
 	if enemy == null or not enemy.is_alive():
 		return
@@ -2769,8 +3730,28 @@ func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) ->
 	var absorbed := mini(enemy.shield, amount)
 	enemy.shield -= absorbed
 	var health_loss := mini(enemy.health, amount - absorbed)
+	if absorbed > 0:
+		_emit_combat_number("block", "enemy", index, absorbed)
+	if health_loss > 0:
+		_emit_combat_number("damage", "enemy", index, health_loss)
 	enemy.health -= health_loss
 	_accumulate_enemy_heads(enemy, health_loss)
+	# 一念觉醒：玩家卡牌直接造成的实际生命损失；网瘾：命中带负面目标叠弹幕。
+	if from_player_attack and health_loss > 0:
+		_yinian_add(health_loss)
+		_wy_on_hit_negative(enemy)
+		# 黄泉讼：把本次伤害记入目标状态（保留剩余回合）。
+		if enemy.status_bag.has("huangquan_suit"):
+			var recorded := enemy.status_bag.value_of("huangquan_suit")
+			enemy.status_bag.set_value("huangquan_suit", recorded + health_loss,
+				enemy.status_bag.turns_of("huangquan_suit"), STATUS_CATALOG.find("huangquan_suit"))
+		# 罗刹真身：本回合后续伤害附加 30% 灼烧。
+		if player_status_bag.has("luocha_true"):
+			enemy.burn += maxi(floori(float(health_loss) * 0.3), 1)
+		# 吸血：按实际伤害回复污染值。
+		var xixue := player_status_bag.value_of("xixue")
+		if xixue > 0 and health_loss > 0:
+			_reduce_pollution(maxi(floori(float(health_loss) * float(xixue) / 100.0), 1))
 	var accumulate_id := enemy.behavior.damage_accumulates_status()
 	if accumulate_id != "" and health_loss > 0:
 		var current := enemy.status_bag.value_of(accumulate_id)
@@ -2989,6 +3970,9 @@ func _reduce_pollution(amount: int) -> int:
 		return 0
 	var before := pollution
 	pollution = maxi(pollution - remaining, 0)
+	var healed := before - pollution
+	if healed > 0:
+		_emit_combat_number("heal", "player", 0, healed)
 	pollution_changed.emit()
 	return before - pollution
 
@@ -3271,6 +4255,8 @@ func _damage_all_enemies_percent(percent: int) -> void:
 
 ## 直接扣生命，**无视护盾**（巽·罡风）。
 func _damage_enemy_direct(index: int, amount: int) -> void:
+	var direct_target := enemy_state(index)
+	var direct_before := direct_target.health if direct_target != null else 0
 	var enemy := enemy_state(index)
 	if enemy == null or not enemy.is_alive() or amount <= 0:
 		return

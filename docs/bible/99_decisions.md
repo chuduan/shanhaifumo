@@ -1491,3 +1491,129 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**data/cards/gen.tres、data/cards/kun.tres、docs/bug解决.md（新增 BUG-9）。验证：wuji_cards / card_effects / attle / in_game 冒烟通过。
 - **遗留：**护盾类效果没有默认值兜底，后续加新卡时要检查 mount 是否填写。
 
+## 决策 #201 — 2026-11-17
+
+- **决策内容：**将烛龙（`zhulong`，生命值 `320`）确认为钟山极境（关卡 `5`）阶段 `5` 的终章 Boss；其昼夜 / 冬夏双环境轴、四种回合开始被动、四技能固定循环与技能完成后切轴规则按已确认设计执行。
+- **理由：**用户确认了烛龙终章 Boss 的关卡归属、数值和战斗机制草案。
+- **影响：**设计记录更新至 `docs/bible/10_enemy.md`、`docs/bible/03_rules.md`、`docs/bible/12_levels.md` 与 `docs/bible/_index.md`；运行时实现及验收尚未完成。
+
+## 决策 #202 — 2026-11-17
+
+- **决策内容：**在钟山极境阶段 `5` 接入烛龙运行时战斗，包含昼夜 / 冬夏轴、四种回合开始被动、四技能固定循环、技能结算后切轴及环境视觉效果。
+- **理由：**用户要求按已确认的烛龙机制直接接入当前 Godot 项目。
+- **影响：**敌人、战斗、局内显示、地图配置及专项冒烟测试完成；完整 `23` 项冒烟测试全部通过。项目没有烛龙专属正式美术资源，局内仍使用通用占位贴图。
+
+## 决策 #203 — 2026-11-17
+
+- **决策内容：**「能量枯竭」层数归零后仍允许打出非被动卡，每张受到最大污染值 `5%` 的伤害；未配置出牌数的角色不拥有此状态。
+- **理由：**用户确认更新能量枯竭规则与描述，避免层数归零直接封锁出牌。
+- **影响：**更新 `Battle` 出牌结算、`CombatRules` 数值配置、状态词条和描述、规则文档及专项断言；保留眴目的单回合硬出牌上限。Godot `--import` 完成，完整 `23` 项 Smoke Tests 全部通过。
+
+## 决策 #204 — 2026-11-17
+
+- **决策内容：**将当前文案与现行文档中的「奥义」统一称为「秘技」，并为无极接入八卦归道：满足本关八卦阴、阳形态各使用一次后解封，使用后重新封印，解封进度跨同关战斗保留并在新关清零。
+- **理由：**用户确认统一当前可见文案与现行文档用词，并明确了八卦归道效果、解封计数、重新封印及关卡间进度范围。
+- **影响：**更新角色配置、秘技效果结算、RunSession 解封进度、角色设定与 Bible 规则 / 角色文档、现行界面文案和冒烟断言；保留 `ultimate_*` 内部标识及历史决策原文。Godot 导入完成；完整 `23` 项 Smoke Tests：PASS `23` / FAIL `0` / TIMEOUT `0`。
+
+## 决策 #205 — 2026-11-17
+
+- **决策内容：**角色选择界面以 `RoleDefinition.ultimates` 提供秘技选项，点击秘技图标选择并装备，选择按角色保存在本次运行的 `GameSession` 中。
+- **理由：**让玩家能在开战前从该角色现有秘技中选择，并确保角色选择界面、局内图标与战斗结算读取同一项配置。
+- **影响：**新增 `UltimateDefinition` 秘技资源列表与选择接口；更新角色资源、角色选择 UI、局内 HUD、战斗秘技解析和对应测试；角色选择框与悬浮介绍框的尺寸、样式由 `RoleSelectSettings` 配置。
+
+## 决策 #206 — 2026-11-20
+
+- **决策内容：**(1) 一念临时卡组写入 deck.passive_card，修复路线识别为空（神化/魔化不显示、觉醒不累计）。(2) _damage_enemy 扣血后补回 _yinian_add(health_loss) 与 _wy_on_hit_negative(enemy)，恢复觉醒与网瘾弹幕。(3) 禅心悟道基础卡改为只加 5% 觉醒；「跳过回合」仅属于道化菩提/道化阎罗，且仅可作本回合第一张牌。(4) card_display_mode() 对一念增加 50% 觉醒门槛：未达 50% 显示基础描述，达到后才显示神/魔描述。
+- **理由：**用户反馈一念局内无路线标记、不觉醒、禅心悟道误跳回合、未到 50% 就显示进化描述。
+- **影响：**scripts/game_session.gd、scripts/battle.gd、data/cards/yinian_chanxin.tres、data/cards/yinian_daohua_*.tres。
+- **验证：**临时脚本确认 ROUTE=demon、30% 时 MODE=default、50% 时 MODE=yin；全量 24/24 通过。
+
+## 决策 #207 — 2026-11-21
+
+- **决策内容：**一念未实现机制按「状态化」落地：
+  - 新增状态：泣血屏障、黄泉讼、菩提固御、道化菩提、道化阎罗、罗刹真身、法天象地·终极（96 条 / 105 图标）。
+  - 泣血屏障：状态记录本回合受到伤害，玩家回合结束按记录 50% 打全体后消失。
+  - 黄泉讼：记录目标受到的伤害，2 回合后追加 20%（追加伤害不再记录）。
+  - 菩提固御：获得后接下来两回合的回合开始各 +10 护盾。
+  - 道化菩提 / 道化阎罗：跳过回合后，出牌时 +2 护盾 / 全体 +1 灼烧；道化菩提受击时给攻击者 +1 梵音。
+  - 罗刹真身：本回合后续卡牌伤害附加 30% 灼烧（至少 1 层）。
+  - 法天象地·终极：神 100% 觉醒时写入状态，作为全体攻击的判定依据。
+  - 同时恢复被误删的战斗函数（网瘾电量支付/低电/持续伤害、能量枯竭、奥义、RunSession 访问、阴阳无极 25% 增幅调用）。
+- **理由：**用户要求把此前列出的实现全部状态化，避免散落字段。
+- **影响：**`scripts/battle.gd`、`data/cards/yinian_{qixue,huangquan,puti,daohua_puti,daohua_yanluo,luochazhenshen}.tres`、状态表/图标、测试计数、`16_cards_implementation.md`。
+- **验证：**`wuji_cards`、`battle`、`card_effects`、`ultimate`、`in_game` 及全量 24/24 通过。
+- **未完成：**来生预取/往生溯回的选牌 UI、神 100% 全体攻击的实际伤害分发、渡厄掌/佛莲按伤害百分比叠层（当前仍为固定层数）。
+
+## 决策 #208 — 2026-11-21
+
+- **决策内容：**
+  1. **神 100% 全体攻击**：`DAMAGE` / `DAMAGE_DIRECT` 结算时若玩家持有状态「法天象地·终极」，则对全部存活敌人生效（`DAMAGE_ALL` 不重复扩散）。
+  2. **百分比叠层**：新增 `APPLY_STATUS_BY_LAST_DAMAGE`（54）与 `APPLY_STATUS_BY_TARGET_STATUS`（55）；渡厄掌按本次伤害 10% 叠梵音、业火拳按 20% 叠灼烧，佛莲/魔莲按目标已有层数 10% 追加梵音/灼烧（最低 1 层）。
+  3. **修正一念卡错误 kind 编号**：因枚举实际编号与早期假设不一致，现世本我/来生/往生由 52 改为 40（`XIANSHI_DRAW_CHOOSE`），法相真身/佛陀/罗刹真身由 53 改为 41（`BUFF_NEXT_EFFECTS`），佛莲/魔莲由 43 改为 45（`DAMAGE_BY_STATUS_LAYERS`）；并补回主 `match` 缺失的 `APPLY_ENEMY_STATUS` 分支。
+- **理由：**用户要求实现「神 100% 全体攻击」与「按伤害百分比叠层」，并修复一念卡描述与效果不一致的根因。
+- **影响：**`scripts/card_effect_definition.gd`、`scripts/battle.gd`、`data/cards/yinian_{xianshi,laisheng,wangsheng,faxiang,fotu,luochazhenshen,folian,molian,duezhang,yehuoquan}.tres`、`16_cards_implementation.md`。
+- **验证：**临时脚本确认 100% 觉醒后 10 点伤害同时命中 25→11 与 60→46；渡厄掌按 10% 叠 1 层梵音；全量 24/24 通过。
+- **未完成：**来生预取/往生溯回的选牌 UI（item 3，暂缓）。
+
+## 决策 #209 — 2026-11-21
+
+- **决策内容：**实现来生预取 / 往生溯回的三选一打出界面与流程：
+  - `Battle` 新增 `awaiting_play_choice`、`play_choice_required` 信号、`resolve_play_choice()`、`cancel_choice_aim()`；
+  - `CardDefinition` 新增 `choice_pile`（draw/discard）与 `choice_play`（选中直接打出）；
+  - 界面：居中三卡 + 变暗遮罩 + 标题「选择一张牌打出」+ 悬浮放大；左键进入瞄准，右键回到三选一；
+  - 选中牌不消耗费用、不计入本回合出牌数，打出后进弃牌堆。
+- **理由：**用户指定的三选一交互（中心三卡、变暗、左键瞄准、右键返回）。
+- **影响：**`scripts/battle.gd`、`scripts/in_game.gd`、`scripts/card_definition.gd`、`data/cards/yinian_{laisheng,wangsheng}.tres`、`05_ui_hud/index.md`、`16_cards_implementation.md`。
+- **验证：**临时脚本确认取 3 张、选中进入瞄准、右键回到三选一；覆盖层创建 3 个节点；全量 24/24 通过。
+
+## 决策 #210 — 2026-11-21
+
+- **决策内容：**三选一（来生预取 / 往生溯回）不再「不计出牌数」：选中牌打出前先把能量枯竭层数 +1，随后按正常出牌消耗 1 层（`_consume_energy_depletion`），并同步更新卡面描述。
+- **理由：**用户要求改为能量枯竭层数 +1 的方式，而不是免费出牌。
+- **影响：**`scripts/battle.gd`、`data/cards/yinian_{laisheng,wangsheng}.tres`、`05_ui_hud/index.md`。
+
+## 决策 #211 — 2026-11-21
+
+- **决策内容：**修复法相真身（及佛陀真身/罗刹真身）无效果：`BUFF_NEXT_EFFECTS` 只写入了 `_effect_bonus_percent`，但该值从未被消费。现在 `_effect_value()` 对除 BUFF 自身外的所有效果按 `(100+bonus)%` 放大（护盾、伤害、状态层数等），回合开始时清零。
+- **理由：**用户反馈法相真身完全没有效果。
+- **影响：**`scripts/battle.gd`（`_effect_value`）。
+- **验证：**临时脚本：+50% 后护盾 10→15、伤害 10→15；全量 24/24 通过。
+
+## 决策 #212 — 2026-11-21
+
+- **决策内容：**(1) 一念角色补 `max_cards_per_turn = 3`，使「能量枯竭」正常生效（开局 3 层，超限后受伤），与设定表一致。(2) `yinian_ingame.png` 去白底：从四角泛洪移除纯白背景并裁掉透明边（420×640 → 335×574），保留角色本体。
+- **理由：**用户反馈一念没有能量枯竭、ingame 背景残留白底。
+- **影响：**`data/roles/yinian.tres`、`assets/textures/roles/yinian_ingame.png`、`14_roles.md`。
+- **验证：**临时脚本确认 `LIMIT=3 DEPLETION=3`；ingame 贴图 alpha 边缘干净；全量 24/24 通过。
+
+## 决策 #213 — 2026-11-23
+
+- **决策内容：**(1) 「神化 / 魔化」标记此前被误插进 `_refresh_enemy_status_icons()`，现在移回 `_refresh_player_status_icons()`，只显示在玩家状态栏。(2) 20 张一念进化卡补全描述：`description` / `description_short` 从基础卡对应的 `description_yang` / `description_yin` 写入实际效果，不再是卡名。(3) 瞄准预览补齐新 kind 文案：后续卡牌增幅、层数伤害、按本次伤害叠层、按目标已有层数叠层、三选一。
+- **理由：**用户反馈一念局内无路线提示、进化卡只有名称、瞄准显示「特殊效果」。
+- **影响：**`scripts/in_game.gd`、`scripts/battle.gd`、`data/cards/yinian_*.tres`（20 张进化卡）、`16_cards_implementation.md`。
+- **验证：**预览输出四类具体文案；进化卡描述与基础卡神/魔文案一致；全量 24/24 通过。
+
+## 决策 #214 — 2026-11-23
+
+- **决策内容：**一念卡牌效果补全与状态规范化：
+  - 新增状态「增伤」「吸血」「焚心」（92 条 / 101 图标），替换此前误用「万炁归元（attribute_buff）」的增伤/吸血语义。
+  - 罗刹身 = 属性增幅 + 增伤 20% + 吸血 10%（2 回合）；焚心 = 增伤 30% + 焚心反噬（回合结束按本回合伤害 10% 自伤）。
+  - 黄泉讼 / 禅经 / 九霄圣经改为 `apply_to_all = true`（全体敌人）。
+  - 现世本我补「本回合出牌数 +1」（MODIFY_CARDS_PER_TURN）；来生预取/往生溯回补三选一效果（kind 40）。
+  - 清理法相真身/佛陀真身/罗刹真身中未被引用的重复效果块。
+- **理由：**用户反馈大量卡牌无实现、应加状态未加、状态名称错误。
+- **影响：**`scripts/battle.gd`、`data/status_catalog.tres`、`data/in_game_settings.tres`、`data/cards/yinian_*.tres`、测试计数、`16_cards_implementation.md`。
+- **验证：**审计 32 张一念卡均有有效效果与正确状态；全量 24/24 通过。
+
+## 决策 #215 — 2026-11-23
+
+- **决策内容：**新增战斗数字反馈：
+  - `Battle.combat_number(kind, target, index, amount, interval, lifetime)`，每段伤害/格挡/回血各发一次；
+  - 护盾吸收显示「格挡」，真实伤害「-X」，回血「+X」；
+  - 界面队列按实体排队，敌人多段默认间隔 0.12s（可单段覆盖），默认存活 0.9s（可覆盖）；
+  - 文本与颜色集中在两个函数，便于后续扩展颜色/字号；
+  - 顺带修复一念 `_refresh_energy_tip_text()` 空 Label 报错。
+- **理由：**用户要求伤害逐段显示、格挡与回血区分、时间与格式可配置。
+- **影响：**`scripts/battle.gd`、`scripts/in_game.gd`、`scripts/in_game_settings.gd`、`05_ui_hud/index.md`。
+- **验证：**事件序列 `block2 → damage8 → block3 → damage5 → heal5`；界面实测生成 `-10`、`格挡`、`+6` 三个 Label；全量 24/24 通过。
+

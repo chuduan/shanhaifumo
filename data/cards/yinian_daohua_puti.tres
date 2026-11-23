@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 37
+amount = 1
+status_id = "daohua_puti"
+[resource]
+script = ExtResource("1_card")
+card_id = "daohua_puti"
+role_id = "yinian"
+display_name = "道化菩提"
+description = "道化菩提：仅首牌可打；跳过本回合并消失；此后每打1张牌获得2点护盾，每受1次攻击给目标1层梵音。"
+description_short = "道化菩提：仅首牌可打；跳过本回合并消失；此后每打1张牌获得2点护盾，每受1次攻击给目标1层梵音。"
+role_action_id = "chanxin_skip"
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+target = 0

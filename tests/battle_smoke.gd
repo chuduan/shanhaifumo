@@ -76,28 +76,29 @@ func _run_test() -> void:
 	assert(role.starting_energy == 3 and role.energy_per_turn == 1)
 	assert(battle.energy == 3, "第 1 轮只有开局的 3 点（实际 %d）" % battle.energy)
 
-	# ---- 奥义：每个玩家回合一次，临时炁在玩家回合结束时消失 ----
-	assert(role.ultimate_name == "无尽炁海")
-	assert(role.ultimate_temporary_energy_multiplier == 1)
-	assert(role.ultimate_cooldown_rounds == 0)
+	# ---- 秘技：每个玩家回合一次，临时炁在玩家回合结束时消失 ----
+	var yunlan_ultimate := role.ultimate_for("yunlan_ultimate")
+	assert(yunlan_ultimate != null and yunlan_ultimate.ultimate_name == "无尽炁海")
+	assert(yunlan_ultimate.ultimate_temporary_energy_multiplier == 1)
+	assert(yunlan_ultimate.ultimate_cooldown_rounds == 0)
 	var ultimate_battle := Battle.new()
 	ultimate_battle.start(role, PackedStringArray(), -1, test_deck)
-	assert(ultimate_battle.can_use_ultimate(), "有非临时炁时应能使用奥义")
-	assert(ultimate_battle.activate_ultimate(), "奥义应成功生效")
+	assert(ultimate_battle.can_use_ultimate(), "有非临时炁时应能使用秘技")
+	assert(ultimate_battle.activate_ultimate(), "秘技应成功生效")
 	assert(ultimate_battle.energy == 6 and ultimate_battle.temporary_energy == 3,
 		"3 点常规炁应产生 3 点临时炁")
 	assert(not ultimate_battle.can_use_ultimate()
-		and not ultimate_battle.activate_ultimate(), "同一玩家回合不能重复使用奥义")
+		and not ultimate_battle.activate_ultimate(), "同一玩家回合不能重复使用秘技")
 	assert(ultimate_battle.extract_point(), "临时炁应能被提取")
 	assert(ultimate_battle.energy == 5 and ultimate_battle.temporary_energy == 2,
 		"提取临时炁后总炁与临时炁都应减少 1")
 	_end_turn(ultimate_battle)
 	assert(ultimate_battle.temporary_energy == 0 and ultimate_battle.energy == 4,
 		"回合结束应退还待注入临时炁、清除临时炁，再回复下一轮能量")
-	assert(ultimate_battle.can_use_ultimate(), "下一玩家回合应重新可用奥义")
+	assert(ultimate_battle.can_use_ultimate(), "下一玩家回合应重新可用秘技")
 	assert(ultimate_battle.activate_ultimate())
 	assert(ultimate_battle.energy == 8 and ultimate_battle.temporary_energy == 4,
-		"第二次奥义应按当前 4 点非临时炁计算")
+		"第二次秘技应按当前 4 点非临时炁计算")
 
 	# ---- 出牌：掌心雷有目标，必须先瞄准再释放 ----
 	var hand_card: CardDefinition = battle.piles.hand.get_cards()[0]
@@ -210,6 +211,7 @@ func _run_test() -> void:
 	assert(empty_battle.energy == 0, "没有角色数值时能量为 0")
 	assert(not empty_battle.has_secondary_energy(), "没有第二种能量的角色不该有第二池")
 	assert(empty_battle.energy_of_kind(1) == 0)
+	assert(not empty_battle.has_energy_depletion(), "未配置出牌数的角色不拥有能量枯竭")
 	assert(empty_battle.can_play_more_cards(), "max_cards_per_turn 为 0 时不限制出牌")
 
 	# ---- 两种能量：阴 / 阳分开计数、各自提取与放回（决策 #103，无极）----
@@ -267,7 +269,7 @@ func _run_test() -> void:
 	assert(not combat_rules.negative_player_status_ids.has("energy_depletion"),
 		"能量枯竭不可移除：不在可被静炁凝神移除的负面状态列表里")
 
-	# ---- 每回合出牌上限：打满 3 张后不能再出 ----
+	# ---- 能量枯竭归零后仍可出牌；每张超额卡受到最大污染值 5% 的伤害 ----
 	assert(dual.can_play_more_cards(), "开局还能出牌")
 	for played in 3:
 		var next_card: CardDefinition = dual.piles.hand.get_cards()[0]
@@ -276,12 +278,22 @@ func _run_test() -> void:
 		assert(dual.played_cards_this_turn() == played + 1)
 		assert(dual.player_energy_depletion == 3 - (played + 1),
 			"每打出一张应少一层能量枯竭（实际 %d）" % dual.player_energy_depletion)
-	assert(not dual.can_play_more_cards(), "打满 3 张后本回合不能再出牌")
-	var blocked: CardDefinition = dual.piles.hand.get_cards()[0]
-	var hand_before_limit: int = dual.hand_size()
-	assert(not dual.begin_aim(blocked) or not dual.release_aim(null),
-		"超限的牌应打不出去")
-	assert(dual.hand_size() == hand_before_limit, "打不出去的牌应留在手牌里")
+	assert(dual.can_play_more_cards(), "层数归零后仍允许出牌")
+	var fourth_card: CardDefinition = dual.piles.hand.get_cards()[0]
+	var pollution_before_overplay := dual.pollution
+	assert(dual.begin_aim(fourth_card), "归零后的第 4 张牌仍应能拿起")
+	assert(dual.release_aim(null), "归零后的第 4 张牌仍应能打出")
+	assert(dual.pollution - pollution_before_overplay == 5,
+		"超额出牌应受到最大污染值 5%（100 上限时为 5 点）")
+	assert(dual.player_energy_depletion == 0, "超额出牌后层数仍保持为 0")
+	# 护盾按通用伤害规则先吸收超额出牌伤害。
+	dual.player_shield = 10
+	var shielded_pollution := dual.pollution
+	var fifth_card: CardDefinition = dual.piles.hand.get_cards()[0]
+	assert(dual.begin_aim(fifth_card) and dual.release_aim(null),
+		"再次超额出牌仍应成功")
+	assert(dual.player_shield == 5 and dual.pollution == shielded_pollution,
+		"超额出牌伤害应先扣护盾，再扣污染值")
 
 	# 下一回合清零
 	dual.end_turn()

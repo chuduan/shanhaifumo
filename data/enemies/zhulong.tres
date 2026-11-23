@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="EnemyCombatDefinition" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_combat_definition.gd" id="1_definition"]
+[ext_resource type="Script" path="res://scripts/enemy_combat_action.gd" id="2_action"]
+
+[sub_resource type="Resource" id="Action_summer_breath"]
+script = ExtResource("2_action")
+intent_name = "summer_breath"
+display_name = "龙息·夏"
+description = " "
+intent_type = 0
+damage_per_hit = 26
+
+[sub_resource type="Resource" id="Action_night_eyes"]
+script = ExtResource("2_action")
+intent_name = "night_eyes"
+display_name = "瞑目·夜"
+description = " "
+intent_type = 2
+self_strength_gain = 2
+
+[sub_resource type="Resource" id="Action_winter_breath"]
+script = ExtResource("2_action")
+intent_name = "winter_breath"
+display_name = "龙息·冬"
+description = " "
+intent_type = 0
+damage_per_hit = 8
+hit_count = 3
+
+[sub_resource type="Resource" id="Action_day_eyes"]
+script = ExtResource("2_action")
+intent_name = "day_eyes"
+display_name = "睁目·昼"
+description = " "
+intent_type = 1
+shield_gain = 20
+
+[resource]
+script = ExtResource("1_definition")
+enemy_id = "zhulong"
+tier = 2
+max_health = 320
+day_summer_player_burn = 2
+day_winter_player_fragile = 1
+night_summer_self_shield = 10
+night_winter_self_strength = 2
+actions = Array[ExtResource("2_action")]([SubResource("Action_summer_breath"), SubResource("Action_night_eyes"), SubResource("Action_winter_breath"), SubResource("Action_day_eyes")])

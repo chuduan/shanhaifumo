@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+[ext_resource type="Resource" path="res://data/cards/yinian_jiuxiao.tres" id="god"]
+[ext_resource type="Resource" path="res://data/cards/yinian_huangquan.tres" id="demon"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 21
+amount = 20
+duration_turns = 1
+apply_to_all = true
+[resource]
+script = ExtResource("1_card")
+card_id = "chanjing"
+role_id = "yinian"
+display_name = "禅经"
+description = "削弱所有敌人20%属性持续1回合。"
+description_short = "基础：削弱所有敌人20%属性持续1回合。\n神：九霄圣经：削弱所有敌人20%属性，并施加3层梵音，持续1回合。\n魔：黄泉讼：所有敌人记录2回合内受到的伤害，结束后额外受到20%伤害。"
+description_yang = "九霄圣经：削弱所有敌人20%属性，并施加3层梵音，持续1回合。"
+description_yin = "黄泉讼：所有敌人记录2回合内受到的伤害，结束后额外受到20%伤害。"
+divine_evolution = ExtResource("god")
+demon_evolution = ExtResource("demon")
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+target = 0

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## 角色选择界面冒烟测试：配置结构、场景节点、布局、切换角色与奥义按钮的明暗交互。
+## 角色选择界面冒烟测试：配置结构、场景节点、布局、切换角色与秘技按钮的明暗交互。
 ## 运行：godot --headless --script res://tests/role_select_smoke.gd
 
 const ROLE_SELECT_SCENE := "res://scenes/RoleSelect.tscn"
@@ -21,18 +21,26 @@ func _run_test() -> void:
 	var yunlan := settings.roles[0]
 	assert(yunlan.role_id == "yunlan", "第 1 位应该是云岚（role_id = yunlan）")
 	assert(not yunlan.is_placeholder(), "云岚已经制作，不该再被当成占位角色")
+	var ultimate_definition_script := load("res://scripts/ultimate_definition.gd") as Script
+	assert(ultimate_definition_script != null and ultimate_definition_script.can_instantiate(),
+		"项目应提供可实例化的 UltimateDefinition 秘技资源类")
+	assert(_has_property(yunlan, "ultimates"),
+		"RoleDefinition 应提供秘技资源列表")
+	assert(yunlan.has_method("ultimate_for"),
+		"RoleDefinition 应提供按 ID 查找秘技的方法")
 	# 云岚的文案与三张贴图都必须接上（草案见 docs/setting/roles.md）
 	assert(yunlan.display_name == "云岚")
 	assert(yunlan.pollution_max_text == "100")
-	assert(yunlan.ultimate_name == "无尽炁海")
-	assert(yunlan.ultimate_temporary_energy_multiplier == 1)
+	var yunlan_ultimate := yunlan.ultimate_for("yunlan_ultimate")
+	assert(yunlan_ultimate.ultimate_name == "无尽炁海")
+	assert(yunlan_ultimate.ultimate_temporary_energy_multiplier == 1)
 	# 抽牌数是**角色属性**：云岚 4，占位角色未设置（0）
 	assert(yunlan.draw_count == 4, "云岚的抽牌数应是 4")
 	assert(not yunlan.intro_text.is_empty())
 	assert(not yunlan.ability_text.is_empty())
 	assert(yunlan.poster_texture != null, "云岚缺少海报")
 	assert(yunlan.silhouette_texture != null, "云岚缺少剪影")
-	assert(yunlan.ultimate_texture != null, "云岚缺少奥义图案")
+	assert(yunlan_ultimate.ultimate_texture != null, "云岚缺少秘技图案")
 	assert(yunlan.ingame_texture != null, "云岚缺少局内形象贴图")
 	# 卡组数量是**角色属性**（决策 #103）：云岚 10 种非被动卡
 	assert(yunlan.required_active_card_count == 10, "云岚的卡组数量应是 10")
@@ -57,21 +65,27 @@ func _run_test() -> void:
 	assert(wuji.intro_text == "符道师")
 	assert(wuji.silhouette_texture != null, "无极缺少剪影")
 	assert(wuji.ingame_texture != null, "无极缺少局内形象贴图")
-	# 美术还没给的部分保持留空、回落到占位（决策 #103：奥义、海报、能量图案、卡框都还缺）
+	# 秘技效果已配置，但无极图案、海报与部分能量美术仍回落到占位。
 	assert(wuji.poster_texture == null, "无极还没有海报，应回落到兜底底图")
-	assert(wuji.ultimate_texture == null and wuji.ultimate_name.is_empty(),
-		"无极的奥义还待定")
+	var wuji_ultimate := wuji.ultimate_for("baguaguidao")
+	assert(wuji_ultimate.ultimate_texture == null, "无极暂时没有秘技图案，应回落到圆形底衬")
+	assert(wuji_ultimate.ultimate_name == "八卦归道", "无极的秘技名称应已配置")
+	assert(wuji_ultimate.ultimate_effects.size() == 5, "八卦归道应配置五项结算效果")
+	assert(wuji_ultimate.unlock_description.contains("所有卦的阴形态与阳形态各使用1次"),
+		"无极秘技说明应包含解封条件")
 	assert(wuji.energy_texture != null, "无极的能量图案应是整条阴阳鱼（决策 #140）")
 	assert(wuji.energy_kind_textures.size() == 2, "无极应有阴 / 阳两条鱼的图标")
 	assert(not wuji.card_frame_textures.is_empty(), "无极已有自己的卡牌卡面")
 	assert(wuji.deck == null, "无极还没有卡组")
 
 	# 其余 2 个仍是占位：文案与贴图全空
+	assert(settings.roles[2].role_id == "wangyinshaonian")
+	assert(settings.roles[3].role_id == "yinian")
 	for index in range(2, settings.roles.size()):
 		var role := settings.roles[index]
-		assert(role.role_id == "role_%d" % index)
-		assert(role.draw_count == 0, "占位角色不该有抽牌数")
-		assert(role.is_placeholder(), "角色 %s 不应带有内容" % role.role_id)
+		assert(not role.is_placeholder(), "角色 %s 应是可玩角色" % role.role_id)
+		assert(role.poster_texture != null and role.silhouette_texture != null,
+			"角色 %s 应配齐海报与剪影" % role.role_id)
 
 	# ---- 三态按钮贴图：三张都要接上，且同组尺寸一致 ----
 	var state_groups := {
@@ -106,7 +120,7 @@ func _run_test() -> void:
 	assert(settings.poster_fallback_texture != null)
 
 
-	# ---- 奥义按钮：不用三态，靠明暗变化 ----
+	# ---- 秘技按钮：不用三态，靠明暗变化 ----
 	assert(settings.ultimate_color(false, false) == settings.ultimate_normal_modulate)
 	assert(settings.ultimate_color(false, true) == settings.ultimate_hover_modulate)
 	assert(settings.ultimate_color(true, false) == settings.ultimate_pressed_modulate)
@@ -116,7 +130,7 @@ func _run_test() -> void:
 	assert(settings.ultimate_hover_modulate.r > settings.ultimate_normal_modulate.r)
 	assert(settings.ultimate_pressed_modulate.r < settings.ultimate_normal_modulate.r)
 
-	# ---- 布局：三态按钮是矩形（拉不变形），奥义与角色方框是正方形（宽高必须相等） ----
+	# ---- 布局：三态按钮是矩形（拉不变形），秘技与角色方框是正方形（宽高必须相等） ----
 	assert(is_equal_approx(settings.ultimate_button_size.x, settings.ultimate_button_size.y))
 	# 方框贴图与剪影都是正方形，所以方框也必须等宽高，否则方形会被压成长方形
 	assert(is_equal_approx(settings.slot_size.x, settings.slot_size.y),
@@ -130,25 +144,24 @@ func _run_test() -> void:
 		assert(settings.slot_positions[index].x > settings.slot_positions[index - 1].x)
 	assert(settings.slot_unselected_opacity > 0.0 and settings.slot_unselected_opacity < 1.0)
 
-	# ---- 跳转：卡组编辑与开始战斗有目标，奥义仍未配置 ----
+	# ---- 跳转：卡组编辑与开始战斗有目标，秘技按钮可显示配置文案 ----
 	assert(settings.back_target_scene_path == FISH_MAP_SCENE)
 	assert(settings.deck_edit_target_scene_path == "res://scenes/DeckEditor.tscn")
-	assert(settings.ultimate_target_scene_path.is_empty())
 	assert(settings.start_battle_target_scene_path == IN_GAME_SCENE,
 		"开始战斗应进入局内界面")
 
-	# ---- 描述面板顶部一行：名字 → 污染值图标 → 污染值上限 → 奥义按钮 ----
-	# 顺序由 x 递增保证；奥义必须**完全落在面板内**（它是面板右上角的一部分）。
+	# ---- 描述面板顶部一行：名字 → 污染值图标 → 污染值上限 → 秘技按钮 ----
+	# 顺序由 x 递增保证；秘技必须**完全落在面板内**（它是面板右上角的一部分）。
 	var panel_rect := Rect2(Vector2.ZERO, settings.description_panel_size)
 	var ultimate_rect := Rect2(settings.ultimate_button_offset, settings.ultimate_button_size)
-	assert(panel_rect.encloses(ultimate_rect), "奥义按钮应完全落在描述面板内")
+	assert(panel_rect.encloses(ultimate_rect), "秘技按钮应完全落在描述面板内")
 	assert(settings.name_offset.x < settings.pollution_icon_offset.x)
 	assert(settings.pollution_icon_offset.x + settings.pollution_icon_size.x
 		< settings.pollution_max_offset.x)
 	assert(settings.pollution_max_offset.x < settings.ultimate_button_offset.x)
-	# 奥义缩小后仍要明显大于污染值图标，否则和旁边的图标分不出主次
+	# 秘技缩小后仍要明显大于污染值图标，否则和旁边的图标分不出主次
 	assert(settings.ultimate_button_size.x > settings.pollution_icon_size.x * 1.4)
-	# 简介排在奥义按钮下方，不会跑到按钮底下
+	# 简介排在秘技按钮下方，不会跑到按钮底下
 	assert(settings.intro_offset.y >= settings.ultimate_button_offset.y
 		+ settings.ultimate_button_size.y)
 
@@ -157,10 +170,10 @@ func _run_test() -> void:
 		"按钮文字色不能与描述面板的深色文字色相同：按钮底是墨色，那样文字看不见")
 	assert(settings.button_label_color.v > settings.text_color.v)
 	assert(settings.button_label_font_size > 0)
-	# 卡组编辑与开始战斗必须有文字；奥义按钮按需求**不带文字**
+	# 卡组编辑与开始战斗必须有文字；秘技按钮按需求**不带文字**
 	assert(not settings.deck_edit_label_text.is_empty())
 	assert(not settings.start_battle_label_text.is_empty())
-	assert(settings.ultimate_label_text.is_empty(), "奥义按钮不应带文字")
+	assert(settings.ultimate_label_text.is_empty(), "秘技按钮不应带文字")
 
 	# ---- 场景 ----
 	var scene := load(ROLE_SELECT_SCENE) as PackedScene
@@ -188,7 +201,7 @@ func _run_test() -> void:
 	var next := screen.get_node_or_null("NextButton") as TextureButton
 	var deck := screen.get_node_or_null("DeckEditButton") as TextureButton
 	var start_battle := screen.get_node_or_null("StartBattleButton") as TextureButton
-	# 奥义在描述面板内，所以按面板查找
+	# 秘技在描述面板内，所以按面板查找
 	var ultimate := panel.get_node_or_null("UltimateButton") as TextureButton
 	assert(back != null)
 	assert(prev != null)
@@ -196,10 +209,75 @@ func _run_test() -> void:
 	assert(deck != null)
 	assert(start_battle != null)
 	assert(ultimate != null)
-	assert(ultimate.tooltip_text.contains(yunlan.ultimate_name),
-		"奥义按钮提示应包含角色奥义名称")
+	assert(ultimate.tooltip_text.contains(yunlan.ultimate_for("yunlan_ultimate").ultimate_name),
+		"秘技按钮提示应包含默认选择的秘技名称")
+	var ultimate_chooser := screen.get_node_or_null("UltimateChooserPanel") as Panel
+	var ultimate_description := screen.get_node_or_null("UltimateDescriptionPanel") as Panel
+	assert(ultimate_chooser != null and ultimate_description != null,
+		"角色选择页应创建秘技选择框与悬浮介绍框")
+	assert(not ultimate_chooser.visible and not ultimate_description.visible,
+		"秘技选择框初始应隐藏")
+	var run_session := root.get_node_or_null("RunSession") as GameSession
+	assert(run_session != null)
+	var alternate_ultimate := UltimateDefinition.new()
+	alternate_ultimate.ultimate_id = "role_select_smoke_ultimate"
+	alternate_ultimate.ultimate_name = "测试秘技"
+	alternate_ultimate.ultimate_texture = load("res://assets/textures/roles/yunlan_energy.png")
+	alternate_ultimate.ultimate_description = "测试效果说明。"
+	alternate_ultimate.unlock_description = "测试解封方式"
+	yunlan.ultimates.append(alternate_ultimate)
+	ultimate.pressed.emit()
+	await process_frame
+	assert(ultimate_chooser.visible, "点击秘技按钮应展开选择框")
+	var ultimate_icon_grid := ultimate_chooser.get_node_or_null("IconGrid") as GridContainer
+	assert(ultimate_icon_grid != null)
+	assert(ultimate_icon_grid.get_child_count() == 2,
+		"选择框应显示当前角色的全部秘技图标")
+	assert(ultimate_chooser.global_position.x + ultimate_chooser.size.x
+		<= ultimate.global_position.x,
+		"秘技选择框应从秘技按钮向左展开")
+	var alternate_icon := ultimate_icon_grid.get_child(1) as TextureButton
+	assert(str(alternate_icon.get_meta("ultimate_id")) == alternate_ultimate.ultimate_id)
+	alternate_icon.mouse_entered.emit()
+	assert(ultimate_description.visible, "悬浮秘技图标应出现介绍框")
+	assert((ultimate_description.get_node("UltimateName") as Label).text
+		== alternate_ultimate.ultimate_name)
+	assert((ultimate_description.get_node("UltimateEffect") as Label).text
+		== alternate_ultimate.ultimate_description)
+	assert((ultimate_description.get_node("UnlockCondition") as Label).text
+		== "解封条件：测试解封方式")
+	assert((ultimate_description.get_theme_stylebox("panel") as StyleBoxFlat)
+		.corner_radius_top_left > 0, "秘技介绍框应使用圆角矩形样式")
+	alternate_icon.pressed.emit()
+	assert(not ultimate_chooser.visible, "选中秘技后应关闭选择框")
+	assert(run_session.selected_ultimate_for(yunlan) == alternate_ultimate,
+		"选择结果应按角色写入 GameSession")
+	assert(ultimate.texture_normal == alternate_ultimate.ultimate_texture,
+		"主秘技按钮应更新为已选秘技图标")
+	ultimate.pressed.emit()
+	await process_frame
+	var outside_click := InputEventMouseButton.new()
+	outside_click.button_index = MOUSE_BUTTON_LEFT
+	outside_click.pressed = true
+	outside_click.position = Vector2(960, 540)
+	screen.call("_input", outside_click)
+	assert(not ultimate_chooser.visible, "点击选择框外应关闭选择框")
+	ultimate.pressed.emit()
+	await process_frame
+	(ultimate_chooser.get_node("IconGrid") as GridContainer).get_child(0).pressed.emit()
+	assert(run_session.selected_ultimate_for(yunlan) == yunlan.ultimate_for("yunlan_ultimate"),
+		"应能切回角色列表中的另一秘技")
+	yunlan.ultimates.erase(alternate_ultimate)
+	assert(run_session.select_ultimate(yunlan, "yunlan_ultimate"))
+	screen.select_role(2)
+	await process_frame
+	ultimate.pressed.emit()
+	assert(not ultimate_chooser.visible,
+		"没有秘技配置的占位角色不应展开空选择框")
+	screen.select_role(0)
+	await process_frame
 
-	# 除奥义以外的按钮挂在根上，坐标是画布坐标；奥义挂在面板下，坐标相对面板。
+	# 除秘技以外的按钮挂在根上，坐标是画布坐标；秘技挂在面板下，坐标相对面板。
 	for pair in [[back, settings.back_button_position, settings.back_button_size],
 			[prev, settings.prev_button_position, settings.prev_button_size],
 			[next, settings.next_button_position, settings.next_button_size],
@@ -210,12 +288,12 @@ func _run_test() -> void:
 		var button: TextureButton = pair[0]
 		assert(button.position == pair[1], "%s 坐标与配置不符" % button.name)
 		assert(button.size == pair[2], "%s 尺寸与配置不符" % button.name)
-	assert(ultimate.get_parent() == panel, "奥义按钮应是描述面板的子节点，坐标随面板走")
+	assert(ultimate.get_parent() == panel, "秘技按钮应是描述面板的子节点，坐标随面板走")
 	# 画布坐标 = 面板原点 + 面板内偏移，确认换算没写反
 	assert(panel.position + ultimate.position == settings.description_panel_position
 		+ settings.ultimate_button_offset)
 
-	# 返回/切换/卡组编辑/开始战斗改成单贴图 SmartButton；奥义仍是单态贴图（单贴图按钮改造）
+	# 返回/切换/卡组编辑/开始战斗改成单贴图 SmartButton；秘技仍是单态贴图（单贴图按钮改造）
 	for smart_button in [back, prev, next, deck, start_battle]:
 		assert(smart_button is SmartButton,
 			"%s 应改成单贴图 SmartButton" % smart_button.name)
@@ -226,23 +304,23 @@ func _run_test() -> void:
 	assert(next.texture_normal == settings.next_texture_normal)
 	assert(deck.texture_normal == settings.deck_edit_texture_normal)
 	assert(start_battle.texture_normal == settings.start_battle_texture_normal)
-	assert(ultimate.texture_hover == null, "奥义按钮不应有三态贴图")
-	assert(ultimate.texture_pressed == null, "奥义按钮不应有三态贴图")
+	assert(ultimate.texture_hover == null, "秘技按钮不应有三态贴图")
+	assert(ultimate.texture_pressed == null, "秘技按钮不应有三态贴图")
 	assert(ultimate.modulate == settings.ultimate_normal_modulate)
 
-	# 奥义按钮的命中区跟随**当前角色**的图案：ClickMask 会把贴图缩放到按钮尺寸再取样，
+	# 秘技按钮的命中区跟随**当前角色**的图案：ClickMask 会把贴图缩放到按钮尺寸再取样，
 	# 所以掩码尺寸恒等于按钮尺寸，图案画布与按钮不同也不会错位。
 	var ultimate_side := int(settings.ultimate_button_size.x)
 	var ultimate_mask := ultimate.texture_click_mask
-	assert(ultimate_mask != null, "奥义按钮缺少命中掩码")
+	assert(ultimate_mask != null, "秘技按钮缺少命中掩码")
 	assert(ultimate_mask.get_size().x == ultimate_side and ultimate_mask.get_size().y == ultimate_side,
-		"奥义掩码尺寸应等于按钮尺寸，否则命中区会错位")
+		"秘技掩码尺寸应等于按钮尺寸，否则命中区会错位")
 	# 图案确实用的是云岚自己的贴图，而不是圆形底衬
-	assert(ultimate.texture_normal == yunlan.ultimate_texture, "奥义按钮应显示当前角色的奥义图案")
-	# 云岚的奥义图案 alpha 全 255（完全不透明方块），所以整个按钮都可点
+	assert(ultimate.texture_normal == yunlan_ultimate.ultimate_texture, "秘技按钮应显示当前角色的秘技图案")
+	# 云岚的秘技图案 alpha 全 255（完全不透明方块），所以整个按钮都可点
 	var yunlan_ratio := float(ultimate_mask.get_true_bit_count()) / float(ultimate_side * ultimate_side)
 	assert(is_equal_approx(yunlan_ratio, 1.0),
-		"云岚的奥义图案完全不透明，掩码应整块为真（实测 %.3f）" % yunlan_ratio)
+		"云岚的秘技图案完全不透明，掩码应整块为真（实测 %.3f）" % yunlan_ratio)
 
 	# 返回 / 切换 / 卡组编辑 / 开始战斗是图标按钮：贴图透明边距**有意**保留为额外的点击余量
 	# （它们不与任何控件相邻重叠，放大一点更好点），所以这几类不加掩码。
@@ -252,9 +330,9 @@ func _run_test() -> void:
 
 	assert(deck.get_node_or_null("ButtonLabel").text == settings.deck_edit_label_text)
 	assert(start_battle.get_node_or_null("ButtonLabel").text == settings.start_battle_label_text)
-	# 奥义按钮按需求**不带文字**：配置留空，因此连文字节点都不该生成
+	# 秘技按钮按需求**不带文字**：配置留空，因此连文字节点都不该生成
 	assert(settings.ultimate_label_text.is_empty())
-	assert(ultimate.get_node_or_null("ButtonLabel") == null, "奥义按钮不应再有文字")
+	assert(ultimate.get_node_or_null("ButtonLabel") == null, "秘技按钮不应再有文字")
 	# 有文字的按钮必须用浅色 + 配置字号（用深色会与墨色底同色、看不见）
 	for labeled in [deck, start_battle]:
 		var button_label := labeled.get_node_or_null("ButtonLabel") as Label
@@ -290,18 +368,18 @@ func _run_test() -> void:
 			assert(silhouette.texture == wuji.silhouette_texture,
 				"右侧方框应显示无极的剪影（%s）" % wuji.role_id)
 		else:
-			assert(silhouette.texture == null, "占位角色没有剪影，方框里应为空")
+			assert(silhouette.texture != null, "新角色应有剪影")
 
 	# 描述面板的四段文字都来自当前角色（云岚）
 	assert((panel.get_node_or_null("NameLabel") as Label).text == yunlan.display_name)
 	assert((panel.get_node_or_null("PollutionMaxLabel") as Label).text == yunlan.pollution_max_text)
 	assert((panel.get_node_or_null("IntroLabel") as Label).text == yunlan.intro_text)
 	assert((panel.get_node_or_null("AbilityLabel") as Label).text == yunlan.ability_text)
-	# 简介与能力是长文本，必须折行，否则会一直排到奥义按钮底下
+	# 简介与能力是长文本，必须折行，否则会一直排到秘技按钮底下
 	for wrapped_name in ["IntroLabel", "AbilityLabel"]:
 		var wrapped := panel.get_node_or_null(wrapped_name) as Label
 		assert(wrapped.autowrap_mode != TextServer.AUTOWRAP_OFF,
-			"%s 必须折行，以免文字排到奥义按钮底下" % wrapped_name)
+			"%s 必须折行，以免文字排到秘技按钮底下" % wrapped_name)
 		assert(is_equal_approx(wrapped.custom_minimum_size.x,
 			settings.description_text_wrap_width))
 	# 名字与数字是短文本，不折行
@@ -351,17 +429,11 @@ func _run_test() -> void:
 	screen.select_role(2)
 	await process_frame
 	assert(screen.get_current_index() == 2)
-	var placeholder: RoleDefinition = screen.get_current_role()
-	assert(placeholder.is_placeholder())
-	assert((panel.get_node_or_null("NameLabel") as Label).text.is_empty(),
-		"占位角色没有名字，名字标签应为空")
-	assert((panel.get_node_or_null("PollutionMaxLabel") as Label).text.is_empty())
-	assert((panel.get_node_or_null("IntroLabel") as Label).text.is_empty())
-	assert((panel.get_node_or_null("AbilityLabel") as Label).text.is_empty())
-	assert(background.texture == settings.poster_fallback_texture,
-		"占位角色没有海报，应回落到兜底背景")
-	assert(ultimate.texture_normal == settings.ultimate_backdrop_texture,
-		"占位角色没有奥义图案，应回落到圆形底衬")
+	var third_role: RoleDefinition = screen.get_current_role()
+	assert(third_role.role_id == "wangyinshaonian", "第 3 位应是网瘾少年")
+	assert((panel.get_node_or_null("NameLabel") as Label).text == third_role.display_name)
+	assert((panel.get_node_or_null("PollutionMaxLabel") as Label).text == third_role.pollution_max_text)
+	assert(background.texture == third_role.poster_texture, "有海报时应显示角色海报")
 	# 掩码也要跟着重建：圆形底衬是「圆画在正方形里」，内切圆占 π/4 ≈ 78.5%
 	var fallback_mask := ultimate.texture_click_mask
 	assert(fallback_mask.get_size().x == ultimate_side,
@@ -452,6 +524,13 @@ func _deck_card(settings: DeckEditorSettings, card_id: String) -> CardDefinition
 			return card
 	assert(false, "缺少卡牌资源：%s" % card_id)
 	return null
+
+
+func _has_property(object: Object, property_name: String) -> bool:
+	for property_info in object.get_property_list():
+		if str(property_info.name) == property_name:
+			return true
+	return false
 
 
 ## 一份符合要求的卡组：1 张被动卡 + `active_count` 种非被动卡，每种 1 张。

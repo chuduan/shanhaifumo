@@ -21,6 +21,10 @@ class_name CardDefinition
 
 ## **简化描述**：卡组编辑里卡面只显示这一条（决策 #138），鼠标悬停时右侧弹出特殊名词介绍框。
 ## 留空时回落到 `description`。
+## 三选一：从哪个牌堆取牌（draw / discard）。
+@export var choice_pile: String = "draw"
+## 三选一：选中的牌直接打出（true）还是丢弃（false）。
+@export var choice_play: bool = false
 @export var description_short: String = ""
 
 ## 无极的卡：**只注入阳**时的卡面描述（决策 #137）。
@@ -85,6 +89,14 @@ enum Element {
 
 ## 被动卡在卡组中单独保存，不进入战斗牌堆。
 @export var is_passive: bool = false
+
+## 角色专属结算入口；留空的普通卡仍只执行 `effects`。
+@export var role_action_id: String = ""
+@export var role_action_values: PackedInt32Array = PackedInt32Array()
+
+## 一念基础卡的神魔进化数据；其他角色留空。
+@export var divine_evolution: Resource
+@export var demon_evolution: Resource
 
 
 ## 用于调试与测试的说明文字：字段还没填全时算占位卡。

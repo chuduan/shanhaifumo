@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+[ext_resource type="Resource" path="res://data/cards/yinian_puti.tres" id="god"]
+[ext_resource type="Resource" path="res://data/cards/yinian_qixue.tres" id="demon"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 16
+amount = 10
+[resource]
+script = ExtResource("1_card")
+card_id = "baoyuan"
+role_id = "yinian"
+display_name = "抱元守御"
+description = "获得10点护盾，且你的格挡可以保留到下回合。"
+description_short = "基础：获得10点护盾，且你的格挡可以保留到下回合。\n神：菩提固御：接下来两回合每回合获得10点护盾（不含本回合）。\n魔：泣血屏障：回合结束时对所有敌人造成本回合受到伤害总量50%的伤害。"
+description_yang = "菩提固御：接下来两回合每回合获得10点护盾（不含本回合）。"
+description_yin = "泣血屏障：回合结束时对所有敌人造成本回合受到伤害总量50%的伤害。"
+divine_evolution = ExtResource("god")
+demon_evolution = ExtResource("demon")
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+target = 0

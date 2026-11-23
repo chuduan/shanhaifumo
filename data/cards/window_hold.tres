@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "window_hold"
+role_id = "wangyinshaonian"
+display_name = "背手负鼠·窗边硬撑"
+description = "获得1层硬壳与1层减伤，持续2回合；若回合结束仍有负面状态则抽1张牌。"
+battery_cost = 10
+cooldown_rounds = 0
+target = 0
+role_action_id = "wangyin_window_hold"
+role_action_values = PackedInt32Array(1,1,2,1)

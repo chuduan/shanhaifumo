@@ -11,6 +11,55 @@
 > 人工补充写在 `MANUAL` 区，重生成**不会覆盖**；Bug 修复记录写 [`../bug解决.md`](../bug解决.md)，不写进本文件。
 
 <!-- AUTO-GENERATED:BEGIN -->
+## 芭比Q·祝融焚（babi_q）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：对全体敌人造成伤害，5 | amount=5
+- `wangyinshaonian·通用`：对敌人施加状态，`red_heat` × 1 | amount=1
+- `wangyinshaonian·通用`：对自己造成伤害，1 点（负数为回复） | amount=1
+
+## 班味·浊气缠身（ban_wei）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：对全体敌人造成伤害，1 | amount=1
+- `wangyinshaonian·通用`：对敌人施加状态，`banwei` × 1 | amount=1
+
+## 抱元守御（baoyuan）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：获得跨回合保留护盾，10 | amount=10
+
+## 背手负鼠·窗边硬撑（bei_shou）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：施加状态，`hold` × 1 | amount=1
+- `wangyinshaonian·通用`：未知效果(40)，1 | amount=1
+
+## 崩山拳（bengshan）
+
+- 归属角色：`yinian`；目标：`敌人`；被动：否
+
+- `yinian·通用`：造成伤害，10 点 | amount=10
+- `yinian·通用`：降低敌人属性，20，持续 2 回合 | amount=20 duration_turns=2
+
+## 显眼包·毕方引火（bi_fang）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：获得护盾，3 | amount=3
+- `wangyinshaonian·通用`：对敌人施加状态，`taunt` × 1 | amount=1
+- `wangyinshaonian·通用`：施加状态，`counter` × 1 | amount=1
+
+## 显眼包·毕方引火（bifang_fire）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
 ## 吐纳术（breathing_technique）
 
 - 归属角色：`yunlan`；目标：`无`；被动：否
@@ -18,11 +67,68 @@
 - `yunlan·通用`：获得能量，1 点（常驻 / 主池） | amount=1
 - `yunlan·通用`：对自己造成伤害，-3 点（负数为回复） | amount=-3 inject_bonus=-3
 
+## 不烧心·规矩立住（bu_shao_xin）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- `wangyinshaonian·通用`：未知效果(42)，2，第二数值 1 | amount=2 amount2=1
+
+## 弹幕护体（bullet_barrage_passive）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：是
+
+- （无效果）
+
 ## 静炁凝神（calming_qi_focusing_spirit）
 
 - 归属角色：`yunlan`；目标：`无`；被动：否
 
 - `yunlan·通用`：施加状态，`negative_random` × 1 | amount=1 inject_bonus=1
+
+## 电子榨菜·餐餐宴（cancan_yan）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- （无效果）
+
+## 禅经（chanjing）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：降低敌人属性，20，持续 1 回合，作用于全体 | amount=20 duration_turns=1
+
+## 禅心悟道（chanxin）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 偷感很重·魑魅潜行（chi_mei）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：施加状态，`dodge` × 1 | amount=1
+- `wangyinshaonian·通用`：未知效果(40)，1 | amount=1
+
+## 偷感很重·魑魅潜行（chimei_stealth）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 充电宝·墨鸢回巢（chong_dian）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：获得能量，20 点（常驻 / 主池） | amount=20
+- `wangyinshaonian·通用`：未知效果(40)，1 | amount=1
+
+## 慈悲渡（cibei）
+
+- 归属角色：`yinian`；目标：`敌人`；被动：否
+
+- `yinian·通用`：造成伤害，10 点 | amount=10
+- `yinian·通用`：对敌人施加状态，`fanin` × 3 | amount=3
 
 ## 云露凝炁（cloud_dew_condense_qi）
 
@@ -30,11 +136,66 @@
 
 - `yunlan·通用`：获得能量，2 点（临时 / 主池） | amount=2 inject_bonus=2
 
+## 我的刀盾·空耳防御（dao_dun）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：施加状态，`blade_shield` × 1 | amount=1
+
 ## 道合五行（daohewuxing）
 
 - 归属角色：`wuji`；目标：`无`；被动：是
 
 - （无效果）
+
+## 道化菩提（daohua_puti）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：施加状态，`daohua_puti` × 1 | amount=1
+
+## 道化阎罗（daohua_yanluo）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：施加状态，`daohua_yanluo` × 1 | amount=1
+
+## 活人感·去模板化（de_template）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 法相真身（dharma_true_body）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 电量回收·包浆回充（dianliang_huishou）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：未知效果(49)，20，第二数值 10 | amount=20 amount2=10
+
+## 电子榨菜·餐餐宴（dianzizhacai）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：施加状态，`dianzizhacai` × 1 | amount=1
+
+## 断网重连（disconnect_reconnect_passive）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：是
+
+- （无效果）
+
+## 渡厄掌（duezhang）
+
+- 归属角色：`yinian`；目标：`敌人`；被动：否
+
+- `yinian·通用`：造成伤害，10 点 | amount=10
+- `yinian·通用`：未知效果(54)，10 | amount=10
 
 ## 兑（dui）
 
@@ -44,9 +205,53 @@
 - `阴`：降低敌人属性，10，持续 3 回合 | amount=10 inject_bonus=5 duration_turns=3
 - `阴阳`：施加状态，`cleanse_and_heal` × 2 | amount=2 inject_bonus=1
 
+## 电子包浆（electronic_glaze_passive）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：是
+
+- （无效果）
+
+## 法天象地（fatianxiangdi_passive）
+
+- 归属角色：`yinian`；目标：`无`；被动：是
+
+- （无效果）
+
+## 法相真身（faxiang）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：未知效果(41)，50 | amount=50
+
+## 焚心（fenxin）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：施加状态，`zengshang` × 30 | amount=30
+- `yinian·通用`：施加状态，`fenxin` × 1 | amount=1
+
 ## 煞炁五劫（five_calamities_of_malignant_qi）
 
 - 归属角色：`yunlan`；目标：`无`；被动：是
+
+- （无效果）
+
+## 佛莲净世（folian）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：未知效果(45)，50 | amount=50
+- `yinian·通用`：未知效果(55)，10 | amount=10
+
+## 佛陀真身（fotu）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：未知效果(41)，100 | amount=100
+
+## 伏魔罗刹（fumo_luosha_passive）
+
+- 归属角色：`yinian`；目标：`无`；被动：是
 
 - （无效果）
 
@@ -61,11 +266,94 @@
 - `阴阳`：获得伤害减免，20 | amount=20 inject_bonus=5
 - `阴阳`：按最大生命百分比获得护盾，20% | amount=20 inject_bonus=5
 
+## 电量回收·包浆回充（glaze_recharge）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 金钟罩（golden_bell）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 电子木鱼·功德+1（gong_de）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：施加状态，`merit` × 1 | amount=1
+
+## 电子木鱼·功德+1（gongde_woodfish）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 守心（guard_mind）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- （无效果）
+
 ## 掌心雷（hand_thunder）
 
 - 归属角色：`yunlan`；目标：`敌人`；被动：否
 
 - `yunlan·通用`：造成伤害，4 点 | amount=4 inject_bonus=3
+
+## 养龙虾·手搓一切（handcraft_all）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 黄泉讼（huangquan）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：对敌人施加状态，`huangquan_suit` × 1，持续 2 回合，作用于全体 | amount=1 duration_turns=2
+
+## 搞抽象·混沌开天（hun_dun）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：对全体敌人造成伤害，3 | amount=3
+- `wangyinshaonian·通用`：对敌人施加状态，`confusion` × 1 | amount=1
+
+## 搞抽象·混沌开天（hundun_open_sky）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 活人感·去模板化（huo_ren）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：随机清除自身负面状态，1 | amount=1
+- `wangyinshaonian·通用`：获得护盾，1 | amount=1
+
+## 金刚身（jingangshen）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：获得护盾，15 | amount=15
+- `yinian·通用`：获得伤害减免，20，持续 2 回合 | amount=20 duration_turns=2
+
+## 金钟罩（jinzhongzhao）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：获得护盾，10 | amount=10
+- `yinian·通用`：获得伤害减免，20，持续 1 回合 | amount=20 duration_turns=1
+
+## 九霄圣经（jiuxiao）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：降低敌人属性，20，持续 1 回合，作用于全体 | amount=20 duration_turns=1
+- `yinian·通用`：对敌人施加状态，`fanin` × 3，作用于全体 | amount=3
 
 ## 坎（kan）
 
@@ -75,6 +363,18 @@
 - `阴`：获得护盾，4 | amount=4 inject_bonus=2
 - `阴`：施加状态，`water_mirror` × 1，持续 1 回合 | amount=1 duration_turns=1
 - `阴阳`：降低敌人属性，30，持续 2 回合，第二数值 5 | amount=30 inject_bonus=5 duration_turns=2 amount2=5 inject_bonus2=1
+
+## 破大防·栲机咆哮（kaoji_roar）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- （无效果）
+
+## 限时快充·烛龙短接（kuai_chong）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：获得临时能量，30 点（常驻 / 主池） | amount=30
 
 ## 坤（kun）
 
@@ -87,6 +387,18 @@
 - `阴阳`：对自己造成伤害，10 点（负数为回复） | amount=10 inject_bonus=5 damage_source=已损生命百分比
 - `阴阳`：按最大生命百分比获得护盾，20% | amount=20 inject_bonus=5
 
+## 来生预取（laisheng）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：未知效果(40)，3 | amount=3
+
+## 你个老六·穷奇偷袭（lao_liu）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- `wangyinshaonian·通用`：未知效果(48)，2，第二数值 3 | amount=2 amount2=3
+
 ## 离（li）
 
 - 归属角色：`wuji`；目标：`敌人`；被动：否
@@ -97,6 +409,59 @@
 - `阴`：施加状态，`burn_detonate` × 1 | amount=1 inject_bonus=1
 - `阴阳`：对全体敌人造成伤害，4，作用于全体 | amount=4 inject_bonus=1
 - `阴阳`：对全体敌人施加灼烧，3，作用于全体 | amount=3 inject_bonus=1
+
+## 心莲净世（lotus_cleanse）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 罗刹身（luochashen）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：获得属性增益，20，持续 2 回合 | amount=20 duration_turns=2
+- `yinian·通用`：施加状态，`zengshang` × 20，持续 2 回合 | amount=20 duration_turns=2
+- `yinian·通用`：施加状态，`xixue` × 10，持续 2 回合 | amount=10 duration_turns=2
+
+## 罗刹真身（luochazhenshen）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：未知效果(41)，20 | amount=20
+- `yinian·通用`：施加状态，`luocha_true` × 1，持续 1 回合 | amount=1 duration_turns=1
+
+## 明心（mingxin）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：随机清除自身负面状态，2 | amount=2
+- `yinian·通用`：获得护盾，10 | amount=10
+
+## 充电宝·墨鸢回巢（mo_yuan_return）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 魔莲净世（molian）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：未知效果(45)，50 | amount=50
+- `yinian·通用`：未知效果(55)，10 | amount=10
+
+## 崩山拳（mountain_break_fist）
+
+- 归属角色：`yinian`；目标：`敌人`；被动：否
+
+- （无效果）
+
+## 劈山掌（mountain_split_palm）
+
+- 归属角色：`yinian`；目标：`敌人`；被动：否
+
+- （无效果）
 
 ## 万炁归元（myriad_qi_return_to_origin）
 
@@ -115,6 +480,44 @@
 - 归属角色：`yunlan`；目标：`无`；被动：否
 
 - `yunlan·通用`：获得护盾，2 | amount=2 inject_bonus=4
+
+## 抱元守御（origin_guard）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 劈山掌（pishan）
+
+- 归属角色：`yinian`；目标：`敌人`；被动：否
+
+- `yinian·通用`：造成伤害，15 点 | amount=15
+
+## 破大防·栲机咆哮（po_da_fang）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- `wangyinshaonian·通用`：直接造成伤害，3 | amount=3
+- `wangyinshaonian·通用`：对自己造成伤害，1 点（负数为回复） | amount=1
+- `wangyinshaonian·通用`：对敌人施加状态，`break_defense` × 1 | amount=1
+
+## 省电模式·断舍离（power_saving）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 现世本我（present_self）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 菩提固御（puti）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：施加状态，`puti_guard` × 2 | amount=2
 
 ## 炁刃·无形（qi_blade_formless）
 
@@ -150,6 +553,230 @@
 - `阴阳`：对全体敌人按最大生命百分比造成伤害，8% | amount=8 inject_bonus=4
 - `阴阳`：降低敌人属性，10，持续 3 回合 | amount=10 inject_bonus=5 duration_turns=3
 
+## 退退退·却邪步（qiesha_step）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- （无效果）
+
+## 你个老六·穷奇偷袭（qiongqi_ambush）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- （无效果）
+
+## 已老实·求放过（qiu_fang）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 已老实·求放过（qiu_fang）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：随机清除自身负面状态，1 | amount=1
+- `wangyinshaonian·通用`：获得伤害减免，10，持续 2 回合 | amount=10 duration_turns=2
+
+## 泣血屏障（qixue）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：施加状态，`qixue_barrier` × 1，持续 1 回合 | amount=1 duration_turns=1
+
+## 不烧心·规矩立住（rules_stand）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- （无效果）
+
+## 赛博上香·烛龙引路（sai_bo）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- `wangyinshaonian·通用`：未知效果(47)，4，第二数值 2 | amount=4 amount2=2
+
+## 一键三连·三山印（sanjian）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- （无效果）
+
+## 你过来呀·山鬼嘟（shangui_tu）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- （无效果）
+
+## 省电模式·断舍离（shengdian）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：获得能量，10 点（常驻 / 主池） | amount=10
+- `wangyinshaonian·通用`：施加状态，`shengdian` × 1 | amount=1
+
+## 邪修·捷径反噬（shortcut_recoil）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- （无效果）
+
+## 守心（shouxin）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：随机清除自身负面状态，1 | amount=1
+- `yinian·通用`：获得护盾，5 | amount=5
+
+## 我的刀盾·空耳防御（sword_shield）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 一键三连·三山印（three_mountain_seal）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- （无效果）
+
+## 退退退·却邪步（tui_tui_tui）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- `wangyinshaonian·通用`：造成伤害，2 点 | amount=2
+- `wangyinshaonian·通用`：降低敌人伤害，10，持续 2 回合 | amount=10 duration_turns=2
+
+## 挖呀挖·息壤种（wa_ya_wa）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- `wangyinshaonian·通用`：造成伤害，2 点 | amount=2
+- `wangyinshaonian·通用`：对敌人施加状态，`electronic_baojang` × 1 | amount=1
+
+## 往生溯回（wangsheng）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：未知效果(40)，3 | amount=3
+
+## 电子包浆（wangyin_passive_baojang）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：是
+
+- （无效果）
+
+## 弹幕护体（wangyin_passive_danmu）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：是
+
+- （无效果）
+
+## 断网重连（wangyin_passive_duanwang）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：是
+
+- （无效果）
+
+## 背手负鼠·窗边硬撑（window_hold）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 尊嘟假嘟·屋楼感（wulou_sense）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 硬控·相柳缠身（xiang_liu）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- `wangyinshaonian·通用`：造成伤害，2 点 | amount=2
+- `wangyinshaonian·通用`：对敌人施加状态，`paralysis` × 1 | amount=1
+
+## 硬控·相柳缠身（xiangliu_bind）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- （无效果）
+
+## 现世本我（xianshi）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：未知效果(40)，2 | amount=2
+- `yinian·通用`：未知效果(46)，1 | amount=1
+
+## 邪修·捷径反噬（xie_xiu）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- `wangyinshaonian·通用`：造成伤害，5 点 | amount=5
+- `wangyinshaonian·通用`：施加状态，`backlash` × 1 | amount=1
+
+## 我真的会谢·谢泽咒（xie_ze）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：对自己造成伤害，1 点（负数为回复） | amount=1
+- `wangyinshaonian·通用`：随机清除自身负面状态，1 | amount=1
+
+## 我真的会谢·谢泽咒（xieze_curse）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 那咋了·刑天问天（xing_tian_wen）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- `wangyinshaonian·通用`：造成伤害，2 点 | amount=2
+- `wangyinshaonian·通用`：施加状态，`counter` × 1 | amount=1
+
+## 你已急哭·刑天舞（xing_tian_wu）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- `wangyinshaonian·通用`：直接造成伤害，4 | amount=4
+- `wangyinshaonian·通用`：对敌人施加状态，`break_defense` × 1 | amount=1
+
+## 那咋了·刑天问天（xingtian_ask）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- （无效果）
+
+## 你已急哭·刑天舞（xingtian_dance）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- （无效果）
+
+## 心莲净世（xinlian）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- `yinian·通用`：对全体敌人造成伤害，5 | amount=5
+- `yinian·通用`：获得护盾，5 | amount=5
+
+## 挖呀挖·息壤种（xirang_seed）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- （无效果）
+
+## 挖呀挖·息壤种（xirang_zhong）
+
+- 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
+
+- `wangyinshaonian·通用`：造成伤害，2 点 | amount=2
+- `wangyinshaonian·通用`：对敌人施加状态，`electronic_baojang` × 1 | amount=1
+- `wangyinshaonian·通用`：对敌人施加状态，`xirang` × 1 | amount=1
+
 ## 巽（xun）
 
 - 归属角色：`wuji`；目标：`敌人`；被动：否
@@ -158,9 +785,66 @@
 - `阴`：施加状态，`shenming` × 1 | amount=1
 - `阴阳`：召唤残影，10，第二数值 20 | amount=10 inject_bonus=3 amount2=20 inject_bonus2=5
 
+## 养龙虾·手搓一切（yanglongxia）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：施加状态，`yanglongxia` × 1 | amount=1
+
+## 业火拳（yehuoquan）
+
+- 归属角色：`yinian`；目标：`敌人`；被动：否
+
+- `yinian·通用`：造成伤害，10 点 | amount=10
+- `yinian·通用`：未知效果(54)，20 | amount=20
+
+## 遥遥领先·应龙御风（ying_long）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：未知效果(45)，1 | amount=1
+- `wangyinshaonian·通用`：造成伤害，0 点 | amount=0
+
+## 遥遥领先·应龙御风（yinglong_wind）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 法天象地（yinian_passive_fati）
+
+- 归属角色：`yinian`；目标：`无`；被动：是
+
+- （无效果）
+
+## 伏魔罗刹（yinian_passive_luocha）
+
+- 归属角色：`yinian`；目标：`无`；被动：是
+
+- （无效果）
+
 ## 阴阳无极（yinyangwuji）
 
 - 归属角色：`wuji`；目标：`无`；被动：是
+
+- （无效果）
+
+## 幽冥火（youming）
+
+- 归属角色：`yinian`；目标：`敌人`；被动：否
+
+- `yinian·通用`：造成伤害，10 点 | amount=10
+- `yinian·通用`：对敌人施加状态，`burn` × 5 | amount=5
+
+## 禅心悟道（zen_heart）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 禅经（zen_sutra）
+
+- 归属角色：`yinian`；目标：`无`；被动：否
 
 - （无效果）
 
@@ -172,6 +856,36 @@
 - `阴`：降低敌人伤害，10，持续 1 回合，作用于全体 | amount=10 inject_bonus=5 duration_turns=1
 - `阴`：降低敌人护盾，40，持续 1 回合，作用于全体 | amount=40 inject_bonus=10 duration_turns=1
 - `阴阳`：施加惊雷启蛰，3，持续 2 回合，作用于全体 | amount=3 inject_bonus=1 duration_turns=2
+
+## 赛博上香·烛龙引路（zhulong_guide）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 限时快充·烛龙短接（zhulong_short）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 班味·浊气缠身（zhuoqi_tangle）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 芭比Q·祝融焚（zhurong_burn）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 尊嘟假嘟·屋楼感（zundu_jiadu）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- `wangyinshaonian·通用`：未知效果(46)，1 | amount=1
 <!-- AUTO-GENERATED:END -->
 
 ## 人工补充

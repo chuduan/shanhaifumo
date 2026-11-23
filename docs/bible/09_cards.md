@@ -161,3 +161,12 @@ Bug 修复记录**不写进这里**，写在 [`../bug解决.md`](../bug解决.md
 - **白名单**：护盾类（`GAIN_*SHIELD`）、召唤残影（`SUMMON_CLONE`）、四张被动卡保留专用实现。
 - **每形态参数**：`CardDefinition.target_yang / target_yin / target_both` 与 `needs_target_for_mode()` 决定该形态是否需要选目标（震·阴无、离·阴有等）。
 - **实现核对**：每次改卡后用 [`16_cards_implementation.md`](16_cards_implementation.md) 对照 `docs/setting/cards.md` 描述。
+
+
+## 三形态文案与一念路线（决策 #201/#202）
+
+- `CardDefinition` 三份文案：`description_yang` / `description_yin` / `description_both`；`description_short` 用于选卡界面。
+- 无极：按注入阴阳取 `yang` / `yin` / `both`。
+- 一念：`description_yang`=神路线、`description_yin`=魔路线；`card_display_mode()` 对 `role_id == "yinian"` 按当前路线返回 `yang`/`yin`，局内只显示单形态。
+- 卡组池：`data/deck_editor_settings.tres` 的 `cards` 现含四个角色共 **68 张**（原 22 + 网瘾 46 张左右，含被动与特殊卡；进化卡不入池）。
+- 卡组选择：网瘾用 `RoleDefinition.deck_options`（3 套）；一念按 `card_pool` 临时拼「10 主动 + 1 路线被动」。

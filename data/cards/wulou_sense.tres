@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "wulou_sense"
+role_id = "wangyinshaonian"
+display_name = "尊嘟假嘟·屋楼感"
+description = "抛硬币：正面跳过敌方回合并重新进入己方回合；反面使敌方回合额外增加1。"
+battery_cost = 30
+cooldown_rounds = 0
+target = 0
+role_action_id = "wangyin_wulou_sense"
+role_action_values = PackedInt32Array()

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RoleDefinition" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="RoleDefinition" load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/role_definition.gd" id="1_role_definition"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_poster.png" id="2_poster"]
@@ -8,6 +8,18 @@
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ingame.png" id="6_ingame"]
 [ext_resource type="Texture2D" path="res://assets/textures/cards/yunlan_cardframe_default.png" id="7_card_frame"]
 [ext_resource type="Resource" path="res://data/decks/yunlan.tres" id="8_deck"]
+[ext_resource type="Script" path="res://scripts/ultimate_definition.gd" id="9_ultimate"]
+
+[sub_resource type="Resource" id="Yunlan_Ultimate"]
+script = ExtResource("9_ultimate")
+ultimate_id = "yunlan_ultimate"
+ultimate_name = "无尽炁海"
+ultimate_texture = ExtResource("4_ultimate")
+ultimate_description = "获得等同于当前非临时炁数量的临时炁。临时炁在玩家回合结束后消失；冷却 0 回合（每个玩家回合最多使用一次）。"
+unlock_description = "无需解封"
+ultimate_temporary_energy_multiplier = 1
+ultimate_cooldown_rounds = 0
+
 
 [resource]
 script = ExtResource("1_role_definition")
@@ -28,12 +40,8 @@ intro_text = "气功师"
 ability_text = "能量涌动：云岚获得了炁之力，每回合开始时获得1点炁"
 poster_texture = ExtResource("2_poster")
 silhouette_texture = ExtResource("3_silhouette")
-ultimate_texture = ExtResource("4_ultimate")
-ultimate_name = "无尽炁海"
-ultimate_description = "获得等同于当前非临时炁数量的临时炁。临时炁在玩家回合结束后消失；冷却 0 回合（每个玩家回合最多使用一次）。"
-ultimate_temporary_energy_multiplier = 1
-ultimate_cooldown_rounds = 0
 energy_texture = ExtResource("5_energy")
 ingame_texture = ExtResource("6_ingame")
 card_frame_textures = { "default": ExtResource("7_card_frame") }
 deck = ExtResource("8_deck")
+ultimates = Array[ExtResource("9_ultimate")]([SubResource("Yunlan_Ultimate")])

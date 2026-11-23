@@ -1,0 +1,30 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_evolution_definition.gd" id="2_evolution"]
+
+[sub_resource type="Resource" id="DivineEvolution"]
+script = ExtResource("2_evolution")
+display_name = "九霄圣经"
+description = "使全体敌人属性降低20%，获得3层梵音，持续1回合。"
+role_action_id = "yinian_nine_heavens_sutra"
+role_action_values = PackedInt32Array(20, 3, 1)
+
+[sub_resource type="Resource" id="DemonEvolution"]
+script = ExtResource("2_evolution")
+display_name = "黄泉讼"
+description = "分别记录每个敌人之后2回合受到的伤害；到期后额外造成记录总量20%的伤害。"
+role_action_id = "yinian_hell_ledger"
+role_action_values = PackedInt32Array(2, 20)
+
+[resource]
+script = ExtResource("1_card")
+card_id = "zen_sutra"
+role_id = "yinian"
+display_name = "禅经"
+description = "使所有敌人属性降低20%，持续1回合。"
+target = 0
+role_action_id = "yinian_zen_sutra"
+role_action_values = PackedInt32Array(20, 1)
+divine_evolution = SubResource("DivineEvolution")
+demon_evolution = SubResource("DemonEvolution")

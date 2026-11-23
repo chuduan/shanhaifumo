@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "zhurong_burn"
+role_id = "wangyinshaonian"
+display_name = "芭比Q·祝融焚"
+description = "对全体敌人造成5点伤害并施加灼烧；自身污染增加1，每3层触发并清空，受到1点伤害。"
+battery_cost = 30
+cooldown_rounds = 0
+target = 0
+role_action_id = "wangyin_zhurong_burn"
+role_action_values = PackedInt32Array(5,1,3,1)

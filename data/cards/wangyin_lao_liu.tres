@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 48
+amount = 2
+amount2 = 3
+
+[resource]
+script = ExtResource("1_card")
+card_id = "lao_liu"
+role_id = "wangyinshaonian"
+display_name = "你个老六·穷奇偷袭"
+description = "造成2点伤害；目标带任意负面时额外造成3点伤害。"
+description_short = "造成2点伤害；目标带任意负面时额外造成3点伤害。"
+battery_cost = 20
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+target = 1

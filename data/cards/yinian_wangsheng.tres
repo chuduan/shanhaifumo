@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 40
+amount = 3
+[resource]
+script = ExtResource("1_card")
+card_id = "wangsheng"
+role_id = "yinian"
+display_name = "往生溯回"
+description = "往生溯回：从弃牌堆抽3张，选1张打出，该牌不计出牌数。"
+description_short = "往生溯回：从弃牌堆抽3张，选1张打出，该牌不计出牌数。"
+choice_pile = "discard"
+choice_play = true
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+target = 0

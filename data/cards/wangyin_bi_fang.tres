@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 5
+amount = 3
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 38
+amount = 1
+status_id = "taunt"
+
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("2_effect")
+kind = 37
+amount = 1
+status_id = "counter"
+
+[resource]
+script = ExtResource("1_card")
+card_id = "bi_fang"
+role_id = "wangyinshaonian"
+display_name = "显眼包·毕方引火"
+description = "获得3点护盾，施加嘲讽与1层反击。"
+description_short = "获得3点护盾，施加嘲讽与1层反击。"
+battery_cost = 20
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")])
+target = 0

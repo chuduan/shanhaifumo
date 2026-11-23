@@ -5,7 +5,7 @@ extends SceneTree
 ##
 ## 覆盖：16:9 画布、背景铺满、地面存在且脚底贴地、玩家在左 / 敌群在右、
 ## 多个敌人时互不重叠且不越界、中央战场没有常驻 UI、HUD 位置与三态、
-## 手牌槽在能量与奥义之间、污染值悬浮显示，以及默认占位战斗布局。
+## 手牌槽在能量与秘技之间、污染值悬浮显示，以及默认占位战斗布局。
 
 const IN_GAME_SCENE := "res://scenes/InGame.tscn"
 const IN_GAME_SETTINGS := "res://data/in_game_settings.tres"
@@ -113,7 +113,7 @@ func _run_test() -> void:
 			assert(previous_right <= settings.enemy_area_rect.end.x + MIN_MARGIN,
 				"%d 个敌人时第 %d 个越出敌群区域" % [count, index])
 
-	# ---- 手牌区：居中、在能量与奥义之间、不越出屏幕 ----
+	# ---- 手牌区：居中、在能量与秘技之间、不越出屏幕 ----
 	var hand_positions := settings.hand_slot_positions(settings.hand_slot_count)
 	assert(hand_positions.size() == settings.hand_slot_count)
 	var hand_rect := settings.hand_area_rect
@@ -127,7 +127,7 @@ func _run_test() -> void:
 	var crowded := settings.hand_slot_positions(12)
 	assert(hand_rect.encloses(Rect2(crowded[crowded.size() - 1], settings.hand_slot_size)),
 		"手牌很多时也该留在手牌区内")
-	# 手牌变多（无极 8 张）时不能盖住两侧的能量 / 奥义圆圈（决策 #123）
+	# 手牌变多（无极 8 张）时不能盖住两侧的能量 / 秘技圆圈（决策 #123）
 	var energy_slot: HudSlotDefinition = null
 	var ultimate_slot: HudSlotDefinition = null
 	for definition in settings.hud_slots:
@@ -135,7 +135,7 @@ func _run_test() -> void:
 			energy_slot = definition
 		elif definition.slot_id == "UltimateButton":
 			ultimate_slot = definition
-	assert(energy_slot != null and ultimate_slot != null, "应有能量与奥义 HUD 定义")
+	assert(energy_slot != null and ultimate_slot != null, "应有能量与秘技 HUD 定义")
 	for count in [4, 8, 12]:
 		for position in settings.hand_slot_positions(count):
 			var slot_rect := Rect2(position, settings.hand_slot_size)
@@ -144,7 +144,7 @@ func _run_test() -> void:
 				"%d 张手牌时不能盖住能量圆圈" % count)
 			assert(not slot_rect.intersects(
 				Rect2(ultimate_slot.position, ultimate_slot.size)),
-				"%d 张手牌时不能盖住奥义圆圈" % count)
+				"%d 张手牌时不能盖住秘技圆圈" % count)
 
 	# ---- HUD 元素定义 ----
 	var hud_ids: Array[String] = []
@@ -211,44 +211,44 @@ func _run_test() -> void:
 	assert(exhaust_rect.position.x > hand_rect.end.x, "消耗牌堆应移出手牌区、落在右侧")
 	assert(exhaust_rect.end.x >= VIEWPORT.x - 24.0, "消耗牌堆应贴右边")
 	assert(exhaust_rect.end.x <= VIEWPORT.x, "消耗牌堆不该越出屏幕")
-	# 不能和同一角的回合结束按钮 / 奥义圆圈相撞
+	# 不能和同一角的回合结束按钮 / 秘技圆圈相撞
 	var end_turn := settings.find_hud_slot("EndTurnButton")
 	var end_turn_rect := Rect2(end_turn.position, end_turn.size)
 	assert(not exhaust_rect.intersects(end_turn_rect), "消耗牌堆不该压住回合结束按钮")
 	var ultimate_for_pile := settings.find_hud_slot("UltimateButton")
 	assert(not exhaust_rect.intersects(Rect2(ultimate_for_pile.position, ultimate_for_pile.size)),
-		"消耗牌堆不该压住奥义圆圈")
+		"消耗牌堆不该压住秘技圆圈")
 
-	# 能量在左下角、奥义在右下角：都在手牌区**内侧**、紧贴手牌块，且关于屏幕中线对称
+	# 能量在左下角、秘技在右下角：都在手牌区**内侧**、紧贴手牌块，且关于屏幕中线对称
 	var energy := settings.find_hud_slot("EnergyButton")
 	var ultimate := settings.find_hud_slot("UltimateButton")
 	var energy_rect := Rect2(energy.position, energy.size)
 	var ultimate_rect := Rect2(ultimate.position, ultimate.size)
 	assert(hand_rect.encloses(energy_rect), "能量圆圈应在手牌区内（左下角）")
-	assert(hand_rect.encloses(ultimate_rect), "奥义圆圈应在手牌区内（右下角）")
-	assert(energy.size == ultimate.size, "能量与奥义应同尺寸（都是小圆圈）")
+	assert(hand_rect.encloses(ultimate_rect), "秘技圆圈应在手牌区内（右下角）")
+	assert(energy.size == ultimate.size, "能量与秘技应同尺寸（都是小圆圈）")
 	assert(energy.size.x == energy.size.y, "能量图标应是正方形画布上的圆")
 	assert(energy.size == Vector2(118, 118), "能量圆圈应放大到 118×118")
 	assert(not energy_rect.intersects(ultimate_rect))
 	for slot_rect in [energy_rect, ultimate_rect]:
 		for index in hand_positions.size():
 			assert(not slot_rect.intersects(Rect2(hand_positions[index], settings.hand_slot_size)),
-				"手牌不该盖住能量 / 奥义圆圈")
+				"手牌不该盖住能量 / 秘技圆圈")
 	# 两个圆圈都靠向中间：与手牌块两端的间距要小且相等
 	var first_slot := Rect2(hand_positions[0], settings.hand_slot_size)
 	var last_slot := Rect2(hand_positions[hand_positions.size() - 1], settings.hand_slot_size)
 	var left_gap := first_slot.position.x - energy_rect.end.x
 	var right_gap := ultimate_rect.position.x - last_slot.end.x
 	assert(left_gap > 0.0 and left_gap <= 32.0, "能量圆圈应紧贴手牌块左端（实际间距 %.1f）" % left_gap)
-	assert(right_gap > 0.0 and right_gap <= 32.0, "奥义圆圈应紧贴手牌块右端（实际间距 %.1f）" % right_gap)
+	assert(right_gap > 0.0 and right_gap <= 32.0, "秘技圆圈应紧贴手牌块右端（实际间距 %.1f）" % right_gap)
 	assert(is_equal_approx(left_gap, right_gap), "两侧间距应相等，两个圆圈对称")
 	var energy_center := energy_rect.position.x + energy_rect.size.x / 2.0
 	var ultimate_center := ultimate_rect.position.x + ultimate_rect.size.x / 2.0
 	assert(is_equal_approx(VIEWPORT.x / 2.0 - energy_center, ultimate_center - VIEWPORT.x / 2.0),
-		"能量与奥义应关于屏幕中线对称")
-	# 奥义圆圈的贴图来自角色（`role_icon`），占位阶段不做禁用观感——否则图案会被压暗看不清
+		"能量与秘技应关于屏幕中线对称")
+	# 秘技圆圈的贴图来自角色（`role_icon`），占位阶段不做禁用观感——否则图案会被压暗看不清
 	assert(energy.role_icon == HudSlotDefinition.RoleIcon.ENERGY, "能量圆圈应显示角色的能量图案")
-	assert(ultimate.role_icon == HudSlotDefinition.RoleIcon.ULTIMATE, "奥义圆圈应显示角色的奥义图案")
+	assert(ultimate.role_icon == HudSlotDefinition.RoleIcon.ULTIMATE, "秘技圆圈应显示角色的秘技图案")
 	assert(not energy.dimmed and not ultimate.dimmed, "占位阶段不该把图案压暗")
 	assert(settings.hud_icon_hover_modulate.v > 1.0, "悬停应更亮（单态贴图靠明暗表态）")
 	assert(settings.hud_icon_pressed_modulate.v < 1.0, "按下应更暗")
@@ -257,7 +257,7 @@ func _run_test() -> void:
 	assert(end_turn_rect.position.x > hand_rect.end.x - 40.0, "回合结束应在右侧")
 	assert(end_turn_rect.position.y > VIEWPORT.y / 2.0, "回合结束应在屏幕下半部")
 	assert(end_turn_rect.end.x <= VIEWPORT.x - 16.0, "回合结束不该贴屏幕右边")
-	assert(not end_turn_rect.intersects(ultimate_rect), "回合结束不该覆盖奥义圆圈")
+	assert(not end_turn_rect.intersects(ultimate_rect), "回合结束不该覆盖秘技圆圈")
 	assert(end_turn_rect.end.y <= exhaust_rect.position.y, "回合结束应完全在消耗牌堆上方")
 	# 还要让开消耗牌堆**上方那行短标签**，否则标签会被按钮压住
 	assert(end_turn_rect.end.y <= exhaust_pile.position.y + exhaust_pile.caption_rect.position.y,
@@ -295,12 +295,13 @@ func _run_test() -> void:
 		assert((area as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE,
 			"%s 是纯显示区域，不该吃鼠标" % area.name)
 
-	# 绘制顺序：背景 → 地面 → 战场 → HUD → 瞄准层 → 提取炁图标层
+	# 绘制顺序：背景 → 地面 → 战场 → 环境特效 → HUD → 瞄准层 → 提取炁图标层
 	var order: Array[String] = []
 	for child in screen.get_children():
 		order.append(child.name)
 	assert(order == [
-		"Background", "Ground", "Battlefield", "HUD", "AimLayer", "ExtractedEnergyLayer",
+		"Background", "Ground", "Battlefield", "EnvironmentOverlay", "Snowfall",
+		"HUD", "AimLayer", "ExtractedEnergyLayer",
 		"DiscardLayer",
 	],
 		"绘制顺序不对：%s" % [order])
@@ -410,7 +411,7 @@ func _run_test() -> void:
 					"%s 没有角色图案时应回落到占位圆圈" % definition.slot_id)
 		assert(not _rect_of(button).intersects(CENTER_FIELD),
 			"%s 落在了中央战场" % definition.slot_id)
-		# 「只做布局」：除了设置按钮复用 ESC 菜单、能量 / 奥义接明暗表态，
+		# 「只做布局」：除了设置按钮复用 ESC 菜单、能量 / 秘技接明暗表态，
 		# 其余按钮都没有接任何逻辑
 		var handlers := button.pressed.get_connections()
 		if definition.opens_esc_menu:
@@ -424,7 +425,7 @@ func _run_test() -> void:
 			assert(button.gui_input.get_connections().size() == 1,
 				"能量圆圈应连着提取 / 放回的手势处理")
 		elif definition.slot_id == "UltimateButton":
-			assert(handlers.size() == 1, "奥义圆圈应连接角色奥义")
+			assert(handlers.size() == 1, "秘技圆圈应连接角色秘技")
 		elif definition.slot_id == "EnemyHealthBarButton":
 			assert(handlers.size() == 1, "血条按钮应连接显示切换")
 			assert(button.toggle_mode, "血条按钮应能保持开关状态")
@@ -776,28 +777,49 @@ func _run_test() -> void:
 	var yunlan := role_settings.roles[0]
 	assert(yunlan.role_id == "yunlan")
 	assert(yunlan.ingame_texture != null)
-	# 还没传入角色时，能量 / 奥义显示配置里的占位圆圈
+	# 还没传入角色时，能量 / 秘技显示配置里的占位圆圈
 	var energy_button := screen.get_node_or_null("HUD/HandArea/EnergyButton") as TextureButton
 	var ultimate_button := screen.get_node_or_null("HUD/HandArea/UltimateButton") as TextureButton
 	assert(energy_button != null and ultimate_button != null)
 	# 还没传入角色时，用配置里的暂定图案（角色的 `energy_texture` / `ultimate_texture`）
 	assert(settings.character_energy_texture != null and settings.character_ultimate_texture != null,
-		"配置里应有能量 / 奥义图案的暂定值")
+		"配置里应有能量 / 秘技图案的暂定值")
 	assert(energy_button.texture_normal == settings.character_energy_texture,
 		"没有角色时能量应显示配置里的暂定能量图案")
 	assert(ultimate_button.texture_normal == settings.character_ultimate_texture,
-		"没有角色时奥义应显示配置里的暂定奥义图案")
+		"没有角色时秘技应显示配置里的暂定秘技图案")
 
 	screen.show_role(yunlan)
 	assert(player.texture == yunlan.ingame_texture)
 	assert(is_equal_approx(player.global_position.y + player.size.y, settings.character_foot.y),
 		"换角色后仍应脚底贴地")
-	# 能量 / 奥义换成**该角色自己的图案**（见 05_ui_hud.md 的「战斗场景约定」）
-	assert(yunlan.energy_texture != null and yunlan.ultimate_texture != null)
+	# 能量 / 秘技换成**该角色自己的图案**（见 05_ui_hud.md 的「战斗场景约定」）
+	var yunlan_ultimate := yunlan.ultimate_for("yunlan_ultimate")
+	assert(yunlan.energy_texture != null and yunlan_ultimate.ultimate_texture != null)
 	assert(energy_button.texture_normal == yunlan.energy_texture, "能量圆圈应显示角色的能量图案")
-	assert(ultimate_button.texture_normal == yunlan.ultimate_texture, "奥义圆圈应显示角色的奥义图案")
+	assert(ultimate_button.texture_normal == yunlan_ultimate.ultimate_texture,
+		"秘技圆圈应显示角色的秘技图案")
+	var run_session := root.get_node_or_null("RunSession") as GameSession
+	assert(run_session != null and run_session.has_method("select_ultimate"),
+		"RunSession 应支持记住每个角色选择的秘技")
+	var alternate_ultimate := UltimateDefinition.new()
+	alternate_ultimate.ultimate_id = "in_game_smoke_ultimate"
+	alternate_ultimate.ultimate_name = "局内测试秘技"
+	alternate_ultimate.ultimate_texture = load("res://assets/textures/roles/yunlan_energy.png")
+	alternate_ultimate.ultimate_description = "测试局内说明。"
+	alternate_ultimate.unlock_description = "测试解封条件"
+	yunlan.ultimates.append(alternate_ultimate)
+	assert(run_session.select_ultimate(yunlan, alternate_ultimate.ultimate_id))
+	screen.show_role(yunlan)
+	assert(ultimate_button.texture_normal == alternate_ultimate.ultimate_texture,
+		"局内秘技图标应与角色当前选择一致")
+	assert(ultimate_button.tooltip_text.contains("解封条件：测试解封条件"),
+		"局内秘技悬浮说明应包含独立的解封条件行")
+	yunlan.ultimates.erase(alternate_ultimate)
+	assert(run_session.select_ultimate(yunlan, "yunlan_ultimate"))
+	screen.show_role(yunlan)
 	for icon_button in [energy_button, ultimate_button]:
-		assert(icon_button is SmartButton, "能量 / 奥义圆圈应改成单贴图 SmartButton")
+		assert(icon_button is SmartButton, "能量 / 秘技圆圈应改成单贴图 SmartButton")
 		assert(icon_button.texture_hover == null and icon_button.texture_pressed == null,
 			"角色图案只设普通态贴图，悬停 / 按下由 SmartButton 表态")
 		assert(not icon_button.disabled, "占位阶段不该禁用")
@@ -807,14 +829,14 @@ func _run_test() -> void:
 	assert(energy_button.texture_normal == settings.character_energy_texture,
 		"角色没有能量图案时应回落暂定图案")
 	assert(ultimate_button.texture_normal == settings.character_ultimate_texture,
-		"角色没有奥义图案时应回落暂定图案")
+		"角色没有秘技图案时应回落暂定图案")
 
 	screen.show_role(null)
 	assert(player.texture == null, "传入 null 时角色区域应留空")
 	assert(energy_button.texture_normal == settings.character_energy_texture,
 		"角色清空后能量应回落暂定图案")
 	assert(ultimate_button.texture_normal == settings.character_ultimate_texture,
-		"角色清空后奥义应回落暂定图案")
+		"角色清空后秘技应回落暂定图案")
 	screen.show_role(yunlan)
 	assert(player.texture == yunlan.ingame_texture)
 	assert(energy_button.texture_normal == yunlan.energy_texture)
@@ -1083,7 +1105,7 @@ func _click_energy(button: TextureButton, mouse_button: int = MOUSE_BUTTON_LEFT)
 	button.gui_input.emit(release)
 
 
-## 手牌区里的第一张卡面（`HandArea` 里还混着能量 / 奥义 / 回合结束按钮）。
+## 手牌区里的第一张卡面（`HandArea` 里还混着能量 / 秘技 / 回合结束按钮）。
 func _first_hand_card(hand_node: Node) -> CardView:
 	for child in hand_node.get_children():
 		if child.name.begins_with("HandCard"):

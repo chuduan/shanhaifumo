@@ -56,7 +56,7 @@
 | `BATTLE-5` | 能量数字接角色的 `starting_energy` / `energy_per_turn` | `P1` | **已完成（决策 #51）**：圆圈下方数字 = `Battle.energy` | [`bible/03_rules.md`](bible/03_rules.md)、[`bible/14_roles.md`](bible/14_roles.md) |
 | `BATTLE-6` | **污染值**接真实状态 | `P1` | **已完成（决策 #76）**：`Battle` 维护当前污染值 / 上限，敌人伤害会增加污染值并触发失败；显示读取角色数值上限 | [`bible/03_rules.md`](bible/03_rules.md) |
 | `BATTLE-7` | 敌人接 `EnemyBehavior`（意图、行动） | `P1` | **战斗逻辑已完成（决策 #76）**：敌人数据资源与意图行为已接入；贴图仍是占位剪影，见第 8 节 | [`bible/10_enemy.md`](bible/10_enemy.md) |
-| `BATTLE-8` | 奥义的**禁用态** | `P2` `❓` | 占位阶段刻意不做禁用观感（否则图案被压暗）；等奥义规则定了再接 `dimmed` | [`bible/05_ui_hud.md`](bible/05_ui_hud.md)、[`bible/03_rules.md`](bible/03_rules.md) |
+| `BATTLE-8` | 秘技的**禁用态** | `P2` `❓` | 占位阶段刻意不做禁用观感（否则图案被压暗）；等秘技规则定了再接 `dimmed` | [`bible/05_ui_hud.md`](bible/05_ui_hud.md)、[`bible/03_rules.md`](bible/03_rules.md) |
 | `BATTLE-9` | **角色 / 关卡 / 阶段在选择界面 → 局内的传递** | `P1` | **已完成（决策 #76 + 2026-11-17 阶段 6）**：选中角色与遭遇阵容由 `RunSession` 传入；背景与地面按 `level{关卡号}_{阶段号}` 取图，缺图回退默认 | [`bible/13_outer_flow.md`](bible/13_outer_flow.md) |
 | `BATTLE-10` | 中央战场的**特效与伤害数字** | `P2` | 区域是空的（这是设计意图，但目前连占位实现都没有） | [`bible/05_ui_hud.md`](bible/05_ui_hud.md) |
 
@@ -77,7 +77,7 @@
 
 | 编号 | 事项 | 优先级 | 现状 / 缺什么 | 权威 |
 |---|---|---|---|---|
-| `ROLE-1` | 云岚的**奥义效果** | `P2` `❓` | 草案里仍写「待定」；奥义圆圈现在只是显示图案 | [`bible/14_roles.md`](bible/14_roles.md) |
+| `ROLE-1` | 云岚的**秘技效果** | `P2` `❓` | 草案里仍写「待定」；秘技圆圈现在只是显示图案 | [`bible/14_roles.md`](bible/14_roles.md) |
 | `ROLE-2` | 云岚的**起始牌组** | `P2` `❓` | 见 `CARD-3` | [`bible/14_roles.md`](bible/14_roles.md) |
 | `ROLE-3` | **能量怎么花、有没有上限** | `P2` `❓` | 能量上限未定；进度换炁已实现（扣阈值、余数保留） | [`bible/03_rules.md`](bible/03_rules.md) |
 | `ROLE-4` | 角色 2–4 仍是**占位** | `P2` | `role_1`…`role_3` 文案与贴图全空，界面按预期不显示内容 | [`bible/14_roles.md`](bible/14_roles.md) |
@@ -104,7 +104,7 @@
 | `LEVEL-4` | 关卡按钮补**全局关卡编号**字段 | `P2` | 现在有两套编号（地图内从 0 开始 vs 全局 0–6），是已知的坑 | [`bible/12_levels.md`](bible/12_levels.md) |
 | `LEVEL-5` | 中途退出是否保留阶段进度 / 跨会话保存 | `P2` `❓` | 完全没有进度系统 | [`bible/12_levels.md`](bible/12_levels.md) |
 | `FLOW-1` | 地图界面没有「**返回主界面**」控件 | `P2` | 现在只能靠 ESC 菜单的「返回主菜单」绕过去 | [`bible/05_ui_hud.md`](bible/05_ui_hud.md) |
-| `FLOW-2` | 角色选择界面的「奥义」按钮目标为空 | `P2` | 点击只输出警告（奥义效果见 `ROLE-1`） | [`bible/13_outer_flow.md`](bible/13_outer_flow.md) |
+| `FLOW-2` | 角色选择界面的「秘技」按钮目标为空 | `P2` | 点击只输出警告（秘技效果见 `ROLE-1`） | [`bible/13_outer_flow.md`](bible/13_outer_flow.md) |
 
 ## 7. 还是骨架、没写内容的模块
 
@@ -143,7 +143,7 @@
 | `TECH-3` | 关卡有**两套编号**（地图内从 0 开始 vs 全局 0–6） | 加关卡时两套表都要改，容易漏 | 见 `LEVEL-4` |
 | `TECH-4` | `pollution_max_text` 是**字符串** | 只能用于角色选择界面的显示，不能参与战斗计算 | **已解决（决策 #76）**：新增数值字段 `RoleDefinition.pollution_max`；保留文案字段供界面显示 |
 | `TECH-5` | 手牌很多时 `hand_slot_gap` 会自动**变负**（卡牌重叠） | 视觉上是"重叠"而非"缩小" | 是否允许、叠多少未定（`LOOP-5` 一起定） |
-| `TECH-6` | 角色选择界面的奥义按钮显示**白底方图**，战斗场景已用圆形遮罩裁圆 | 两处风格不一致 | 统一与否待定；遮罩是 `assets/shaders/circular_mask.gdshader`，复用即可 |
+| `TECH-6` | 角色选择界面的秘技按钮显示**白底方图**，战斗场景已用圆形遮罩裁圆 | 两处风格不一致 | 统一与否待定；遮罩是 `assets/shaders/circular_mask.gdshader`，复用即可 |
 | `TECH-7` | `enemies/` 下的敌人文件**不许写数值** | 与"放进去就能用"的交付期待有张力 | 数值只能进 `data/`（决策 #38 已解释） |
 
 ## 10. 需要项目所有者拍板的问题（汇总）

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+[ext_resource type="Resource" path="res://data/cards/yinian_folian.tres" id="god"]
+[ext_resource type="Resource" path="res://data/cards/yinian_molian.tres" id="demon"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 11
+amount = 5
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 5
+amount = 5
+[resource]
+script = ExtResource("1_card")
+card_id = "xinlian"
+role_id = "yinian"
+display_name = "心莲净世"
+description = "对所有目标造成5点伤害，并获得5点护盾。"
+description_short = "基础：对所有目标造成5点伤害，并获得5点护盾。\n神：佛莲净世：造成目标梵音层数50%的伤害，并施加其层数10%的梵音。\n魔：魔莲净世：造成目标灼烧层数50%的伤害，并施加其层数10%的灼烧。"
+description_yang = "佛莲净世：造成目标梵音层数50%的伤害，并施加其层数10%的梵音。"
+description_yin = "魔莲净世：造成目标灼烧层数50%的伤害，并施加其层数10%的灼烧。"
+divine_evolution = ExtResource("god")
+demon_evolution = ExtResource("demon")
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
+target = 0

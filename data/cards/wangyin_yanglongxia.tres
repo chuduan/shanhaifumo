@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 37
+amount = 1
+status_id = "yanglongxia"
+
+[resource]
+script = ExtResource("1_card")
+card_id = "yanglongxia"
+role_id = "wangyinshaonian"
+display_name = "养龙虾·手搓一切"
+description = "获得1层养龙虾：接下来1张牌免费打出；期间一键三连锁死20耗能档。"
+description_short = "获得1层养龙虾：接下来1张牌免费打出；期间一键三连锁死20耗能档。"
+battery_cost = 0
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+target = 0

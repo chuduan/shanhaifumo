@@ -11,7 +11,7 @@
 | [`states.md`](states.md) | 状态的效果与悬浮简介：`**状态名**X，正面/负面/特殊：效果` + `简介` | 「状态设定」列表末尾 | [`02_entities.md`](../bible/02_entities.md)、`data/in_game_settings.tres` 的状态图标 |
 | [`enemies.md`](enemies.md) | 怪物本体数值（生命值）+ 行为数值（意图、条件分支、意图序列） | 「怪物条目」与「行为条目」下对应怪物的三级小节 | [`10_enemy.md`](../bible/10_enemy.md)、`enemies/*.gd`、`data/enemies/*.tres` |
 | [`cards.md`](cards.md) | 一张牌一块：归属、效果、注能、贴图要求、待定 | 「卡牌条目」末尾 | [`09_cards.md`](../bible/09_cards.md)、`data/cards/*.tres` |
-| [`roles.md`](roles.md) | 可玩角色的字段：污染值上限、抽牌数、奥义、简介、能力、能量 | 「角色条目」末尾 | [`14_roles.md`](../bible/14_roles.md)、`data/roles/*.tres` |
+| [`roles.md`](roles.md) | 可玩角色的字段：污染值上限、抽牌数、秘技、简介、能力、能量 | 「角色条目」末尾 | [`14_roles.md`](../bible/14_roles.md)、`data/roles/*.tres` |
 | [`levels.md`](levels.md) | 每关每阶段放什么：`levelX-Y:内容;`，多个内容用分号 | 直接改对应的那一行 | [`12_levels.md`](../bible/12_levels.md) |
 | [`events/<event_id>.md`](events/lushu.md) | **一个奇遇一个文件**：事件文本、选择流程、选项效果、结算口径 | 新建文件，不写进别人的文件 | [`15_event_ui.md`](../bible/15_event_ui.md) |
 
@@ -25,7 +25,7 @@
 | 状态 | 一行 `- **状态名**X，正面/负面/特殊：效果。`，下一行缩进写 `- 简介：…`；与层数无关的固定值照 `states.md` 现有约定 | `states.md` 列表末尾 |
 | 敌人 | 先在「怪物条目」加 `- 名称（\`enemy_id\`）、生命值 X`；再在「行为条目」下新建 `### 名称（\`enemy_id\`，定位）` 小节，逐条列行为（行为名 / `intent_name` / 该行为全部数值 / 意图序列） | `enemies.md` 的两个小节 |
 | 卡牌 | 一个 `### 卡名（\`card_id\`）` 块，按「条目模板」填归属、效果、贴图、待定 | `cards.md`「卡牌条目」末尾 |
-| 角色 | 一个 `### 角色名（\`role_id\`）` 块，按「条目模板」填污染值、抽牌数、奥义、简介、能力、能量 | `roles.md`「角色条目」末尾 |
+| 角色 | 一个 `### 角色名（\`role_id\`）` 块，按「条目模板」填污染值、抽牌数、秘技、简介、能力、能量 | `roles.md`「角色条目」末尾 |
 | 关卡 | 直接改 `levelX-Y:内容;` 那一行（空的保持 `levelX-Y: ;`） | `levels.md` 代码块 |
 | 奇遇 | **新建** `events/<event_id>.md`（事件文本 / 选择流程 / 分支选项 / 结算口径），不要写进别的奇遇文件 | `events/` 目录 |
 

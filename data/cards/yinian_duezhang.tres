@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 0
+amount = 10
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 54
+amount = 10
+status_id = "fanin"
+[resource]
+script = ExtResource("1_card")
+card_id = "duezhang"
+role_id = "yinian"
+display_name = "渡厄掌"
+description = "渡厄掌：造成10点伤害并施加梵音（已造成伤害的10%）。"
+description_short = "渡厄掌：造成10点伤害并施加梵音（已造成伤害的10%）。"
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
+target = 1

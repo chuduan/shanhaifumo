@@ -37,7 +37,7 @@ class_name HudSlotDefinition
 @export var caption_color: Color = Color("#2F2B26")
 
 @export_group("状态")
-## 占位阶段用来表示"还不能用"（例如奥义未满足条件）：变暗且不吃点击。
+## 占位阶段用来表示"还不能用"（例如秘技未满足条件）：变暗且不吃点击。
 @export var dimmed: bool = false
 ## 点击时打开已有的 ESC 菜单（设置按钮复用，不新造暂停系统）。
 @export var opens_esc_menu: bool = false

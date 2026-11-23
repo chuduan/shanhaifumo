@@ -15,6 +15,7 @@ class_name CardView
 var _frame: TextureRect
 var _glyph: Label
 var _title: Label
+var _battery_cost_label: Label
 var _description: RichTextLabel
 
 
@@ -39,6 +40,7 @@ func show_card(card: CardDefinition, frame_texture: Texture2D = null,
 		_build()
 	_frame.texture = frame_texture if frame_texture != null else card_settings.default_frame_texture
 	_title.text = card.display_name if card != null else ""
+	_apply_title_layout(card)
 	var text := description
 	if text.is_empty() and card != null:
 		text = card.description
@@ -46,6 +48,7 @@ func show_card(card: CardDefinition, frame_texture: Texture2D = null,
 	var glyph_text := card.element_label() if card != null else ""
 	_glyph.text = glyph_text
 	_glyph.visible = not glyph_text.is_empty()
+	_refresh_battery_cost(card)
 
 
 ## 只换描述文字（手牌里的卡在提取能量后按新的阴阳路刷新，见决策 #137）。
@@ -132,3 +135,58 @@ func _set_description_text(text: String) -> void:
 			continue
 		bbcode = bbcode.replace(term, "[b]%s[/b]" % term)
 	_description.text = bbcode
+
+## 网瘾卡：把耗电数字显示在卡面左上角的圆圈里。
+func _refresh_battery_cost(card: CardDefinition) -> void:
+	var cost := 0
+	if card != null:
+		var raw_cost = card.get("battery_cost")
+		cost = int(raw_cost) if raw_cost != null else 0
+	if _battery_cost_label == null:
+		_battery_cost_label = Label.new()
+		_battery_cost_label.name = "BatteryCost"
+		_battery_cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_battery_cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_battery_cost_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_battery_cost_label)
+	_battery_cost_label.position = card_settings.battery_cost_rect.position
+	_battery_cost_label.size = card_settings.battery_cost_rect.size
+	_battery_cost_label.add_theme_font_size_override("font_size",
+		card_settings.battery_cost_font_size)
+	_battery_cost_label.add_theme_color_override("font_color",
+		card_settings.battery_cost_color)
+	_battery_cost_label.text = str(cost) if cost > 0 else ""
+	_battery_cost_label.visible = cost > 0
+
+## 由战斗侧刷新当前实际耗电（养龙虾=0、省电模式=减半）。
+func set_battery_cost(cost: int) -> void:
+	if _battery_cost_label == null:
+		_refresh_battery_cost(null)
+	_battery_cost_label.text = str(cost)
+	_battery_cost_label.visible = true
+
+## 标题按角色让位，并在超宽时逐级缩小字号。
+func _apply_title_layout(card: CardDefinition) -> void:
+	if card_settings == null or _title == null:
+		return
+	var rect: Rect2 = card_settings.title_rect
+	if card != null and card_settings.role_title_rects.has(card.role_id):
+		rect = card_settings.role_title_rects[card.role_id]
+	_title.position = rect.position
+	_title.size = rect.size
+	var font := card_settings.title_font_size
+	var minimum := card_settings.title_min_font_size
+	var available := rect.size.x - 8.0
+	var measured := _measure_title(font)
+	while measured > available and font > minimum:
+		font -= 1
+		measured = _measure_title(font)
+	_title.add_theme_font_size_override("font_size", font)
+
+
+func _measure_title(font_size: int) -> float:
+	var theme_font := _title.get_theme_font("font")
+	if theme_font == null:
+		theme_font = ThemeDB.fallback_font
+	return theme_font.get_string_size(_title.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		font_size).x

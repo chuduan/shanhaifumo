@@ -14,6 +14,8 @@ class_name CombatRules
 @export var event_burn_damage_per_layer: int = 1
 @export var event_burn_decay_per_turn: int = 1
 @export var event_opening_attack_damage_multiplier: float = 2.0
+## 能量枯竭归零后，每打出一张非被动卡受到的最大污染值百分比伤害。
+@export_range(0, 100, 1) var energy_depletion_overplay_damage_percent: int = 5
 
 @export_group("风压：山挥")
 ## 玩家攻击伤害的降低百分比，下标即风压档位（0 微风 / 1 劲风 / 2 狂风）。

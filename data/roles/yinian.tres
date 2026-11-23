@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="RoleDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/role_definition.gd" id="1_role_definition"]
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="2_card_definition"]
+
+[ext_resource type="Resource" path="res://data/cards/yinian_jinzhongzhao.tres" id="pc_0"]
+[ext_resource type="Resource" path="res://data/cards/yinian_shouxin.tres" id="pc_1"]
+[ext_resource type="Resource" path="res://data/cards/yinian_faxiang.tres" id="pc_2"]
+[ext_resource type="Resource" path="res://data/cards/yinian_bengshan.tres" id="pc_3"]
+[ext_resource type="Resource" path="res://data/cards/yinian_xinlian.tres" id="pc_4"]
+[ext_resource type="Resource" path="res://data/cards/yinian_xianshi.tres" id="pc_5"]
+[ext_resource type="Resource" path="res://data/cards/yinian_baoyuan.tres" id="pc_6"]
+[ext_resource type="Resource" path="res://data/cards/yinian_pishan.tres" id="pc_7"]
+[ext_resource type="Resource" path="res://data/cards/yinian_chanjing.tres" id="pc_8"]
+[ext_resource type="Resource" path="res://data/cards/yinian_chanxin.tres" id="pc_9"]
+[ext_resource type="Resource" path="res://data/cards/yinian_passive_luocha.tres" id="pc_10"]
+[ext_resource type="Resource" path="res://data/cards/yinian_passive_fati.tres" id="pc_11"]
+
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_poster.png" id="poster"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_cut.png" id="silhouette"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_ingame.png" id="ingame"]
+[ext_resource type="Texture2D" path="res://assets/textures/cards/yinian_cardframe_default.png" id="card_frame"]
+
+[ext_resource type="Script" path="res://scripts/ultimate_definition.gd" id="ult_script"]
+[ext_resource type="Resource" path="res://data/ultimates/yinian_luocha.tres" id="ult_luocha"]
+[ext_resource type="Resource" path="res://data/ultimates/yinian_jiushi.tres" id="ult_jiushi"]
+
+[resource]
+script = ExtResource("1_role_definition")
+role_id = "yinian"
+max_cards_per_turn = 3
+pollution_max_text = "100"
+pollution_max = 100
+draw_count = 4
+poster_texture = ExtResource("poster")
+silhouette_texture = ExtResource("silhouette")
+ingame_texture = ExtResource("ingame")
+card_frame_textures = { "default": ExtResource("card_frame") }
+display_name = "一念"
+required_active_card_count = 10
+fixed_active_cards = true
+card_pool = Array[ExtResource("2_card_definition")]([ExtResource("pc_0"), ExtResource("pc_1"), ExtResource("pc_2"), ExtResource("pc_3"), ExtResource("pc_4"), ExtResource("pc_5"), ExtResource("pc_6"), ExtResource("pc_7"), ExtResource("pc_8"), ExtResource("pc_9"), ExtResource("pc_10"), ExtResource("pc_11")])
+ultimates = Array[ExtResource("ult_script")]([ExtResource("ult_luocha"), ExtResource("ult_jiushi")])

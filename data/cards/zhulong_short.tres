@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "zhulong_short"
+role_id = "wangyinshaonian"
+display_name = "限时快充·烛龙短接"
+description = "本回合电量增加30，最多30，优先消耗并在回合结束时清空。"
+battery_cost = 0
+cooldown_rounds = 1
+target = 0
+role_action_id = "wangyin_zhulong_short"
+role_action_values = PackedInt32Array(30)

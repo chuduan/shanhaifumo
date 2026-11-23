@@ -95,8 +95,10 @@ foreach ($name in $names) {
     $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
     # 输出直接落文件，避免管道阻塞；进程独立，互不影响。
+    # Start-Process joins array values with spaces; quote project paths so workspaces
+    # such as `Program Files` are passed to Godot as one argument.
     $process = Start-Process -FilePath $GodotPath `
-        -ArgumentList @('--headless', '--path', $repoRoot, '--script', $scriptPath) `
+        -ArgumentList @('--headless', '--path', ('"' + $repoRoot + '"'), '--script', $scriptPath) `
         -WorkingDirectory $repoRoot `
         -RedirectStandardOutput $outFile `
         -RedirectStandardError $errFile `

@@ -22,6 +22,12 @@ class_name CardSettings
 @export_group("名称")
 ## 名称区（卡面内坐标）。文字在其中横向与纵向都居中。
 @export var title_rect: Rect2 = Rect2(4, 0, 212, 34)
+## 按角色覆盖标题框（网瘾卡左上角有耗电圆圈，标题需要让位）。
+@export var role_title_rects: Dictionary[String, Rect2] = {
+	"wangyinshaonian": Rect2(46, 2, 164, 30),
+}
+## 标题过长时允许缩到的最小字号。
+@export var title_min_font_size: int = 14
 ## 名称字号。
 @export var title_font_size: int = 24
 ## 名称文字色。默认墨色，画在宣纸底的卡面上。
@@ -48,6 +54,10 @@ class_name CardSettings
 ## 卡上没有五行标记时整层不显示。
 @export var element_glyph_rect: Rect2 = Rect2(0, 70, 220, 180)
 ## 五行大字的字号。
+## 网瘾卡：左上角圆圈内的耗电数字。
+@export var battery_cost_rect: Rect2 = Rect2(13, 11, 26, 26)
+@export var battery_cost_font_size: int = 15
+@export var battery_cost_color: Color = Color("#2F2B26")
 @export var element_glyph_font_size: int = 120
 ## 五行大字的颜色，**透明度写在颜色里**（默认墨色 alpha 0.15，只做标识、不抢名称与描述）。
 @export var element_glyph_color: Color = Color(0.184314, 0.168627, 0.14902, 0.15)

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="RoleDefinition" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/role_definition.gd" id="1_role_definition"]
+[ext_resource type="Script" path="res://scripts/deck_definition.gd" id="2_deck_definition"]
+
+[ext_resource type="Resource" path="res://data/decks/wangyin_a.tres" id="deck_a"]
+[ext_resource type="Resource" path="res://data/decks/wangyin_b.tres" id="deck_b"]
+[ext_resource type="Resource" path="res://data/decks/wangyin_c.tres" id="deck_c"]
+
+[ext_resource type="Texture2D" path="res://assets/textures/roles/wangyin_poster.png" id="poster"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/wangyin_cut.png" id="silhouette"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/wangyin_ingame.png" id="ingame"]
+[ext_resource type="Texture2D" path="res://assets/textures/cards/wangyin_cardframe_default.png" id="card_frame"]
+
+[resource]
+script = ExtResource("1_role_definition")
+role_id = "wangyinshaonian"
+poster_texture = ExtResource("poster")
+silhouette_texture = ExtResource("silhouette")
+ingame_texture = ExtResource("ingame")
+card_frame_textures = { "default": ExtResource("card_frame") }
+display_name = "网瘾少年"
+pollution_max_text = "100"
+pollution_max = 100
+draw_count = 5
+energy_name = "电量"
+starting_energy = 60
+energy_max = 100
+energy_per_turn = 20
+secondary_energy_name = "回合电量"
+secondary_energy_max = 30
+secondary_energy_per_turn = 20
+required_active_card_count = 12
+max_cards_per_turn = 0
+deck_options = Array[ExtResource("2_deck_definition")]([ExtResource("deck_a"), ExtResource("deck_b"), ExtResource("deck_c")])

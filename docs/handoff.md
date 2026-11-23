@@ -36,7 +36,7 @@ godot --path <仓库根目录> --headless --script res://tests/encounter_integra
 | `enemies/` | **敌人行为脚本**：一个敌人一个 `.gd`，文件名即 `enemy_id`；战斗数值另放同名 `data/enemies/<enemy_id>.tres` |
 | `data/` | **可调数值与外观**（`.tres`），包括 `data/enemies/` 敌人战斗数据与 `combat_rules.tres` 战斗规则 |
 | `assets/textures/` | 贴图，按用途分子目录：`mainmenu/`、`map/`、`ui_hud/`（含战斗 HUD 占位图标）、`battle/`（每关每阶段一张地面）、`roles/`、`levels/`、`enemies/`、`state/`（状态 / 意图图标）、`cards/`（里面再按角色分子目录） |
-| `assets/shaders/` | 着色器；目前只有 `circular_mask.gdshader`（把方形图案裁成圆形，战斗场景的能量 / 奥义用） |
+| `assets/shaders/` | 着色器；目前只有 `circular_mask.gdshader`（把方形图案裁成圆形，战斗场景的能量 / 秘技用） |
 | `docs/bible/` | **设计权威**：分模块 + `_index.md`（入口）+ `99_decisions.md`（main 的决策记录）+ `98_branch_decisions.md`（**分支**决策记录，合并时并进 99） |
 | `docs/prompt/` | 协作流程提示：[`update_bible.md`](prompt/update_bible.md)（改完功能后怎么同步 Bible） |
 | `docs/Priority_Backlog.md` | **未完成事项总表**：优先级、现状、卡在哪个未定问题上。**动手前先看它** |
@@ -168,7 +168,7 @@ git diff --cached --name-only   # 已暂存
 | `data/role_select_settings.tres` | `role_select` | **所有读角色 / 卡组的测试 → 直接按 §5.6 跑全量** |
 | `scripts/card_view.gd` + `data/card_settings.tres` | `card_view` | `deck_editor`、`in_game` |
 | `scripts/card_pile.gd` / `card_piles.gd` | `card_piles` | `battle`、`discard_phase`、`card_effects` |
-| `scripts/battle.gd` 的**单个功能方法**（如弃牌、某条效果） | `battle` | 对应功能测试：弃牌 → `discard_phase`；卡牌效果 → `card_effects`；奥义 → `ultimate` |
+| `scripts/battle.gd` 的**单个功能方法**（如弃牌、某条效果） | `battle` | 对应功能测试：弃牌 → `discard_phase`；卡牌效果 → `card_effects`；秘技 → `ultimate` |
 | `scripts/battle.gd` 的**阶段机 / 信号 / 公共字段 / 结算顺序 / 胜负 / 牌堆守恒** | 见 §5.6 → **全量 18** | — |
 | `scripts/enemy_behavior.gd` / `enemy_combat_action.gd` / `enemy_combat_definition.gd` | `enemy_combat`、`enemy_library` | `battle`、`encounter_integration`、`enemy_health_bar`、`combat_indicators` |
 | `enemies/<id>.gd`、`data/enemies/<id>.tres` | `enemy_combat`、`enemy_library` | `encounter_integration`、`combat_indicators`（意图图标） |
@@ -291,18 +291,18 @@ assert(session.save_deck_for_role(role, TEST_DECK.thunder_deck(10)))
 | 1 | `main_menu` | 主界面按钮、启动全屏、跳转目标存在 | `menu_settings`、`MapScreen` 路径 |
 | 2 | `map_screen` | 地图界面布局、1920×1080 拉伸、画布 | `map_settings`、`menu_settings` |
 | 3 | `map_switch` | 卷轴开合与地图切换 | `map_settings`、`map_screen.gd` |
-| 4 | `role_select` | 角色切换、云岚内容、奥义提示、占位回落、**卡组未完成时「开始战斗」变灰** | `role_select_settings`、`deck_editor_settings`、`GameSession`、`ClickMask` |
+| 4 | `role_select` | 角色切换、云岚内容、秘技提示、占位回落、**卡组未完成时「开始战斗」变灰** | `role_select_settings`、`deck_editor_settings`、`GameSession`、`ClickMask` |
 | 5 | `in_game` | 战斗场景布局、手牌与两步出牌（拿起 → 释放）、炁提取与瞄准、弃牌界面基础 | `in_game_settings`、`card_view`、`standing_sprite`、`GameSession` |
 | 6 | `enemy_health_bar` | 敌人名称 / 血条显隐、悬浮保持、按钮全体显示、数值同步 | `in_game.gd` 血条部分、`in_game_settings`、`BattleEnemyState` |
 | 7 | `combat_indicators` | 玩家 / 敌人状态图标与分类、意图图标与数值、眩晕覆盖、被动状态图标 | `in_game.gd`、`combat_indicator_definition`、`in_game_settings`、`enemy_combat_action` |
-| 8 | `ultimate` | 奥义按钮接线、每回合一次、临时炁与清除 | `battle.gd`、`role_definition` |
+| 8 | `ultimate` | 秘技按钮接线、每回合一次、临时炁与清除 | `battle.gd`、`role_definition` |
 | 9 | `enemy_library` | 敌人交付机制（文件放进 `enemies/` 就能加载） | `enemy_behavior.gd` |
 | 10 | `esc_menu` | ESC 菜单开关 / 暂停 / 三个按钮（**Autoload**） | `esc_menu_settings`、`MainMenu` |
 | 11 | `card_piles` | 四堆守恒、开局入堆、随机抽牌与重洗、消耗不回堆、结束归还 | `card_pile.gd`、`card_piles.gd` |
 | 12 | `card_view` | 卡面四层顺序、三区位置尺寸、名称 / 描述 / 插画来源、按角色外框 | `card_settings`、`data/cards`、`RoleDefinition.card_frame_texture` |
 | 13 | `deck_editor` | 卡池筛选、被动必选 1 张、主动必选 10 种去重、「确定」变灰、滚动、保存 / 取消 | `deck_editor_settings`、`GameSession`、**逐条断言卡牌描述**、`role_select` |
 | 14 | `card_effects` | 云岚卡牌效果（流血 / 多段 / 延迟炁 / 吐纳 / 卸力 / 护盾 / 临时炁 / 属性增强 / 驱散）、两步出牌、**两张被动卡** | `battle.gd` 结算、`card_effect_definition`、`combat_rules`、`deck_editor_settings` |
-| 15 | `battle` | 战斗模块：阶段顺序、能量与奥义、抽牌、出牌注入、敌人行动、状态、胜负 | `battle.gd`、`combat_rules`、`data/cards`、`data/decks` |
+| 15 | `battle` | 战斗模块：阶段顺序、能量与秘技、抽牌、出牌注入、敌人行动、状态、胜负 | `battle.gd`、`combat_rules`、`data/cards`、`data/decks` |
 | 16 | `enemy_combat` | 猾褢 / 长右 / 蛊雕数值与行为、流血、条件行动、关卡阶段配置 | `enemies/*.gd`、`data/enemies`、`battle.gd`、`map_settings` |
 | 17 | `encounter_integration` | 遭遇加载、首战炁与跨战保留、临时炁清除、阶段推进与未配置阻断 | `GameSession`、`map_settings`、`in_game.gd` |
 | 18 | `discard_phase` | 弃牌阶段：无手牌跳过、任意张、场景变暗范围、变暗后仍可交互、中心提示与「√」、已选卡横排与点卡取消 | `battle.gd` 弃牌部分、`in_game.gd`、`in_game_settings` |
@@ -343,7 +343,7 @@ assert(session.save_deck_for_role(role, TEST_DECK.thunder_deck(10)))
 
 ### 加 / 改一名角色
 
-1. 贴图放 `assets/textures/roles/`，**以 `role_id` 为前缀**：`<role_id>_poster.png`（海报）、`<role_id>_cut.png`（剪影）、`<role_id>_ultimate.png`（奥义图案）、`<role_id>_ingame.png`（局内形象）。
+1. 贴图放 `assets/textures/roles/`，**以 `role_id` 为前缀**：`<role_id>_poster.png`（海报）、`<role_id>_cut.png`（剪影）、`<role_id>_ultimate.png`（秘技图案）、`<role_id>_ingame.png`（局内形象）。
 2. 在 `data/roles/` 新建 `<role_id>.tres`（`RoleDefinition`），填 `role_id`、`display_name`、数值 `pollution_max`、显示文案 `pollution_max_text`、**`draw_count`（抽牌数）**、角色文案 / 贴图及适用的 `ultimate_*` 字段；再把资源引用加入 `data/role_select_settings.tres` 的 `roles` 数组。
 3. **不需要改脚本**——界面按配置渲染，切换是循环的。字段含义见 [`bible/14_roles.md`](bible/14_roles.md)。
 4. 角色设定草案写在 `docs/setting/roles.md`（需求输入），定下来的值再同步进配置与 Bible。**改这个文件前先读 [`setting/index.md`](setting/index.md)**：人写的文字不许改写，新增条目先给出原文草案并问「是否这样添加」。
@@ -414,8 +414,8 @@ func _init() -> void:
 - 全部布局在 `data/in_game_settings.tres`（`InGameSettings`）：地面矩形、**玩家脚底中心点**（`character_foot`，注意是脚底不是左上角）、敌群区域与纵深参数、手牌区与卡面缩放 / 悬浮上浮量、准星与瞄准半径、污染值面板、以及 HUD 元素数组 `hud_slots`。
 - **要加一个纯显示 HUD 元素**：往 `hud_slots` 加一条 `HudSlotDefinition`（`slot_id` 即节点名、`group` 选 `HUDTopLeft` / `HUDTopRight` / `CardPiles` / `HandArea`、单张贴图（悬停 / 按下由 `SmartButton` 程序化表态，见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md#按钮交互规范)）、位置尺寸、`label_text` / `caption_text`）。若需要交互行为，还需在 `scripts/in_game.gd` 接线。
 - **人物必须脚底贴地**：用 `StandingSprite`（`scripts/standing_sprite.gd`），它把贴图底边压到 `foot_center.y`。别改成 `STRETCH_KEEP_ASPECT_CENTERED` 居中放置——那样脚底会随画布留白上下飘。
-- **能量 / 奥义圆圈显示角色图案**：`RoleDefinition.energy_texture`（云岚 = `yunlan_energy.png`）/ `ultimate_texture`（`yunlan_ultimate.png`）。取图顺序是 **角色图案 → `InGameSettings.character_energy_texture` / `character_ultimate_texture`（暂定值）→ 元素自己的占位圆圈**。图案是单态贴图，状态靠 `modulate` 明暗；显示图案时会套 `assets/shaders/circular_mask.gdshader` 把白底方图裁成圆形。
-- 战斗中的 `UltimateButton` 在玩家出牌阶段调用 `Battle.activate_ultimate()`；奥义名称与说明来自角色资源，能量提示显示临时炁数量。云岚「无尽炁海」按当前未消耗的非临时炁计量（包括已提取但未注入的常规炁），每玩家回合最多一次；卡牌消耗时临时炁优先，剩余临时炁在玩家回合结束时清除。
+- **能量 / 秘技圆圈显示角色图案**：`RoleDefinition.energy_texture`（云岚 = `yunlan_energy.png`）/ `ultimate_texture`（`yunlan_ultimate.png`）。取图顺序是 **角色图案 → `InGameSettings.character_energy_texture` / `character_ultimate_texture`（暂定值）→ 元素自己的占位圆圈**。图案是单态贴图，状态靠 `modulate` 明暗；显示图案时会套 `assets/shaders/circular_mask.gdshader` 把白底方图裁成圆形。
+- 战斗中的 `UltimateButton` 在玩家出牌阶段调用 `Battle.activate_ultimate()`；秘技名称与说明来自角色资源，能量提示显示临时炁数量。云岚「无尽炁海」按当前未消耗的非临时炁计量（包括已提取但未注入的常规炁），每玩家回合最多一次；卡牌消耗时临时炁优先，剩余临时炁在玩家回合结束时清除。
 - **多个敌人**：`InGame.set_enemies(textures)` 是唯一入口；排布算法在 `InGameSettings.enemy_layout()`（等分 + 前后错位 + 列宽限制贴图宽度）。
 - **中央战场（400–1500 × 180–680）不放常驻 UI**。敌人名称与血条默认隐藏，悬停本体、血条或状态栏时显示，右上角按钮切换全体；状态图标随血条显隐，意图图标显示在敌人头顶，眩晕时覆盖原意图。玩家状态在角色上方常驻显示；状态提示使用状态设定中的简介。由 `tests/combat_indicators_smoke.gd` 与 `tests/enemy_health_bar_smoke.gd` 覆盖。
 - 布局规则见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md) 的「战斗场景约定」；想直接看效果跑 `godot --path . --script res://tools/scene_preview.gd`（截图输出到用户数据目录）。

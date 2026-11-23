@@ -10,7 +10,7 @@ extends Control
 ##   Background / Ground
 ##   Battlefield/Player、Battlefield/Enemies/Enemy0…N
 ##   HUD/HUDTopLeft/PollutionBadge、HUD/HUDTopRight/<按钮>
-##   HUD/CardPiles/<牌堆>、HUD/HandArea/<手牌槽与能量 / 奥义 / 回合结束>
+##   HUD/CardPiles/<牌堆>、HUD/HandArea/<手牌槽与能量 / 秘技 / 回合结束>
 ##
 ## 绘制顺序自下而上：背景 → 地面 → 战场（人物）→ HUD → 瞄准层 → 炁图标层。
 ## 手牌压在敌人脚部之上，是为了保证卡牌可读、可点（见 05_ui_hud.md）。
@@ -26,7 +26,7 @@ const END_TURN_SLOT_ID := "EndTurnButton"
 const ENERGY_SLOT_ID := "EnergyButton"
 ## 第二种能量圆圈的 `slot_id`（无极的「阳」）。角色只有一种能量时它一直隐藏。
 const SECONDARY_ENERGY_SLOT_ID := "SecondaryEnergyButton"
-## 奥义圆圈的 `slot_id`。
+## 秘技圆圈的 `slot_id`。
 const ULTIMATE_SLOT_ID := "UltimateButton"
 ## 右上角切换敌人血条显示的 `slot_id`。
 const ENEMY_HEALTH_BAR_SLOT_ID := "EnemyHealthBarButton"
@@ -80,12 +80,12 @@ var _badge_silhouette: TextureRect
 var _badge_value: Label
 ## HUD 上的「进度」文字（角色属性，见 `03_rules.md`）；阈值为 0 的角色整条隐藏。
 var _progress_label: Label
-## 按 `slot_id` 索引的 HUD 按钮，用于按角色换图案（能量 / 奥义）与刷新数字。
+## 按 `slot_id` 索引的 HUD 按钮，用于按角色换图案（能量 / 秘技）与刷新数字。
 var _hud_buttons: Dictionary = {}
 ## 显示角色图案的 HUD 元素（单态贴图）：它们的悬停 / 按下反馈靠 `modulate` 明暗，
 ## 其余元素的悬停 / 按下交给 `SmartButton` 程序化表态，`modulate` 只表示禁用与弃牌阶段的压暗。
 var _hover_tint_buttons: Array[TextureButton] = []
-## 圆形遮罩材质（能量 / 奥义显示方形图案时用），两个按钮共用一份。
+## 圆形遮罩材质（能量 / 秘技显示方形图案时用），两个按钮共用一份。
 var _icon_mask_material: ShaderMaterial
 ## 手牌区的容器（卡面按手牌张数重建）。
 var _hand_area: Control
@@ -155,10 +155,20 @@ var _energy_gesture_repeat_accum_ms: float = 0.0
 var _discard_selected_indices: Array[int] = []
 ## 当前是否正在按弃牌阶段变暗（避免重复设置 `modulate`）。
 var _discard_dim_active: bool = false
-## 背景 / 地面 / 战场：弃牌阶段要整片压暗的三块。
+## 背景 / 地面 / 战场与环境表现：弃牌阶段要压暗的显示层。
 var _background: TextureRect
 var _ground: TextureRect
 var _battlefield: Control
+## 烛龙环境色彩覆盖层与夜冬飘雪层。
+var _environment_overlay: ColorRect
+var _snowfall_layer: Control
+var _snowflakes: Array[ColorRect] = []
+var _snowflake_speeds: Array[float] = []
+var _snowflake_drifts: Array[float] = []
+var _snowflakes_initialized: bool = false
+var _zhulong_visual_behavior: ZhulongBehavior
+var _zhulong_visual_environment: String = ""
+var _environment_transition_tween: Tween
 ## HUD 的四个分组（`HUDTopLeft` / `HUDTopRight` / `CardPiles` / `HandArea`）。
 var _hud_groups: Dictionary = {}
 
@@ -171,6 +181,7 @@ func _ready() -> void:
 	_build_background()
 	_build_ground()
 	_build_battlefield()
+	_build_environment_effects()
 	_build_hud()
 	_show_default_enemies()
 	_setup_aim_layer()
@@ -181,7 +192,7 @@ func _ready() -> void:
 
 ## 显示指定角色的局内形象：取该角色的 `ingame_texture`（见 14_roles.md）。
 ## 使用角色选择界面传入的角色；角色为 null 或该角色还没有局内贴图时，角色区域留空。
-## 同时把能量 / 奥义按钮换成**该角色自己的图案**（见 05_ui_hud.md 的「战斗场景约定」）。
+## 同时把能量 / 秘技按钮换成**该角色自己的图案**（见 05_ui_hud.md 的「战斗场景约定」）。
 ## **它不启动战斗**——战斗由 `start_battle()` 开始，两者分开，免得只是换图就重开一局。
 func show_role(role: RoleDefinition) -> void:
 	if _player == null:
@@ -296,6 +307,7 @@ func set_enemy_states(states: Array[BattleEnemyState]) -> void:
 	_clear_enemy_nodes()
 	_create_enemy_nodes(textures)
 	_refresh_enemy_displays()
+	_refresh_zhulong_environment()
 
 
 func _clear_enemy_nodes() -> void:
@@ -325,6 +337,7 @@ func _on_enemy_states_changed() -> void:
 		set_enemy_states(_battle.enemy_states)
 		return
 	_refresh_enemy_displays()
+	_refresh_zhulong_environment()
 
 
 func _refresh_enemy_displays() -> void:
@@ -343,6 +356,71 @@ func _refresh_enemy_displays() -> void:
 		_refresh_enemy_status_icons(enemy, enemy_state)
 		_refresh_enemy_intent_display(enemy, enemy_state, index)
 	_refresh_enemy_health_bar_visibility(get_global_mouse_position())
+
+
+func _refresh_zhulong_environment() -> void:
+	var active_behavior: ZhulongBehavior
+	for enemy_state in _enemy_states:
+		if enemy_state.behavior is ZhulongBehavior:
+			active_behavior = enemy_state.behavior as ZhulongBehavior
+			break
+	if active_behavior == null:
+		_zhulong_visual_behavior = null
+		_zhulong_visual_environment = ""
+		_snowfall_layer.visible = false
+		if _environment_transition_tween != null and _environment_transition_tween.is_running():
+			_environment_transition_tween.kill()
+		_environment_overlay.color = Color(1, 1, 1, 0)
+		return
+
+	var environment := active_behavior.environment_key()
+	if _zhulong_visual_behavior != active_behavior:
+		_zhulong_visual_behavior = active_behavior
+		_zhulong_visual_environment = environment
+	elif _zhulong_visual_environment != environment:
+		_zhulong_visual_environment = environment
+		_play_zhulong_environment_transition(active_behavior.last_environment_transition)
+	_snowfall_layer.visible = environment == "night_winter"
+	if _snowfall_layer.visible:
+		_build_zhulong_snowflakes()
+
+
+func _play_zhulong_environment_transition(intent_name: String) -> void:
+	var flash_color: Color
+	match intent_name:
+		ZhulongBehavior.SUMMER_BREATH_INTENT:
+			flash_color = in_game_settings.zhulong_summer_flash_color
+		ZhulongBehavior.NIGHT_EYES_INTENT:
+			flash_color = in_game_settings.zhulong_night_flash_color
+		ZhulongBehavior.WINTER_BREATH_INTENT:
+			flash_color = in_game_settings.zhulong_winter_flash_color
+		ZhulongBehavior.DAY_EYES_INTENT:
+			flash_color = in_game_settings.zhulong_day_flash_color
+		_:
+			return
+	if _environment_transition_tween != null and _environment_transition_tween.is_running():
+		_environment_transition_tween.kill()
+	_environment_overlay.color = flash_color
+	_environment_transition_tween = create_tween()
+	_environment_transition_tween.tween_property(
+		_environment_overlay,
+		"color",
+		Color(flash_color.r, flash_color.g, flash_color.b, 0),
+		in_game_settings.zhulong_environment_flash_duration)
+
+
+func _tick_zhulong_snowfall(delta: float) -> void:
+	if _snowfall_layer == null or not _snowfall_layer.visible:
+		return
+	var drift_time := Time.get_ticks_msec() / 1000.0
+	var viewport_size := get_viewport_rect().size
+	for index in _snowflakes.size():
+		var snowflake := _snowflakes[index]
+		if snowflake.position.y > viewport_size.y:
+			snowflake.position.y = -snowflake.size.y
+			snowflake.position.x = randf_range(0, viewport_size.x)
+		snowflake.position.y += _snowflake_speeds[index] * delta
+		snowflake.position.x += sin(drift_time + index) * _snowflake_drifts[index] * delta
 
 
 func _create_enemy_health_bar(enemy: Control) -> void:
@@ -653,6 +731,11 @@ func _refresh_player_status_icons() -> void:
 	if status_icons == null:
 		return
 	var active: Array[Dictionary] = []
+	# 一念：用「神化 / 魔化」标记本局路线（纯展示，无数值效果）。
+	if _current_role != null and _current_role.role_id == "yinian":
+		var route := _battle.yinian_route()
+		if not route.is_empty():
+			active.append({"id": "shenhua" if route == "god" else "mohua", "count": 1})
 	if _battle.player_labor > 0:
 		active.append({"id": "labor", "count": _battle.player_labor})
 	if _battle.player_weak_turns > 0:
@@ -685,7 +768,7 @@ func _refresh_player_status_icons() -> void:
 	if _battle.metal_water_turns > 0:
 		active.append({"id": "metal_water", "count": _battle.metal_water_turns})
 	# 无极的两个标记状态：只有「有两种能量」的角色才有（云岚没有）
-	if _current_role != null and not _current_role.secondary_energy_name.is_empty():
+	if _current_role != null and _current_role.role_id == "wuji":
 		active.append({
 			"id": "yin_yang_yin" if _battle.yin_yang_state == 1 else "yin_yang_yang",
 			"count": 1,
@@ -1101,6 +1184,46 @@ func _build_background() -> void:
 	_background = background
 
 
+func _build_environment_effects() -> void:
+	_environment_overlay = ColorRect.new()
+	_environment_overlay.name = "EnvironmentOverlay"
+	_environment_overlay.color = Color(1, 1, 1, 0)
+	_environment_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_environment_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_environment_overlay)
+
+	_snowfall_layer = Control.new()
+	_snowfall_layer.name = "Snowfall"
+	_snowfall_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_snowfall_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_snowfall_layer.visible = false
+	add_child(_snowfall_layer)
+
+
+func _build_zhulong_snowflakes() -> void:
+	if _snowflakes_initialized:
+		return
+	_snowflakes_initialized = true
+	var viewport_size := get_viewport_rect().size
+	for index in maxi(in_game_settings.zhulong_snowflake_count, 0):
+		var snowflake := ColorRect.new()
+		snowflake.name = "Snowflake%d" % index
+		snowflake.size = Vector2.ONE * in_game_settings.zhulong_snowflake_size
+		snowflake.rotation = deg_to_rad(45)
+		snowflake.color = in_game_settings.zhulong_snow_color
+		snowflake.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		snowflake.position = Vector2(
+			randf_range(0, viewport_size.x), randf_range(0, viewport_size.y))
+		_snowfall_layer.add_child(snowflake)
+		_snowflakes.append(snowflake)
+		_snowflake_speeds.append(randf_range(
+			in_game_settings.zhulong_snowfall_speed_range.x,
+			in_game_settings.zhulong_snowfall_speed_range.y))
+		_snowflake_drifts.append(randf_range(
+			-in_game_settings.zhulong_snowfall_horizontal_drift,
+			in_game_settings.zhulong_snowfall_horizontal_drift))
+
+
 ## 关卡背景优先取 `level<关卡号>_<阶段号>_background.png`；
 ## 该文件不存在（或还没选关）时回退到 `in_game_settings.background_texture`。
 func _stage_background_texture() -> Texture2D:
@@ -1187,7 +1310,7 @@ func _build_hud() -> void:
 		var button := _create_hud_button(definition)
 		_hud_buttons[definition.slot_id] = button
 		parent.add_child(button)
-	# 还没传入角色时，能量 / 奥义用配置里的占位圆圈（见 `_apply_role_icons`）
+	# 还没传入角色时，能量 / 秘技用配置里的占位圆圈（见 `_apply_role_icons`）
 	_apply_role_icons(null)
 	_connect_end_turn_button()
 	_connect_energy_button()
@@ -1249,7 +1372,7 @@ func _connect_energy_circle(slot_id: String, kind: int) -> void:
 func _connect_ultimate_button() -> void:
 	var button := _hud_buttons.get(ULTIMATE_SLOT_ID) as TextureButton
 	if button == null:
-		push_warning("战斗场景缺少奥义圆圈（slot_id = %s）。" % ULTIMATE_SLOT_ID)
+		push_warning("战斗场景缺少秘技圆圈（slot_id = %s）。" % ULTIMATE_SLOT_ID)
 		return
 	button.pressed.connect(_on_ultimate_pressed)
 
@@ -1409,8 +1532,12 @@ func _refresh_hand_area() -> void:
 		var display_mode := _battle.card_display_mode(definition) if _battle != null else "default"
 		card.show_card(definition, _frame_for_definition(definition),
 			definition.description_for_mode(display_mode))
+		var battery_cost_value = definition.get("battery_cost") if definition != null else null
+		if _battle != null and battery_cost_value != null:
+			card.set_battery_cost(_battle.preview_battery_cost(definition))
 		# 本回合的**出牌上限**已用满：手牌整体压淡，表示这一张现在打不出去（见 `max_cards_per_turn`）。
-		if _battle.is_playable() and not _battle.can_play_more_cards():
+		if _battle.is_playable() and (not _battle.can_play_more_cards()
+				or not _battle.can_play_card(definition)):
 			card.modulate = in_game_settings.disabled_modulate
 		var entry := {
 			"card": definition,
@@ -1778,7 +1905,7 @@ func _on_hand_card_input(event: InputEvent, entry: Dictionary) -> void:
 		push_warning("现在不是出牌阶段。")
 		return
 	if not _battle.can_play_more_cards():
-		push_warning("本回合已经打出 %d 张，不能再出牌了。" % _battle.played_cards_this_turn())
+		push_warning("本回合已达到行动次数上限，不能再出牌了。")
 		return
 	if _battle.aimed_card() != null:
 		_cancel_aim()
@@ -1912,7 +2039,10 @@ func _refresh_battle_hud() -> void:
 		# 无极不显示数字：改用绕图标一圈的 5+5 圆点（决策 #154）
 		_set_slot_caption(ENERGY_SLOT_ID, "")
 	else:
-		_set_slot_caption(ENERGY_SLOT_ID, str(_battle.energy))
+		if _battle.role != null and _battle.role.role_id == "yinian":
+			_set_slot_caption(ENERGY_SLOT_ID, "%d%%" % _battle.awaken_percent())
+		else:
+			_set_slot_caption(ENERGY_SLOT_ID, str(_battle.energy))
 		_set_slot_caption(SECONDARY_ENERGY_SLOT_ID, str(_battle.secondary_energy))
 	_refresh_energy_dots()
 	_refresh_energy_tip_text()
@@ -1999,7 +2129,7 @@ func _create_hud_button(definition: HudSlotDefinition) -> TextureButton:
 		# 所以这里只保留缩放反馈，亮度全部交给 modulate。
 		button.hover_brightness = 1.0
 		button.pressed_brightness = 1.0
-		# 角色图案是单态贴图：悬停 / 按下的反馈靠明暗变化（与角色选择界面的奥义按钮同一套）
+		# 角色图案是单态贴图：悬停 / 按下的反馈靠明暗变化（与角色选择界面的秘技按钮同一套）
 		if not definition.dimmed:
 			_hover_tint_buttons.append(button)
 			button.mouse_entered.connect(_refresh_icon_modulate.bind(button))
@@ -2029,7 +2159,7 @@ func _open_esc_menu() -> void:
 	menu.open()
 
 
-## 把能量 / 奥义按钮换成**角色图案**：优先取传入角色的
+## 把能量 / 秘技按钮换成**角色图案**：优先取传入角色的
 ## `ultimate_texture` / `energy_texture`（见 [`14_roles.md`]）；
 ## 角色为 null 或该角色还没有对应图案时，用配置里的**暂定值**
 ## （`character_ultimate_texture` / `character_energy_texture`）；
@@ -2071,13 +2201,27 @@ func _apply_role_icons(role: RoleDefinition) -> void:
 
 
 func _ultimate_tooltip(role: RoleDefinition) -> String:
-	if role == null:
+	var ultimate := _selected_ultimate(role)
+	if ultimate == null:
 		return ""
-	if role.ultimate_name.is_empty():
-		return role.ultimate_description
-	if role.ultimate_description.is_empty():
-		return role.ultimate_name
-	return "%s\n%s" % [role.ultimate_name, role.ultimate_description]
+	var description := ultimate.ultimate_name
+	if not ultimate.ultimate_description.is_empty():
+		description += "\n" + ultimate.ultimate_description
+	if not ultimate.unlock_description.is_empty():
+		description += "\n解封条件：" + ultimate.unlock_description
+	return description
+
+
+func _selected_ultimate(role: RoleDefinition) -> UltimateDefinition:
+	if role == null:
+		return null
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if session != null:
+		return session.selected_ultimate_for(role)
+	for ultimate in role.ultimates:
+		if ultimate != null:
+			return ultimate
+	return null
 
 
 ## 无极的**阴阳鱼两半**贴图：`energy_pair_halves` = [0] 阴（右半）、[1] 阳（左半）。
@@ -2253,6 +2397,9 @@ func _build_energy_tip() -> void:
 
 func _refresh_energy_tip_text() -> void:
 	if _energy_tip_label == null or _battle == null:
+		return
+	if _battle.role != null and _battle.role.role_id == "yinian":
+		_energy_tip_label.text = "觉醒程度 %d%%" % _battle.awaken_percent()
 		return
 	if _energy_pair_mode:
 		_energy_tip_label.text = "%s：%d　%s：%d" % [
@@ -2432,7 +2579,8 @@ func _role_icon_texture(role: RoleDefinition, kind: HudSlotDefinition.RoleIcon) 
 		return null
 	match kind:
 		HudSlotDefinition.RoleIcon.ULTIMATE:
-			return role.ultimate_texture
+			var ultimate := _selected_ultimate(role)
+			return ultimate.ultimate_texture if ultimate != null else null
 		HudSlotDefinition.RoleIcon.ENERGY:
 			return role.energy_texture
 		HudSlotDefinition.RoleIcon.SECONDARY_ENERGY:
@@ -2459,14 +2607,14 @@ func _icon_mask() -> ShaderMaterial:
 	if _icon_mask_material == null:
 		var shader := load(CIRCULAR_MASK_SHADER) as Shader
 		if shader == null:
-			push_warning("找不到圆形遮罩 %s，能量 / 奥义图案会显示为方块。" % CIRCULAR_MASK_SHADER)
+			push_warning("找不到圆形遮罩 %s，能量 / 秘技图案会显示为方块。" % CIRCULAR_MASK_SHADER)
 			return null
 		_icon_mask_material = ShaderMaterial.new()
 		_icon_mask_material.shader = shader
 	return _icon_mask_material
 
 
-## 按按钮当前状态设置明暗。只有**显示角色图案**的元素（能量 / 奥义）靠 `modulate` 做
+## 按按钮当前状态设置明暗。只有**显示角色图案**的元素（能量 / 秘技）靠 `modulate` 做
 ## 悬停 / 按下表态（单态贴图），其余元素的悬停 / 按下交给 `SmartButton`，
 ## `modulate` 只表示「禁用」与弃牌阶段的压暗。
 func _refresh_icon_modulate(button: TextureButton) -> void:
@@ -2507,6 +2655,11 @@ func _setup_battle() -> void:
 	_battle.enemy_states_changed.connect(_on_enemy_states_changed)
 	_battle.pollution_changed.connect(_refresh_pollution_value)
 	_battle.player_status_changed.connect(_refresh_pollution_value)
+	_battle.player_status_changed.connect(_refresh_hand_battery_costs)
+	_battle.yinian_evolved.connect(_play_evolution_flash)
+	_battle.xianshi_choice_required.connect(_show_xianshi_choice)
+	_battle.combat_number.connect(_on_combat_number)
+	_battle.play_choice_required.connect(_show_play_choice)
 	_battle.progress_changed.connect(_refresh_progress_label)
 	_battle.progress_changed.connect(_refresh_player_status_icons)
 	_battle.combat_ended.connect(_on_combat_ended)
@@ -2691,7 +2844,7 @@ func _set_discard_dim_active(active: bool) -> void:
 ## **刻意不含 `CardPiles` 与手牌**——它们在弃牌阶段仍是可交互 UI。
 func _discard_dim_targets() -> Array[CanvasItem]:
 	var targets: Array[CanvasItem] = []
-	for node in [_background, _ground, _battlefield,
+	for node in [_background, _ground, _battlefield, _environment_overlay, _snowfall_layer,
 			_hud_groups.get("HUDTopLeft"), _hud_groups.get("HUDTopRight"),
 			_hud_buttons.get(ENERGY_SLOT_ID), _hud_buttons.get(SECONDARY_ENERGY_SLOT_ID),
 			_hud_buttons.get(ULTIMATE_SLOT_ID),
@@ -2822,6 +2975,7 @@ func _setup_aim_layer() -> void:
 ## 每帧刷新准星、吸附状态、伤害预览与炁图标轨道。
 func _process(delta: float) -> void:
 	_refresh_enemy_health_bar_visibility(get_global_mouse_position())
+	_tick_zhulong_snowfall(delta)
 	_tick_energy_gesture(delta)
 	_tick_energy_spin(delta)
 	if _battle == null:
@@ -3121,6 +3275,11 @@ func _enemy_center(enemy: Control) -> Vector2:
 func _cancel_aim() -> void:
 	if _battle == null:
 		return
+	if _battle.has_choice_aim():
+		_battle.cancel_choice_aim()
+		_hovered_card_view = null
+		_refresh_battle_hud()
+		return
 	if _battle.aimed_card() != null:
 		_battle.cancel_aim()
 		_hovered_card_view = null
@@ -3170,6 +3329,17 @@ func _input(event: InputEvent) -> void:
 			_cancel_aim()
 			get_viewport().set_input_as_handled()
 			return
+		# 右键悬停的三连卡：切换档位（养龙虾时锁定）
+		if _hovered_card_view != null:
+			for entry in _hand_cards:
+				if entry.get("node") == _hovered_card_view:
+					var tier_card: CardDefinition = entry.get("card")
+					if tier_card != null and String(tier_card.get("role_action_id")) == "sanjian":
+						_battle.cycle_sanjian_tier(tier_card)
+						_refresh_hand_area()
+						get_viewport().set_input_as_handled()
+						return
+					break
 		if _pointer_on_energy_button():
 			return
 		if _battle.aimed_card() != null or _battle.extracted_points() > 0:
@@ -3398,3 +3568,244 @@ func _create_label(node_name: String, text: String, rect: Rect2, font_size: int,
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
 	return label
+
+## 状态变化后，刷新手牌上的当前耗电数字（养龙虾=0、省电=减半）。
+## 神魔进化：全屏闪光 + 提示文字（简化版专属演出）。
+func _play_evolution_flash() -> void:
+	var flash := ColorRect.new()
+	flash.name = "EvolutionFlash"
+	flash.color = Color(1, 0.92, 0.7, 0.0)
+	flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(flash)
+	var label := Label.new()
+	label.text = "神魔进化"
+	label.add_theme_font_size_override("font_size", 64)
+	label.add_theme_color_override("font_color", Color(1, 0.95, 0.8, 0))
+	label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	flash.add_child(label)
+	var tween := create_tween()
+	tween.tween_property(flash, "color:a", 0.75, 0.15)
+	tween.parallel().tween_property(label, "modulate:a", 1.0, 0.15)
+	tween.tween_interval(0.35)
+	tween.tween_property(flash, "color:a", 0.0, 0.4)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.4)
+	tween.tween_callback(flash.queue_free)
+
+
+func _refresh_hand_battery_costs() -> void:
+	if _battle == null:
+		return
+	for entry in _hand_cards:
+		var node := entry.get("node") as CardView
+		var definition: CardDefinition = entry.get("card")
+		if node == null or definition == null:
+			continue
+		if definition.get("battery_cost") != null:
+			node.set_battery_cost(_battle.preview_battery_cost(definition))
+
+## 现世本我：抽 2 选 1 弃。简单选择面板。
+func _show_xianshi_choice(cards: Array) -> void:
+	var layer := Control.new()
+	layer.name = "XianshiChoice"
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(layer)
+
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.45)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+
+	var panel := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.16, 0.15, 0.13, 0.98)
+	style.set_corner_radius_all(14)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.position = Vector2(620, 380)
+	panel.custom_minimum_size = Vector2(680, 320)
+	layer.add_child(panel)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = "现世本我：选择一张弃掉"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 26)
+	box.add_child(title)
+
+	for i in cards.size():
+		var card: CardDefinition = cards[i]
+		var button := Button.new()
+		button.text = card.display_name if card != null else "（空）"
+		button.add_theme_font_size_override("font_size", 22)
+		button.custom_minimum_size = Vector2(0, 64)
+		button.pressed.connect(func() -> void:
+			_battle.resolve_xianshi(i)
+			layer.queue_free())
+		box.add_child(button)
+
+# ---------- 三选一打出（来生预取 / 往生溯回） ----------
+
+var _play_choice_layer: Control
+
+## 屏幕中心三张并列卡牌，其余画面变暗；左键选择，右键取消瞄准后回到这里。
+func _show_play_choice(cards: Array) -> void:
+	if _play_choice_layer != null:
+		_play_choice_layer.queue_free()
+		_play_choice_layer = null
+	if cards.is_empty():
+		return
+	var layer := Control.new()
+	layer.name = "PlayChoice"
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(layer)
+	_play_choice_layer = layer
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.0, 0.0, 0.0, 0.68)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(dim)
+
+	var title := Label.new()
+	title.text = "选择一张牌打出"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 40)
+	title.add_theme_color_override("font_color", Color.WHITE)
+	title.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	title.offset_top = 120
+	title.offset_bottom = 190
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(title)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 48)
+	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	row.grow_vertical = Control.GROW_DIRECTION_BOTH
+	layer.add_child(row)
+
+	for i in cards.size():
+		var card := cards[i] as CardDefinition
+		if card == null:
+			continue
+		var holder := Control.new()
+		holder.custom_minimum_size = Vector2(220, 320)
+		holder.pivot_offset = Vector2(110, 160)
+		row.add_child(holder)
+
+		var view := (load(CARD_SCENE) as PackedScene).instantiate() as CardView
+		if view != null:
+			view.position = Vector2.ZERO
+			holder.add_child(view)
+			var short_description := card.description_short
+			if short_description.is_empty():
+				short_description = card.description
+			var frame_texture: Texture2D = null
+			if _battle != null and _battle.role != null:
+				frame_texture = _battle.role.card_frame_texture_for(card.frame_state())
+			view.show_card(card, frame_texture, short_description)
+
+		var hit := Button.new()
+		hit.flat = true
+		hit.focus_mode = Control.FOCUS_NONE
+		hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		hit.pressed.connect(_on_play_choice_selected.bind(i))
+		hit.mouse_entered.connect(_play_choice_hover.bind(holder, true))
+		hit.mouse_exited.connect(_play_choice_hover.bind(holder, false))
+		holder.add_child(hit)
+
+
+func _play_choice_hover(holder: Control, hovered: bool) -> void:
+	if holder == null or not is_instance_valid(holder):
+		return
+	var tween := create_tween()
+	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(holder, "scale", Vector2(1.06, 1.06) if hovered else Vector2.ONE, 0.08)
+
+
+func _on_play_choice_selected(index: int) -> void:
+	if _play_choice_layer != null:
+		_play_choice_layer.queue_free()
+		_play_choice_layer = null
+	if _battle == null or not _battle.resolve_play_choice(index):
+		return
+	_refresh_battle_hud()
+
+# ---------- 伤害/格挡/回血数字 ----------
+
+var _combat_number_last_time: Dictionary = {}
+
+
+func _on_combat_number(kind: String, target: String, index: int, amount: int,
+		interval: float, lifetime: float) -> void:
+	if _battle == null:
+		return
+	var key := "%s:%d" % [target, index]
+	var now := Time.get_ticks_msec() / 1000.0
+	var gap := interval
+	if gap <= 0.0:
+		gap = in_game_settings.combat_number_enemy_hit_interval if target == "enemy" else 0.06
+	var start := maxf(now, float(_combat_number_last_time.get(key, 0.0)) + gap)
+	_combat_number_last_time[key] = start
+	await get_tree().create_timer(maxf(start - now, 0.0)).timeout
+	if not is_instance_valid(self):
+		return
+	_spawn_combat_number(kind, target, index, amount, lifetime)
+
+
+## 数字文本格式集中在此，便于后续加颜色/字号/图标。
+func _combat_number_text(kind: String, amount: int) -> String:
+	match kind:
+		"block":
+			return "格挡"
+		"heal":
+			return "+%d" % amount
+		_:
+			return "-%d" % amount
+
+
+func _combat_number_color(kind: String) -> Color:
+	match kind:
+		"block":
+			return in_game_settings.combat_number_block_color
+		"heal":
+			return in_game_settings.combat_number_heal_color
+		_:
+			return in_game_settings.combat_number_damage_color
+
+
+func _spawn_combat_number(kind: String, target: String, index: int, amount: int,
+		lifetime: float) -> void:
+	var anchor := _player if target == "player" else _enemies.get_child(index) if index >= 0 \
+		and index < _enemies.get_child_count() else null
+	if anchor == null:
+		return
+	var world_center: Vector2 = anchor.get_global_rect().get_center()
+	var local_center: Vector2 = get_global_transform().affine_inverse() * world_center
+	var label := Label.new()
+	label.text = _combat_number_text(kind, amount)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", in_game_settings.combat_number_font_size)
+	label.add_theme_color_override("font_color", _combat_number_color(kind))
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	label.add_theme_constant_override("outline_size", 4)
+	label.size = Vector2(180, 42)
+	label.pivot_offset = label.size * 0.5
+	label.position = local_center - Vector2(label.size.x * 0.5, 40.0)
+	label.z_index = 50
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(label)
+
+	var life := lifetime if lifetime > 0.0 else in_game_settings.combat_number_default_lifetime
+	var rise := in_game_settings.combat_number_rise_distance
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(label, "position:y", label.position.y - rise, life)
+	tween.tween_property(label, "modulate:a", 0.0, life).set_delay(life * 0.45)
+	tween.chain().tween_callback(label.queue_free)

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_evolution_definition.gd" id="2_evolution"]
+
+[sub_resource type="Resource" id="DivineEvolution"]
+script = ExtResource("2_evolution")
+display_name = "明心"
+description = "随机移除自身2层负面状态并获得10点护盾。"
+role_action_id = "yinian_clear_mind"
+role_action_values = PackedInt32Array(2, 10)
+
+[sub_resource type="Resource" id="DemonEvolution"]
+script = ExtResource("2_evolution")
+display_name = "焚心"
+description = "伤害提高30%；自身回合结束时承受本回合造成总伤害的10%。"
+role_action_id = "yinian_burning_mind"
+role_action_values = PackedInt32Array(30, 10)
+
+[resource]
+script = ExtResource("1_card")
+card_id = "guard_mind"
+role_id = "yinian"
+display_name = "守心"
+description = "随机移除自身1层负面状态并获得5点护盾。"
+target = 0
+role_action_id = "yinian_guard_mind"
+role_action_values = PackedInt32Array(1, 5)
+divine_evolution = SubResource("DivineEvolution")
+demon_evolution = SubResource("DemonEvolution")

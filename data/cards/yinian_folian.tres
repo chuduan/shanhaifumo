@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 45
+amount = 50
+status_id = "fanin"
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 55
+amount = 10
+status_id = "fanin"
+[resource]
+script = ExtResource("1_card")
+card_id = "folian"
+role_id = "yinian"
+display_name = "佛莲净世"
+description = "佛莲净世：造成目标梵音层数50%的伤害，并施加其层数10%的梵音。"
+description_short = "佛莲净世：造成目标梵音层数50%的伤害，并施加其层数10%的梵音。"
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
+target = 0

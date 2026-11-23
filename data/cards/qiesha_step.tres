@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "qiesha_step"
+role_id = "wangyinshaonian"
+display_name = "退退退·却邪步"
+description = "造成2点伤害，使目标伤害降低10%，持续2回合；达到3层时触发沉默并清除3层。"
+battery_cost = 20
+cooldown_rounds = 0
+target = 1
+role_action_id = "wangyin_exorcism_step"
+role_action_values = PackedInt32Array(2,10,2,3,1)

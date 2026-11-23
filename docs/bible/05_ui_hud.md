@@ -22,13 +22,13 @@
 - **状态规则**：优先级 禁用 > 按下 > 悬停 > 普通；禁用期间不响应 hover / pressed（`disabled` 没有变更信号，组件每帧比对一次），重新可用时按鼠标真实位置同步；按住移出再移入仍算按下（`_press_active` 与 `_hovered` 分开记）。
 - **信号不变**：仍是 `TextureButton`，`pressed` / `button_down` / `button_up` / `gui_input` 的连接方式与三态贴图时完全一致，业务代码不用改。
 - **配置字段保留**：`MenuSettings.button_texture_hover` / `button_texture_pressed`、`EscMenuSettings.button_texture_*`、`MapSettings.button_texture_*`、`HudSlotDefinition.texture_hover` / `texture_pressed` 等字段仍留在配置与类里，但**不再赋给按钮**——保留是为了回退方便，不是漏改。
-- **角色图案按钮例外（局内能量 / 奥义）**：图案本身是单态贴图，悬停 / 按下明暗已由 `InGame._refresh_icon_modulate()` 用 `modulate` 负责（`hud_icon_hover_modulate` ≈ 1.7）；这类按钮把 `hover_brightness` / `pressed_brightness` 都设为 `1.0`，只保留缩放反馈，避免亮度叠加过亮。**无极拼图的半鱼按钮是另一个例外**：关掉缩放 / 按下位移、亮度改用 `energy_half_hover_brightness` / `energy_half_pressed_brightness`（见 [`05_ui_hud/battle.md`](05_ui_hud/battle.md) 的无极能量一节）。
+- **角色图案按钮例外（局内能量 / 秘技）**：图案本身是单态贴图，悬停 / 按下明暗已由 `InGame._refresh_icon_modulate()` 用 `modulate` 负责（`hud_icon_hover_modulate` ≈ 1.7）；这类按钮把 `hover_brightness` / `pressed_brightness` 都设为 `1.0`，只保留缩放反馈，避免亮度叠加过亮。**无极拼图的半鱼按钮是另一个例外**：关掉缩放 / 按下位移、亮度改用 `energy_half_hover_brightness` / `energy_half_pressed_brightness`（见 [`05_ui_hud/battle.md`](05_ui_hud/battle.md) 的无极能量一节）。
 
 ### 保留特殊处理（不改成 `SmartButton`）
 
 - **`MapScreen` 阴阳鱼**（`FishGroup/DarkFish`、`FishGroup/LightFish`）：有开卷 / 闭卷的旋转与位置动画（`_animate_scrolls_and_fish()` 直接补间 `rotation` / `position`），与 `SmartButton` 的缩放 / 位移补间会互相干扰，继续用三态贴图。
 - **`DeckEditor` 滚动条拇指**（`ScrollThumb`）：它是滑杆部件——按住要跟手拖动（`_dragging_scroll_thumb`），不是「按下再松开触发」，三态贴图 + 拖拽逻辑保持原样。
-- **`RoleSelect` 奥义按钮**（`DescriptionPanel/UltimateButton`）：本来就是单态贴图 + 三档 `modulate` 明暗（`ultimate_normal/hover/pressed_modulate`），没有三态贴图，保持原样。
+- **`RoleSelect` 秘技按钮**（`DescriptionPanel/UltimateButton`）：本来就是单态贴图 + 三档 `modulate` 明暗（`ultimate_normal/hover/pressed_modulate`），没有三态贴图，保持原样。
 - **`InGame` 弃牌确认按钮**（`DiscardLayer/ConfirmButton`）：已经是单贴图 + 独立的 `discard_confirm_hover_modulate` / `discard_confirm_pressed_modulate` 逻辑，保持原样。
 
 ## 设计空间与拉伸策略

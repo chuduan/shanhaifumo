@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "zhuoqi_tangle"
+role_id = "wangyinshaonian"
+display_name = "班味·浊气缠身"
+description = "对全体造成1点伤害并施加班味；每回合造成1点持续伤害，持续2回合，不可叠加，可净化。"
+battery_cost = 20
+cooldown_rounds = 0
+target = 0
+role_action_id = "wangyin_zhuoqi_tangle"
+role_action_values = PackedInt32Array(1,1,2)

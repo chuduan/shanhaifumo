@@ -14,6 +14,28 @@ class_name InGameSettings
 ## 阶段背景。地图与阶段已传入战斗；当前仍用暂定背景，尚未按遭遇切换阶段美术。
 @export var background_texture: Texture2D
 
+@export_group("环境切换表现")
+## 烛龙「龙息·夏」切换后的泛红画面色。
+@export var zhulong_summer_flash_color: Color = Color(0.65, 0.06, 0.02, 0.3)
+## 烛龙「瞑目·夜」切换后的骤暗画面色。
+@export var zhulong_night_flash_color: Color = Color(0.0, 0.0, 0.0, 0.62)
+## 烛龙「龙息·冬」切换后的冰雪画面色。
+@export var zhulong_winter_flash_color: Color = Color(0.6, 0.8, 1.0, 0.25)
+## 烛龙「睁目·昼」切换后的强光画面色。
+@export var zhulong_day_flash_color: Color = Color(1.0, 0.92, 0.68, 0.45)
+## 烛龙环境切换色彩淡出的时长，单位：秒。
+@export var zhulong_environment_flash_duration: float = 0.24
+## 烛龙夜冬环境中的雪花颜色。
+@export var zhulong_snow_color: Color = Color(0.9, 0.96, 1.0, 0.78)
+## 烛龙夜冬环境中飘落的雪花数量。
+@export var zhulong_snowflake_count: int = 42
+## 雪花飘落速度范围，单位：像素 / 秒。
+@export var zhulong_snowfall_speed_range: Vector2 = Vector2(72, 148)
+## 雪花左右飘移幅度，单位：像素 / 秒。
+@export var zhulong_snowfall_horizontal_drift: float = 20.0
+## 单片雪花的边长，单位：像素。
+@export var zhulong_snowflake_size: float = 3.0
+
 @export_group("地面（前景）")
 ## 战斗地面。人物脚底要落在它上面（见下方落位字段）。
 ## **每个关卡阶段一张**（`battle_ground_{关卡号}_{阶段号}.png`，7 关 × 5 阶段共 35 张），
@@ -34,7 +56,7 @@ class_name InGameSettings
 ## 能量图标的**暂定值**：角色还没有传入时，能量圆圈显示它。
 ## 与 `character_texture` 同一套做法——真正的来源是 `RoleDefinition.energy_texture`（见 [`14_roles.md`]）。
 @export var character_energy_texture: Texture2D
-## 奥义图案的**暂定值**，同上；真正的来源是 `RoleDefinition.ultimate_texture`。
+## 秘技图案的**暂定值**，同上；真正的来源是当前选择的 `UltimateDefinition.ultimate_texture`。
 @export var character_ultimate_texture: Texture2D
 ## 第二种能量图标的**暂定值**，同上；真正的来源是 `RoleDefinition.secondary_energy_texture`
 ## （只有无极这种「有两种能量」的角色才用得上）。
@@ -84,6 +106,18 @@ class_name InGameSettings
 ## 玩家状态图标列的顶端距角色顶部的垂直偏移；0 表示从角色顶部开始往下排。
 @export var player_status_vertical_gap: float = 8.0
 @export var enemy_status_vertical_gap: float = 4.0
+
+## 伤害数字：默认存活时间（秒）；未单独设置时间的数字都用它。
+@export var combat_number_default_lifetime: float = 0.9
+## 敌人多段伤害之间的默认间隔（秒）；每段可单独覆盖。
+@export var combat_number_enemy_hit_interval: float = 0.12
+## 数字上浮距离。
+@export var combat_number_rise_distance: float = 46.0
+## 数字字号（后续可按 kind 单独扩展）。
+@export var combat_number_font_size: int = 30
+@export var combat_number_damage_color: Color = Color("#FF6B5A")
+@export var combat_number_block_color: Color = Color("#9FD8FF")
+@export var combat_number_heal_color: Color = Color("#6BE58A")
 @export var intent_icon_size: Vector2 = Vector2(64, 64)
 @export var intent_vertical_gap: float = 8.0
 @export var status_count_font_size: int = 16
@@ -103,7 +137,7 @@ class_name InGameSettings
 @export var hand_slot_gap: float = 24.0
 
 ## 手牌区**左右各留出**的宽度（决策 #123）：这段空间不放手牌，留给左下角的能量圆圈
-## 与右下角的奥义圆圈，避免手牌多时把它们盖住。手牌最终排在中间这段可用宽度里。
+## 与右下角的秘技圆圈，避免手牌多时把它们盖住。手牌最终排在中间这段可用宽度里。
 @export var hand_area_side_reserve: float = 140.0
 ## 手牌槽底边距手牌区底边的像素。
 @export var hand_slot_bottom_margin: float = 16.0
@@ -238,8 +272,8 @@ class_name InGameSettings
 @export_group("HUD 状态外观")
 ## 占位/不可用状态的变暗程度（`HudSlotDefinition.dimmed` 为真时使用）。
 @export var disabled_modulate: Color = Color(1, 1, 1, 0.45)
-## 显示**角色图案**的 HUD 元素（能量 / 奥义）在悬停时的明暗。角色图案是单态贴图，
-## 状态反馈靠 `modulate` 明暗而不是三态（与角色选择界面的奥义按钮同一套做法）。
+## 显示**角色图案**的 HUD 元素（能量 / 秘技）在悬停时的明暗。角色图案是单态贴图，
+## 状态反馈靠 `modulate` 明暗而不是三态（与角色选择界面的秘技按钮同一套做法）。
 @export var hud_icon_hover_modulate: Color = Color(1.7, 1.7, 1.7, 1)
 ## 同上，按下时。
 @export var hud_icon_pressed_modulate: Color = Color(0.6, 0.6, 0.6, 1)
@@ -286,7 +320,7 @@ func enemy_layout(count: int) -> Array[Dictionary]:
 ## 手牌槽在给定数量下的左上角坐标（设计空间绝对值）：
 ## 在 `hand_area_rect` **去掉左右 `hand_area_side_reserve` 之后的中间段**里横向居中、
 ## 底边距区域底边 `hand_slot_bottom_margin`。
-## 放不下时先收紧间距（可以变成负值 = 叠牌），保证不会盖住两侧的能量 / 奥义圆圈。
+## 放不下时先收紧间距（可以变成负值 = 叠牌），保证不会盖住两侧的能量 / 秘技圆圈。
 func hand_slot_positions(count: int) -> Array[Vector2]:
 	var positions: Array[Vector2] = []
 	if count <= 0:

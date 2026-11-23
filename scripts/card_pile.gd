@@ -78,3 +78,10 @@ func take_all() -> Array[CardDefinition]:
 ## 清空。开局重置时用。
 func clear() -> void:
 	_cards.clear()
+
+## 逐张替换（神魔进化用）：保留数量与位置。
+func replace_all(mapper: Callable) -> void:
+	for i in _cards.size():
+		var evolved = mapper.call(_cards[i])
+		if evolved is CardDefinition:
+			_cards[i] = evolved

@@ -435,8 +435,8 @@ status_id = "energy_depletion"
 display_name = "能量枯竭"
 metric = "标记"
 icon_id = "energy_depletion"
-description = "你还能打出{X}张卡牌。"
-description_specific = "X，负面：不可移除，每打出一张卡牌X-1，X==0时无法打出卡牌。回合开始时将X恢复到出牌数。"
+description = "每回合开始恢复为出牌数；每打出一张非被动卡减少1层。层数大于0时正常出牌；层数为0后仍可出牌，但每打出一张非被动卡，受到最大污染值5%的伤害。未配置出牌数的角色不拥有此状态。"
+description_specific = "X，负面：不可移除；每回合开始恢复为出牌数；每打出一张非被动卡减少1层。层数大于0时正常出牌；层数为0后仍可出牌，但每打出一张非被动卡，受到最大污染值5%的伤害。未配置出牌数的角色不拥有此状态。"
 description_out_battle = "气海见底，再也挤不出炁。"
 
 [sub_resource type="Resource" id="Status_yin_yang"]
@@ -649,6 +649,290 @@ description = "数值降低还剩 {X} 回合。"
 description_specific = "负面：数值降低持续 X 回合，仅用于显示剩余回合数。"
 description_out_battle = "泽水困身，气机迟滞。"
 
+[sub_resource type="Resource" id="Status_baojang"]
+script = ExtResource("1_status")
+status_id = "baojang"
+display_name = "包浆"
+metric = "层数"
+icon_id = "baojang"
+description = "每层使持续伤害 +{X}。"
+description_specific = "X，正面：每层使持续伤害 +1，上限 5。"
+description_out_battle = "层层包浆，越泡越熟。"
+
+[sub_resource type="Resource" id="Status_electronic_baojang"]
+script = ExtResource("1_status")
+status_id = "electronic_baojang"
+display_name = "电子包浆"
+metric = "层数"
+icon_id = "electronic_baojang"
+description = "每回合受到 {X} 点持续伤害（需净化两次）。"
+description_specific = "X，负面：每层每回合受到 1 点持续伤害，上限 5；满层需要净化两次解除。"
+description_out_battle = "数据积垢，洗不干净。"
+
+[sub_resource type="Resource" id="Status_red_heat"]
+script = ExtResource("1_status")
+status_id = "red_heat"
+display_name = "红温"
+metric = "层数"
+icon_id = "red_heat"
+description = "每回合受到 {X} 点火伤；满 3 层爆燃。"
+description_specific = "X，负面：每层每回合受到 1 点火伤，最高 3 层；满层爆燃，额外受到 4 点伤害并清空。"
+description_out_battle = "温度失控，即将爆表。"
+
+[sub_resource type="Resource" id="Status_banwei"]
+script = ExtResource("1_status")
+status_id = "banwei"
+display_name = "班味"
+metric = "层数"
+icon_id = "banwei"
+description = "每回合受到 {X} 点伤害，不可叠层。"
+description_specific = "1 层，负面：每回合受到 1 点伤害，持续 2 回合，不可叠层，可净化。"
+description_out_battle = "一身班味，挥之不去。"
+
+[sub_resource type="Resource" id="Status_break_defense"]
+script = ExtResource("1_status")
+status_id = "break_defense"
+display_name = "破防"
+metric = "层数"
+icon_id = "break_defense"
+description = "每层使受到的真实伤害 +{X}。"
+description_specific = "X，负面：每层受到真实伤害 +1，最高 3 层；满层追加 4 点真实伤害并清空。"
+description_out_battle = "护体崩开，门户大开。"
+
+[sub_resource type="Resource" id="Status_paralysis"]
+script = ExtResource("1_status")
+status_id = "paralysis"
+display_name = "麻痹"
+metric = "层数"
+icon_id = "paralysis"
+description = "每层使下次行动伤害 -{X}。"
+description_specific = "X，负面：每层使下次行动伤害 -1，最多 2 层，持续 2 回合，可净化。"
+description_out_battle = "手脚发麻，慢了半拍。"
+
+[sub_resource type="Resource" id="Status_confusion"]
+script = ExtResource("1_status")
+status_id = "confusion"
+display_name = "混乱"
+metric = "层数"
+icon_id = "confusion"
+description = "下次攻击随机选择目标。"
+description_specific = "1 层，负面：目标下次攻击随机选择目标（包括自己），持续 1 回合，触发后消失。"
+description_out_battle = "眼前一花，敌我不分。"
+
+[sub_resource type="Resource" id="Status_taunt"]
+script = ExtResource("1_status")
+status_id = "taunt"
+display_name = "嘲讽"
+metric = "层数"
+icon_id = "taunt"
+description = "强制攻击施加者。"
+description_specific = "1 层，负面：强制攻击施加者，持续 1 回合，回合结束自然消失。"
+description_out_battle = "被点名了，只能硬上。"
+
+[sub_resource type="Resource" id="Status_silence"]
+script = ExtResource("1_status")
+status_id = "silence"
+display_name = "沉默"
+metric = "回合"
+icon_id = "silence"
+description = "本回合无法行动。"
+description_specific = "1 层，负面：暂停 1 回合行动。"
+description_out_battle = "话到嘴边，发不出声。"
+
+[sub_resource type="Resource" id="Status_dodge"]
+script = ExtResource("1_status")
+status_id = "dodge"
+display_name = "闪避"
+metric = "层数"
+icon_id = "dodge"
+description = "50% 概率完全免伤一次。"
+description_specific = "1 层，正面：50% 概率完全免伤一次，持续 2 回合，触发后消失。"
+description_out_battle = "身形一晃，躲开了。"
+
+[sub_resource type="Resource" id="Status_counter"]
+script = ExtResource("1_status")
+status_id = "counter"
+display_name = "反击"
+metric = "层数"
+icon_id = "counter"
+description = "受击时对攻击者造成 {X} 点伤害。"
+description_specific = "X，正面：受击时对攻击者造成 1 点伤害，最多 2 层，持续 2 回合。"
+description_out_battle = "来而不往非礼也。"
+
+[sub_resource type="Resource" id="Status_unyielding"]
+script = ExtResource("1_status")
+status_id = "unyielding"
+display_name = "不屈"
+metric = "层数"
+icon_id = "unyielding"
+description = "下次致命伤害保留 1 点生命。"
+description_specific = "1 层，正面：下次致命伤害保留 1 血，持续 2 回合，触发后消失。"
+description_out_battle = "咽不下这口气。"
+
+[sub_resource type="Resource" id="Status_merit"]
+script = ExtResource("1_status")
+status_id = "merit"
+display_name = "功德"
+metric = "层数"
+icon_id = "merit"
+description = "满 3 层净化全部负面并回复 2 点生命。"
+description_specific = "X，正面：最多 3 层，满层清空，净化自身全部负面并恢复 2 点生命。"
+description_out_battle = "功德圆满，心地澄明。"
+
+[sub_resource type="Resource" id="Status_hold"]
+script = ExtResource("1_status")
+status_id = "hold"
+display_name = "硬撑"
+metric = "层数"
+icon_id = "hold"
+description = "减伤 +{X}（固定值）。"
+description_specific = "1 层，正面：减伤 +1 固定值，持续 2 回合。"
+description_out_battle = "咬牙撑住。"
+
+[sub_resource type="Resource" id="Status_blade_shield"]
+script = ExtResource("1_status")
+status_id = "blade_shield"
+display_name = "刀盾"
+metric = "层数"
+icon_id = "blade_shield"
+description = "下一次受到的伤害减少 {X} 点。"
+description_specific = "1 层，正面：下一次受到的伤害减少 2 点，持续 1 回合，触发后消失。"
+description_out_battle = "横刀立盾。"
+
+[sub_resource type="Resource" id="Status_backlash"]
+script = ExtResource("1_status")
+status_id = "backlash"
+display_name = "反噬"
+metric = "层数"
+icon_id = "backlash"
+description = "下回合开始时受到 {X} 点伤害。"
+description_specific = "1 层，负面：下回合开始时受到 1 点伤害，持续 1 回合，不可净化，不可叠加。"
+description_out_battle = "力量回冲自身。"
+
+
+[sub_resource type="Resource" id="Status_yanglongxia"]
+script = ExtResource("1_status")
+status_id = "yanglongxia"
+display_name = "养龙虾"
+metric = "层数"
+icon_id = "yanglongxia"
+description = "接下来 {X} 张牌可免费打出。"
+description_specific = "X，正面：接下来 X 张牌免费打出；期间一键三连锁死 20 耗能档。"
+description_out_battle = "手搓一切，省电要紧。"
+
+[sub_resource type="Resource" id="Status_shengdian"]
+script = ExtResource("1_status")
+status_id = "shengdian"
+display_name = "省电模式"
+metric = "层数"
+icon_id = "shengdian"
+description = "本回合下一张主动技能费用减半。"
+description_specific = "1 层，正面：本回合下一张主动技能电量消耗减半，向下取整。"
+description_out_battle = "能省一点是一点。"
+
+[sub_resource type="Resource" id="Status_jiadu"]
+script = ExtResource("1_status")
+status_id = "jiadu"
+display_name = "假嘟"
+metric = "标记"
+icon_id = "jiadu"
+description = "敌人额外行动一次。"
+description_specific = "1 层，负面：本回合敌人额外行动一次。"
+description_out_battle = "假装答应了。"
+
+[sub_resource type="Resource" id="Status_zundu"]
+script = ExtResource("1_status")
+status_id = "zundu"
+display_name = "尊嘟"
+metric = "标记"
+icon_id = "zundu"
+description = "回合结束后获得一个额外回合。"
+description_specific = "1 层，正面：本回合结束后获得一个额外回合。"
+description_out_battle = "真的再来一次。"
+
+[sub_resource type="Resource" id="Status_xirang"]
+script = ExtResource("1_status")
+status_id = "xirang"
+display_name = "息壤种"
+metric = "层数"
+icon_id = "xirang"
+description = "每回合结束受到 {X} 点伤害，目标死亡时消失。"
+description_specific = "X，负面：附着在敌人身上，最多 2 颗；每回合结束造成 1 点伤害并给施加者 1 层包浆；目标死亡时消失。"
+description_out_battle = "种子入土，生生不息。"
+
+[sub_resource type="Resource" id="Status_dianzizhacai"]
+script = ExtResource("1_status")
+status_id = "dianzizhacai"
+display_name = "电子榨菜"
+metric = "层数"
+icon_id = "dianzizhacai"
+description = "回合开始时若有护盾，按护盾 50% 降低污染值，回合结束消失。"
+description_specific = "1 层，正面：回合开始时若仍有护盾，按护盾值的 50% 减少污染值；回合结束时消失。"
+description_out_battle = "下饭。"
+
+
+[sub_resource type="Resource" id="Status_shenhua"]
+script = ExtResource("1_status")
+status_id = "shenhua"
+display_name = "神化"
+metric = "标记"
+icon_id = "shenhua"
+description = "本局已选择神路线。"
+description_specific = "特殊：仅用于标明本局选择的神路线，不提供任何数值效果。"
+description_out_battle = "法天象地，神光护体。"
+
+[sub_resource type="Resource" id="Status_mohua"]
+script = ExtResource("1_status")
+status_id = "mohua"
+display_name = "魔化"
+metric = "标记"
+icon_id = "mohua"
+description = "本局已选择魔路线。"
+description_specific = "特殊：仅用于标明本局选择魔路线，不提供任何数值效果。"
+description_out_battle = "伏魔罗刹，魔气缠身。"
+
+
+[sub_resource type="Resource" id="Status_fanin"]
+script = ExtResource("1_status")
+status_id = "fanin"
+display_name = "梵音"
+metric = "层数"
+icon_id = "fanin"
+description = "每层降低目标 {X}% 攻击力（不降防御）。"
+description_specific = "X，负面：每层削减目标 1% 攻击力，不削减防御力。"
+description_out_battle = "梵音入耳，气机渐弱。"
+
+[sub_resource type="Resource" id="Status_zengshang"]
+script = ExtResource("1_status")
+status_id = "zengshang"
+display_name = "增伤"
+metric = "百分比"
+icon_id = "zengshang"
+description = "造成的伤害提高 {X}%。"
+description_specific = "正面：造成的伤害提高 X%（可叠加）。"
+description_out_battle = "杀意沸腾。"
+
+[sub_resource type="Resource" id="Status_xixue"]
+script = ExtResource("1_status")
+status_id = "xixue"
+display_name = "吸血"
+metric = "百分比"
+icon_id = "xixue"
+description = "造成伤害时回复其 {X}% 的污染值。"
+description_specific = "正面：造成伤害时按伤害的 X% 回复污染值（可叠加）。"
+description_out_battle = "饮血而生。"
+
+[sub_resource type="Resource" id="Status_fenxin"]
+script = ExtResource("1_status")
+status_id = "fenxin"
+display_name = "焚心"
+metric = "标记"
+icon_id = "fenxin"
+description = "回合结束时受到本回合造成伤害 10% 的伤害。"
+description_specific = "特殊：回合结束时按本回合已造成伤害的 10% 反噬自身。"
+description_out_battle = "心火焚身。"
+
+
 [resource]
 script = ExtResource("2_catalog")
-statuses = Array[ExtResource("1_status")]([SubResource("Status_progress"), SubResource("Status_shield"), SubResource("Status_eternal_shield"), SubResource("Status_wind_breeze"), SubResource("Status_wind_strong"), SubResource("Status_wind_gale"), SubResource("Status_jiu_shou"), SubResource("Status_jiu_shou_kusawa"), SubResource("Status_duan_shou"), SubResource("Status_xulei"), SubResource("Status_tisheng_weiruo"), SubResource("Status_xuanyuan"), SubResource("Status_xianji"), SubResource("Status_dahan"), SubResource("Status_dabing"), SubResource("Status_douzhi"), SubResource("Status_fei_field_drought"), SubResource("Status_fei_field_deadgrass"), SubResource("Status_fei_field_plague"), SubResource("Status_zhuru_huming"), SubResource("Status_zhuru_kongming"), SubResource("Status_mafu_omen"), SubResource("Status_downed"), SubResource("Status_labor"), SubResource("Status_weak"), SubResource("Status_bleed"), SubResource("Status_qi_dantian"), SubResource("Status_damage_reduction"), SubResource("Status_attribute_buff"), SubResource("Status_origin_flow_attack"), SubResource("Status_origin_flow_defense"), SubResource("Status_five_cal"), SubResource("Status_strength"), SubResource("Status_agility"), SubResource("Status_temp_agility"), SubResource("Status_temp_strength"), SubResource("Status_powerless"), SubResource("Status_fragile"), SubResource("Status_shield_break"), SubResource("Status_stat_reduction"), SubResource("Status_thorns"), SubResource("Status_burn"), SubResource("Status_energy_depletion"), SubResource("Status_yin_yang"), SubResource("Status_five_elements"), SubResource("Status_earth_metal"), SubResource("Status_metal_water"), SubResource("Status_drought"), SubResource("Status_fear"), SubResource("Status_armor"), SubResource("Status_dazzle"), SubResource("Status_winter_hide"), SubResource("Status_poison"), SubResource("Status_tangle"), SubResource("Status_huangshang"), SubResource("Status_stored_blood"), SubResource("Status_water_mirror"), SubResource("Status_shenming"), SubResource("Status_hidden_dragon_guard"), SubResource("Status_hidden_dragon_attack"), SubResource("Status_thunder_dormancy"), SubResource("Status_thunder_count"), SubResource("Status_intangible"), SubResource("Status_zekun")])
+statuses = Array[ExtResource("1_status")]([SubResource("Status_progress"), SubResource("Status_shield"), SubResource("Status_eternal_shield"), SubResource("Status_wind_breeze"), SubResource("Status_wind_strong"), SubResource("Status_wind_gale"), SubResource("Status_jiu_shou"), SubResource("Status_jiu_shou_kusawa"), SubResource("Status_duan_shou"), SubResource("Status_xulei"), SubResource("Status_tisheng_weiruo"), SubResource("Status_xuanyuan"), SubResource("Status_xianji"), SubResource("Status_dahan"), SubResource("Status_dabing"), SubResource("Status_douzhi"), SubResource("Status_fei_field_drought"), SubResource("Status_fei_field_deadgrass"), SubResource("Status_fei_field_plague"), SubResource("Status_zhuru_huming"), SubResource("Status_zhuru_kongming"), SubResource("Status_mafu_omen"), SubResource("Status_downed"), SubResource("Status_labor"), SubResource("Status_weak"), SubResource("Status_bleed"), SubResource("Status_qi_dantian"), SubResource("Status_damage_reduction"), SubResource("Status_attribute_buff"), SubResource("Status_origin_flow_attack"), SubResource("Status_origin_flow_defense"), SubResource("Status_five_cal"), SubResource("Status_strength"), SubResource("Status_agility"), SubResource("Status_temp_agility"), SubResource("Status_temp_strength"), SubResource("Status_powerless"), SubResource("Status_fragile"), SubResource("Status_shield_break"), SubResource("Status_stat_reduction"), SubResource("Status_thorns"), SubResource("Status_burn"), SubResource("Status_energy_depletion"), SubResource("Status_yin_yang"), SubResource("Status_five_elements"), SubResource("Status_earth_metal"), SubResource("Status_metal_water"), SubResource("Status_drought"), SubResource("Status_fear"), SubResource("Status_armor"), SubResource("Status_dazzle"), SubResource("Status_winter_hide"), SubResource("Status_poison"), SubResource("Status_tangle"), SubResource("Status_huangshang"), SubResource("Status_stored_blood"), SubResource("Status_water_mirror"), SubResource("Status_shenming"), SubResource("Status_hidden_dragon_guard"), SubResource("Status_hidden_dragon_attack"), SubResource("Status_thunder_dormancy"), SubResource("Status_thunder_count"), SubResource("Status_intangible"), SubResource("Status_zekun"), SubResource("Status_baojang"), SubResource("Status_electronic_baojang"), SubResource("Status_red_heat"), SubResource("Status_banwei"), SubResource("Status_break_defense"), SubResource("Status_paralysis"), SubResource("Status_confusion"), SubResource("Status_taunt"), SubResource("Status_silence"), SubResource("Status_dodge"), SubResource("Status_counter"), SubResource("Status_unyielding"), SubResource("Status_merit"), SubResource("Status_hold"), SubResource("Status_blade_shield"), SubResource("Status_backlash"), SubResource("Status_yanglongxia"), SubResource("Status_shengdian"), SubResource("Status_jiadu"), SubResource("Status_zundu"), SubResource("Status_xirang"), SubResource("Status_dianzizhacai"), SubResource("Status_shenhua"), SubResource("Status_mohua"), SubResource("Status_fanin"), SubResource("Status_zengshang"), SubResource("Status_xixue"), SubResource("Status_fenxin")])

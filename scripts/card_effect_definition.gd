@@ -57,6 +57,35 @@ enum Kind {
 	APPLY_STATUS,
 	## 对**目标敌人**施加状态（`status_id`，层数/回合走 amount/duration_turns）。
 	APPLY_ENEMY_STATUS,
+	## 按最大污染值百分比回复。
+	REDUCE_POLLUTION_PERCENT_MAX,
+	## 现世本我：抽 2 后由玩家选择弃 1 张。
+	XIANSHI_DRAW_CHOOSE,
+	## 法相真身：本回合后续卡牌效果 +amount%。
+	BUFF_NEXT_EFFECTS,
+	DRAW_CARDS,
+	SKIP_ENEMY_TURN,
+	CONDITIONAL_DAMAGE,
+	DAMAGE_BY_STATUS_LAYERS,
+	MODIFY_CARDS_PER_TURN,
+	DAMAGE_ALL_IF_HP_HIGH,
+	## 抛硬币：正面给 status_id 的第一个状态，反面给第二个（用 | 分隔）。
+	COIN_STATUS,
+	## 抛硬币：正面伤害 amount，反面获得护盾 amount2 并清除 1 个负面。
+	COIN_DAMAGE_OR_SHIELD,
+	## 目标带任意负面时额外伤害（amount 基础 + amount2 额外）。
+	DAMAGE_IF_TARGET_NEGATIVE,
+	## 总电量低于 20 时获得 amount，否则 amount2。
+	GAIN_ENERGY_IF_LOW,
+	## 罗刹焚世劫：按释放瞬间生命快照逐敌计算伤害与灼烧。
+	RAKSHA_BURN,
+	## 九世轮回身：9 回合防御累积。
+	NINE_LIVES_DEFENSE,
+	## 按本张牌上一次实际伤害的百分比叠状态（最低 1 层）。
+	APPLY_STATUS_BY_LAST_DAMAGE,
+	## 按目标已有状态层数的百分比叠状态（最低 1 层）。
+	APPLY_STATUS_BY_TARGET_STATUS,
+	## 回复最大污染值百分比对应的污染值。
 }
 
 

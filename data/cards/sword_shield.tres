@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "sword_shield"
+role_id = "wangyinshaonian"
+display_name = "我的刀盾·空耳防御"
+description = "下次受击伤害降低2点，持续1回合；若减免后伤害为0，使攻击者破甲1层。"
+battery_cost = 10
+cooldown_rounds = 0
+target = 0
+role_action_id = "wangyin_sword_shield"
+role_action_values = PackedInt32Array(2,1,1)

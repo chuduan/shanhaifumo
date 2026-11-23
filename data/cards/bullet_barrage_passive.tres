@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "bullet_barrage_passive"
+role_id = "wangyinshaonian"
+display_name = "弹幕护体"
+description = "命中带负面状态的敌人时增加弹幕，最多4层；满层清空并获得20电量与4点护盾。"
+is_passive = true
+role_action_id = "wangyin_passive_bullet"

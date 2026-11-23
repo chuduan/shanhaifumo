@@ -1,0 +1,30 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_evolution_definition.gd" id="2_evolution"]
+
+[sub_resource type="Resource" id="DivineEvolution"]
+script = ExtResource("2_evolution")
+display_name = "慈悲渡"
+description = "造成10点伤害并施加3层梵音。"
+role_action_id = "yinian_compassion_palm"
+role_action_values = PackedInt32Array(10, 3)
+
+[sub_resource type="Resource" id="DemonEvolution"]
+script = ExtResource("2_evolution")
+display_name = "幽冥火"
+description = "造成10点伤害并施加5层灼烧。"
+role_action_id = "yinian_nether_flame"
+role_action_values = PackedInt32Array(10, 5)
+
+[resource]
+script = ExtResource("1_card")
+card_id = "mountain_split_palm"
+role_id = "yinian"
+display_name = "劈山掌"
+description = "对目标造成15点伤害。"
+target = 1
+role_action_id = "yinian_mountain_split_palm"
+role_action_values = PackedInt32Array(15)
+divine_evolution = SubResource("DivineEvolution")
+demon_evolution = SubResource("DemonEvolution")

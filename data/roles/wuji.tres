@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RoleDefinition" load_steps=12 format=3]
+[gd_resource type="Resource" script_class="RoleDefinition" load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/role_definition.gd" id="1_role_definition"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/wuji_cut.png" id="2_silhouette"]
@@ -6,11 +6,50 @@
 [ext_resource type="Texture2D" path="res://assets/textures/cards/wuji_cardframe_yin.png" id="4_cardframe_yin"]
 [ext_resource type="Texture2D" path="res://assets/textures/cards/wuji_cardframe_yang.png" id="5_cardframe_yang"]
 [ext_resource type="Texture2D" path="res://assets/textures/cards/wuji_cardframe_neutral.png" id="6_cardframe_neutral"]
-[ext_resource type="Texture2D" path="res://assets/textures/roles/wuji_taiji_new.png" id="7_energy_pair"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/energy.png" id="7_energy_pair"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/wuji_icon_yin.png" id="8_energy_yin"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/wuji_icon_yang.png" id="9_energy_yang"]
 [ext_resource type="Texture2D" uid="uid://33p8vmltet2n" path="res://assets/textures/roles/wuji_energy_yin_half.png" id="10_energy_yin_half"]
 [ext_resource type="Texture2D" uid="uid://pmftnlpusu7m" path="res://assets/textures/roles/wuji_energy_yang_half.png" id="11_energy_yang_half"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="12_effect"]
+[ext_resource type="Script" path="res://scripts/ultimate_definition.gd" id="13_ultimate"]
+
+[sub_resource type="Resource" id="Ultimate_Damage_All_Percent"]
+script = ExtResource("12_effect")
+apply_to_all = true
+kind = 12
+amount = 20
+
+[sub_resource type="Resource" id="Ultimate_Enemy_Stat_Reduction"]
+script = ExtResource("12_effect")
+apply_to_all = true
+kind = 21
+amount = 20
+duration_turns = 2
+
+[sub_resource type="Resource" id="Ultimate_Timed_Damage_Reduction"]
+script = ExtResource("12_effect")
+kind = 26
+amount = 20
+duration_turns = 2
+
+[sub_resource type="Resource" id="Ultimate_Pollution_Recovery"]
+script = ExtResource("12_effect")
+kind = 39
+amount = 20
+
+[sub_resource type="Resource" id="Ultimate_Eternal_Shield"]
+script = ExtResource("12_effect")
+kind = 17
+amount = 20
+
+[sub_resource type="Resource" id="Wuji_Baguaguidao"]
+script = ExtResource("13_ultimate")
+ultimate_id = "baguaguidao"
+ultimate_name = "八卦归道"
+ultimate_description = "对全体敌人造成20%最大生命值伤害，削减所有敌人20%属性持续两回合，自身获得持续两回合的20%伤害减免，回复20%最大污染值，获得20%最大污染值永恒护盾。"
+unlock_description = "所有卦的阴形态与阳形态各使用1次。（若某卦以阴阳形态使用，则视为该卦的阴形态与阳形态均已使用。）使用后重新封印，需要再次解封。"
+ultimate_effects = Array[ExtResource("12_effect")]([SubResource("Ultimate_Damage_All_Percent"), SubResource("Ultimate_Enemy_Stat_Reduction"), SubResource("Ultimate_Timed_Damage_Reduction"), SubResource("Ultimate_Pollution_Recovery"), SubResource("Ultimate_Eternal_Shield")])
 
 [resource]
 script = ExtResource("1_role_definition")
@@ -42,3 +81,4 @@ card_frame_textures = { "yin": ExtResource("4_cardframe_yin"), "yang": ExtResour
 fixed_active_cards = true
 energy_max = 5
 secondary_energy_max = 5
+ultimates = Array[ExtResource("13_ultimate")]([SubResource("Wuji_Baguaguidao")])

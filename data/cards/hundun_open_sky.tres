@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "hundun_open_sky"
+role_id = "wangyinshaonian"
+display_name = "搞抽象·混沌开天"
+description = "对全体造成3点伤害；每个目标独立随机获得混乱或虚弱，不叠加。"
+battery_cost = 30
+cooldown_rounds = 2
+target = 0
+role_action_id = "wangyin_hundun_open_sky"
+role_action_values = PackedInt32Array(3,2)

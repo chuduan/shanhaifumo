@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="DeckDefinition" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/deck_definition.gd" id="1_deck"]
+[ext_resource type="Script" path="res://scripts/deck_entry_definition.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://data/cards/wangyin_passive_duanwang.tres" id="passive_card"]
+
+[ext_resource type="Resource" path="res://data/cards/wangyin_chong_dian.tres" id="card_1"]
+[ext_resource type="Resource" path="res://data/cards/wangyin_kuai_chong.tres" id="card_2"]
+[ext_resource type="Resource" path="res://data/cards/wangyin_bi_fang.tres" id="card_3"]
+[ext_resource type="Resource" path="res://data/cards/wangyin_dao_dun.tres" id="card_4"]
+[ext_resource type="Resource" path="res://data/cards/wangyin_bei_shou.tres" id="card_5"]
+[ext_resource type="Resource" path="res://data/cards/wangyin_huo_ren.tres" id="card_6"]
+[ext_resource type="Resource" path="res://data/cards/wangyin_xie_ze.tres" id="card_7"]
+[ext_resource type="Resource" path="res://data/cards/wangyin_bu_shao_xin.tres" id="card_8"]
+[ext_resource type="Resource" path="res://data/cards/wangyin_xing_tian_wu.tres" id="card_9"]
+[ext_resource type="Resource" path="res://data/cards/wangyin_po_da_fang.tres" id="card_10"]
+[ext_resource type="Resource" path="res://data/cards/wangyin_sanjian.tres" id="card_11"]
+
+[sub_resource type="Resource" id="Entry_1"]
+script = ExtResource("2_entry")
+card = ExtResource("card_1")
+count = 1
+
+[sub_resource type="Resource" id="Entry_2"]
+script = ExtResource("2_entry")
+card = ExtResource("card_2")
+count = 1
+
+[sub_resource type="Resource" id="Entry_3"]
+script = ExtResource("2_entry")
+card = ExtResource("card_3")
+count = 1
+
+[sub_resource type="Resource" id="Entry_4"]
+script = ExtResource("2_entry")
+card = ExtResource("card_4")
+count = 1
+
+[sub_resource type="Resource" id="Entry_5"]
+script = ExtResource("2_entry")
+card = ExtResource("card_5")
+count = 1
+
+[sub_resource type="Resource" id="Entry_6"]
+script = ExtResource("2_entry")
+card = ExtResource("card_6")
+count = 1
+
+[sub_resource type="Resource" id="Entry_7"]
+script = ExtResource("2_entry")
+card = ExtResource("card_7")
+count = 1
+
+[sub_resource type="Resource" id="Entry_8"]
+script = ExtResource("2_entry")
+card = ExtResource("card_8")
+count = 2
+
+[sub_resource type="Resource" id="Entry_9"]
+script = ExtResource("2_entry")
+card = ExtResource("card_9")
+count = 1
+
+[sub_resource type="Resource" id="Entry_10"]
+script = ExtResource("2_entry")
+card = ExtResource("card_10")
+count = 1
+
+[sub_resource type="Resource" id="Entry_11"]
+script = ExtResource("2_entry")
+card = ExtResource("card_11")
+count = 1
+
+[resource]
+script = ExtResource("1_deck")
+deck_id = "wangyin_b"
+display_name = "断网重连·电量缓存流"
+passive_card = ExtResource("passive_card")
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_1"), SubResource("Entry_2"), SubResource("Entry_3"), SubResource("Entry_4"), SubResource("Entry_5"), SubResource("Entry_6"), SubResource("Entry_7"), SubResource("Entry_8"), SubResource("Entry_9"), SubResource("Entry_10"), SubResource("Entry_11")])

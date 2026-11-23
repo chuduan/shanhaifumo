@@ -1,0 +1,30 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_evolution_definition.gd" id="2_evolution"]
+
+[sub_resource type="Resource" id="DivineEvolution"]
+script = ExtResource("2_evolution")
+display_name = "来生预取"
+description = "从抽牌堆抽3张，选择1张免费打出且不受出牌数限制。"
+role_action_id = "yinian_future_draw"
+role_action_values = PackedInt32Array(3, 1)
+
+[sub_resource type="Resource" id="DemonEvolution"]
+script = ExtResource("2_evolution")
+display_name = "往生溯回"
+description = "从弃牌堆抽3张，选择1张免费打出且不受出牌数限制。"
+role_action_id = "yinian_past_draw"
+role_action_values = PackedInt32Array(3, 1)
+
+[resource]
+script = ExtResource("1_card")
+card_id = "present_self"
+role_id = "yinian"
+display_name = "现世本我"
+description = "抽2张；选择其中1张弃置，另一张置于抽牌堆；本回合增加1次出牌机会。"
+target = 0
+role_action_id = "yinian_present_self"
+role_action_values = PackedInt32Array(2, 1)
+divine_evolution = SubResource("DivineEvolution")
+demon_evolution = SubResource("DemonEvolution")

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "cancan_yan"
+role_id = "wangyinshaonian"
+display_name = "电子榨菜·餐餐宴"
+description = "获得相当于目标最大生命值20%的护盾；本回合结束仍剩余的护盾按50%降低污染。"
+battery_cost = 20
+cooldown_rounds = 0
+target = 1
+role_action_id = "wangyin_cancan_yan"
+role_action_values = PackedInt32Array(20,50)

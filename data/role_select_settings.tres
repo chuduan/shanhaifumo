@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RoleSelectSettings" load_steps=28 format=3]
+[gd_resource type="Resource" script_class="RoleSelectSettings" load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://scripts/role_select_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/role_definition.gd" id="2_role_definition"]
@@ -24,15 +24,8 @@
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/start_battle_button_pressed.png" id="22_start_battle_pressed"]
 [ext_resource type="Resource" path="res://data/roles/yunlan.tres" id="29_yunlan_role"]
 [ext_resource type="Resource" path="res://data/roles/wuji.tres" id="30_wuji_role"]
-
-
-[sub_resource type="Resource" id="RoleDefinition_2"]
-script = ExtResource("2_role_definition")
-role_id = "role_2"
-
-[sub_resource type="Resource" id="RoleDefinition_3"]
-script = ExtResource("2_role_definition")
-role_id = "role_3"
+[ext_resource type="Resource" path="res://data/roles/wangyinshaonian.tres" id="31_wangyinshaonian_role"]
+[ext_resource type="Resource" path="res://data/roles/yinian.tres" id="32_yinian_role"]
 
 [resource]
 script = ExtResource("1_settings")
@@ -71,6 +64,30 @@ start_battle_button_position = Vector2(1660, 433)
 start_battle_button_size = Vector2(180, 250)
 ultimate_button_offset = Vector2(475, 24)
 ultimate_button_size = Vector2(112, 112)
+ultimate_chooser_minimum_size = Vector2(220, 132)
+ultimate_chooser_button_gap = 12.0
+ultimate_chooser_columns = 3
+ultimate_chooser_icon_size = Vector2(80, 80)
+ultimate_chooser_icon_gap = 12.0
+ultimate_chooser_padding = Vector2(18, 18)
+ultimate_chooser_background_color = Color(0.925, 0.898, 0.831, 0.98)
+ultimate_chooser_border_color = Color(0.184, 0.169, 0.149, 1)
+ultimate_chooser_border_width = 2
+ultimate_chooser_corner_radius = 18
+ultimate_chooser_selected_modulate = Color(1.2, 0.92, 0.62, 1)
+ultimate_description_panel_size = Vector2(440, 280)
+ultimate_description_gap = 12.0
+ultimate_description_padding = Vector2(18, 16)
+ultimate_description_background_color = Color(0.925, 0.898, 0.831, 0.98)
+ultimate_description_border_color = Color(0.184, 0.169, 0.149, 1)
+ultimate_description_border_width = 2
+ultimate_description_corner_radius = 18
+ultimate_description_title_font_size = 28
+ultimate_description_body_font_size = 19
+ultimate_description_text_color = Color(0.184, 0.169, 0.149, 1)
+ultimate_description_title_height = 42.0
+ultimate_description_effect_height = 126.0
+ultimate_description_section_gap = 8.0
 description_panel_position = Vector2(989, 145)
 description_panel_size = Vector2(611, 484)
 slot_size = Vector2(300, 300)
@@ -96,7 +113,6 @@ pollution_icon_size = Vector2(76, 76)
 description_text_wrap_width = 523.0
 back_target_scene_path = "res://scenes/MapScreen.tscn"
 deck_edit_target_scene_path = "res://scenes/DeckEditor.tscn"
-ultimate_target_scene_path = ""
 start_battle_target_scene_path = "res://scenes/InGame.tscn"
 deck_incomplete_tooltip_text = "请先在「卡组编辑」中选好 1 张被动卡与 10 张非被动卡。"
 start_battle_disabled_modulate = Color(0.5, 0.5, 0.5, 1)
@@ -107,4 +123,4 @@ button_hint_height = 64.0
 encounter_unconfigured_hint_text = "关卡阶段尚未配置"
 role_unconfigured_hint_text = "角色配置不完整"
 deck_incomplete_hint_text = "请选择 1 张被动卡与 10 张卡牌"
-roles = Array[ExtResource("2_role_definition")]([ExtResource("29_yunlan_role"), ExtResource("30_wuji_role"), SubResource("RoleDefinition_2"), SubResource("RoleDefinition_3")])
+roles = Array[ExtResource("2_role_definition")]([ExtResource("29_yunlan_role"), ExtResource("30_wuji_role"), ExtResource("31_wangyinshaonian_role"), ExtResource("32_yinian_role")])

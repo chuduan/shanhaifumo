@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+[ext_resource type="Resource" path="res://data/cards/yinian_laisheng.tres" id="god"]
+[ext_resource type="Resource" path="res://data/cards/yinian_wangsheng.tres" id="demon"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 40
+amount = 2
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 46
+amount = 1
+[resource]
+script = ExtResource("1_card")
+card_id = "xianshi"
+role_id = "yinian"
+display_name = "现世本我"
+description = "抽2张牌，选择其中1张置入弃牌堆、另1张置于抽牌堆顶；本回合出牌数+1。"
+description_short = "基础：抽2张牌，选择其中1张置入弃牌堆、另1张置于抽牌堆顶；本回合出牌数+1。\n神：来生预取：从抽牌堆抽3张，选1张打出，该牌不计出牌数。\n魔：往生溯回：从弃牌堆抽3张，选1张打出，该牌不计出牌数。"
+description_yang = "来生预取：从抽牌堆抽3张，选1张打出，该牌不计出牌数。"
+description_yin = "往生溯回：从弃牌堆抽3张，选1张打出，该牌不计出牌数。"
+divine_evolution = ExtResource("god")
+demon_evolution = ExtResource("demon")
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
+target = 0

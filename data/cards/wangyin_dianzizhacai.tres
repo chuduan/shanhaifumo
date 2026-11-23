@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 37
+amount = 1
+status_id = "dianzizhacai"
+
+[resource]
+script = ExtResource("1_card")
+card_id = "dianzizhacai"
+role_id = "wangyinshaonian"
+display_name = "电子榨菜·餐餐宴"
+description = "获得1层电子榨菜：回合开始时若仍有护盾，按护盾50%降低污染值，回合结束消失。"
+description_short = "获得1层电子榨菜：回合开始时若仍有护盾，按护盾50%降低污染值，回合结束消失。"
+battery_cost = 20
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+target = 0

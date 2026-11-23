@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "rules_stand"
+role_id = "wangyinshaonian"
+display_name = "不烧心·规矩立住"
+description = "造成2点伤害；若目标有护盾则额外造成1点，然后最多削减目标2点护盾。"
+battery_cost = 20
+cooldown_rounds = 0
+target = 1
+role_action_id = "wangyin_rules_stand"
+role_action_values = PackedInt32Array(2,1,2)

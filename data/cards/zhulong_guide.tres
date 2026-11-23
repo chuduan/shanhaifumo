@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "zhulong_guide"
+role_id = "wangyinshaonian"
+display_name = "赛博上香·烛龙引路"
+description = "抛硬币：正面造成4点伤害；反面获得2点护盾并清除自身1层负面状态。"
+battery_cost = 20
+cooldown_rounds = 0
+target = 0
+role_action_id = "wangyin_zhulong_guide"
+role_action_values = PackedInt32Array(4,2,1)

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 41
+amount = 20
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 37
+amount = 1
+status_id = "luocha_true"
+duration_turns = 1
+[resource]
+script = ExtResource("1_card")
+card_id = "luochazhenshen"
+role_id = "yinian"
+display_name = "罗刹真身"
+description = "罗刹真身：本回合获得20%增伤，后续卡牌附加其造成伤害30%的灼烧。"
+description_short = "罗刹真身：本回合获得20%增伤，后续卡牌附加其造成伤害30%的灼烧。"
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
+target = 0

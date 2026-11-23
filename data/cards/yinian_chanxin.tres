@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+[ext_resource type="Resource" path="res://data/cards/yinian_daohua_puti.tres" id="god"]
+[ext_resource type="Resource" path="res://data/cards/yinian_daohua_yanluo.tres" id="demon"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "chanxin"
+role_id = "yinian"
+display_name = "禅心悟道"
+description = "获得5%觉醒值。"
+description_short = "基础：获得5%觉醒值。\n神：道化菩提：仅首牌可打；跳过本回合并消失；此后每打1张牌获得2点护盾，每受1次攻击给目标1层梵音。\n魔：道化阎罗：仅首牌可打；跳过本回合并消失；此后每打1张牌对所有敌人施加1层灼烧。"
+description_yang = "道化菩提：仅首牌可打；跳过本回合并消失；此后每打1张牌获得2点护盾，每受1次攻击给目标1层梵音。"
+description_yin = "道化阎罗：仅首牌可打；跳过本回合并消失；此后每打1张牌对所有敌人施加1层灼烧。"
+divine_evolution = ExtResource("god")
+demon_evolution = ExtResource("demon")
+role_action_id = "chanxin_awaken"
+target = 0

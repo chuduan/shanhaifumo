@@ -1,0 +1,30 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_evolution_definition.gd" id="2_evolution"]
+
+[sub_resource type="Resource" id="DivineEvolution"]
+script = ExtResource("2_evolution")
+display_name = "佛陀真身"
+description = "本回合后续卡牌效果提高100%。"
+role_action_id = "yinian_buddha_true_body"
+role_action_values = PackedInt32Array(100)
+
+[sub_resource type="Resource" id="DemonEvolution"]
+script = ExtResource("2_evolution")
+display_name = "罗刹真身"
+description = "本回合伤害提高20%；后续卡牌对目标施加相当于造成伤害30%的灼烧。"
+role_action_id = "yinian_luosha_true_body"
+role_action_values = PackedInt32Array(20, 30)
+
+[resource]
+script = ExtResource("1_card")
+card_id = "dharma_true_body"
+role_id = "yinian"
+display_name = "法相真身"
+description = "本回合后续卡牌效果提高50%。"
+target = 0
+role_action_id = "yinian_dharma_true_body"
+role_action_values = PackedInt32Array(50)
+divine_evolution = SubResource("DivineEvolution")
+demon_evolution = SubResource("DemonEvolution")

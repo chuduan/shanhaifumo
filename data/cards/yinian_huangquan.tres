@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 38
+amount = 1
+status_id = "huangquan_suit"
+duration_turns = 2
+apply_to_all = true
+[resource]
+script = ExtResource("1_card")
+card_id = "huangquan"
+role_id = "yinian"
+display_name = "黄泉讼"
+description = "黄泉讼：所有敌人记录2回合内受到的伤害，结束后额外受到20%伤害。"
+description_short = "黄泉讼：所有敌人记录2回合内受到的伤害，结束后额外受到20%伤害。"
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+target = 0

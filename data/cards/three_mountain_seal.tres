@@ -1,0 +1,15 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "three_mountain_seal"
+role_id = "wangyinshaonian"
+display_name = "一键三连·三山印"
+description = "对单体造成3/6/12点伤害，消耗0/20/40电量。"
+battery_cost = 0
+cooldown_rounds = 0
+target = 1
+role_action_id = "wangyin_three_hit"
+role_action_values = PackedInt32Array(3,6,12)

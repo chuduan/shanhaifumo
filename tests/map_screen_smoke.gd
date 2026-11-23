@@ -56,18 +56,14 @@ func _run_test() -> void:
 		seen_positions[definition.button_position] = true
 		assert(definition.button_position.x > 0.0 and definition.button_position.x < 1920.0)
 		assert(definition.button_position.y > 0.0 and definition.button_position.y < 1080.0)
-	# 只有青丘密林（第一关）有专属按钮贴图，其余是占位圆圈 + 数字
-	var qingqiu := mountain.level_buttons[0]
-	assert(qingqiu.texture_normal != null, "青丘密林应有自己的按钮贴图")
-	assert(qingqiu.hide_number, "贴图上已经有关卡名，不该再叠一个数字")
-	assert(qingqiu.button_size.x > 0.0 and qingqiu.button_size.y > 0.0)
+	# 五个山经关卡都已换成专属按钮图，按钮上不再渲染数字。
 	for index in mountain.level_buttons.size():
-		if index == 0:
-			continue
-		var placeholder := mountain.level_buttons[index]
-		assert(placeholder.texture_normal == null, "其余关卡先做占位，用通用圆圈贴图")
-		assert(not placeholder.hide_number, "占位按钮要显示关卡编号")
-		assert(placeholder.button_size == Vector2.ZERO, "占位按钮用通用尺寸")
+		var level_button := mountain.level_buttons[index]
+		assert(level_button.texture_normal != null,
+			"%s 应有专属按钮贴图" % level_button.display_name)
+		assert(level_button.hide_number, "专属按钮图自带关卡名，不再渲染数字")
+		assert(level_button.button_size.x > 0.0 and level_button.button_size.y > 0.0,
+			"%s 应配置显示尺寸" % level_button.display_name)
 
 	var sea := settings.maps[1]
 	assert(sea.map_id == "sea")
@@ -241,47 +237,20 @@ func _run_test() -> void:
 	assert(buttons.get_child_count() == mountain.level_buttons.size())
 
 	# 关卡按钮的圆心坐标必须落回配置值（Level0Button 是青丘密林的专属贴图，这里验占位圆）。
+	# 每个关卡按钮都有自己的贴图与点击遮罩（按各自 alpha 与显示尺寸生成）。
 	var first_button := buttons.get_node_or_null("Level1Button") as TextureButton
 	assert(first_button != null)
 	assert((first_button.position + first_button.size * 0.5).is_equal_approx(mountain.level_buttons[1].button_position))
-
-	# 关卡按钮贴图是「正方形画布 + 内切圆」，命中区必须跟着圆走，否则四角空白处也会触发。
-	# 内切圆面积占正方形 π/4 ≈ 78.5%，所以掩码置位数应落在 76%..81% 之间；
-	# 若掩码缺失或退化成整块矩形，这个比例会跳到 100%。
-	var button_mask: BitMap = first_button.texture_click_mask
-	assert(button_mask != null, "关卡按钮缺少命中掩码：四角空白处也会触发悬停")
-	var expected_side := int(settings.button_size.x)
-	var mask_size := button_mask.get_size()
-	assert(mask_size.x == expected_side and mask_size.y == expected_side)
-	var ratio := float(button_mask.get_true_bit_count()) / float(expected_side * expected_side)
-	assert(ratio > 0.76 and ratio < 0.81, "关卡按钮命中掩码不是内切圆（占比 %.3f）" % ratio)
-	# 占位按钮共用同一张圆圈贴图，应当共用同一个掩码实例；
-	# 青丘密林用自己的画卷贴图，掩码按它自己的 alpha 与尺寸单独建。
-	var placeholder_mask: BitMap = null
 	for child in buttons.get_children():
 		var button := child as TextureButton
 		if button == null:
 			continue
-		if button.name == "Level0Button":
-			assert(button.texture_normal == qingqiu.texture_normal,
-				"青丘密林应显示自己的画卷按钮")
-			assert(button.size.is_equal_approx(qingqiu.button_size),
-				"青丘密林按钮尺寸应与配置一致")
-			assert(button.get_node_or_null("ButtonLabel") == null,
-				"贴图自带关卡名，不该再渲染数字")
-			var qingqiu_mask: BitMap = button.texture_click_mask
-			assert(qingqiu_mask != null, "青丘密林按钮也要有命中掩码")
-			assert(qingqiu_mask.get_size() == Vector2i(qingqiu.button_size),
-				"掩码尺寸应等于按钮显示尺寸")
-			assert(qingqiu_mask != button_mask, "专属贴图不该复用占位圆圈的掩码")
-			continue
-		assert(button.texture_click_mask == button_mask,
-			"%s 应共用占位圆圈的掩码" % button.name)
-		if placeholder_mask == null:
-			placeholder_mask = button.texture_click_mask
-		assert(button.get_node_or_null("ButtonLabel") != null,
-			"%s 应显示关卡编号" % button.name)
-	assert(placeholder_mask != null, "应至少有一个占位关卡按钮")
+		assert(button.texture_normal != null, "%s 缺少按钮贴图" % button.name)
+		assert(button.texture_click_mask != null, "%s 缺少点击遮罩" % button.name)
+		assert(button.texture_click_mask.get_size() == Vector2i(button.size),
+			"%s 的点击遮罩应按显示尺寸生成" % button.name)
+		assert(button.get_node_or_null("ButtonLabel") == null,
+			"%s 使用专属贴图后不应再显示数字" % button.name)
 
 	# 点击「开始」的接线仍然成立。
 	var menu_settings := load("res://data/menu_settings.tres") as MenuSettings

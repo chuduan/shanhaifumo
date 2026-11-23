@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "yinian_passive_fati"
+role_id = "yinian"
+display_name = "法天象地"
+description = "每造成或格挡10点伤害获得5%觉醒；25%属性增幅、50%神卡组、75%属性增幅与削减、100%全体攻击。"
+description_short = "每造成或格挡10点伤害获得5%觉醒；25%属性增幅、50%神卡组、75%属性增幅与削减、100%全体攻击。"
+is_passive = true
+role_action_id = "yinian_passive_fati"

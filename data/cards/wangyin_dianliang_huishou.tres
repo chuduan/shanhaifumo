@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 49
+amount = 20
+amount2 = 10
+
+[resource]
+script = ExtResource("1_card")
+card_id = "dianliang_huishou"
+role_id = "wangyinshaonian"
+display_name = "电量回收·包浆回充"
+description = "总电量低于20时获得20点电量，否则获得10点。"
+description_short = "总电量低于20时获得20点电量，否则获得10点。"
+battery_cost = 0
+cooldown_rounds = 1
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+target = 0

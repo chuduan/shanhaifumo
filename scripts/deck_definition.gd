@@ -10,6 +10,7 @@ class_name DeckDefinition
 
 ## 卡组标识，通常与角色 `role_id` 一致（见 [`08_naming.md`]）。
 @export var deck_id: String = ""
+@export var display_name: String = ""
 
 ## 卡组内容。顺序不影响开局（开局全部进抽牌堆，抽牌是随机的）。
 @export var entries: Array[DeckEntryDefinition]

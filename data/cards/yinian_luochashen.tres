@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 9
+amount = 20
+duration_turns = 2
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 37
+amount = 20
+status_id = "zengshang"
+duration_turns = 2
+
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("2_effect")
+kind = 37
+amount = 10
+status_id = "xixue"
+duration_turns = 2
+[resource]
+script = ExtResource("1_card")
+card_id = "luochashen"
+role_id = "yinian"
+display_name = "罗刹身"
+description = "罗刹身：获得20%增伤与10%吸血，持续2回合。"
+description_short = "罗刹身：获得20%增伤与10%吸血，持续2回合。"
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")])
+target = 0

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "wangyin_passive_danmu"
+role_id = "wangyinshaonian"
+display_name = "弹幕护体"
+description = "命中带负面的目标获得弹幕（上限4），满层清空并获得20点电量与4点护盾。"
+description_short = "命中带负面的目标获得弹幕（上限4），满层清空并获得20点电量与4点护盾。"
+is_passive = true
+role_action_id = "wangyin_passive_danmu"

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_evolution_definition.gd" id="2_evolution"]
+
+[sub_resource type="Resource" id="DivineEvolution"]
+script = ExtResource("2_evolution")
+display_name = "金刚身"
+description = "获得15点护盾和20%伤害减免，持续2回合。"
+role_action_id = "yinian_golden_body"
+role_action_values = PackedInt32Array(15, 20, 2)
+
+[sub_resource type="Resource" id="DemonEvolution"]
+script = ExtResource("2_evolution")
+display_name = "罗刹身"
+description = "伤害提高20%，吸血10%，持续2回合。"
+role_action_id = "yinian_luosha_body"
+role_action_values = PackedInt32Array(20, 10, 2)
+
+[resource]
+script = ExtResource("1_card")
+card_id = "golden_bell"
+role_id = "yinian"
+display_name = "金钟罩"
+description = "获得10点护盾和20%伤害减免，持续1回合。"
+target = 0
+role_action_id = "yinian_golden_bell"
+role_action_values = PackedInt32Array(10, 20, 1)
+divine_evolution = SubResource("DivineEvolution")
+demon_evolution = SubResource("DemonEvolution")

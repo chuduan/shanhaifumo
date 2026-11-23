@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 0
+amount = 2
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 38
+amount = 1
+status_id = "electronic_baojang"
+
+[sub_resource type="Resource" id="Effect_3"]
+script = ExtResource("2_effect")
+kind = 38
+amount = 1
+status_id = "xirang"
+
+[resource]
+script = ExtResource("1_card")
+card_id = "xirang_zhong"
+role_id = "wangyinshaonian"
+display_name = "挖呀挖·息壤种"
+description = "造成2点伤害，施加1层电子包浆与1颗息壤种（上限2颗）。"
+description_short = "造成2点伤害，施加1层电子包浆与1颗息壤种（上限2颗）。"
+battery_cost = 20
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")])
+target = 1

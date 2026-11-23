@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "wangyin_passive_baojang"
+role_id = "wangyinshaonian"
+display_name = "电子包浆"
+description = "每次成功施加负面获得1层包浆（上限5），满层强化下一次主动技能并返还10点电量。"
+description_short = "每次成功施加负面获得1层包浆（上限5），满层强化下一次主动技能并返还10点电量。"
+is_passive = true
+role_action_id = "wangyin_passive_baojang"

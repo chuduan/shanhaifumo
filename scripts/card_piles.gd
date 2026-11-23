@@ -117,3 +117,8 @@ func _move_to_discard(card: CardDefinition, action: String) -> bool:
 		return false
 	discard_pile.add_card(card)
 	return true
+
+## 全卡组进化：抽牌堆 / 弃牌堆 / 手牌 / 消耗堆逐张替换。
+func evolve_all(mapper: Callable) -> void:
+	for pile in all_piles():
+		pile.replace_all(mapper)

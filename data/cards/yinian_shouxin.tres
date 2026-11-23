@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+[ext_resource type="Resource" path="res://data/cards/yinian_mingxin.tres" id="god"]
+[ext_resource type="Resource" path="res://data/cards/yinian_fenxin.tres" id="demon"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 10
+amount = 1
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 5
+amount = 5
+[resource]
+script = ExtResource("1_card")
+card_id = "shouxin"
+role_id = "yinian"
+display_name = "守心"
+description = "随机移除自身1层负面状态，并获得5点护盾。"
+description_short = "基础：随机移除自身1层负面状态，并获得5点护盾。\n神：明心：随机移除2层负面并获得10点护盾。\n魔：焚心：获得30%增伤；回合结束时受到本回合自身造成伤害10%的伤害。"
+description_yang = "明心：随机移除2层负面并获得10点护盾。"
+description_yin = "焚心：获得30%增伤；回合结束时受到本回合自身造成伤害10%的伤害。"
+divine_evolution = ExtResource("god")
+demon_evolution = ExtResource("demon")
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
+target = 0

@@ -50,6 +50,7 @@ func _ready() -> void:
 	_build_action_buttons()
 	_build_term_layer()
 	_load_current_selection()
+	_build_role_selectors()
 	_build_card_content()
 	_refresh_selection()
 
@@ -686,3 +687,52 @@ func _return_to_role_select() -> bool:
 		push_error("无法返回角色选择界面：%s（错误 %d）" % [target, error])
 		return false
 	return true
+
+## 新角色选择区：网瘾三套卡组 / 一念两条路线。
+func _build_role_selectors() -> void:
+	if _role == null:
+		return
+	var bar := get_node_or_null("RoleSelectors") as HBoxContainer
+	if bar == null:
+		bar = HBoxContainer.new()
+		bar.name = "RoleSelectors"
+		bar.position = Vector2(24, 24)
+		bar.add_theme_constant_override("separation", 10)
+		add_child(bar)
+	for child in bar.get_children():
+		child.queue_free()
+
+	if not _role.deck_options.is_empty():
+		for i in _role.deck_options.size():
+			var option := _role.deck_options[i]
+			var button := Button.new()
+			button.text = option.display_name if option != null and not option.display_name.is_empty() else "卡组 %d" % (i + 1)
+			button.custom_minimum_size = Vector2(200, 44)
+			if i == _session.selected_deck_index(_role):
+				button.text = "▶ " + button.text
+			button.pressed.connect(_on_deck_option_selected.bind(i))
+			bar.add_child(button)
+	# 一念：路线由被动卡绑定，无需额外按钮。
+
+
+func _reset_and_reload() -> void:
+	_selected_active_ids.clear()
+	_selected_passive = null
+	if _content != null:
+		for child in _content.get_children():
+			_content.remove_child(child)
+			child.queue_free()
+	_load_current_selection()
+	_build_card_content()
+
+
+func _on_deck_option_selected(index: int) -> void:
+	_session.select_deck_option(_role, index)
+	_reset_and_reload()
+	_build_role_selectors()
+
+
+func _on_route_selected(card: CardDefinition) -> void:
+	_session.select_passive_card(_role, card)
+	_reset_and_reload()
+	_build_role_selectors()

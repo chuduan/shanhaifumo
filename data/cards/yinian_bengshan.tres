@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+[ext_resource type="Resource" path="res://data/cards/yinian_duezhang.tres" id="god"]
+[ext_resource type="Resource" path="res://data/cards/yinian_yehuoquan.tres" id="demon"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 0
+amount = 10
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 21
+amount = 20
+duration_turns = 2
+[resource]
+script = ExtResource("1_card")
+card_id = "bengshan"
+role_id = "yinian"
+display_name = "崩山拳"
+description = "对目标造成10点伤害，且目标接下来2回合所获得的防御减少20%。"
+description_short = "基础：对目标造成10点伤害，且目标接下来2回合所获得的防御减少20%。\n神：渡厄掌：造成10点伤害并施加梵音（已造成伤害的10%）。\n魔：业火拳：造成10点伤害并施加灼烧（已造成伤害的20%）。"
+description_yang = "渡厄掌：造成10点伤害并施加梵音（已造成伤害的10%）。"
+description_yin = "业火拳：造成10点伤害并施加灼烧（已造成伤害的20%）。"
+divine_evolution = ExtResource("god")
+demon_evolution = ExtResource("demon")
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
+target = 1

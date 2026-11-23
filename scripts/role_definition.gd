@@ -3,7 +3,7 @@ class_name RoleDefinition
 
 ## 一名玩家可玩角色的定义。
 ##
-## **角色专属内容全部留空**：海报、剪影、奥义图案与三段文案都还没有制作，
+## **角色专属内容全部留空**：海报、剪影、秘技图案与三段文案都还没有制作，
 ## 这里只定义字段，等角色做好后往 data/role_select_settings.tres 里填即可，不需要改脚本。
 
 
@@ -80,17 +80,8 @@ class_name RoleDefinition
 ## 角色剪影，显示在下方三个方框里。留空时方框内为空。
 @export var silhouette_texture: Texture2D
 
-## 奥义按钮上的图案。留空时按钮上没有图案。
-@export var ultimate_texture: Texture2D
-
-## 奥义名称与说明，用于角色资料和按钮提示。
-@export var ultimate_name: String = ""
-@export_multiline var ultimate_description: String = ""
-
-## 每点当前非临时能量转化为多少点临时能量；0 表示没有可用奥义。
-@export var ultimate_temporary_energy_multiplier: int = 0
-## 奥义再次可用前需要经过的玩家回合数。
-@export var ultimate_cooldown_rounds: int = 0
+## 该角色可选择的秘技列表。
+@export var ultimates: Array[UltimateDefinition] = []
 
 ## 能量的图标（战斗场景手牌区左下角那个圆圈里显示它，见 [`05_ui_hud.md`] 的「战斗场景约定」）。
 ## 留空时按钮回落到配置里的占位圆圈。
@@ -130,9 +121,7 @@ func is_placeholder() -> bool:
 		and required_active_card_count == 0 and max_cards_per_turn == 0 \
 		and intro_text.is_empty() and ability_text.is_empty() \
 		and poster_texture == null and silhouette_texture == null \
-		and ultimate_texture == null and ultimate_name.is_empty() \
-		and ultimate_description.is_empty() and ultimate_temporary_energy_multiplier == 0 \
-		and ultimate_cooldown_rounds == 0 \
+		and ultimates.is_empty() \
 		and energy_texture == null \
 		and deck == null \
 		and ingame_texture == null and card_frame_textures.is_empty() \
@@ -148,6 +137,14 @@ func card_frame_texture_for(state: String) -> Texture2D:
 		return card_frame_textures["default"]
 	return null
 
+
+## 按稳定 ID 查找角色拥有的秘技。
+func ultimate_for(ultimate_id: String) -> UltimateDefinition:
+	for ultimate in ultimates:
+		if ultimate != null and ultimate.ultimate_id == ultimate_id:
+			return ultimate
+	return null
+
 ## 这个角色的**非被动卡固定**为卡池里的全部非被动卡（决策 #140）：
 ## 卡组编辑里它们默认选中、不可取消，玩家只能选被动卡。无极 = true。
 @export var fixed_active_cards: bool = false
@@ -160,4 +157,10 @@ func card_frame_texture_for(state: String) -> Texture2D:
 ## 只用于把两个能量按钮并排拼回整鱼（`in_game` 的阴 / 阳按钮布局）；
 ## 空数组表示这个角色不做拼图，已提取图标仍走 `energy_kind_textures`。
 @export var energy_pair_halves: Array[Texture2D] = []
+
+## 角色专属卡池；留空时由 `DeckEditorSettings.cards` 按 role_id 筛选。
+@export var card_pool: Array[CardDefinition] = []
+
+## 战前固定卡组方案；网瘾少年从中选择一套，其他角色留空。
+@export var deck_options: Array[DeckDefinition] = []
 

@@ -97,11 +97,13 @@ func _run_test() -> void:
 	var level_six := map_settings.maps[1].level_buttons[0]
 	assert(map_settings.maps[0].level_buttons.size() == 5, "山经只有 0–4 五关")
 	assert(level_six.display_name == "钟山极境")
-	assert(level_six.encounters.size() == 3, "钟山极境配置了前三个阶段")
+	assert(level_six.encounters.size() == 4, "钟山极境配置了前三个阶段与终章烛龙")
 	assert(level_six.encounters[0].enemy_ids == PackedStringArray(["tianquan", "tianquan"]))
 	assert(level_six.encounters[1].enemy_ids == PackedStringArray(["tianquan", "xuanshe"]))
 	assert(level_six.encounters[2].stage_number == 3)
 	assert(level_six.encounters[2].enemy_ids == PackedStringArray(["xiangyao"]))
+	assert(level_six.encounters[3].stage_number == 5)
+	assert(level_six.encounters[3].enemy_ids == PackedStringArray(["zhulong"]))
 
 	var session := GameSession.new()
 	session.select_level("mountain", level_one)

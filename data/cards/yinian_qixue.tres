@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 37
+amount = 1
+status_id = "qixue_barrier"
+duration_turns = 1
+[resource]
+script = ExtResource("1_card")
+card_id = "qixue"
+role_id = "yinian"
+display_name = "泣血屏障"
+description = "泣血屏障：回合结束时对所有敌人造成本回合受到伤害总量50%的伤害。"
+description_short = "泣血屏障：回合结束时对所有敌人造成本回合受到伤害总量50%的伤害。"
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
+target = 0

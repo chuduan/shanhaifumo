@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_1"]
+script = ExtResource("2_effect")
+kind = 0
+amount = 10
+
+[sub_resource type="Resource" id="Effect_2"]
+script = ExtResource("2_effect")
+kind = 38
+amount = 3
+status_id = "fanin"
+[resource]
+script = ExtResource("1_card")
+card_id = "cibei"
+role_id = "yinian"
+display_name = "慈悲渡"
+description = "慈悲渡：造成10点伤害并施加3层梵音。"
+description_short = "慈悲渡：造成10点伤害并施加3层梵音。"
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
+target = 1

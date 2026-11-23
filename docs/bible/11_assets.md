@@ -19,7 +19,7 @@
 | `cards/` | **卡牌贴图**，**平铺、按角色命名**：`<role_id>_cardframe_<状态>.png` 是该角色的卡面（云岚 `default`；无极 `yin` / `yang` / `neutral`），`default_cardframe_default.png` 是不属于任何角色的兜底卡面；**没有角色子目录、也没有卡插画**（决策 #111 / #112） | `default_cardframe_default.png`、`yunlan_cardframe_default.png`、`wuji_cardframe_yin.png`、`wuji_cardframe_yang.png`、`wuji_cardframe_neutral.png` |
 | `enemies/` | 敌人贴图，**命名与敌人名一致**最省事 | `enemy_placeholder.png`（**占位剪影**，敌人美术尚未制作，战斗场景临时用它）。敌人**本体**见 [`10_enemy.md`](10_enemy.md)；`texture_path` 留空不影响敌人使用 |
 | `levels/` | 关卡内场景贴图：**每个关卡 5 张阶段背景** | `level0_1…level6_5_background.png`，共 7 关 × 5 阶段 = 35 张，全部是同一张纯色底（见下方逐项表与 [`12_levels.md`](12_levels.md)） |
-| `roles/` | **角色贴图**：剪影、海报、奥义图案、**能量图标**、局内形象，以及角色还没有美术时的占位；命名以 `role_id` 为前缀 | 云岚：`yunlan_poster.png`（海报）、`yunlan_cut.png`（剪影）、`yunlan_ultimate.png`（奥义图案，角色选择界面 + 战斗场景奥义圆圈）、`yunlan_energy.png`（**能量图标**，战斗场景能量圆圈）、`yunlan_ingame.png`（局内形象）；无极：`wuji_cut.png`（剪影）、`wuji_ingame.png`（局内形象）、`wuji_energy.png`（整条阴阳鱼，保留作回退）、`wuji_energy_yang_half.png` / `wuji_energy_yin_half.png`（整鱼左半 / 右半，两个半鱼按钮拼图）、`wuji_energy_yin.png` / `wuji_energy_yang.png`（全画布分色图，已提取图标），奥义 / 海报待补；占位：`ultimate_button.png`（奥义按钮圆形底衬）、`role_poster_placeholder.png`（海报兜底） |
+| `roles/` | **角色贴图**：剪影、海报、秘技图案、**能量图标**、局内形象，以及角色还没有美术时的占位；命名以 `role_id` 为前缀 | 云岚：`yunlan_poster.png`（海报）、`yunlan_cut.png`（剪影）、`yunlan_ultimate.png`（秘技图案，角色选择界面 + 战斗场景秘技圆圈）、`yunlan_energy.png`（**能量图标**，战斗场景能量圆圈）、`yunlan_ingame.png`（局内形象）；无极：`wuji_cut.png`（剪影）、`wuji_ingame.png`（局内形象）、`wuji_energy.png`（整条阴阳鱼，保留作回退）、`wuji_energy_yang_half.png` / `wuji_energy_yin_half.png`（整鱼左半 / 右半，两个半鱼按钮拼图）、`wuji_energy_yin.png` / `wuji_energy_yang.png`（全画布分色图，已提取图标），秘技 / 海报待补；占位：`ultimate_button.png`（秘技按钮圆形底衬）、`role_poster_placeholder.png`（海报兜底） |
 | `state/` | 战斗状态与敌人意图图标，**全部是 64×64 的 SVG「圆底 + 浅色图形」**（决策 #108 把最后的纯色占位也换掉了；决策 #118 补齐了无极相关状态）；换图只需改 `in_game_settings.tres` 里对应的 `Texture2D` | 状态：`labor.svg`、`weak.svg`、`shield.svg`、`stun.svg`、`bleed.svg`、`dantian.svg`、`damage_reduction.svg`、`myriad_qi_return_to_origin.svg`、`origin_flow_attack.svg`、`origin_flow_defense.svg`、`five_calamities.svg`、`energy_depletion.svg`、`strength.svg`、`agility.svg`、`temporary_strength.svg`、`temporary_agility.svg`、`powerless.svg`、`fragile.svg`、`shield_break.svg`、`stat_reduction.svg`、`thorns.svg`、`burn.svg`、`yin_yang_yang.svg`、`yin_yang_yin.svg`、`five_elements_metal.svg`、`five_elements_wood.svg`、`five_elements_water.svg`、`five_elements_fire.svg`、`five_elements_earth.svg`；意图：`intent_attack.svg`、`intent_defense.svg`、`intent_buff.svg`、`intent_debuff.svg`；眩晕意图复用 `stun.svg` |
 | `events/common/` | 奇遇弹窗通用面板与按钮素材 | 目录已预留，当前使用代码样式框作为占位 |
 | `events/<event_id>/` | 各奇遇独立的步骤 / 结果插画 | 鹿蜀目录已预留；分支选择、效果选择、放走结果、吃掉结果分别保留独立资源位，当前由 `EventPopup` 显示占位框 |
@@ -47,10 +47,10 @@
 | `ui_hud/description_panel.png` | 角色选择界面：角色描述面板底 | 611×484 | 宣纸 `#E9E1D2` 填充 + 墨色描边，单态 | `RoleSelectSettings.description_panel_texture` → `RoleSelect/DescriptionPanel` |
 | `ui_hud/role_slot_frame.png` | 角色选择界面：下方方框外框（**正方形**，与 `slot_size` 一致） | 300×300 | 仅墨色描边、内部透明，单态 | `RoleSelectSettings.role_slot_frame_texture` → `RoleSlots/Slot*/Frame` |
 | `ui_hud/pollution_icon.png` | 角色选择界面：**污染值图标**（模板上的小圆） | 76×76 | 仅墨色描边的**圆环**（外径 = 画布边长），单态 | `RoleSelectSettings.pollution_icon_texture` → `DescriptionPanel/PollutionIcon` |
-| `roles/ultimate_button.png` | 奥义按钮占位（圆），各角色可换自己的图案 | 112×112 | 纯色 `#2F2B26`，单态；**交互靠 `modulate` 明暗变化，不用三态** | `RoleSelectSettings.ultimate_backdrop_texture` → `DescriptionPanel/UltimateButton` |
+| `roles/ultimate_button.png` | 秘技按钮占位（圆），各角色可换自己的图案 | 112×112 | 纯色 `#2F2B26`，单态；**交互靠 `modulate` 明暗变化，不用三态** | `RoleSelectSettings.ultimate_backdrop_texture` → `DescriptionPanel/UltimateButton` |
 | `roles/yunlan_poster.png` | 云岚：整屏海报（选中云岚时的背景） | 1920×1080 | 纯色 `#E9E1D2`（**内容与 `role_poster_placeholder.png` 逐字节相同**，正式美术待替换） | `RoleDefinition.poster_texture`（`role_id = "yunlan"`）→ `RoleSelect/Background` |
 | `roles/yunlan_cut.png` | 云岚：剪影（胸像立绘，用在下方方框里） | 1024×1024 | **保留原背景**（光晕与云纹一并保留，用户要求直接用原图，见决策 #104） | `RoleDefinition.silhouette_texture` → `RoleSlots/Slot*/Silhouette` |
-| `roles/yunlan_ultimate.png` | 云岚：奥义图案（螺旋） | 100×100 | 白底 + 黑螺旋，**完全不透明** | `RoleDefinition.ultimate_texture` → `DescriptionPanel/UltimateButton` 的 `texture_normal`（掩码按按钮尺寸重新取样，见 [`05_ui_hud.md`](05_ui_hud.md)） |
+| `roles/yunlan_ultimate.png` | 云岚：秘技图案（螺旋） | 100×100 | 白底 + 黑螺旋，**完全不透明** | `UltimateDefinition.ultimate_texture` → 当前角色选择的 `DescriptionPanel/UltimateButton` 图案（掩码按按钮尺寸重新取样，见 [`05_ui_hud.md`](05_ui_hud.md)） |
 | `roles/yunlan_energy.png` | 云岚：另一个螺旋图案，猜测是「能量灌注」的能力图标 | 100×100 | 同上 | **尚无引用者**：界面里还没有能力图标这个元素（见 [`14_roles.md`](14_roles.md) 待定） |
 | `roles/yunlan_ingame.png` | 云岚：**局内形象**（全身立绘），显示在局内界面屏幕左侧 | 420×640 | **透明底**（已去掉棋盘格假透明与右下角生成水印） | `RoleDefinition.ingame_texture` → 局内 `InGame/Character`（`InGameSettings.character_texture` 是暂定值，见 [`05_ui_hud/battle.md`](05_ui_hud/battle.md)） |
 | `roles/wuji_cut.png` | 无极：剪影（胸像立绘，用在下方方框里） | 1024×1024 | **保留原背景**（光环与八卦纹一并保留，见决策 #104） | `RoleDefinition.silhouette_texture`（`role_id = "wuji"`）→ `RoleSlots/Slot*/Silhouette` |
@@ -138,7 +138,7 @@
 - **阴阳鱼按切割示意拆分**：用上方红圈右半圆弧与下方红圈左半圆弧组成 S 形边界，从原图拆出浅色阳鱼与深色阴鱼。两张透明贴图的画布为 291×395 和 288×395，可见面积差约 0.2%；三态颜色不同但 alpha 一致。
 - **拼合尺寸与位置**：配置 `symbol_size = Vector2(400, 395)`；浅色阳鱼偏移 `(0, 0)`，深色阴鱼偏移 `(112, 0)`（对应 `light_fish_offset_in_symbol` 与 `dark_fish_offset_in_symbol`），两块按原分界边缘拼回整图。点击掩码从普通态贴图 alpha 生成，因此透明区域不响应点击。
 - **改图后的导入与验证**：替换 PNG 后运行 `godot --headless --editor --quit` 重新导入；地图冒烟测试校验三态 alpha、点击掩码、拼合尺寸与覆盖面积。
-- **命中掩码不单独存文件**：阴阳鱼、关卡按钮与奥义按钮的 `texture_click_mask` 都在运行时由**贴图的 alpha** 生成（`ClickMask.from_texture`，阈值 0.5 取在抗锯齿边缘中点），所以不需要额外的 `*_mask.png`；换素材后掩码自动跟着新形状走。前提是多态贴图的三态 alpha 一致（见上一条）。需要掩码的是**可见图形远小于画布**或**控件互相重叠**的情况——鱼贴图有透明边角，关卡按钮与奥义是内切圆（占正方形约 78.5%）；而图标按钮的透明边距**有意**保留为点击余量，不加掩码（见 [`05_ui_hud.md`](05_ui_hud.md) 角色选择界面的「命中区的区别对待」）。
+- **命中掩码不单独存文件**：阴阳鱼、关卡按钮与秘技按钮的 `texture_click_mask` 都在运行时由**贴图的 alpha** 生成（`ClickMask.from_texture`，阈值 0.5 取在抗锯齿边缘中点），所以不需要额外的 `*_mask.png`；换素材后掩码自动跟着新形状走。前提是多态贴图的三态 alpha 一致（见上一条）。需要掩码的是**可见图形远小于画布**或**控件互相重叠**的情况——鱼贴图有透明边角，关卡按钮与秘技是内切圆（占正方形约 78.5%）；而图标按钮的透明边距**有意**保留为点击余量，不加掩码（见 [`05_ui_hud.md`](05_ui_hud.md) 角色选择界面的「命中区的区别对待」）。
 - **卷轴拆成「轴体 + 桌面」两块贴图**：`scroll_axle.png`（200×1080，含内侧 4px 描边）与 `scroll_desk.png`（760×1080）横向拼成一条 960×1080 的卷轴。左右两条卷轴**共用这两张图**，左侧整条水平镜像（两块都 `flip_h`，位置对调）。闭卷时两条卷轴的轴体在屏幕中心相接，合成正中 400px 宽的浅色竖带。
 - **卷轴尺寸全部由贴图推出来**（`MapSettings.get_axle_size()` / `get_desk_size()` / `get_scroll_size()` / `get_scroll_slide_distance()`）：卷轴宽度 = 轴体 + 桌面，开卷滑动距离 = 桌面宽度，轴体因此正好停在屏幕边缘。换素材只需按原尺寸换 PNG，不必改配置；若改了轴体宽度，滑动距离随贴图自动跟着变。
 - **拆开是为了单独改**：轴体与桌面各是一张 PNG、各是一个节点（`Axle` / `Desk`），替换其中一张不会影响另一张；两者装在同一个卷轴 `Control` 里，开合时一起移动。
@@ -154,7 +154,7 @@
 
 | 文件 | 用途 | 参数 | 引用者 |
 |---|---|---|---|
-| `circular_mask.gdshader` | 把**方形贴图裁成圆形**（四角透明、边缘羽化）。战斗场景的能量 / 奥义圆圈用它，因为角色图案是白底方图（见 [`05_ui_hud.md`](05_ui_hud.md) 的「战斗场景约定」） | 无对外参数；羽化范围写死在着色器里 | `InGame._icon_mask()` → `HUD/HandArea/EnergyButton`、`UltimateButton` 的 `material`（只在显示图案时套上） |
+| `circular_mask.gdshader` | 把**方形贴图裁成圆形**（四角透明、边缘羽化）。战斗场景的能量 / 秘技圆圈用它，因为角色图案是白底方图（见 [`05_ui_hud.md`](05_ui_hud.md) 的「战斗场景约定」） | 无对外参数；羽化范围写死在着色器里 | `InGame._icon_mask()` → `HUD/HandArea/EnergyButton`、`UltimateButton` 的 `material`（只在显示图案时套上） |
 
 **为什么用着色器而不是改图**：图案是角色自带的、每个角色都会不同（正式美术来了还是白底方图的可能性很高），
 裁一次图就要对每个角色重做一遍；着色器在运行时裁，**换任何角色的图案都自动生效，且不改动素材**。
@@ -165,7 +165,7 @@
 |---|---|---|---|
 | `menu_settings.tres` | `MenuSettings` | 主界面背景贴图、按钮三态贴图、按钮尺寸/字号/文字色/间距，以及按钮列表（`MenuButtonDefinition` 的 `button_id`、`text`、`action`、`target_scene_path`） | [`05_ui_hud.md`](05_ui_hud.md) |
 | `map_settings.tres` | `MapSettings` | 卷轴的**轴体 / 桌面两张贴图**与开合时长（尺寸由贴图推得）、阴阳鱼**三态贴图（6 张）**与拼合布局/开卷间距/旋转时长、关卡按钮三态贴图与尺寸/字号/颜色，以及**地图列表**（`MapDefinition`：`map_id`、`background_texture`、`entry_fish`、关卡按钮列表；每个 `LevelButtonDefinition.encounters` 配置阶段号与敌人 ID） | [`05_ui_hud.md`](05_ui_hud.md)、[`12_levels.md`](12_levels.md) |
-| `role_select_settings.tres` | `RoleSelectSettings` | 角色选择界面的全部贴图（四类三态按钮、描述面板底、方框外框、数字小圆、奥义底衬与海报兜底）、**奥义按钮的明暗参数**、全部布局坐标与尺寸、描述面板文字的字号/颜色/偏移，以及**角色列表**（`RoleDefinition`：`role_id` 与四段文案、海报/剪影/奥义图案） | [`05_ui_hud.md`](05_ui_hud.md)、[`14_roles.md`](14_roles.md) |
+| `role_select_settings.tres` | `RoleSelectSettings` | 角色选择界面的全部贴图（四类三态按钮、描述面板底、方框外框、数字小圆、秘技底衬与海报兜底）、**秘技按钮的明暗参数**、全部布局坐标与尺寸、描述面板文字的字号/颜色/偏移，以及**角色列表**（`RoleDefinition`：`role_id` 与四段文案、海报/剪影/秘技图案） | [`05_ui_hud.md`](05_ui_hud.md)、[`14_roles.md`](14_roles.md) |
 | `deck_editor_settings.tres` | `DeckEditorSettings` | 卡组编辑界面的卡牌资源池、面板 / 选中标记 / 滚动条贴图、布局 / 滚动 / 字体 / 按钮参数与文案、主动卡选择数量及填充卡 ID | [`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)、[`09_cards.md`](09_cards.md) |
 | `card_settings.tres` | `CardSettings` | **卡面**尺寸（220×320）、兜底卡面贴图、名称/描述两区的坐标与尺寸、名称与描述的字号与颜色、描述的**行距**与水平对齐 | [`05_ui_hud.md`](05_ui_hud.md)（「卡面约定」）、[`09_cards.md`](09_cards.md) |
 | `cards/*.tres` | `CardDefinition` | 云岚当前 12 张主动 / 被动卡牌的身份、描述与结构化效果；费用、类型与稀有度尚未定义 | [`09_cards.md`](09_cards.md) |
@@ -175,7 +175,7 @@
 | `enemies/huaihuai.tres` | `EnemyCombatDefinition` | 猾褢生命值、开战施加的劳役，以及各意图对应的伤害 / 多段数 / 护盾 / 条件字段 | [`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) |
 | `enemies/changyou.tres` | `EnemyCombatDefinition` | 长右生命值与各意图对应的伤害 / 多段数 / 虚弱 / 护盾数值 | [`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) |
 | `roles/yunlan.tres` | `RoleDefinition` | 云岚的**完整定义**（文案、污染值数值上限、其他玩法数值、六张贴图、卡组引用）。**独立成文件**，这样 `role_select_settings.tres` 与 `in_game_settings.tres`（`character_role`）引用的是同一份 | [`14_roles.md`](14_roles.md) |
-| `roles/wuji.tres` | `RoleDefinition` | 无极的**定义**：文案、污染值上限、抽牌数 8、卡组数量 8、每回合出牌上限 3、阴 / 阳两池能量；贴图有剪影、局内形象、卡牌外框与能量图案（整条阴阳鱼保留回退、阴 / 阳各半作拼图按钮、阴 / 阳全图作已提取图标，见 [`14_roles.md`](14_roles.md)；奥义 / 海报待补） | 同上 |
+| `roles/wuji.tres` | `RoleDefinition` | 无极的**定义**：文案、污染值上限、抽牌数 8、卡组数量 8、每回合出牌上限 3、阴 / 阳两池能量；贴图有剪影、局内形象、卡牌外框与能量图案（整条阴阳鱼保留回退、阴 / 阳各半作拼图按钮、阴 / 阳全图作已提取图标，见 [`14_roles.md`](14_roles.md)；秘技 / 海报待补） | 同上 |
 | `decks/yunlan.tres` | `DeckDefinition` | 云岚的**默认卡组：留空**（`entries` 为空、无被动卡，决策 #95）——组卡由运行期卡组编辑完成；当前运行期编辑卡组由 `RunSession` 覆盖 | [`09_cards.md`](09_cards.md)、[`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md) |
 | `cards/hand_thunder.tres` | `CardDefinition` | **掌心雷**：卡名、卡面文字、**效果**（`DAMAGE 4` + `inject_bonus 3`） | [`09_cards.md`](09_cards.md) |
 
@@ -200,3 +200,11 @@
 - `assets/textures/state/`：所有状态图标 SVG，统一 64×64、圆底 + 浅色图形；按正面 / 负面 / 特殊分底色。
 - 注册在 `data/in_game_settings.tres` 的 `status_icon_definitions`（当前 72 条），词条通过 `icon_id` 引用。
 - 新增状态时必须：加 SVG → 注册图标（带 `display_name` / `description`）→ 词条 `icon_id` 指向它 → 更新 `combat_indicators_smoke` 的数量断言。
+
+## 敌人美术资源（决策 #204）
+
+- 每个敌人一个目录：`assets/textures/enemies/<enemy_id>/`，内部按 `idle/ hurt/ attack/ skill/ death/` 放正式帧。
+- **不把占位图放进敌人目录**：通用占位是 `assets/textures/enemies/enemy_placeholder.png`；敌人没有贴图时局内自动回落到它。
+- 进度口径：P0（1 张静态贴图）/ P1（待机+受击动画）/ P2（技能动画 1 套）/ P3（每技能独立动画）；**没有贴图的敌人目标为 P0，完成后写「已完成」**。
+- 逐敌人目标见 [`17_enemy_art_progress.md`](17_enemy_art_progress.md)。
+

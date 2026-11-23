@@ -1,13 +1,13 @@
 extends Control
 
-## 角色选择界面：整屏角色海报 + 描述面板 + 下方三个角色方框 + 返回/切换/卡组编辑/奥义/开始战斗按钮。
+## 角色选择界面：整屏角色海报 + 描述面板 + 下方三个角色方框 + 返回/切换/卡组编辑/秘技/开始战斗按钮。
 ##
 ## 布局与贴图全部来自 data/role_select_settings.tres（见 05_ui_hud.md 的「角色选择界面约定」）。
-## 角色内容（海报、剪影、奥义图案、文案）当前一律为空，界面结构先立起来；
+## 角色内容（海报、剪影、秘技图案、文案）当前一律为空，界面结构先立起来；
 ## 增加角色只需往配置的 roles 数组里加条目，不必改脚本。
 ##
-## 描述面板的顶部一行从左到右是「名字 → 污染值图标 → 污染值上限 → 奥义按钮」，
-## 奥义是面板的子节点（坐标相对面板），因此面板移动时它跟着走。
+## 描述面板的顶部一行从左到右是「名字 → 污染值图标 → 污染值上限 → 秘技按钮」，
+## 秘技是面板的子节点（坐标相对面板），因此面板移动时它跟着走。
 
 @export var role_select_settings: RoleSelectSettings
 
@@ -34,6 +34,12 @@ var _next_button: TextureButton
 var _deck_edit_button: TextureButton
 var _ultimate_button: TextureButton
 var _start_battle_button: TextureButton
+var _ultimate_chooser_panel: Panel
+var _ultimate_icon_grid: GridContainer
+var _ultimate_description_panel: Panel
+var _ultimate_description_name: Label
+var _ultimate_description_effect: Label
+var _ultimate_description_unlock: Label
 
 
 func _ready() -> void:
@@ -45,6 +51,7 @@ func _ready() -> void:
 	_build_slots()
 	_build_description_panel()
 	_build_buttons()
+	_build_ultimate_chooser()
 	_restore_selected_role()
 	_refresh()
 
@@ -85,6 +92,24 @@ func select_role(index: int) -> void:
 		return
 	_current_index = wrapi(index, 0, count)
 	_refresh()
+	_close_ultimate_chooser()
+
+
+func _input(event: InputEvent) -> void:
+	if _ultimate_chooser_panel == null or not _ultimate_chooser_panel.visible:
+		return
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT \
+			or not event.pressed:
+		return
+	var pointer: Vector2 = event.position
+	var inside_popup := _ultimate_chooser_panel.get_global_rect().has_point(pointer)
+	if _ultimate_description_panel.visible:
+		inside_popup = inside_popup \
+			or _ultimate_description_panel.get_global_rect().has_point(pointer)
+	inside_popup = inside_popup or _ultimate_button.get_global_rect().has_point(pointer)
+	if not inside_popup:
+		_close_ultimate_chooser()
+		get_viewport().set_input_as_handled()
 
 
 func _build_background() -> void:
@@ -221,7 +246,7 @@ func _build_buttons() -> void:
 		role_select_settings.button_hint_bottom_margin,
 		role_select_settings.button_hint_height)
 
-	# 奥义按钮不用三态贴图：贴图取自当前角色的奥义图案（没有就用圆形底衬），
+	# 秘技按钮不用三态贴图：贴图取自当前角色的秘技图案（没有就用圆形底衬），
 	# 交互一律靠 modulate 的明暗变化表示。它排在描述面板的右上角，所以挂在面板下。
 	_ultimate_button = _create_state_button("UltimateButton", _description_panel,
 		role_select_settings.ultimate_button_offset,
@@ -236,7 +261,87 @@ func _build_buttons() -> void:
 	_update_ultimate_modulate()
 
 
-## 状态按钮的公共构造（目前只给奥义按钮用：三态参数传 null，表态靠 modulate）。
+func _build_ultimate_chooser() -> void:
+	_ultimate_chooser_panel = Panel.new()
+	_ultimate_chooser_panel.name = "UltimateChooserPanel"
+	_ultimate_chooser_panel.visible = false
+	_ultimate_chooser_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_ultimate_chooser_panel.add_theme_stylebox_override("panel", _ultimate_stylebox(
+		role_select_settings.ultimate_chooser_background_color,
+		role_select_settings.ultimate_chooser_border_color,
+		role_select_settings.ultimate_chooser_border_width,
+		role_select_settings.ultimate_chooser_corner_radius))
+	add_child(_ultimate_chooser_panel)
+
+	_ultimate_icon_grid = GridContainer.new()
+	_ultimate_icon_grid.name = "IconGrid"
+	_ultimate_icon_grid.mouse_filter = Control.MOUSE_FILTER_STOP
+	_ultimate_chooser_panel.add_child(_ultimate_icon_grid)
+
+	_ultimate_description_panel = Panel.new()
+	_ultimate_description_panel.name = "UltimateDescriptionPanel"
+	_ultimate_description_panel.visible = false
+	_ultimate_description_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_ultimate_description_panel.add_theme_stylebox_override("panel", _ultimate_stylebox(
+		role_select_settings.ultimate_description_background_color,
+		role_select_settings.ultimate_description_border_color,
+		role_select_settings.ultimate_description_border_width,
+		role_select_settings.ultimate_description_corner_radius))
+	add_child(_ultimate_description_panel)
+	_build_ultimate_description_labels()
+
+
+func _ultimate_stylebox(background: Color, border: Color, border_width: int,
+		corner_radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = background
+	style.border_color = border
+	style.set_border_width_all(border_width)
+	style.set_corner_radius_all(corner_radius)
+	return style
+
+
+func _build_ultimate_description_labels() -> void:
+	var padding := role_select_settings.ultimate_description_padding
+	var text_width := role_select_settings.ultimate_description_panel_size.x - padding.x * 2.0
+	_ultimate_description_name = _ultimate_description_label(
+		"UltimateName", role_select_settings.ultimate_description_title_font_size)
+	_ultimate_description_name.position = padding
+	_ultimate_description_name.size = Vector2(
+		text_width, role_select_settings.ultimate_description_title_height)
+	_ultimate_description_effect = _ultimate_description_label(
+		"UltimateEffect", role_select_settings.ultimate_description_body_font_size)
+	_ultimate_description_effect.position = Vector2(
+		padding.x,
+		padding.y + role_select_settings.ultimate_description_title_height
+			+ role_select_settings.ultimate_description_section_gap)
+	_ultimate_description_effect.size = Vector2(
+		text_width, role_select_settings.ultimate_description_effect_height)
+	_ultimate_description_unlock = _ultimate_description_label(
+		"UnlockCondition", role_select_settings.ultimate_description_body_font_size)
+	_ultimate_description_unlock.position = Vector2(
+		padding.x,
+		_ultimate_description_effect.position.y + _ultimate_description_effect.size.y
+			+ role_select_settings.ultimate_description_section_gap)
+	_ultimate_description_unlock.size = Vector2(
+		text_width,
+		role_select_settings.ultimate_description_panel_size.y
+			- _ultimate_description_unlock.position.y - padding.y)
+
+
+func _ultimate_description_label(node_name: String, font_size: int) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override(
+		"font_color", role_select_settings.ultimate_description_text_color)
+	_ultimate_description_panel.add_child(label)
+	return label
+
+
+## 状态按钮的公共构造（目前只给秘技按钮用：三态参数传 null，表态靠 modulate）。
 ## position 相对 parent：传 self 就是画布坐标，传描述面板就是面板内偏移。
 func _create_state_button(node_name: String, parent: Control, position: Vector2, size: Vector2,
 		normal: Texture2D, hover: Texture2D, pressed: Texture2D) -> TextureButton:
@@ -254,7 +359,7 @@ func _create_state_button(node_name: String, parent: Control, position: Vector2,
 
 
 ## 单贴图按钮的公共构造：悬停 / 按下由 SmartButton 程序化表态，不再需要三态贴图。
-## 奥义按钮不走这里——它靠 `modulate` 明暗表态，仍由 `_create_state_button()` 创建。
+## 秘技按钮不走这里——它靠 `modulate` 明暗表态，仍由 `_create_state_button()` 创建。
 func _create_smart_button(node_name: String, parent: Control, position: Vector2,
 		size: Vector2, normal: Texture2D) -> TextureButton:
 	var button := SmartButton.new()
@@ -286,6 +391,7 @@ func _add_button_label(button: TextureButton, text: String) -> void:
 
 
 func _refresh() -> void:
+	_close_ultimate_chooser()
 	var role := get_current_role()
 	_background.texture = role_select_settings.poster_fallback_texture
 	if role != null and role.poster_texture != null:
@@ -293,7 +399,9 @@ func _refresh() -> void:
 
 	_update_slots()
 	_update_description(role)
+	_refresh_deck_selector(role)
 	_update_ultimate_texture(role)
+	_rebuild_ultimate_choices(role)
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	if _start_battle_button != null:
 		var encounter_unconfigured := session != null and session.has_selected_level() \
@@ -350,11 +458,12 @@ func _update_description(role: RoleDefinition) -> void:
 
 func _update_ultimate_texture(role: RoleDefinition) -> void:
 	var texture := role_select_settings.ultimate_backdrop_texture
-	if role != null and role.ultimate_texture != null:
-		texture = role.ultimate_texture
+	var ultimate := _selected_ultimate(role)
+	if ultimate != null and ultimate.ultimate_texture != null:
+		texture = ultimate.ultimate_texture
 	_ultimate_button.texture_normal = texture
 	_ultimate_button.tooltip_text = _ultimate_tooltip(role)
-	# 奥义是「圆画在正方形里」，不跟掩码的话四角空白处也会响应（见 ClickMask）。
+	# 秘技是「圆画在正方形里」，不跟掩码的话四角空白处也会响应（见 ClickMask）。
 	# 图案随角色变化，所以掩码也要跟着重建；角色的图案画布未必等于按钮尺寸，
 	# 因此把掩码缩放到按钮尺寸，让命中区与按钮矩形严格对应。
 	_ultimate_button.texture_click_mask = ClickMask.from_texture(
@@ -362,13 +471,112 @@ func _update_ultimate_texture(role: RoleDefinition) -> void:
 
 
 func _ultimate_tooltip(role: RoleDefinition) -> String:
-	if role == null:
+	var ultimate := _selected_ultimate(role)
+	if ultimate == null:
 		return ""
-	if role.ultimate_name.is_empty():
-		return role.ultimate_description
-	if role.ultimate_description.is_empty():
-		return role.ultimate_name
-	return "%s\n%s" % [role.ultimate_name, role.ultimate_description]
+	return "%s\n%s\n解封条件：%s" % [
+		ultimate.ultimate_name, ultimate.ultimate_description, ultimate.unlock_description]
+
+
+func _selected_ultimate(role: RoleDefinition) -> UltimateDefinition:
+	if role == null:
+		return null
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if session != null:
+		return session.selected_ultimate_for(role)
+	return role.ultimates[0] if not role.ultimates.is_empty() else null
+
+
+func _rebuild_ultimate_choices(role: RoleDefinition) -> void:
+	_close_ultimate_chooser()
+	for child in _ultimate_icon_grid.get_children():
+		_ultimate_icon_grid.remove_child(child)
+		child.queue_free()
+	if role == null or role.ultimates.is_empty():
+		return
+	var selected := _selected_ultimate(role)
+	var count := role.ultimates.size()
+	var columns := maxi(1, mini(role_select_settings.ultimate_chooser_columns, count))
+	var rows := ceili(float(count) / columns)
+	var padding := role_select_settings.ultimate_chooser_padding
+	var gap := role_select_settings.ultimate_chooser_icon_gap
+	var icon_size := role_select_settings.ultimate_chooser_icon_size
+	_ultimate_icon_grid.columns = columns
+	_ultimate_icon_grid.add_theme_constant_override("h_separation", int(gap))
+	_ultimate_icon_grid.add_theme_constant_override("v_separation", int(gap))
+	_ultimate_chooser_panel.custom_minimum_size = role_select_settings.ultimate_chooser_minimum_size
+	_ultimate_icon_grid.position = padding
+	for ultimate in role.ultimates:
+		var icon := TextureButton.new()
+		icon.name = "UltimateIcon_%s" % ultimate.ultimate_id
+		icon.set_meta("ultimate_id", ultimate.ultimate_id)
+		icon.texture_normal = ultimate.ultimate_texture \
+			if ultimate.ultimate_texture != null else role_select_settings.ultimate_backdrop_texture
+		icon.ignore_texture_size = true
+		icon.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size = icon_size
+		icon.size = icon_size
+		icon.mouse_filter = Control.MOUSE_FILTER_STOP
+		icon.modulate = role_select_settings.ultimate_chooser_selected_modulate \
+			if ultimate == selected else Color.WHITE
+		icon.mouse_entered.connect(_show_ultimate_description.bind(ultimate))
+		icon.mouse_exited.connect(_hide_ultimate_description)
+		icon.pressed.connect(_select_ultimate.bind(role, ultimate.ultimate_id))
+		_ultimate_icon_grid.add_child(icon)
+	_ultimate_chooser_panel.reset_size()
+	var grid_width := padding.x * 2.0 + columns * icon_size.x + (columns - 1) * gap
+	var grid_height := padding.y * 2.0 + rows * icon_size.y + (rows - 1) * gap
+	var dimensions := Vector2(
+		maxf(role_select_settings.ultimate_chooser_minimum_size.x, grid_width),
+		maxf(role_select_settings.ultimate_chooser_minimum_size.y, grid_height))
+	_ultimate_chooser_panel.size = dimensions
+	_ultimate_icon_grid.position = padding
+	_ultimate_icon_grid.size = dimensions - padding * 2.0
+	var button_rect := _ultimate_button.get_global_rect()
+	_ultimate_chooser_panel.global_position = Vector2(
+		button_rect.position.x - role_select_settings.ultimate_chooser_button_gap
+			- dimensions.x,
+		button_rect.position.y + (button_rect.size.y - dimensions.y) / 2.0)
+	var description_size := role_select_settings.ultimate_description_panel_size
+	_ultimate_description_panel.size = description_size
+	_ultimate_description_panel.global_position = Vector2(
+		_ultimate_chooser_panel.global_position.x - role_select_settings.ultimate_description_gap
+			- description_size.x,
+		_ultimate_chooser_panel.global_position.y
+			+ (dimensions.y - description_size.y) / 2.0)
+	_ultimate_description_panel.move_to_front()
+	_ultimate_chooser_panel.move_to_front()
+
+
+func _show_ultimate_description(ultimate: UltimateDefinition) -> void:
+	_ultimate_description_name.text = ultimate.ultimate_name
+	_ultimate_description_effect.text = ultimate.ultimate_description
+	_ultimate_description_unlock.text = "解封条件：%s" % ultimate.unlock_description
+	_ultimate_description_panel.show()
+
+
+func _hide_ultimate_description() -> void:
+	_ultimate_description_panel.hide()
+
+
+func _select_ultimate(role: RoleDefinition, ultimate_id: String) -> void:
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if session == null or not session.select_ultimate(role, ultimate_id):
+		return
+	_close_ultimate_chooser()
+	_update_ultimate_texture(role)
+	for icon in _ultimate_icon_grid.get_children():
+		var icon_button := icon as TextureButton
+		if icon_button != null:
+			icon_button.modulate = role_select_settings.ultimate_chooser_selected_modulate \
+				if str(icon_button.get_meta("ultimate_id")) == ultimate_id else Color.WHITE
+
+
+func _close_ultimate_chooser() -> void:
+	if _ultimate_chooser_panel != null:
+		_ultimate_chooser_panel.hide()
+	if _ultimate_description_panel != null:
+		_ultimate_description_panel.hide()
 
 
 func _update_ultimate_modulate() -> void:
@@ -401,7 +609,11 @@ func _on_deck_edit_pressed() -> void:
 
 
 func _on_ultimate_pressed() -> void:
-	_change_to_target(role_select_settings.ultimate_target_scene_path, "奥义")
+	var role := get_current_role()
+	if role == null or role.ultimates.is_empty():
+		return
+	_rebuild_ultimate_choices(role)
+	_ultimate_chooser_panel.show()
 
 
 func _on_start_battle_pressed() -> void:
@@ -417,3 +629,33 @@ func _change_to_target(path: String, label: String) -> void:
 		push_warning("%s 的目标场景尚未配置，暂时不跳转。" % label)
 		return
 	get_tree().change_scene_to_file(path)
+
+## 角色选择界面顶部：网瘾三套卡组 / 一念两条路线。
+func _refresh_deck_selector(role: RoleDefinition) -> void:
+	var old := get_node_or_null("DeckSelector")
+	if old != null:
+		old.queue_free()
+	if role == null:
+		return
+	var bar := HBoxContainer.new()
+	bar.name = "DeckSelector"
+	bar.position = Vector2(24, 24)
+	bar.add_theme_constant_override("separation", 10)
+	add_child(bar)
+
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if not role.deck_options.is_empty():
+		for i in role.deck_options.size():
+			var option := role.deck_options[i]
+			var text := option.display_name if option != null and not option.display_name.is_empty() else "卡组 %d" % (i + 1)
+			if session != null and session.selected_deck_index(role) == i:
+				text = "▶ " + text
+			var button := Button.new()
+			button.text = text
+			button.custom_minimum_size = Vector2(190, 44)
+			button.pressed.connect(func() -> void:
+				if session != null:
+					session.select_deck_option(role, i)
+					_refresh_deck_selector(role))
+			bar.add_child(button)
+	# 一念：路线由卡组里的被动卡决定，这里不再给按钮。

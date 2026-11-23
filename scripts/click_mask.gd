@@ -13,7 +13,7 @@ class_name ClickMask
 ##
 ## `target_size` 非零时先把贴图缩放到该尺寸再取样，让掩码尺寸**恒等于将要显示它的控件尺寸**。
 ## 这样掩码与控件矩形一一对应，**不必依赖引擎在「贴图画布 ≠ 控件尺寸」时如何换算采样点**：
-## 角色自带的奥义图案画布常常和按钮尺寸不同（例如贴图 100×100、按钮 112×112），
+## 角色自带的秘技图案画布常常和按钮尺寸不同（例如贴图 100×100、按钮 112×112），
 ## 靠这一步把命中区钉死在与视觉一致的位置。
 static func from_texture(texture: Texture2D, target_size: Vector2 = Vector2.ZERO) -> BitMap:
 	if texture == null:

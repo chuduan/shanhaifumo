@@ -1,7 +1,7 @@
 extends Resource
 class_name RoleSelectSettings
 
-## 角色选择界面：全部贴图、奥义按钮的明暗参数、布局坐标与角色列表。
+## 角色选择界面：全部贴图、秘技按钮的明暗参数、布局坐标与角色列表。
 ## 仅供项目配置/Inspector 调整，不提供游戏内玩家设置。
 ##
 ## 坐标口径与其他界面一致：**设计分辨率 1920×1080 的左上角为原点**（见 05_ui_hud.md），
@@ -56,17 +56,51 @@ class_name RoleSelectSettings
 ## 角色没有海报时的兜底背景，避免整屏空白。
 @export var poster_fallback_texture: Texture2D
 
-@export_group("奥义按钮")
-## 奥义按钮的图案取自**当前角色**的 `ultimate_texture`，按钮自身不用三态贴图，
+@export_group("秘技按钮")
+## 秘技按钮的图案取自**当前角色**的 `ultimate_texture`，按钮自身不用三态贴图，
 ## 交互一律靠这三种 `modulate` 做明暗变化（1 为原色，大于 1 变亮，小于 1 变暗）。
 @export var ultimate_normal_modulate: Color = Color.WHITE
 @export var ultimate_hover_modulate: Color = Color(1.7, 1.7, 1.7, 1.0)
 @export var ultimate_pressed_modulate: Color = Color(0.6, 0.6, 0.6, 1.0)
-## 奥义按钮的圆形底衬贴图（角色没有奥义图案时也能看见按钮）。
+## 秘技按钮的圆形底衬贴图（角色没有秘技图案时也能看见按钮）。
 @export var ultimate_backdrop_texture: Texture2D
 
+@export_group("秘技选择框")
+## 秘技选择面板的最小尺寸；增加选项时按图标网格尺寸扩展。
+@export var ultimate_chooser_minimum_size: Vector2 = Vector2(220, 132)
+## 选择框距离秘技按钮的间隔。
+@export var ultimate_chooser_button_gap: float = 12.0
+## 图标网格列数与图标尺寸。
+@export var ultimate_chooser_columns: int = 3
+@export var ultimate_chooser_icon_size: Vector2 = Vector2(80, 80)
+## 图标间距与选择框内边距。
+@export var ultimate_chooser_icon_gap: float = 12.0
+@export var ultimate_chooser_padding: Vector2 = Vector2(18, 18)
+## 选择框与已选图标的颜色。
+@export var ultimate_chooser_background_color: Color = Color(0.925, 0.898, 0.831, 0.98)
+@export var ultimate_chooser_border_color: Color = Color(0.184, 0.169, 0.149, 1.0)
+@export var ultimate_chooser_border_width: int = 2
+@export var ultimate_chooser_corner_radius: int = 18
+@export var ultimate_chooser_selected_modulate: Color = Color(1.2, 0.92, 0.62, 1.0)
 
-## 奥义按钮在给定交互状态下应使用的着色。
+@export_group("秘技介绍框")
+## 悬浮秘技图标时显示的介绍框尺寸与相对选择框的间隔。
+@export var ultimate_description_panel_size: Vector2 = Vector2(440, 280)
+@export var ultimate_description_gap: float = 12.0
+@export var ultimate_description_padding: Vector2 = Vector2(18, 16)
+@export var ultimate_description_background_color: Color = Color(0.925, 0.898, 0.831, 0.98)
+@export var ultimate_description_border_color: Color = Color(0.184, 0.169, 0.149, 1.0)
+@export var ultimate_description_border_width: int = 2
+@export var ultimate_description_corner_radius: int = 18
+@export var ultimate_description_title_font_size: int = 28
+@export var ultimate_description_body_font_size: int = 19
+@export var ultimate_description_text_color: Color = Color(0.184, 0.169, 0.149, 1.0)
+@export var ultimate_description_title_height: float = 42.0
+@export var ultimate_description_effect_height: float = 126.0
+@export var ultimate_description_section_gap: float = 8.0
+
+
+## 秘技按钮在给定交互状态下应使用的着色。
 ## 抽成方法是为了让「明暗变化」这条规则能被无窗口测试直接断言，不必依赖真实的鼠标悬停。
 func ultimate_color(pressed: bool, hovered: bool) -> Color:
 	if pressed:
@@ -84,7 +118,7 @@ func ultimate_color(pressed: bool, hovered: bool) -> Color:
 @export var prev_button_position: Vector2 = Vector2(118, 785)
 ## 上一个角色按钮尺寸。
 @export var prev_button_size: Vector2 = Vector2(180, 170)
-## 下一个角色按钮左上角坐标。右边缘与上方「卡组编辑 / 奥义」按钮对齐（都落在 x=1840）。
+## 下一个角色按钮左上角坐标。右边缘与上方「卡组编辑 / 秘技」按钮对齐（都落在 x=1840）。
 @export var next_button_position: Vector2 = Vector2(1660, 785)
 ## 下一个角色按钮尺寸。
 @export var next_button_size: Vector2 = Vector2(180, 170)
@@ -92,14 +126,14 @@ func ultimate_color(pressed: bool, hovered: bool) -> Color:
 @export var deck_edit_button_position: Vector2 = Vector2(1660, 152)
 ## 卡组编辑按钮尺寸。
 @export var deck_edit_button_size: Vector2 = Vector2(180, 250)
-## 开始战斗按钮左上角坐标。占的就是原奥义按钮的位置，右边缘与卡组编辑对齐（都落在 x=1840）。
+## 开始战斗按钮左上角坐标。占的就是原秘技按钮的位置，右边缘与卡组编辑对齐（都落在 x=1840）。
 @export var start_battle_button_position: Vector2 = Vector2(1660, 433)
 ## 开始战斗按钮尺寸。长方形：与卡组编辑同尺寸，右侧一列按钮节奏统一。
 @export var start_battle_button_size: Vector2 = Vector2(180, 250)
-## 奥义按钮**相对描述面板左上角**的偏移（与 PollutionIcon 等同一口径）。
-## 奥义缩小后移到面板的右上角，因此它是面板的子节点、坐标随面板走。
+## 秘技按钮**相对描述面板左上角**的偏移（与 PollutionIcon 等同一口径）。
+## 秘技缩小后移到面板的右上角，因此它是面板的子节点、坐标随面板走。
 @export var ultimate_button_offset: Vector2 = Vector2(475, 24)
-## 奥义按钮尺寸。贴图是圆形，宽高必须相等，否则会被拉成椭圆。
+## 秘技按钮尺寸。贴图是圆形，宽高必须相等，否则会被拉成椭圆。
 @export var ultimate_button_size: Vector2 = Vector2(112, 112)
 ## 角色描述面板左上角坐标。
 @export var description_panel_position: Vector2 = Vector2(989, 145)
@@ -120,7 +154,7 @@ func ultimate_color(pressed: bool, hovered: bool) -> Color:
 @export_group("文案")
 ## 按钮上的文字，留空则不显示。
 @export var deck_edit_label_text: String = "卡组编辑"
-## 奥义按钮**按需求不带文字**（留空即不生成文字节点）；按钮上的图案由当前角色的
+## 秘技按钮**按需求不带文字**（留空即不生成文字节点）；按钮上的图案由当前角色的
 ## `ultimate_texture` 提供（见 14_roles.md）。
 @export var ultimate_label_text: String = ""
 @export var start_battle_label_text: String = "开始战斗"
@@ -136,13 +170,13 @@ func ultimate_color(pressed: bool, hovered: bool) -> Color:
 ## 描述面板里文字的颜色。
 @export var text_color: Color = Color(0.184314, 0.168627, 0.14902, 1.0)
 ## 各段文字相对**描述面板左上角**的偏移，单位：像素。
-## 面板顶部一行从左到右是「名字 → 污染值图标 → 污染值上限 → 奥义按钮」，
+## 面板顶部一行从左到右是「名字 → 污染值图标 → 污染值上限 → 秘技按钮」，
 ## 名字/图标/上限三者的**视觉中心落在同一条水平线上**（约 y=71）；
 ## CJK 文字的墨迹中心 ≈ 偏移 + 0.71×字号，改字号时这里要跟着调。
 @export var name_offset: Vector2 = Vector2(44, 40)
 @export var pollution_icon_offset: Vector2 = Vector2(288, 33)
 @export var pollution_max_offset: Vector2 = Vector2(380, 51)
-## 简介与能力都排在**奥义按钮下方**（奥义底边 y=136），避免文字跑到按钮底下；两者按换行宽度折行。
+## 简介与能力都排在**秘技按钮下方**（秘技底边 y=136），避免文字跑到按钮底下；两者按换行宽度折行。
 @export var intro_offset: Vector2 = Vector2(44, 160)
 @export var ability_offset: Vector2 = Vector2(44, 300)
 ## 污染值图标的尺寸。贴图是圆环，画布尺寸与此一致。
@@ -155,8 +189,6 @@ func ultimate_color(pressed: bool, hovered: bool) -> Color:
 @export var back_target_scene_path: String = "res://scenes/MapScreen.tscn"
 ## 卡组编辑按钮的目标场景。卡组编辑界面尚未实现，留空表示点击只输出警告。
 @export var deck_edit_target_scene_path: String = ""
-## 奥义按钮的目标场景。奥义尚未实现，留空表示点击只输出警告。
-@export var ultimate_target_scene_path: String = ""
 ## 开始战斗按钮的目标场景：**局内界面**（局外流程第四步，见 13_outer_flow.md）。
 @export var start_battle_target_scene_path: String = "res://scenes/InGame.tscn"
 ## 卡组还没编辑完成时，开始战斗按钮的提示文案。

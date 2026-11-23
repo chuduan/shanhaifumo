@@ -1,0 +1,30 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_evolution_definition.gd" id="2_evolution"]
+
+[sub_resource type="Resource" id="DivineEvolution"]
+script = ExtResource("2_evolution")
+display_name = "佛莲净世"
+description = "对全体造成相当于现有梵音层数50%的伤害，并增加现有梵音层数10%。"
+role_action_id = "yinian_buddha_lotus_cleanse"
+role_action_values = PackedInt32Array(50, 10)
+
+[sub_resource type="Resource" id="DemonEvolution"]
+script = ExtResource("2_evolution")
+display_name = "魔莲净世"
+description = "对全体造成相当于现有灼烧层数50%的伤害，并增加现有灼烧层数10%。"
+role_action_id = "yinian_demon_lotus_cleanse"
+role_action_values = PackedInt32Array(50, 10)
+
+[resource]
+script = ExtResource("1_card")
+card_id = "lotus_cleanse"
+role_id = "yinian"
+display_name = "心莲净世"
+description = "对全体敌人造成5点伤害并获得5点护盾。"
+target = 0
+role_action_id = "yinian_lotus_cleanse"
+role_action_values = PackedInt32Array(5, 5)
+divine_evolution = SubResource("DivineEvolution")
+demon_evolution = SubResource("DemonEvolution")

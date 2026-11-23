@@ -4,6 +4,7 @@ class_name GameSession
 const COMBAT_RULES: CombatRules = preload("res://data/combat_rules.tres")
 ## 卡组的**选牌要求**（被动卡张数与非被动卡种数）与卡组编辑界面共用同一份配置。
 const DECK_RULES: DeckEditorSettings = preload("res://data/deck_editor_settings.tres")
+const WUJI_TRIGRAM_CARD_IDS := ["qian", "kun", "xun", "zhen", "kan", "li", "gen", "dui"]
 
 var selected_map_id: String = ""
 var selected_level: LevelButtonDefinition
@@ -17,7 +18,13 @@ var carried_event_strength: int = 0
 var completed_event_stages: Array[int] = []
 var pending_battle_option: EventOptionDefinition
 var run_burn_per_hit: int = 0
+## 网瘾：选中的卡组序号；一念：选中的路线被动卡。
+var _selected_deck_index: Dictionary = {}
+var _selected_passive_card: Dictionary = {}
 var _edited_decks: Dictionary = {}
+var _selected_ultimates_by_role: Dictionary = {}
+## 无极「八卦归道」的形态解封进度：每个卦用 bit 0 记录阴、bit 1 记录阳。
+var _wuji_secret_technique_forms: Dictionary = {}
 
 
 func select_level(map_id: String, level: LevelButtonDefinition) -> void:
@@ -32,17 +39,134 @@ func select_level(map_id: String, level: LevelButtonDefinition) -> void:
 	pending_battle_option = null
 	run_burn_per_hit = 0
 	_edited_decks.clear()
+	_wuji_secret_technique_forms.clear()
 
 
 func select_role(role: RoleDefinition) -> void:
 	selected_role = role
 
 
+## 按角色保存选中的秘技；拒绝角色配置中不存在的 ID。
+func select_ultimate(role: RoleDefinition, ultimate_id: String) -> bool:
+	if role == null or role.role_id.is_empty() or role.ultimate_for(ultimate_id) == null:
+		return false
+	_selected_ultimates_by_role[role.role_id] = ultimate_id
+	return true
+
+
+## 读取角色已选秘技；没有保存选择时默认取列表第一项。
+func selected_ultimate_for(role: RoleDefinition) -> UltimateDefinition:
+	if role == null or role.ultimates.is_empty():
+		return null
+	var ultimate_id := str(_selected_ultimates_by_role.get(role.role_id, ""))
+	var selected := role.ultimate_for(ultimate_id) if not ultimate_id.is_empty() else null
+	if selected != null:
+		return selected
+	for ultimate in role.ultimates:
+		if ultimate != null:
+			return ultimate
+	return null
+
+
+## 记录无极打出的卦卡形态；阴阳同注形态同时记录阴、阳。
+func record_wuji_secret_technique_form(role_id: String, card_id: String,
+		cast_mode: String) -> void:
+	if role_id != "wuji" or not WUJI_TRIGRAM_CARD_IDS.has(card_id):
+		return
+	var form_mask := int(_wuji_secret_technique_forms.get(card_id, 0))
+	match cast_mode:
+		"yin":
+			form_mask |= 1
+		"yang":
+			form_mask |= 2
+		"both":
+			form_mask |= 3
+		_:
+			return
+	_wuji_secret_technique_forms[card_id] = form_mask
+
+
+## 八卦的阴、阳形态都用过后，八卦归道解封。
+func is_wuji_secret_technique_unsealed() -> bool:
+	for card_id in WUJI_TRIGRAM_CARD_IDS:
+		if int(_wuji_secret_technique_forms.get(card_id, 0)) != 3:
+			return false
+	return true
+
+
+## 施放后重新封印，清空本关当前一轮解封进度。
+func consume_wuji_secret_technique() -> bool:
+	if not is_wuji_secret_technique_unsealed():
+		return false
+	_wuji_secret_technique_forms.clear()
+	return true
+
+
+## 网瘾：选择三套卡组之一。
+func select_deck_option(role: RoleDefinition, index: int) -> void:
+	if role == null:
+		return
+	_selected_deck_index[role.role_id] = clampi(index, 0, maxi(role.deck_options.size() - 1, 0))
+
+
+func selected_deck_index(role: RoleDefinition) -> int:
+	if role == null:
+		return 0
+	return int(_selected_deck_index.get(role.role_id, 0))
+
+
+## 一念：选择路线被动卡。
+func select_passive_card(role: RoleDefinition, card: CardDefinition) -> void:
+	if role == null or card == null:
+		return
+	_selected_passive_card[role.role_id] = card
+
+
+func selected_passive_card(role: RoleDefinition) -> CardDefinition:
+	if role == null:
+		return null
+	return _selected_passive_card.get(role.role_id) as CardDefinition
+
+
+## 一念：按固定卡池临时拼一套卡组（10 主动 + 1 路线被动）。
+func _build_fixed_deck(role: RoleDefinition) -> DeckDefinition:
+	var deck := DeckDefinition.new()
+	deck.deck_id = role.role_id
+	deck.display_name = role.display_name
+	var entries: Array[DeckEntryDefinition] = []
+	var passive := selected_passive_card(role)
+	for card in role.card_pool:
+		if card == null:
+			continue
+		if card.is_passive:
+			if passive == null:
+				passive = card
+			continue
+		var entry := DeckEntryDefinition.new()
+		entry.card = card
+		entry.count = 1
+		entries.append(entry)
+	if passive != null:
+		var passive_entry := DeckEntryDefinition.new()
+		passive_entry.card = passive
+		passive_entry.count = 1
+		entries.append(passive_entry)
+	deck.entries = entries
+	deck.passive_card = passive
+	return deck
+
+
 func deck_for_role(role: RoleDefinition) -> DeckDefinition:
 	if role == null:
 		return null
 	var edited_deck := _edited_decks.get(role.role_id) as DeckDefinition
-	return edited_deck if edited_deck != null else role.deck
+	if edited_deck != null:
+		return edited_deck
+	if not role.deck_options.is_empty():
+		return role.deck_options[clampi(selected_deck_index(role), 0, role.deck_options.size() - 1)]
+	if role.fixed_active_cards and not role.card_pool.is_empty():
+		return _build_fixed_deck(role)
+	return role.deck
 
 
 func save_deck_for_role(role: RoleDefinition, deck: DeckDefinition) -> bool:
@@ -56,6 +180,8 @@ func save_deck_for_role(role: RoleDefinition, deck: DeckDefinition) -> bool:
 ## 这个角色本次运行是否已经**编辑好一套符合要求的卡组**（被动卡与非被动卡数量都达标）。
 ## 角色选择界面的「开始战斗」以此为准：没编辑完就不让开打。
 func is_deck_ready(role: RoleDefinition) -> bool:
+	if role != null and (role.role_id == "wangyinshaonian" or role.role_id == "yinian"):
+		return true
 	var deck := _edited_decks.get(role.role_id) as DeckDefinition if role != null else null
 	if deck == null:
 		return false
@@ -189,3 +315,4 @@ func clear_level() -> void:
 	pending_battle_option = null
 	run_burn_per_hit = 0
 	_edited_decks.clear()
+	_wuji_secret_technique_forms.clear()

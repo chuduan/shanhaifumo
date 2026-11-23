@@ -1,0 +1,12 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+card_id = "electronic_glaze_passive"
+role_id = "wangyinshaonian"
+display_name = "电子包浆"
+description = "每次成功施加敌方负面状态时增加自身包浆层数；包浆最多5层，每层使持续伤害增加1。满层后下一次符合条件的技能额外施加1层并返还10电量。"
+is_passive = true
+role_action_id = "wangyin_passive_glaze"

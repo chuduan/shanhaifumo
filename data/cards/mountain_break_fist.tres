@@ -1,0 +1,30 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_evolution_definition.gd" id="2_evolution"]
+
+[sub_resource type="Resource" id="DivineEvolution"]
+script = ExtResource("2_evolution")
+display_name = "渡厄掌"
+description = "造成10点伤害，并获得相当于造成伤害10%的梵音。"
+role_action_id = "yinian_du_e_palm"
+role_action_values = PackedInt32Array(10, 10)
+
+[sub_resource type="Resource" id="DemonEvolution"]
+script = ExtResource("2_evolution")
+display_name = "业火拳"
+description = "造成10点伤害，并施加相当于造成伤害20%的灼烧。"
+role_action_id = "yinian_karma_fire_fist"
+role_action_values = PackedInt32Array(10, 20)
+
+[resource]
+script = ExtResource("1_card")
+card_id = "mountain_break_fist"
+role_id = "yinian"
+display_name = "崩山拳"
+description = "对目标造成10点伤害，并使目标之后2回合获得的防御降低20%。"
+target = 1
+role_action_id = "yinian_mountain_break_fist"
+role_action_values = PackedInt32Array(10, 20, 2)
+divine_evolution = SubResource("DivineEvolution")
+demon_evolution = SubResource("DemonEvolution")
