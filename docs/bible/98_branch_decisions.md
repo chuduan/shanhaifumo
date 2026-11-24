@@ -56,20 +56,8 @@
 | 2026-11-10 | `feature/kushan-enemies` | 决策 #1–#5（当扈/橐蜚、耳鼠/孟槐、犨/飞鱼/犀渠 的接入与被动实现） | #1 → #143、#2 → #144、#3 → #145、#4 → #146、#5 → #147 |
 | 2026-11-09 | `feature/fengyan-enemies` | 决策 #1–#4（当扈/橐蜚、耳鼠、孟槐、风岩石林小怪相关规则） | #1 → #131、#2 → #132、#3 → #133、#4 → #134 |
 | 2026-11-08 | `feature/2026-11-08-updates` | 决策 #1–#5（鹿蜀力量持续、朱獳与恐惧、犨、飞鱼、犀渠） | #1 → #124、#2 → #125、#3 → #126、#4 → #127、#5 → #128 |
+| 2026-11-24 | `feature/event-ui-overlay` | 决策 #1（奇遇全屏底图 + 底部悬浮叠层） | #1 → #219 |
 
 ## 待确认
 
 - 暂无。（原「编号撞车」与「清空时机」两个问题已由 2026-10-20 的规则确定，见上方规则 2 与规则 4。）
-
-## 决策 #1 — 2026-11-24
-
-- **决策内容：**奇遇弹窗从「居中米色面板 + 每步独立插画」改为**全屏底图 + 底部悬浮叠层**，分支 / 效果 / 结果三步共用同一套版式；底图按事件配一张（`EventDefinition.background_texture`），鹿蜀已接入 `assets/textures/events/lushu/background.png`（1920×1080，用户提供的成品）。
-- **理由：**用户要求（m06893，转述）「底图始终铺满整屏不缩小，事件名与描述悬浮在底图下半部，分支按钮悬浮在描述下方、屏幕底部中间、纵向排列的横向卡片，不建独立底部 UI 区、不用中央弹窗、所有元素相对屏幕定位、所有奇遇共用同一套」；随后逐条裁定：先一张底图共用、这张不是最终底图先预留图位、文字位置共用一套、选项卡片保留描述、返回放左下角、要底部渐变遮罩、先静态不做动画、结果页同套、旧米色面板配置保留但不再使用；并明确「直接把蜀鹿的图片接进去吧」（m07082）与「把这个蜀鹿的图片接进去」（m07092）。
-- **影响：**
-  - 脚本：`scripts/event_popup.gd` 整份重写（`Background` / `BottomShade` / `ContentStack` / `BackButton`，`_create_card()` 四态 `StyleBoxFlat`；废弃中央面板与占位框流程）；`scripts/event_popup_settings.gd` 新增「悬浮布局」分组 30 项参数，旧面板字段整体降级为「仅保留兼容」；`scripts/event_definition.gd` 新增 `background_texture`，取图顺序为「共用底图 → 该步旧插画 → 深色兜底」，不再显示「图片待补」。
-  - 数据：`data/event_popup_settings.tres` 补齐全部叠层参数（遮罩起点 0.40、遮罩 alpha 0.68、卡片边框 0.42 / 悬停 0.72、卡宽 760 / 1040 / 360、卡高 96 / 紧凑 86）；`data/events/lushu.tres` 加 `background_texture` 并升 `load_steps` 到 13。
-  - 资源：新增 `assets/textures/events/lushu/background.png`（用户提供，**不做任何修改**）。
-  - 测试：`tests/event_popup_smoke.gd` 按节点名重写断言（底图尺寸与铺满模式、遮挡、卡片数量与禁用态、左下返回、结果页继续信号），`tests/encounter_integration_smoke.gd` 改按 `ContentMargin/ContentStack/OptionList` 取按钮；`tools/run_smoke_tests.ps1` 全量 **PASS 24 / FAIL 0 / TIMEOUT 0 / NOT_RUN 0**。
-  - 文档：`15_event_ui.md`（数据字段、弹窗步骤整段改写为叠层规范、图片资源位置、当前接入改「关卡 0」）、`05_ui_hud.md:49`、`11_assets.md`（`events/<event_id>/` 与鹿蜀五行、资源引用说明）、`07_file_layout.md`（`assets/textures/` 与 `data/` 两行）。
-  - 观感基线（1920×1080 设计空间，实渲染 2560×1440 逐像素量）：标题 61.5%–65.1%、描述 68.2%–74.3%、分支卡 76.5%–95.6%；效果页三卡 66.3%–95.6%，最满卡内容 80px / 卡高 96px 未裁切；底图 0–50% 亮度 142–160（神兽区），60% 以下 82→50（文字带），叠遮罩后标题区 mean 80、描述区 72、卡片区 26/19，左右边缘 69/71 无黑边。
-  - **跑冒烟必须在 danger-full-access 下**：workspace-write 沙箱里 `in_game_smoke` 会因 IO 变慢触发 `炁图标应采用配置的缩小尺寸` 断言失败并挂住，同一代码在 danger-full-access 下必过。
