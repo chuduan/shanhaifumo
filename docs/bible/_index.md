@@ -37,7 +37,7 @@
 | [`14_roles.md`](14_roles.md) | 描述玩家可玩角色：角色名单、出牌机制与秘技、默认卡组及运行期卡组编辑；含 `RoleDefinition` 字段。 | 已建立 |
 | [`17_enemy_art_progress.md`](17_enemy_art_progress.md) | **敌人美术资源进度表**：每个敌人一个资源目录与 P0–P3 目标；无贴图目标为 P0，完成写「已完成」；通用占位图不放进敌人数目录。 | 已建立 |
 | [`16_cards_implementation.md`](16_cards_implementation.md) | **卡牌实现方式**：每张卡每个形态的实际实现（伤害/状态/护盾/系数）。**自动区**由 `tools/generate_card_implementation.gd` 读取 `data/cards/*.tres` 生成，**人工补充区**（`MANUAL` 标记之间）重生成不覆盖；Bug 修复记录写 `../bug解决.md`，不写这里。 | 已建立 |
-| [`15_event_ui.md`](15_event_ui.md) | 规定非战斗奇遇的阶段配置、分支 / 效果 / 结果弹窗流程、插画资源位与运行时效果结算边界。 | 已建立 |
+| [`15_event_ui.md`](15_event_ui.md) | 规定非战斗奇遇的阶段配置、分支 / 效果 / 结果三页流程、**全屏底图 + 底部悬浮叠层**的版式规范与运行时效果结算边界。 | 已建立 |
 | [`98_branch_decisions.md`](98_branch_decisions.md) | **分支决策日志**：分支上的改动只写这里，合并回 `main` 时由 main 操作者并进 `99_decisions.md`。记录格式与 99 一致。 | 已建立 |
 | [`99_decisions.md`](99_decisions.md) | 以追加方式记录重要设计决策及其背景（**`main` 分支的权威决策日志**）。 | 已建立 |
 | `_index.md` | Bible 入口，汇总模块索引、不变量及按任务查阅的速查指引。 | — |
@@ -76,7 +76,7 @@
 | 增删战斗场景的 HUD 元素（按钮 / 牌堆 / 圆圈） | [`05_ui_hud/battle.md`](05_ui_hud/battle.md) 与 `data/in_game_settings.tres` 的 `hud_slots` | 加一个元素只加一条 `HudSlotDefinition`（`slot_id` 即节点名、`group` 决定挂在哪个 HUD 分区）；**单张贴图即可**（`texture_hover` / `texture_pressed` 字段保留但不再赋给按钮），悬停 / 按下由 `SmartButton` 程序化表态（见 [`05_ui_hud.md`](05_ui_hud.md#按钮交互规范)）；`dimmed` 表示不可用；坐标是设计空间绝对值。 |
 | 调整战斗手牌、瞄准或炁注入流程 | [`01_core_loop.md`](01_core_loop.md)、[`03_rules.md`](03_rules.md)、[`05_ui_hud/battle.md`](05_ui_hud/battle.md) 与 [`09_cards.md`](09_cards.md) | 逐点提取 / 退款；悬停时炁吸附卡牌，选卡时卡与炁飞向屏幕中心，取消时各自飞回；目标卡成功释放或无目标卡实际打出时注入并消耗。 |
 | 调整关卡内的阶段构成、顺序或阶段背景 | [`12_levels.md`](12_levels.md) 与 [`11_assets.md`](11_assets.md) | 一关固定 5 个阶段（两次普通、一次精英、一次奇遇、一次领主），顺序不可调换；背景是 `level{关卡号}_{阶段号}_background.png`。 |
-| 新增或调整关卡奇遇事件 | [`12_levels.md`](12_levels.md)、[`15_event_ui.md`](15_event_ui.md) 与 [`../setting/events/`](../setting/events/) | 奇遇是独立的非战斗阶段；按统一分支 / 效果 / 结果弹窗配置。若效果影响战斗，还须同步 [`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md) 和 `data/`。 |
+| 新增或调整关卡奇遇事件 | [`12_levels.md`](12_levels.md)、[`15_event_ui.md`](15_event_ui.md) 与 [`../setting/events/`](../setting/events/) | 奇遇是独立的非战斗阶段；按统一的分支 / 效果 / 结果三页配置（全屏底图一张 + 悬浮叠层，见 `15_event_ui.md`），底图放 `assets/textures/events/<event_id>/background.png`。若效果影响战斗，还须同步 [`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md) 和 `data/`。 |
 | 调整某个角色各自的出牌机制或秘技 | [`14_roles.md`](14_roles.md)、[`01_core_loop.md`](01_core_loop.md) 与 [`03_rules.md`](03_rules.md) | 角色机制归角色自身定义，不要用分支塞进公共流程；效果挂点必须落在既有阶段；可选角色由角色选择界面决定。 |
 | 加卡组、改某角色的默认牌组 | [`09_cards.md`](09_cards.md) 与 [`14_roles.md`](14_roles.md) | 默认卡组是 `data/decks/<role_id>.tres`（**云岚的默认卡组留空**，决策 #95）；运行期编辑卡组保存在 `RunSession` 并覆盖默认值，编辑规则见 [`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)。 |
 | 加一种卡牌效果 | [`09_cards.md`](09_cards.md) 与 [`01_core_loop.md`](01_core_loop.md) | 往 `CardEffectDefinition.Kind` **末尾**追加（枚举以整数存 `.tres`），并在 `Battle._apply_effect()` 实现；**效果只能挂在阶段上**。 |
