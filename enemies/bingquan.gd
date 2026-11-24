@@ -4,5 +4,6 @@ extends EnemyBehavior
 
 
 func _init() -> void:
+	texture_path = "res://assets/textures/enemies/bingquan/texture.png"
 	display_name = "兵犬"
 	intent_names = PackedStringArray(["bite"])

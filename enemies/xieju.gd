@@ -4,6 +4,7 @@ extends EnemyBehavior
 
 
 func _init() -> void:
+	texture_path = "res://assets/textures/enemies/xieju/texture.png"
 	display_name = "猲狙"
 	intent_names = PackedStringArray([
 		"pig_bellow", "wolf_pounce", "red_head_bite", "mouse_watch"])

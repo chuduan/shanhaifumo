@@ -5,6 +5,7 @@ extends EnemyBehavior
 ## 行为脚本本身只负责意图循环。
 
 func _init() -> void:
+	texture_path = "res://assets/textures/enemies/shanhui/texture.png"
 	display_name = "山挥"
 	intent_names = ["wind_gather", "stone_volley", "grin_hurl", "wind_lull"]
 

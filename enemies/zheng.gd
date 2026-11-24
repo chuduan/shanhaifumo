@@ -4,6 +4,7 @@ extends EnemyBehavior
 
 
 func _init() -> void:
+	texture_path = "res://assets/textures/enemies/zheng/texture.png"
 	display_name = "狰"
 	intent_names = PackedStringArray([
 		"five_tail_sweep", "horn_uppercut", "stone_chime", "tail_guard"])

@@ -11,6 +11,7 @@ const STATUS_KONGMING := "zhuru_kongming"
 
 
 func _init() -> void:
+	texture_path = "res://assets/textures/enemies/zhuru/texture.png"
 	display_name = "朱獳"
 	intent_names = PackedStringArray([
 		"self_call", "fox_pounce", "fish_wing_guard", "fear_screech"])

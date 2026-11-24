@@ -12,6 +12,7 @@ const FURY_MAX_CUT_HEADS := 8
 
 
 func _init() -> void:
+	texture_path = "res://assets/textures/enemies/xiangyao/texture.png"
 	display_name = "相繇"
 	intent_names = PackedStringArray([
 		"nine_head_siege", "bitter_marsh_spit", "nine_head_fury", "coil_charge"])

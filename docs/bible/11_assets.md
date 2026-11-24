@@ -208,3 +208,9 @@
 - 进度口径：P0（1 张静态贴图）/ P1（待机+受击动画）/ P2（技能动画 1 套）/ P3（每技能独立动画）；**没有贴图的敌人目标为 P0，完成后写「已完成」**。
 - 逐敌人目标见 [`17_enemy_art_progress.md`](17_enemy_art_progress.md)。
 
+## 敌人贴图接入（决策 #216）
+
+- 已接入 19 个敌人的静态贴图：`assets/textures/enemies/<enemy_id>/texture.png`；
+- 接入方式：敌人脚本 `_init()` 中设置 `texture_path`，战斗内由 `EnemyBehavior.get_texture()` 加载；
+- 未提供贴图的敌人继续回落到通用占位图。
+

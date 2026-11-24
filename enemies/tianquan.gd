@@ -9,6 +9,7 @@ const BINGQUAN_ID := "bingquan"
 
 
 func _init() -> void:
+	texture_path = "res://assets/textures/enemies/tianquan/texture.png"
 	display_name = "天犬"
 	intent_names = PackedStringArray([
 		"red_dog_pounce", "skyfall", "weapons_rise", "bark_shadow"])

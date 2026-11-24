@@ -5,6 +5,7 @@ extends EnemyBehavior
 
 
 func _init() -> void:
+	texture_path = "res://assets/textures/enemies/sanzubie/texture.png"
 	display_name = "三足鳖"
 	intent_names = PackedStringArray([
 		"triple_stomp", "tail_sweep", "submerge", "plague_spray"])

@@ -1617,3 +1617,25 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`scripts/battle.gd`、`scripts/in_game.gd`、`scripts/in_game_settings.gd`、`05_ui_hud/index.md`。
 - **验证：**事件序列 `block2 → damage8 → block3 → damage5 → heal5`；界面实测生成 `-10`、`格挡`、`+6` 三个 Label；全量 24/24 通过。
 
+## 决策 #216 — 2026-11-23
+
+- **决策内容：**把 `待加入/怪物图片/` 的 19 张怪物贴图接入游戏：按中文名映射到 enemy_id，复制为 `assets/textures/enemies/<enemy_id>/texture.png`，在敌人脚本 `_init()` 写入 `texture_path`；进度表对应条目改为「已完成」。
+- **理由：**用户要求把怪物图片作为敌人贴图接入游戏。
+- **影响：**19 个 `enemies/*.gd`、`assets/textures/enemies/*/texture.png`、`17_enemy_art_progress.md`、`11_assets.md`。
+- **验证：**抽样 4 个敌人 `get_texture()` 均返回 1254×1254；`enemy_library`、`battle`、`in_game` 通过。
+
+## 决策 #217 — 2026-11-23
+
+- **决策内容：**纠正敌人美术进度表的误标：规范中「当前 P0」只是下限，不是完成；完成 = 达到该敌人的**目标等级**（普通 P1 / 精英 P2 / 器官 P2 / 领主 P3），达标后才写「已完成」。进度表恢复「定位 / 当前 / 目标」三列：已放静态贴图的 19 个敌人当前 = P0，其余 = 无贴图；目标按规范填写，暂无「已完成」。
+- **理由：**用户指出不能因为放了一张图就标「已完成」，进度必须按既定标准。
+- **影响：**`docs/bible/17_enemy_art_progress.md`。
+- **备注：**现有贴图为 1254×1254；规范要求同一敌人 512×512，后续可统一缩放并补待机/受击帧再验收 P0/P1。
+
+## 决策 #218 — 2026-11-23
+
+- **决策内容：**将 19 张敌人静态贴图统一从 1254×1254 缩放到规范要求的 **512×512**（RGBA 透明保留，LANCZOS），并重新导入。
+- **理由：**规范要求同一敌人所有帧统一 512×512；此前尺寸不符合。
+- **影响：**`assets/textures/enemies/*/texture.png`。
+- **验证：**19 张全部为 512×512；`enemy_library`、`in_game` 通过。
+- **备注：**缩放后仍只是 P0；`17_enemy_art_progress.md` 的当前/目标不变。
+

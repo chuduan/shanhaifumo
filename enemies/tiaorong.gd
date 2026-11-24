@@ -4,6 +4,7 @@ extends EnemyBehavior
 
 
 func _init() -> void:
+	texture_path = "res://assets/textures/enemies/tiaorong/texture.png"
 	display_name = "䖺䗤"
 	intent_names = PackedStringArray([
 		"wing_glimmer", "yellow_serpent_bite", "submerged_current", "drought_glare"])

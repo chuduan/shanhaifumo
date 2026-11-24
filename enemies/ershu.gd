@@ -5,5 +5,6 @@ extends EnemyBehavior
 ## 字段交给 Battle 结算，行为脚本本身只负责意图循环。
 
 func _init() -> void:
+	texture_path = "res://assets/textures/enemies/ershu/texture.png"
 	display_name = "耳鼠"
 	intent_names = ["tail_glide", "dog_bark", "tail_summon", "tail_sweep"]
