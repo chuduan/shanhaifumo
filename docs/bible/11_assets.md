@@ -215,3 +215,8 @@
 - 接入方式：敌人脚本 `_init()` 中设置 `texture_path`，战斗内由 `EnemyBehavior.get_texture()` 加载；
 - 未提供贴图的敌人继续回落到通用占位图。
 
+## 奇遇底图（决策 #220）
+
+- `events/dangkang/background.png`、`events/xixiyu/background.png`、`events/chenghuang/background.png`；
+- `events/lushu/background.png` 已替换为蜀鹿正式图。
+

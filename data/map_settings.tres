@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MapSettings" load_steps=53 format=3]
+[gd_resource type="Resource" script_class="MapSettings" load_steps=63 format=3]
 
 [ext_resource type="Script" path="res://scripts/map_settings.gd" id="1_map_settings"]
 [ext_resource type="Script" path="res://scripts/map_definition.gd" id="2_map_definition"]
@@ -24,6 +24,11 @@
 [ext_resource type="Texture2D" path="res://assets/textures/map/level_button_level2.png" id="61_level2"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/level_button_level3.png" id="62_level3"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/level_button_level4.png" id="63_level4"]
+[ext_resource type="Resource" path="res://data/events/dangkang.tres" id="30_event_dangkang"]
+[ext_resource type="Resource" path="res://data/events/longchi.tres" id="30_event_longchi"]
+[ext_resource type="Resource" path="res://data/events/qitu.tres" id="30_event_qitu"]
+[ext_resource type="Resource" path="res://data/events/xixiyu.tres" id="30_event_xixiyu"]
+[ext_resource type="Resource" path="res://data/events/chenghuang.tres" id="30_event_chenghuang"]
 
 [sub_resource type="Resource" id="Encounter_level0_stage_1"]
 script = ExtResource("19_level_encounter_definition")
@@ -84,6 +89,11 @@ script = ExtResource("19_level_encounter_definition")
 stage_number = 5
 enemy_ids = PackedStringArray("fei")
 
+[sub_resource type="Resource" id="Event_level1_stage_4"]
+script = ExtResource("20_level_event_definition")
+stage_number = 4
+event = ExtResource("30_event_dangkang")
+
 [sub_resource type="Resource" id="LevelButtonDefinition_level1"]
 script = ExtResource("3_level_button_definition")
 button_id = "Level1Button"
@@ -96,6 +106,7 @@ scripture_name = "东山经"
 button_position = Vector2(1560, 300)
 target_scene_path = "res://scenes/RoleSelect.tscn"
 encounters = Array[ExtResource("19_level_encounter_definition")]([SubResource("Encounter_level1_stage_1"), SubResource("Encounter_level1_stage_2"), SubResource("Encounter_level1_stage_3"), SubResource("Encounter_level1_stage_5")])
+events = Array[ExtResource("20_level_event_definition")]([SubResource("Event_level1_stage_4")])
 
 [sub_resource type="Resource" id="Encounter_level2_stage_1"]
 script = ExtResource("19_level_encounter_definition")
@@ -117,6 +128,11 @@ script = ExtResource("19_level_encounter_definition")
 stage_number = 5
 enemy_ids = PackedStringArray("mafu")
 
+[sub_resource type="Resource" id="Event_level2_stage_4"]
+script = ExtResource("20_level_event_definition")
+stage_number = 4
+event = ExtResource("30_event_longchi")
+
 [sub_resource type="Resource" id="LevelButtonDefinition_level2"]
 script = ExtResource("3_level_button_definition")
 button_id = "Level2Button"
@@ -129,6 +145,7 @@ scripture_name = "中山经"
 button_position = Vector2(900, 560)
 target_scene_path = "res://scenes/RoleSelect.tscn"
 encounters = Array[ExtResource("19_level_encounter_definition")]([SubResource("Encounter_level2_stage_1"), SubResource("Encounter_level2_stage_2"), SubResource("Encounter_level2_stage_3"), SubResource("Encounter_level2_stage_5")])
+events = Array[ExtResource("20_level_event_definition")]([SubResource("Event_level2_stage_4")])
 
 [sub_resource type="Resource" id="Encounter_level3_stage_1"]
 script = ExtResource("19_level_encounter_definition")
@@ -150,6 +167,11 @@ script = ExtResource("19_level_encounter_definition")
 stage_number = 5
 enemy_ids = PackedStringArray("gu", "qinpei")
 
+[sub_resource type="Resource" id="Event_level3_stage_4"]
+script = ExtResource("20_level_event_definition")
+stage_number = 4
+event = ExtResource("30_event_qitu")
+
 [sub_resource type="Resource" id="LevelButtonDefinition_level3"]
 script = ExtResource("3_level_button_definition")
 button_id = "Level3Button"
@@ -162,6 +184,7 @@ scripture_name = "西山经"
 button_position = Vector2(320, 250)
 target_scene_path = "res://scenes/RoleSelect.tscn"
 encounters = Array[ExtResource("19_level_encounter_definition")]([SubResource("Encounter_level3_stage_1"), SubResource("Encounter_level3_stage_2"), SubResource("Encounter_level3_stage_3"), SubResource("Encounter_level3_stage_5")])
+events = Array[ExtResource("20_level_event_definition")]([SubResource("Event_level3_stage_4")])
 
 [sub_resource type="Resource" id="Encounter_level4_stage_1"]
 script = ExtResource("19_level_encounter_definition")
@@ -183,6 +206,11 @@ script = ExtResource("19_level_encounter_definition")
 stage_number = 5
 enemy_ids = PackedStringArray("zhuhuai", "zhuhuai_horn", "zhuhuai_eye", "zhuhuai_ear")
 
+[sub_resource type="Resource" id="Event_level4_stage_4"]
+script = ExtResource("20_level_event_definition")
+stage_number = 4
+event = ExtResource("30_event_xixiyu")
+
 [sub_resource type="Resource" id="LevelButtonDefinition_level4"]
 script = ExtResource("3_level_button_definition")
 button_id = "Level4Button"
@@ -195,6 +223,7 @@ scripture_name = "北山经"
 button_position = Vector2(1080, 200)
 target_scene_path = "res://scenes/RoleSelect.tscn"
 encounters = Array[ExtResource("19_level_encounter_definition")]([SubResource("Encounter_level4_stage_1"), SubResource("Encounter_level4_stage_2"), SubResource("Encounter_level4_stage_3"), SubResource("Encounter_level4_stage_5")])
+events = Array[ExtResource("20_level_event_definition")]([SubResource("Event_level4_stage_4")])
 
 [sub_resource type="Resource" id="Encounter_level5_stage_1"]
 script = ExtResource("19_level_encounter_definition")
@@ -216,6 +245,11 @@ script = ExtResource("19_level_encounter_definition")
 stage_number = 5
 enemy_ids = PackedStringArray("zhulong")
 
+[sub_resource type="Resource" id="Event_level5_stage_4"]
+script = ExtResource("20_level_event_definition")
+stage_number = 4
+event = ExtResource("30_event_chenghuang")
+
 [sub_resource type="Resource" id="LevelButtonDefinition_level5"]
 script = ExtResource("3_level_button_definition")
 button_id = "Level5Button"
@@ -225,6 +259,7 @@ scripture_name = ""
 button_position = Vector2(1560, 700)
 target_scene_path = "res://scenes/RoleSelect.tscn"
 encounters = Array[ExtResource("19_level_encounter_definition")]([SubResource("Encounter_level5_stage_1"), SubResource("Encounter_level5_stage_2"), SubResource("Encounter_level5_stage_3"), SubResource("Encounter_level5_stage_5")])
+events = Array[ExtResource("20_level_event_definition")]([SubResource("Event_level5_stage_4")])
 
 [sub_resource type="Resource" id="MapDefinition_mountain"]
 script = ExtResource("2_map_definition")

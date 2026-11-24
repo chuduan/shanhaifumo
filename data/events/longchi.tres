@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="EventDefinition" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/event_definition.gd" id="1_event"]
+[ext_resource type="Script" path="res://scripts/event_branch_definition.gd" id="2_branch"]
+[ext_resource type="Script" path="res://scripts/event_option_definition.gd" id="3_option"]
+
+[sub_resource type="Resource" id="Option_horn_brush"]
+script = ExtResource("3_option")
+option_id = "horn_brush"
+display_name = "角纹拂梦"
+description = "立即降低 20 点污染，最低降至 0。"
+immediate_pollution_recovery = 20
+
+[sub_resource type="Resource" id="Option_no_sleep"]
+script = ExtResource("3_option")
+option_id = "no_sleep"
+display_name = "铜山不眯"
+description = "下一场战斗获得 1 层不眯：免疫一次睡眠/恐惧/强制跳过回合效果，触发后移除。"
+
+[sub_resource type="Resource" id="Option_resist_dream"]
+script = ExtResource("3_option")
+option_id = "resist_dream"
+display_name = "彘角抵梦"
+description = "下一场战斗获得 2 层抵梦：每层使受到的梦境/精神类伤害减少 2 点，持续整场。"
+
+[sub_resource type="Resource" id="Option_swallow_howl"]
+script = ExtResource("3_option")
+option_id = "swallow_howl"
+display_name = "吞号止梦"
+description = "立即增加 10 点污染；下一场战斗获得 2 层抵梦。"
+pollution_cost = 10
+
+[sub_resource type="Resource" id="Option_break_horn"]
+script = ExtResource("3_option")
+option_id = "break_horn"
+display_name = "折角刻纹"
+description = "立即增加 15 点污染；下一场战斗获得 2 层力量。"
+pollution_cost = 15
+next_battle_strength = 2
+
+[sub_resource type="Resource" id="Option_copper_vein"]
+script = ExtResource("3_option")
+option_id = "copper_vein"
+display_name = "铜脉浸身"
+description = "立即降低 10 点污染；下一场战斗获得 1 层荆棘，但首回合结束时失去 2 点生命。"
+immediate_pollution_recovery = 10
+next_battle_thorns = 1
+
+[sub_resource type="Resource" id="Branch_calm_dream"]
+script = ExtResource("2_branch")
+branch_id = "calm_dream"
+display_name = "角纹镇梦"
+result_text = "角纹暗下去，号声停了，梦像被铜矿石压住。"
+options = Array[ExtResource("3_option")]([SubResource("Option_horn_brush"), SubResource("Option_no_sleep"), SubResource("Option_resist_dream")])
+
+[sub_resource type="Resource" id="Branch_swallow_sound"]
+script = ExtResource("2_branch")
+branch_id = "swallow_sound"
+display_name = "号声吞眠"
+result_text = "你把号声咽下，梦不再来，角上的暗纹却爬上了你的手臂。"
+options = Array[ExtResource("3_option")]([SubResource("Option_swallow_howl"), SubResource("Option_break_horn"), SubResource("Option_copper_vein")])
+
+[resource]
+script = ExtResource("1_event")
+event_id = "longchi"
+display_name = "蠪蚳"
+event_text = "昆吾山赤铜矿脉深处，一头猪形有角的蠪蚳伏在碎石间，号声低沉如夜哭。它角上缠着梦境般的暗纹，靠近时，你脑中那些反复压来的噩梦画面忽然退了一层。"
+branches = Array[ExtResource("2_branch")]([SubResource("Branch_calm_dream"), SubResource("Branch_swallow_sound")])

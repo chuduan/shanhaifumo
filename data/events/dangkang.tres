@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="EventDefinition" load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/event_definition.gd" id="1_event"]
+[ext_resource type="Script" path="res://scripts/event_branch_definition.gd" id="2_branch"]
+[ext_resource type="Script" path="res://scripts/event_option_definition.gd" id="3_option"]
+[ext_resource type="Texture2D" path="res://assets/textures/events/dangkang/background.png" id="4_background"]
+
+[sub_resource type="Resource" id="Option_pick_grain"]
+script = ExtResource("3_option")
+option_id = "pick_grain"
+display_name = "拾穗归仓"
+description = "立即降低 20 点污染，最低降至 0。"
+immediate_pollution_recovery = 20
+
+[sub_resource type="Resource" id="Option_harvest_song"]
+script = ExtResource("3_option")
+option_id = "harvest_song"
+display_name = "穰歌护田"
+description = "下一场战斗获得 2 层丰饶：每回合开始时获得 2 点格挡，持续整场。"
+
+[sub_resource type="Resource" id="Option_share_meal"]
+script = ExtResource("3_option")
+option_id = "share_meal"
+display_name = "分食饱餐"
+description = "下一场战斗获得 1 层饱食：首次受到伤害减少 2 点，触发后移除。"
+
+[sub_resource type="Resource" id="Option_seize_grain"]
+script = ExtResource("3_option")
+option_id = "seize_grain"
+display_name = "夺穗饱餐"
+description = "立即增加 15 点污染；下一场战斗获得 3 层丰饶。"
+pollution_cost = 15
+
+[sub_resource type="Resource" id="Option_swallow_tusk"]
+script = ExtResource("3_option")
+option_id = "swallow_tusk"
+display_name = "独吞獠牙"
+description = "立即增加 10 点污染；下一场战斗获得 2 层力量。"
+pollution_cost = 10
+next_battle_strength = 2
+
+[sub_resource type="Resource" id="Option_hide_grain"]
+script = ExtResource("3_option")
+option_id = "hide_grain"
+display_name = "藏粟不施"
+description = "立即降低 10 点污染；下一场战斗获得 1 层丰饶，但敌人首次攻击伤害 +2。"
+immediate_pollution_recovery = 10
+
+[sub_resource type="Resource" id="Branch_share"]
+script = ExtResource("2_branch")
+branch_id = "share"
+display_name = "共享丰穰"
+result_text = "穗浪如金色长河，当康没入田间，丰年余香留在你袖中。"
+options = Array[ExtResource("3_option")]([SubResource("Option_pick_grain"), SubResource("Option_harvest_song"), SubResource("Option_share_meal")])
+
+[sub_resource type="Resource" id="Branch_hoard"]
+script = ExtResource("2_branch")
+branch_id = "hoard"
+display_name = "独占丰穰"
+result_text = "谷仓空了，腹中饱胀，身后的田野却安静得发冷。"
+options = Array[ExtResource("3_option")]([SubResource("Option_seize_grain"), SubResource("Option_swallow_tusk"), SubResource("Option_hide_grain")])
+
+[resource]
+script = ExtResource("1_event")
+event_id = "dangkang"
+display_name = "当康"
+event_text = "秋收后的山坳里，一头豚形獠牙异兽正拱开谷穗。它每踏一步，枯田便返青，穗浪随鸣声起伏。它回头看你，像在邀请你共享这场丰穰。"
+background_texture = ExtResource("4_background")
+branches = Array[ExtResource("2_branch")]([SubResource("Branch_share"), SubResource("Branch_hoard")])

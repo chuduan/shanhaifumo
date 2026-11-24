@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="EventDefinition" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/event_definition.gd" id="1_event"]
+[ext_resource type="Script" path="res://scripts/event_branch_definition.gd" id="2_branch"]
+[ext_resource type="Script" path="res://scripts/event_option_definition.gd" id="3_option"]
+
+[sub_resource type="Resource" id="Option_three_laugh"]
+script = ExtResource("3_option")
+option_id = "three_laugh"
+display_name = "三首同笑"
+description = "立即降低 20 点污染，最低降至 0。"
+immediate_pollution_recovery = 20
+
+[sub_resource type="Resource" id="Option_six_tail"]
+script = ExtResource("3_option")
+option_id = "six_tail"
+display_name = "六尾扫厌"
+description = "下一场战斗获得 2 层解厌：每回合开始时，若存在负面状态，移除其中 1 层，每回合最多一次。"
+
+[sub_resource type="Resource" id="Option_feather_guard"]
+script = ExtResource("3_option")
+option_id = "feather_guard"
+display_name = "乌羽御凶"
+description = "下一场战斗获得 1 层御凶：首次受到攻击时减少 3 点伤害，触发后移除。"
+
+[sub_resource type="Resource" id="Option_swallow_laugh"]
+script = ExtResource("3_option")
+option_id = "swallow_laugh"
+display_name = "吞声止笑"
+description = "立即增加 10 点污染；下一场战斗获得 2 层解厌。"
+pollution_cost = 10
+
+[sub_resource type="Resource" id="Option_break_tail_omen"]
+script = ExtResource("3_option")
+option_id = "break_tail_omen"
+display_name = "折尾引凶"
+description = "立即增加 15 点污染；下一场战斗获得 3 层力量。"
+pollution_cost = 15
+next_battle_strength = 3
+
+[sub_resource type="Resource" id="Option_curse_back"]
+script = ExtResource("3_option")
+option_id = "curse_back"
+display_name = "夺笑反咒"
+description = "立即降低 10 点污染；下一场战斗获得 1 层荆棘，但战斗开始时失去 3 点生命。"
+immediate_pollution_recovery = 10
+next_battle_thorns = 1
+
+[sub_resource type="Resource" id="Branch_listen"]
+script = ExtResource("2_branch")
+branch_id = "listen"
+display_name = "听笑解厌"
+result_text = "三个头同时安静，笑声散入金玉碎光，心头像被尾羽扫过。"
+options = Array[ExtResource("3_option")]([SubResource("Option_three_laugh"), SubResource("Option_six_tail"), SubResource("Option_feather_guard")])
+
+[sub_resource type="Resource" id="Branch_break_tail"]
+script = ExtResource("2_branch")
+branch_id = "break_tail"
+display_name = "折尾夺声"
+result_text = "笑声断了，厌气却缠上你的手腕。"
+options = Array[ExtResource("3_option")]([SubResource("Option_swallow_laugh"), SubResource("Option_break_tail_omen"), SubResource("Option_curse_back")])
+
+[resource]
+script = ExtResource("1_event")
+event_id = "qitu"
+display_name = "鵸鵌"
+event_text = "翼望山无草木，只有金玉碎光。一只三首六尾的乌鸦立在石上，三个头轮流发出笑声，像在拆解你心头的重压。它不逃，只把尾羽垂向你。"
+branches = Array[ExtResource("2_branch")]([SubResource("Branch_listen"), SubResource("Branch_break_tail")])

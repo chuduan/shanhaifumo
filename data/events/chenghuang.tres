@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="EventDefinition" load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/event_definition.gd" id="1_event"]
+[ext_resource type="Script" path="res://scripts/event_branch_definition.gd" id="2_branch"]
+[ext_resource type="Script" path="res://scripts/event_option_definition.gd" id="3_option"]
+[ext_resource type="Texture2D" path="res://assets/textures/events/chenghuang/background.png" id="4_background"]
+
+[sub_resource type="Resource" id="Option_horn_longevity"]
+script = ExtResource("3_option")
+option_id = "horn_longevity"
+display_name = "角寿延年"
+description = "立即降低 25 点污染，最低降至 0；下一场战斗污染上限临时降低 5。"
+immediate_pollution_recovery = 25
+
+[sub_resource type="Resource" id="Option_life_buffer"]
+script = ExtResource("3_option")
+option_id = "life_buffer"
+display_name = "寿数缓冲"
+description = "立即增加 10 点污染；下一场战斗污染上限临时提高 10。"
+pollution_cost = 10
+
+[sub_resource type="Resource" id="Option_horn_guard"]
+script = ExtResource("3_option")
+option_id = "horn_guard"
+display_name = "背角护身"
+description = "立即增加 15 点污染；下一场战斗获得 3 层荆棘。"
+pollution_cost = 15
+next_battle_thorns = 3
+
+[sub_resource type="Resource" id="Option_touch_horn"]
+script = ExtResource("3_option")
+option_id = "touch_horn"
+display_name = "受角一触"
+description = "立即降低 20 点污染，最低降至 0。"
+immediate_pollution_recovery = 20
+
+[sub_resource type="Resource" id="Option_white_blessing"]
+script = ExtResource("3_option")
+option_id = "white_blessing"
+display_name = "白民祝福"
+description = "下一场战斗污染上限临时提高 5。"
+
+[sub_resource type="Resource" id="Option_gaze_longevity"]
+script = ExtResource("3_option")
+option_id = "gaze_longevity"
+display_name = "远望长寿"
+description = "下一场战斗获得 1 层力量。"
+next_battle_strength = 1
+
+[sub_resource type="Resource" id="Branch_ride"]
+script = ExtResource("2_branch")
+branch_id = "ride"
+display_name = "骑乘乘黄"
+result_text = "百步之后它便停下，长寿星图熄灭，你仍记得那条长河的寒意。"
+options = Array[ExtResource("3_option")]([SubResource("Option_horn_longevity"), SubResource("Option_life_buffer"), SubResource("Option_horn_guard")])
+
+[sub_resource type="Resource" id="Branch_refuse"]
+script = ExtResource("2_branch")
+branch_id = "refuse"
+display_name = "不骑乘"
+result_text = "乘黄踏雪而去，角上微光落在你额前，像一句不必说出口的祝福。"
+options = Array[ExtResource("3_option")]([SubResource("Option_touch_horn"), SubResource("Option_white_blessing"), SubResource("Option_gaze_longevity")])
+
+[resource]
+script = ExtResource("1_event")
+event_id = "chenghuang"
+display_name = "乘黄"
+event_text = "白民之国雪原上，一只狐形背角兽伏在星光里。它的背角映出长寿星图，示意你骑上；远处钟山雷云翻涌，像在催促你作出选择。"
+background_texture = ExtResource("4_background")
+branches = Array[ExtResource("2_branch")]([SubResource("Branch_ride"), SubResource("Branch_refuse")])
