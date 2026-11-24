@@ -5,7 +5,8 @@
 ## 阶段与数据
 
 - 奇遇作为关卡阶段单独配置，不伪装成敌人遭遇。`LevelButtonDefinition.events` 中的 `LevelEventDefinition` 以 `stage_number` 指定阶段，并引用 `EventDefinition`。
-- `EventDefinition` 保存事件 ID、名称、叙事文本、分支选择图与效果选择图，以及 `EventBranchDefinition` 列表。分支保存结果文本、该分支结果图与 `EventOptionDefinition` 列表；选项保存 ID、名称、说明与可选污染代价。
+- `EventDefinition` 保存事件 ID、名称、叙事文本、**整场共用的全屏底图**（`background_texture`）与 `EventBranchDefinition` 列表。分支保存结果文本、可选的结果图与 `EventOptionDefinition` 列表；选项保存 ID、名称、说明与可选污染代价。
+- 底图取图顺序：`EventDefinition.background_texture`（三个步骤共用同一张）→ 该步骤原有的独立插画（`branch_selection_texture` / `effect_selection_texture` / 分支 `result_texture`，保留为回退）→ 深色兜底（`EventPopupSettings.overlay_fallback_color`，不显示「图片待补」一类的占位文字）。
 - `GameSession` 记录已完成的奇遇阶段。完成当前阶段后，局内流程启动下一已配置阶段；若下一阶段不存在，显示未配置提示并停留，不推测敌人或结束关卡。
 
 ## 弹窗步骤
@@ -16,7 +17,15 @@
 2. **效果选择**：显示该分支的可选效果；确认前可返回分支选择。若选项污染代价会使污染值达到或超过上限，禁用该选项并说明原因。
 3. **结果确认**：显示所选分支的结果文本、选项说明和独立结果插画；玩家点击「继续」才完成奇遇阶段并推进。
 
-每一步都必须保留独立插画资源位：事件定义分别提供分支选择图和效果选择图，每个分支提供自己的结果图。没有图片时显示占位框，不应阻断流程。奇遇弹窗遵守 [`05_ui_hud.md`](05_ui_hud.md) 的 1920×1080 设计空间与水墨调性；布局、颜色、字体尺寸、占位文案和按钮贴图由 `data/event_popup_settings.tres` 配置。
+三个步骤共用一套**全屏底图 + 底部悬浮叠层**，不建中央面板、不建独立底部 UI 区：
+
+- `Background`：整屏 `TextureRect`，`STRETCH_KEEP_ASPECT_COVERED`，任何屏幕比例下都铺满，不缩成面板、不留黑边。
+- `BottomShade`：从 `overlay_shade_start_ratio`（默认 40%）到底部的渐变黑，保证下半屏文字对比，不是硬边矩形。
+- `ContentStack`：底部对齐的纵向栈，依次为标题、正文（仅分支页有事件文本）、卡片列表；标题与描述居中，宽度由 `overlay_description_width` 限制。
+- 卡片：深色半透明圆角条，默认 / 悬停 / 按下 / 不可选四态各一套 `StyleBoxFlat`；分支页 2 张窄卡（`overlay_card_width_branch`）、效果页 2–4 张宽卡（`overlay_card_width_option`，保留效果说明）、结果页一张「继续」短卡（`overlay_card_width_continue`）；4 个选项时自动换成 `overlay_card_height_compact`。
+- `BackButton`：固定左下角小字「← 返回」，只在效果选择页可见。
+
+叠层全部按 1920×1080 设计空间相对定位，所有奇遇共用同一套；布局、颜色、字号、卡片尺寸与遮罩参数集中在 `data/event_popup_settings.tres`，遵守 [`05_ui_hud.md`](05_ui_hud.md) 的设计空间与水墨调性。旧版中央面板字段保留在配置资源里但不再参与渲染。
 
 ## 运行时效果边界
 
@@ -27,9 +36,10 @@
 ## 图片资源位置
 
 - 通用奇遇 UI 素材放在 `assets/textures/events/common/`。
-- 事件专属插画放在 `assets/textures/events/<event_id>/`。鹿蜀预留 `branch_selection.png`、`effect_selection.png`、`release_result.png`、`consume_result.png`；资源缺失时由占位框显示。
+- 事件专属底图放在 `assets/textures/events/<event_id>/background.png`：一张整场共用，按 16:9、≥1920×1080 准备，主体（如神兽）留在上方 45% 内，下半屏留给文字与卡片。鹿蜀已接入正式底图。
+- 旧的分步插画资源位（`branch_selection.png`、`effect_selection.png`、`release_result.png`、`consume_result.png`）保留回退能力，但不再要求每个事件配齐；缺图时依次回退到深色兜底，不显示占位框文字。
 - 逐项清单、配置引用与替换流程见 [`11_assets.md`](11_assets.md)；目录职责见 [`07_file_layout.md`](07_file_layout.md)。
 
 ## 当前接入
 
-山经关卡号 `1` 阶段 `4` 配置鹿蜀奇遇。长右、猾褢、蛊雕战斗胜利后进入鹿蜀弹窗；结果确认时结算污染并保存所选效果。阶段 `5` 尚未配置时显示缺失提示并停留在局内，待触发的下一战效果不会被消费。力量在下一场战斗开始时生效，并跨战斗保留到本关结束；其他下一战效果只在一场战斗中生效。具体事件规则见 [`03_rules.md`](03_rules.md)，原始事件设计见 [`../setting/events/lushu.md`](../setting/events/lushu.md)。
+山经关卡 `0`（青丘密林）阶段 `4` 配置鹿蜀奇遇。长右、猾褢、蛊雕战斗胜利后进入鹿蜀弹窗；结果确认时结算污染并保存所选效果。阶段 `5` 尚未配置时显示缺失提示并停留在局内，待触发的下一战效果不会被消费。力量在下一场战斗开始时生效，并跨战斗保留到本关结束；其他下一战效果只在一场战斗中生效。具体事件规则见 [`03_rules.md`](03_rules.md)，原始事件设计见 [`../setting/events/lushu.md`](../setting/events/lushu.md)。

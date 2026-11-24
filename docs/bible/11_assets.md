@@ -21,8 +21,8 @@
 | `levels/` | 关卡内场景贴图：**每个关卡 5 张阶段背景** | `level0_1…level6_5_background.png`，共 7 关 × 5 阶段 = 35 张，全部是同一张纯色底（见下方逐项表与 [`12_levels.md`](12_levels.md)） |
 | `roles/` | **角色贴图**：剪影、海报、秘技图案、**能量图标**、局内形象，以及角色还没有美术时的占位；命名以 `role_id` 为前缀 | 云岚：`yunlan_poster.png`（海报）、`yunlan_cut.png`（剪影）、`yunlan_ultimate.png`（秘技图案，角色选择界面 + 战斗场景秘技圆圈）、`yunlan_energy.png`（**能量图标**，战斗场景能量圆圈）、`yunlan_ingame.png`（局内形象）；无极：`wuji_cut.png`（剪影）、`wuji_ingame.png`（局内形象）、`wuji_energy.png`（整条阴阳鱼，保留作回退）、`wuji_energy_yang_half.png` / `wuji_energy_yin_half.png`（整鱼左半 / 右半，两个半鱼按钮拼图）、`wuji_energy_yin.png` / `wuji_energy_yang.png`（全画布分色图，已提取图标），秘技 / 海报待补；占位：`ultimate_button.png`（秘技按钮圆形底衬）、`role_poster_placeholder.png`（海报兜底） |
 | `state/` | 战斗状态与敌人意图图标，**全部是 64×64 的 SVG「圆底 + 浅色图形」**（决策 #108 把最后的纯色占位也换掉了；决策 #118 补齐了无极相关状态）；换图只需改 `in_game_settings.tres` 里对应的 `Texture2D` | 状态：`labor.svg`、`weak.svg`、`shield.svg`、`stun.svg`、`bleed.svg`、`dantian.svg`、`damage_reduction.svg`、`myriad_qi_return_to_origin.svg`、`origin_flow_attack.svg`、`origin_flow_defense.svg`、`five_calamities.svg`、`energy_depletion.svg`、`strength.svg`、`agility.svg`、`temporary_strength.svg`、`temporary_agility.svg`、`powerless.svg`、`fragile.svg`、`shield_break.svg`、`stat_reduction.svg`、`thorns.svg`、`burn.svg`、`yin_yang_yang.svg`、`yin_yang_yin.svg`、`five_elements_metal.svg`、`five_elements_wood.svg`、`five_elements_water.svg`、`five_elements_fire.svg`、`five_elements_earth.svg`；意图：`intent_attack.svg`、`intent_defense.svg`、`intent_buff.svg`、`intent_debuff.svg`；眩晕意图复用 `stun.svg` |
-| `events/common/` | 奇遇弹窗通用面板与按钮素材 | 目录已预留，当前使用代码样式框作为占位 |
-| `events/<event_id>/` | 各奇遇独立的步骤 / 结果插画 | 鹿蜀目录已预留；分支选择、效果选择、放走结果、吃掉结果分别保留独立资源位，当前由 `EventPopup` 显示占位框 |
+| `events/common/` | 奇遇弹窗通用素材 | 目录已预留，当前全部用代码样式框绘制 |
+| `events/<event_id>/` | 各奇遇的**整场共用全屏底图** `background.png`（一张，三个步骤共用） | 鹿蜀已接入 `events/lushu/background.png`（1920×1080）；旧的步骤 / 结果插画位保留为回退，不再要求配齐 |
 
 | 文件 | 用途 | 画布 | 颜色来源 | 引用者 / 节点 |
 |---|---|---|---|---|
@@ -69,10 +69,11 @@
 | `cards/wuji_cardframe_yin.png` | **无极的卡面**（`yin` 状态：阴系卡，如坤 / 巽 / 离 / 兑） | 220×320 | 同上 | `RoleDefinition.card_frame_textures["yin"]`（`role_id = "wuji"`）→ 无极阴系卡的 `Card/Frame` |
 | `cards/wuji_cardframe_yang.png` | **无极的卡面**（`yang` 状态：阳系卡，如乾 / 震 / 坎 / 艮） | 220×320 | 同上 | `RoleDefinition.card_frame_textures["yang"]` → 无极阳系卡的 `Card/Frame` |
 | `cards/wuji_cardframe_neutral.png` | **无极的卡面**（`neutral` 状态：没有阴阳标记的牌，如两张被动） | 220×320 | 同上 | `RoleDefinition.card_frame_textures["neutral"]` → 无极被动牌的 `Card/Frame` |
-| `events/lushu/branch_selection.png` | 鹿蜀分支选择页插画 | 待美术提供 | 水墨调性；尺寸由 `EventPopupSettings.image_size` 决定 | 预留：`EventDefinition.branch_selection_texture` |
-| `events/lushu/effect_selection.png` | 鹿蜀效果选择页插画 | 待美术提供 | 水墨调性；尺寸由 `EventPopupSettings.image_size` 决定 | 预留：`EventDefinition.effect_selection_texture` |
-| `events/lushu/release_result.png` | 鹿蜀「放走灵兽」结果插画 | 待美术提供 | 水墨调性；尺寸由 `EventPopupSettings.image_size` 决定 | 预留：放走分支 `EventBranchDefinition.result_texture` |
-| `events/lushu/consume_result.png` | 鹿蜀「吃掉灵兽」结果插画 | 待美术提供 | 水墨调性；尺寸由 `EventPopupSettings.image_size` 决定 | 预留：吃掉分支 `EventBranchDefinition.result_texture` |
+| `events/lushu/background.png` | 鹿蜀**整场共用的全屏底图**（神兽在上半部，下半部为水面雾气留白） | **1920×1080（16:9）** | 用户提供的美术成品，**不做任何修改**；`STRETCH_KEEP_ASPECT_COVERED` 铺满、不留黑边 | `EventDefinition.background_texture`（`data/events/lushu.tres`）→ `EventPopup/Background` |
+| `events/lushu/branch_selection.png` | 鹿蜀分支选择页插画（**回退位**，底图缺失时才用） | 待美术提供 | 水墨调性 | 回退：`EventDefinition.branch_selection_texture` |
+| `events/lushu/effect_selection.png` | 鹿蜀效果选择页插画（**回退位**） | 待美术提供 | 水墨调性 | 回退：`EventDefinition.effect_selection_texture` |
+| `events/lushu/release_result.png` | 鹿蜀「放走灵兽」结果插画（**回退位**） | 待美术提供 | 水墨调性 | 回退：放走分支 `EventBranchDefinition.result_texture` |
+| `events/lushu/consume_result.png` | 鹿蜀「吃掉灵兽」结果插画（**回退位**） | 待美术提供 | 水墨调性 | 回退：吃掉分支 `EventBranchDefinition.result_texture` |
 | `roles/yunlan_energy.png` | **云岚的能量图标**（螺旋）：战斗场景手牌区左下角的圆圈里显示它 | 100×100 | 白底 + 黑螺旋，**完全不透明**（显示时由 `assets/shaders/circular_mask.gdshader` 裁成圆） | `RoleDefinition.energy_texture` → `InGame/HUD/HandArea/EnergyButton` |
 | `battle/battle_ground{关卡号}_{阶段号}.png` | **战斗地面带**：远端边界线 + **站立线**（世界坐标 y=770，人物脚底就压在这条线上），一直铺到屏幕底部。**每个关卡阶段一张**，与阶段背景一一对应 | 1920×520 | 淡墨 `#C8BFB0`；站立线以下压深为 `#B3AA9B`（近处地面）；两条线为墨 `#2F2B26`（3px） | `InGameSettings.ground_texture` 是**缺图回退**；`InGame._stage_ground_texture()` 按当前关卡号 / 阶段号取 `battle_ground{关卡号}_{阶段号}.png` |
 | `enemies/enemy_placeholder.png` | **敌人占位剪影**（头 + 身，半透明墨色）。敌人美术尚未制作 | 240×360 | 墨 `#2F2B26`、alpha 210（画在图片内） | `InGameSettings.enemy_texture` → `Battlefield/Enemies/Enemy*`；按比例缩进落位框（**立绘类贴图，画布 ≠ 显示尺寸**，与下方「画布尺寸」约定里的例外一致） |
@@ -179,7 +180,7 @@
 | `decks/yunlan.tres` | `DeckDefinition` | 云岚的**默认卡组：留空**（`entries` 为空、无被动卡，决策 #95）——组卡由运行期卡组编辑完成；当前运行期编辑卡组由 `RunSession` 覆盖 | [`09_cards.md`](09_cards.md)、[`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md) |
 | `cards/hand_thunder.tres` | `CardDefinition` | **掌心雷**：卡名、卡面文字、**效果**（`DAMAGE 4` + `inject_bonus 3`） | [`09_cards.md`](09_cards.md) |
 
-界面配置资源由场景或节点的 Inspector 属性引用（如 `MainMenu.menu_settings`）；共用战斗规则由 `Battle` 预加载，敌人战斗数据按 `enemy_id` 从 `data/enemies/` 加载。奇遇插画由 `data/events/<event_id>.tres` 的图片字段引用，弹窗通用尺寸、颜色与按钮素材由 `data/event_popup_settings.tres` 管理。数值本身仍保存在配置资源中，不写在脚本里。
+界面配置资源由场景或节点的 Inspector 属性引用（如 `MainMenu.menu_settings`）；共用战斗规则由 `Battle` 预加载，敌人战斗数据按 `enemy_id` 从 `data/enemies/` 加载。奇遇的**整场底图**由 `data/events/<event_id>.tres` 的 `background_texture` 引用，叠层布局、颜色、字号、卡片尺寸与遮罩参数由 `data/event_popup_settings.tres` 管理（旧版中央面板字段仍在该资源里，但不再参与渲染）。数值本身仍保存在配置资源中，不写在脚本里。
 
 ## 尚未存在的资源目录
 

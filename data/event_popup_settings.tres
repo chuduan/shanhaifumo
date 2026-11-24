@@ -4,6 +4,36 @@
 
 [resource]
 script = ExtResource("1_settings")
+overlay_fallback_color = Color(0.0784314, 0.0666667, 0.054902, 1)
+overlay_shade_color = Color(0, 0, 0, 0.68)
+overlay_shade_start_ratio = 0.4
+overlay_side_margin = 96
+overlay_top_margin = 0
+overlay_bottom_margin = 48
+overlay_stack_separation = 18
+overlay_title_font_size = 44
+overlay_body_font_size = 26
+overlay_small_font_size = 20
+overlay_option_desc_font_size = 18
+overlay_back_font_size = 20
+overlay_text_color = Color(0.949, 0.918, 0.847, 1)
+overlay_secondary_text_color = Color(0.831, 0.796, 0.741, 1)
+overlay_disabled_text_color = Color(0.541, 0.506, 0.455, 1)
+overlay_text_shadow_color = Color(0, 0, 0, 0.65)
+overlay_card_color = Color(0.055, 0.047, 0.039, 0.62)
+overlay_card_hover_color = Color(0.094, 0.08, 0.067, 0.74)
+overlay_card_pressed_color = Color(0.129, 0.11, 0.09, 0.82)
+overlay_card_disabled_color = Color(0.055, 0.047, 0.039, 0.35)
+overlay_card_border_color = Color(0.941, 0.902, 0.824, 0.42)
+overlay_card_border_hover_color = Color(0.941, 0.902, 0.824, 0.72)
+overlay_card_corner_radius = 6
+overlay_card_width_branch = 760.0
+overlay_card_width_option = 1040.0
+overlay_card_width_continue = 360.0
+overlay_card_height = 96.0
+overlay_card_height_compact = 86.0
+overlay_card_spacing = 14
+overlay_description_width = 1150.0
 panel_size = Vector2(1320, 900)
 panel_margin = 48
 image_size = Vector2(1120, 260)

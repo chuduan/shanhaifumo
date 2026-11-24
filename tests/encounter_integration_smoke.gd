@@ -84,18 +84,20 @@ func _run_test() -> void:
 	var event_popup := screen.get_node_or_null("EventPopup") as EventPopup
 	assert(event_popup != null, "第三阶段胜利后应显示鹿蜀奇遇弹窗")
 	assert(event_popup.current_step() == EventPopup.Step.BRANCH)
-	var event_content := event_popup.get_node(
-		"DialogCenter/EventPanel/ContentMargin/EventContent") as VBoxContainer
-	var branch_buttons := event_content.get_child(3) as HBoxContainer
-	(branch_buttons.get_child(1) as Button).pressed.emit()
+	var stack := event_popup.get_node("ContentMargin/ContentStack") as VBoxContainer
+	var branch_list := stack.get_node("OptionList") as VBoxContainer
+	assert(branch_list.get_child_count() == 2)
+	(branch_list.get_child(1) as Button).pressed.emit()
 	assert(event_popup.current_step() == EventPopup.Step.OPTION)
-	event_content = event_popup.get_node(
-		"DialogCenter/EventPanel/ContentMargin/EventContent") as VBoxContainer
-	(event_content.get_child(4) as Button).pressed.emit()
+	stack = event_popup.get_node("ContentMargin/ContentStack") as VBoxContainer
+	var option_list := stack.get_node("OptionList") as VBoxContainer
+	assert(option_list.get_child_count() == 3)
+	(option_list.get_child(2) as Button).pressed.emit()
 	assert(event_popup.current_step() == EventPopup.Step.RESULT)
-	(event_popup.get_node(
-		"DialogCenter/EventPanel/ContentMargin/EventContent").get_child(5) as Button
-		).pressed.emit()
+	stack = event_popup.get_node("ContentMargin/ContentStack") as VBoxContainer
+	var continue_button := (stack.get_node("OptionList") as VBoxContainer) \
+		.get_node("ContinueButton") as Button
+	continue_button.pressed.emit()
 	await process_frame
 	assert(session.completed_event_stages.has(4), "确认结果后应完成奇遇阶段")
 	battle = screen.call("battle") as Battle
