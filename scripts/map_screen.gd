@@ -236,6 +236,7 @@ func _set_map_content(index: int) -> void:
 	if index < 0 or index >= map_settings.maps.size():
 		return
 	var map_definition: MapDefinition = map_settings.maps[index]
+	_play_map_music(map_definition.map_id)
 	_background.texture = map_definition.background_texture
 	_apply_background_layout()
 	for child in _level_button_layer.get_children():
@@ -351,3 +352,10 @@ func _sync_mouse_over() -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.position = viewport.get_mouse_position()
 	viewport.push_input(motion, true)
+
+
+## 山经 / 海经各自的界面音乐（决策 #239）。
+func _play_map_music(map_id: String) -> void:
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio != null:
+		audio.play_music(audio.track_for_map(map_id))

@@ -933,6 +933,77 @@ description_specific = "特殊：回合结束时按本回合已造成伤害的 1
 description_out_battle = "心火焚身。"
 
 
+[sub_resource type="Resource" id="Status_qixue_barrier"]
+script = ExtResource("1_status")
+status_id = "qixue_barrier"
+display_name = "泣血屏障"
+metric = "点数"
+icon_id = "qixue_barrier"
+description = "回合结束时对全体造成本回合受到伤害 50%。"
+description_specific = "特殊：记录本回合受到的伤害，回合结束时对全体造成记录值 50% 的伤害，然后消失。"
+description_out_battle = "血债血偿。"
+
+[sub_resource type="Resource" id="Status_huangquan_suit"]
+script = ExtResource("1_status")
+status_id = "huangquan_suit"
+display_name = "黄泉讼"
+metric = "回合"
+icon_id = "huangquan_suit"
+description = "持续 X 回合；期间记录自身造成伤害的 20% 为业债。"
+description_specific = "负面：持续 X 回合；自身造成的伤害有 20% 记入「黄泉讼·业债」。重复施加可延长 2 回合。"
+description_out_battle = "黄泉之下，账要算清。"
+
+[sub_resource type="Resource" id="Status_puti_guard"]
+script = ExtResource("1_status")
+status_id = "puti_guard"
+display_name = "菩提固御"
+metric = "回合"
+icon_id = "puti_guard"
+description = "接下来 {X} 回合每回合获得 10 点护盾。"
+description_specific = "正面：接下来 2 回合，每回合开始时获得 10 点护盾（不含获得当回合）。"
+description_out_battle = "菩提护体。"
+
+[sub_resource type="Resource" id="Status_daohua_puti"]
+script = ExtResource("1_status")
+status_id = "daohua_puti"
+display_name = "道化菩提"
+metric = "标记"
+icon_id = "daohua_puti"
+description = "每打 1 张牌获得 2 点护盾；每受 1 次攻击给攻击者 1 层梵音。"
+description_specific = "特殊：整场保留；打出卡牌后 +2 护盾，受到敌人攻击时给攻击者 1 层梵音。"
+description_out_battle = "道化菩提，步步生莲。"
+
+[sub_resource type="Resource" id="Status_daohua_yanluo"]
+script = ExtResource("1_status")
+status_id = "daohua_yanluo"
+display_name = "道化阎罗"
+metric = "标记"
+icon_id = "daohua_yanluo"
+description = "每打 1 张牌对所有敌人施加 1 层灼烧。"
+description_specific = "特殊：整场保留；打出卡牌后对所有敌人施加 1 层灼烧。"
+description_out_battle = "道化阎罗，业火随身。"
+
+[sub_resource type="Resource" id="Status_luocha_true"]
+script = ExtResource("1_status")
+status_id = "luocha_true"
+display_name = "罗刹真身"
+metric = "回合"
+icon_id = "luocha_true"
+description = "本回合后续伤害额外附加 30% 灼烧。"
+description_specific = "正面：本回合后续卡牌造成伤害时，额外附加该次伤害 30% 的灼烧（至少 1 层）。"
+description_out_battle = "罗刹现形。"
+
+
+[sub_resource type="Resource" id="Status_huangquan_debt"]
+script = ExtResource("1_status")
+status_id = "huangquan_debt"
+display_name = "黄泉讼·业债"
+metric = "点数"
+icon_id = "huangquan_debt"
+description = "回合结束时对所有敌人造成 X 点伤害，然后清空。"
+description_specific = "特殊：X 为黄泉讼累计记录的伤害值；玩家回合结束时对全体敌人按正常伤害结算 X 点（先扣护盾），然后清空并移除。"
+description_out_battle = "一笔待偿的业债。"
+
 [resource]
 script = ExtResource("2_catalog")
-statuses = Array[ExtResource("1_status")]([SubResource("Status_progress"), SubResource("Status_shield"), SubResource("Status_eternal_shield"), SubResource("Status_wind_breeze"), SubResource("Status_wind_strong"), SubResource("Status_wind_gale"), SubResource("Status_jiu_shou"), SubResource("Status_jiu_shou_kusawa"), SubResource("Status_duan_shou"), SubResource("Status_xulei"), SubResource("Status_tisheng_weiruo"), SubResource("Status_xuanyuan"), SubResource("Status_xianji"), SubResource("Status_dahan"), SubResource("Status_dabing"), SubResource("Status_douzhi"), SubResource("Status_fei_field_drought"), SubResource("Status_fei_field_deadgrass"), SubResource("Status_fei_field_plague"), SubResource("Status_zhuru_huming"), SubResource("Status_zhuru_kongming"), SubResource("Status_mafu_omen"), SubResource("Status_downed"), SubResource("Status_labor"), SubResource("Status_weak"), SubResource("Status_bleed"), SubResource("Status_qi_dantian"), SubResource("Status_damage_reduction"), SubResource("Status_attribute_buff"), SubResource("Status_origin_flow_attack"), SubResource("Status_origin_flow_defense"), SubResource("Status_five_cal"), SubResource("Status_strength"), SubResource("Status_agility"), SubResource("Status_temp_agility"), SubResource("Status_temp_strength"), SubResource("Status_powerless"), SubResource("Status_fragile"), SubResource("Status_shield_break"), SubResource("Status_stat_reduction"), SubResource("Status_thorns"), SubResource("Status_burn"), SubResource("Status_energy_depletion"), SubResource("Status_yin_yang"), SubResource("Status_five_elements"), SubResource("Status_earth_metal"), SubResource("Status_metal_water"), SubResource("Status_drought"), SubResource("Status_fear"), SubResource("Status_armor"), SubResource("Status_dazzle"), SubResource("Status_winter_hide"), SubResource("Status_poison"), SubResource("Status_tangle"), SubResource("Status_huangshang"), SubResource("Status_stored_blood"), SubResource("Status_water_mirror"), SubResource("Status_shenming"), SubResource("Status_hidden_dragon_guard"), SubResource("Status_hidden_dragon_attack"), SubResource("Status_thunder_dormancy"), SubResource("Status_thunder_count"), SubResource("Status_intangible"), SubResource("Status_zekun"), SubResource("Status_baojang"), SubResource("Status_electronic_baojang"), SubResource("Status_red_heat"), SubResource("Status_banwei"), SubResource("Status_break_defense"), SubResource("Status_paralysis"), SubResource("Status_confusion"), SubResource("Status_taunt"), SubResource("Status_silence"), SubResource("Status_dodge"), SubResource("Status_counter"), SubResource("Status_unyielding"), SubResource("Status_merit"), SubResource("Status_hold"), SubResource("Status_blade_shield"), SubResource("Status_backlash"), SubResource("Status_yanglongxia"), SubResource("Status_shengdian"), SubResource("Status_jiadu"), SubResource("Status_zundu"), SubResource("Status_xirang"), SubResource("Status_dianzizhacai"), SubResource("Status_shenhua"), SubResource("Status_mohua"), SubResource("Status_fanin"), SubResource("Status_zengshang"), SubResource("Status_xixue"), SubResource("Status_fenxin")])
+statuses = Array[ExtResource("1_status")]([SubResource("Status_progress"), SubResource("Status_shield"), SubResource("Status_eternal_shield"), SubResource("Status_wind_breeze"), SubResource("Status_wind_strong"), SubResource("Status_wind_gale"), SubResource("Status_jiu_shou"), SubResource("Status_jiu_shou_kusawa"), SubResource("Status_duan_shou"), SubResource("Status_xulei"), SubResource("Status_tisheng_weiruo"), SubResource("Status_xuanyuan"), SubResource("Status_xianji"), SubResource("Status_dahan"), SubResource("Status_dabing"), SubResource("Status_douzhi"), SubResource("Status_fei_field_drought"), SubResource("Status_fei_field_deadgrass"), SubResource("Status_fei_field_plague"), SubResource("Status_zhuru_huming"), SubResource("Status_zhuru_kongming"), SubResource("Status_mafu_omen"), SubResource("Status_downed"), SubResource("Status_labor"), SubResource("Status_weak"), SubResource("Status_bleed"), SubResource("Status_qi_dantian"), SubResource("Status_damage_reduction"), SubResource("Status_attribute_buff"), SubResource("Status_origin_flow_attack"), SubResource("Status_origin_flow_defense"), SubResource("Status_five_cal"), SubResource("Status_strength"), SubResource("Status_agility"), SubResource("Status_temp_agility"), SubResource("Status_temp_strength"), SubResource("Status_powerless"), SubResource("Status_fragile"), SubResource("Status_shield_break"), SubResource("Status_stat_reduction"), SubResource("Status_thorns"), SubResource("Status_burn"), SubResource("Status_energy_depletion"), SubResource("Status_yin_yang"), SubResource("Status_five_elements"), SubResource("Status_earth_metal"), SubResource("Status_metal_water"), SubResource("Status_drought"), SubResource("Status_fear"), SubResource("Status_armor"), SubResource("Status_dazzle"), SubResource("Status_winter_hide"), SubResource("Status_poison"), SubResource("Status_tangle"), SubResource("Status_huangshang"), SubResource("Status_stored_blood"), SubResource("Status_water_mirror"), SubResource("Status_shenming"), SubResource("Status_hidden_dragon_guard"), SubResource("Status_hidden_dragon_attack"), SubResource("Status_thunder_dormancy"), SubResource("Status_thunder_count"), SubResource("Status_intangible"), SubResource("Status_zekun"), SubResource("Status_baojang"), SubResource("Status_electronic_baojang"), SubResource("Status_red_heat"), SubResource("Status_banwei"), SubResource("Status_break_defense"), SubResource("Status_paralysis"), SubResource("Status_confusion"), SubResource("Status_taunt"), SubResource("Status_silence"), SubResource("Status_dodge"), SubResource("Status_counter"), SubResource("Status_unyielding"), SubResource("Status_merit"), SubResource("Status_hold"), SubResource("Status_blade_shield"), SubResource("Status_backlash"), SubResource("Status_yanglongxia"), SubResource("Status_shengdian"), SubResource("Status_jiadu"), SubResource("Status_zundu"), SubResource("Status_xirang"), SubResource("Status_dianzizhacai"), SubResource("Status_shenhua"), SubResource("Status_mohua"), SubResource("Status_fanin"), SubResource("Status_zengshang"), SubResource("Status_xixue"), SubResource("Status_fenxin"), SubResource("Status_qixue_barrier"), SubResource("Status_huangquan_suit"), SubResource("Status_puti_guard"), SubResource("Status_daohua_puti"), SubResource("Status_daohua_yanluo"), SubResource("Status_luocha_true"), SubResource("Status_huangquan_debt")])

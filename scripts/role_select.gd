@@ -28,6 +28,8 @@ var _pollution_icon: TextureRect
 var _pollution_max_label: Label
 var _intro_label: Label
 var _ability_label: Label
+var _tagline_label: Label
+var _description_label: Label
 var _back_button: TextureButton
 var _prev_button: TextureButton
 var _next_button: TextureButton
@@ -43,6 +45,7 @@ var _ultimate_description_unlock: Label
 
 
 func _ready() -> void:
+	_play_role_music()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if role_select_settings == null:
 		push_error("RoleSelect requires a RoleSelectSettings resource.")
@@ -192,6 +195,11 @@ func _build_description_panel() -> void:
 		role_select_settings.intro_offset, true)
 	_ability_label = _create_panel_label("AbilityLabel", role_select_settings.ability_font_size,
 		role_select_settings.ability_offset, true)
+	_tagline_label = _create_panel_label("TaglineLabel", role_select_settings.tagline_font_size,
+		role_select_settings.tagline_offset, true)
+	_description_label = _create_panel_label("DescriptionLabel",
+		role_select_settings.description_font_size,
+		role_select_settings.description_offset, true)
 
 
 ## 描述面板里的文字：位置取「相对面板左上角的偏移」，字号与颜色来自配置。
@@ -403,6 +411,17 @@ func _refresh() -> void:
 	_update_ultimate_texture(role)
 	_rebuild_ultimate_choices(role)
 	var session := get_node_or_null("/root/RunSession") as GameSession
+	# 教程关：这一关用**教程专用卡组**，不要求也不允许再进卡组编辑（见 12_levels.md）。
+	var tutorial := session != null and session.tutorial_mode
+	if _deck_edit_button != null:
+		_deck_edit_button.disabled = tutorial
+		_deck_edit_button.modulate = role_select_settings.start_battle_disabled_modulate \
+			if tutorial else Color.WHITE
+		var tutorial_settings := session.tutorial_settings() if tutorial else null
+		var deck_hint := tutorial_settings.deck_edit_disabled_hint_text \
+			if tutorial_settings != null else ""
+		ButtonHint.set_text(_deck_edit_button, deck_hint)
+		_deck_edit_button.tooltip_text = deck_hint
 	if _start_battle_button != null:
 		var encounter_unconfigured := session != null and session.has_selected_level() \
 			and not session.has_current_encounter()
@@ -426,6 +445,12 @@ func _refresh() -> void:
 		elif not deck_ready:
 			tooltip_text = role_select_settings.deck_incomplete_tooltip_text
 			hint_text = role_select_settings.deck_incomplete_hint_text
+		elif tutorial:
+			# 教程关的横幅：说明这一关用默认卡组、直接开打。
+			var tutorial_settings := session.tutorial_settings()
+			tooltip_text = tutorial_settings.role_select_hint_text \
+				if tutorial_settings != null else ""
+			hint_text = tooltip_text
 		elif session != null and session.has_current_encounter():
 			tooltip_text = "进入第 %d 阶段。" % session.current_stage_number()
 		_start_battle_button.tooltip_text = tooltip_text
@@ -454,6 +479,10 @@ func _update_description(role: RoleDefinition) -> void:
 	_pollution_max_label.text = role.pollution_max_text if role != null else ""
 	_intro_label.text = role.intro_text if role != null else ""
 	_ability_label.text = role.ability_text if role != null else ""
+	if _tagline_label != null:
+		_tagline_label.text = role.tagline_text if role != null else ""
+	if _description_label != null:
+		_description_label.text = role.description_text if role != null else ""
 
 
 func _update_ultimate_texture(role: RoleDefinition) -> void:
@@ -630,32 +659,20 @@ func _change_to_target(path: String, label: String) -> void:
 		return
 	get_tree().change_scene_to_file(path)
 
-## 角色选择界面顶部：网瘾三套卡组 / 一念两条路线。
+## 卡组选择改到「卡组编辑」里通过被动卡完成，角色选择界面不再放按钮。
 func _refresh_deck_selector(role: RoleDefinition) -> void:
 	var old := get_node_or_null("DeckSelector")
 	if old != null:
 		old.queue_free()
-	if role == null:
-		return
-	var bar := HBoxContainer.new()
-	bar.name = "DeckSelector"
-	bar.position = Vector2(24, 24)
-	bar.add_theme_constant_override("separation", 10)
-	add_child(bar)
 
-	var session := get_node_or_null("/root/RunSession") as GameSession
-	if not role.deck_options.is_empty():
-		for i in role.deck_options.size():
-			var option := role.deck_options[i]
-			var text := option.display_name if option != null and not option.display_name.is_empty() else "卡组 %d" % (i + 1)
-			if session != null and session.selected_deck_index(role) == i:
-				text = "▶ " + text
-			var button := Button.new()
-			button.text = text
-			button.custom_minimum_size = Vector2(190, 44)
-			button.pressed.connect(func() -> void:
-				if session != null:
-					session.select_deck_option(role, i)
-					_refresh_deck_selector(role))
-			bar.add_child(button)
-	# 一念：路线由卡组里的被动卡决定，这里不再给按钮。
+
+## 选人界面音乐跟随所选关卡所属地图（山经 / 海经），决策 #239。
+func _play_role_music() -> void:
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio == null:
+		return
+	var session := get_node_or_null("/root/RunSession")
+	var map_id := ""
+	if session != null:
+		map_id = session.selected_map_id
+	audio.play_music(audio.track_for_map(map_id))

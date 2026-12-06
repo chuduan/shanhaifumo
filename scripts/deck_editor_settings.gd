@@ -52,6 +52,10 @@ class_name DeckEditorSettings
 @export var passive_section_text: String = "被动卡（必须选择 1 张）"
 ## 非被动卡区块标题，`%d` = 当前角色必须选满的**种数**（云岚 10 / 无极 8）。
 @export var active_section_text_template: String = "其他卡牌（每种最多选择 1 张，必须选满 %d 种）"
+## 预设卡组角色（网瘾少年）：被动卡分区标题。
+@export var preset_passive_section_text: String = "选择流派"
+## 预设卡组角色（网瘾少年）：主动卡分区标题。
+@export var preset_active_section_text: String = "流派卡牌一览"
 ## 顶部计数文案：被动卡与主动卡各一条，用分隔符拼在一起。
 @export var passive_count_template: String = "被动卡：%d / %d"
 @export var selection_count_template: String = "非被动卡：%d / %d"

@@ -93,6 +93,8 @@ func selected_passive_count() -> int:
 ## 选择是否已满足卡组要求：被动卡正好 `required_passive_count` 张、
 ## 非被动卡正好 `target_active_card_count` 种。
 func is_selection_complete() -> bool:
+	if _preset_deck_role():
+		return _selected_preset_deck() != null
 	if selected_passive_count() != deck_editor_settings.required_passive_count:
 		return false
 	# 主动卡固定的角色（无极）：卡池里的非被动卡恒为选中，不需要玩家凑数（决策 #140）
@@ -113,6 +115,10 @@ func scroll_to_offset(offset: float) -> void:
 
 
 func toggle_card(card: CardDefinition) -> bool:
+	if _preset_deck_role():
+		if card != null and card.is_passive:
+			_on_preset_passive_pressed(card)
+		return false
 	if card == null or not _cards_by_id.has(card.card_id):
 		push_error("无法切换卡牌：资源不在当前角色卡池中。")
 		return false
@@ -167,6 +173,11 @@ func build_selected_deck() -> DeckDefinition:
 
 
 func confirm_selection() -> bool:
+	if _preset_deck_role():
+		var preset := _selected_preset_deck()
+		if preset == null or not _session.save_deck_for_role(_role, preset):
+			return false
+		return _return_to_role_select()
 	if not is_selection_complete():
 		push_warning("卡组数量不符合要求，无法确认。")
 		return false
@@ -448,6 +459,18 @@ func _button_style(fill_color: Color) -> StyleBoxFlat:
 
 
 func _load_current_selection() -> void:
+	# 网瘾：卡组由选中的被动卡决定，只载入该卡组内的卡。
+	if _preset_deck_role():
+		var preset := _selected_preset_deck()
+		if preset != null:
+			_selected_passive = preset.passive_card
+			_selected_active_ids.clear()
+			for entry in preset.entries:
+				if entry != null and entry.card != null and not entry.card.is_passive \
+						and _cards_by_id.has(entry.card.card_id) \
+						and not _selected_active_ids.has(entry.card.card_id):
+					_selected_active_ids.append(entry.card.card_id)
+		return
 	# 固定主动卡：卡池里所有非被动卡一律选中，玩家不可改（决策 #140）。
 	# 这一步**不依赖角色有没有默认卡组**——无极的 `role.deck` 是 null，但主动卡照样是固定的，
 	# 所以必须放在下面的 null 检查之前，否则会显示「非被动卡 0/8」且「确定」是灰的。
@@ -476,20 +499,32 @@ func _load_current_selection() -> void:
 func _build_card_content() -> void:
 	var cursor_y := deck_editor_settings.content_top_padding
 	if not _passive_cards.is_empty():
-		cursor_y = _add_card_section(
-			deck_editor_settings.passive_section_text, _passive_cards, cursor_y)
+		var passive_title := deck_editor_settings.preset_passive_section_text \
+			if _preset_deck_role() else deck_editor_settings.passive_section_text
+		cursor_y = _add_card_section(passive_title, _passive_cards, cursor_y)
 		cursor_y += deck_editor_settings.section_gap
-	if not _active_cards.is_empty():
-		# 标题里的「必须选满 N 种」跟着**当前角色**的数量走（云岚 10 / 无极 8）。
-		cursor_y = _add_card_section(
-			deck_editor_settings.active_section_text_template % required_active_card_count(),
-			_active_cards, cursor_y)
+	var display_active: Array[CardDefinition] = []
+	if _preset_deck_role():
+		var preset_deck := _selected_preset_deck()
+		if preset_deck != null:
+			var shown := {}
+			for entry in preset_deck.entries:
+				if entry != null and entry.card != null and not entry.card.is_passive \
+						and not shown.has(entry.card.card_id):
+					shown[entry.card.card_id] = true
+					display_active.append(entry.card)
+	else:
+		display_active = _active_cards
+	if not display_active.is_empty():
+		var active_title := deck_editor_settings.preset_active_section_text \
+			if _preset_deck_role() \
+			else deck_editor_settings.active_section_text_template % required_active_card_count()
+		cursor_y = _add_card_section(active_title, display_active, cursor_y)
 	_content_height = cursor_y + deck_editor_settings.content_bottom_padding
 	_content.size = Vector2(
 		deck_editor_settings.viewport_rect.size.x,
 		maxf(_content_height, deck_editor_settings.viewport_rect.size.y))
 	_update_scrollbar()
-
 
 func _add_card_section(title: String, cards: Array[CardDefinition],
 		start_y: float) -> float:
@@ -533,8 +568,13 @@ func _create_card_button(card: CardDefinition) -> TextureButton:
 	button.ignore_texture_size = true
 	button.stretch_mode = TextureButton.STRETCH_SCALE
 	button.size = deck_editor_settings.card_display_size
-	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	button.pressed.connect(_on_card_pressed.bind(card))
+	button.mouse_default_cursor_shape = Control.CURSOR_ARROW if _preset_deck_role() and not card.is_passive \
+		else Control.CURSOR_POINTING_HAND
+	if _preset_deck_role():
+		if card.is_passive:
+			button.pressed.connect(_on_preset_passive_pressed.bind(card))
+	else:
+		button.pressed.connect(_on_card_pressed.bind(card))
 	button.mouse_entered.connect(_on_card_hover_start.bind(button, card))
 	button.mouse_exited.connect(_on_card_hover_end)
 	_card_buttons[card.card_id] = button
@@ -553,6 +593,8 @@ func _create_card_button(card: CardDefinition) -> TextureButton:
 	card_view.show_card(card, _role.card_frame_texture_for(card.frame_state()),
 		short_description)
 
+	if _preset_deck_role() and not _is_selected_preset_passive(card):
+		return button
 	var mark := TextureRect.new()
 	mark.name = "SelectionMark"
 	mark.texture = deck_editor_settings.selection_mark_texture
@@ -599,10 +641,6 @@ func _refresh_confirm_state() -> void:
 	_confirm_button.disabled = not complete
 	_confirm_button.modulate = Color.WHITE if complete \
 		else deck_editor_settings.confirm_disabled_modulate
-	_confirm_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND \
-		if complete else Control.CURSOR_ARROW
-
-
 func _on_card_pressed(card: CardDefinition) -> void:
 	if toggle_card(card) or card.is_passive:
 		return
@@ -690,31 +728,21 @@ func _return_to_role_select() -> bool:
 
 ## 新角色选择区：网瘾三套卡组 / 一念两条路线。
 func _build_role_selectors() -> void:
-	if _role == null:
-		return
 	var bar := get_node_or_null("RoleSelectors") as HBoxContainer
-	if bar == null:
-		bar = HBoxContainer.new()
-		bar.name = "RoleSelectors"
-		bar.position = Vector2(24, 24)
-		bar.add_theme_constant_override("separation", 10)
-		add_child(bar)
-	for child in bar.get_children():
-		child.queue_free()
-
-	if not _role.deck_options.is_empty():
-		for i in _role.deck_options.size():
-			var option := _role.deck_options[i]
-			var button := Button.new()
-			button.text = option.display_name if option != null and not option.display_name.is_empty() else "卡组 %d" % (i + 1)
-			button.custom_minimum_size = Vector2(200, 44)
-			if i == _session.selected_deck_index(_role):
-				button.text = "▶ " + button.text
-			button.pressed.connect(_on_deck_option_selected.bind(i))
-			bar.add_child(button)
-	# 一念：路线由被动卡绑定，无需额外按钮。
+	if bar != null:
+		for child in bar.get_children():
+			child.queue_free()
 
 
+func _preset_deck_role() -> bool:
+	return _role != null and not _role.deck_options.is_empty()
+
+
+func _selected_preset_deck() -> DeckDefinition:
+	if not _preset_deck_role() or _role.deck_options.is_empty():
+		return null
+	var index := clampi(_session.selected_deck_index(_role), 0, _role.deck_options.size() - 1)
+	return _role.deck_options[index]
 func _reset_and_reload() -> void:
 	_selected_active_ids.clear()
 	_selected_passive = null
@@ -722,6 +750,7 @@ func _reset_and_reload() -> void:
 		for child in _content.get_children():
 			_content.remove_child(child)
 			child.queue_free()
+	_card_buttons.clear()
 	_load_current_selection()
 	_build_card_content()
 
@@ -736,3 +765,25 @@ func _on_route_selected(card: CardDefinition) -> void:
 	_session.select_passive_card(_role, card)
 	_reset_and_reload()
 	_build_role_selectors()
+
+
+## 网瘾：点击被动卡 → 选择其对应卡组，并刷新下方主动卡展示。
+func _on_preset_passive_pressed(card: CardDefinition) -> void:
+	if card == null or not _preset_deck_role():
+		return
+	for index in _role.deck_options.size():
+		var option := _role.deck_options[index]
+		if option != null and option.passive_card != null \
+				and option.passive_card.card_id == card.card_id:
+			_session.select_deck_option(_role, index)
+			_reset_and_reload()
+			return
+
+
+## 网瘾少年：该被动卡是否为当前选中流派的被动卡。
+func _is_selected_preset_passive(card: CardDefinition) -> bool:
+	if card == null or not card.is_passive or not _preset_deck_role():
+		return false
+	var preset := _selected_preset_deck()
+	return preset != null and preset.passive_card != null \
+		and preset.passive_card.card_id == card.card_id

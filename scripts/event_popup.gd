@@ -53,6 +53,10 @@ func present_event(event: EventDefinition, stage_number: int,
 	_branch = null
 	_option = null
 	_step = Step.BRANCH
+	# 奇遇与普通 / 精英战斗共用环境音乐队列（决策 #240）：已在播则不重头开始。
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio != null:
+		audio.play_ambient_queue()
 	_render_step()
 	show()
 

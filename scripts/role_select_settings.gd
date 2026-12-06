@@ -167,6 +167,8 @@ func ultimate_color(pressed: bool, hovered: bool) -> Color:
 @export var pollution_max_font_size: int = 28
 @export var intro_font_size: int = 26
 @export var ability_font_size: int = 28
+@export var tagline_font_size: int = 24
+@export var description_font_size: int = 19
 ## 描述面板里文字的颜色。
 @export var text_color: Color = Color(0.184314, 0.168627, 0.14902, 1.0)
 ## 各段文字相对**描述面板左上角**的偏移，单位：像素。
@@ -177,8 +179,10 @@ func ultimate_color(pressed: bool, hovered: bool) -> Color:
 @export var pollution_icon_offset: Vector2 = Vector2(288, 33)
 @export var pollution_max_offset: Vector2 = Vector2(380, 51)
 ## 简介与能力都排在**秘技按钮下方**（秘技底边 y=136），避免文字跑到按钮底下；两者按换行宽度折行。
-@export var intro_offset: Vector2 = Vector2(44, 160)
-@export var ability_offset: Vector2 = Vector2(44, 300)
+@export var intro_offset: Vector2 = Vector2(44, 150)
+@export var ability_offset: Vector2 = Vector2(44, 392)
+@export var tagline_offset: Vector2 = Vector2(44, 196)
+@export var description_offset: Vector2 = Vector2(44, 236)
 ## 污染值图标的尺寸。贴图是圆环，画布尺寸与此一致。
 @export var pollution_icon_size: Vector2 = Vector2(76, 76)
 ## 描述面板里长文本（简介 / 能力）的换行宽度，单位：像素。默认 = 面板宽 611 − 左右各 44。

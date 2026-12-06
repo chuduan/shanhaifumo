@@ -70,6 +70,10 @@ class_name RoleDefinition
 
 ## 简介（模板描述面板里的「简介」）。
 @export var intro_text: String = ""
+## 角色诗句（选人界面一行）。
+@export var tagline_text: String = ""
+## 角色简介段落（选人界面多行）。
+@export var description_text: String = ""
 
 ## 能力（模板描述面板里的「能力:」）。
 @export var ability_text: String = ""

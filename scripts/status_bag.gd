@@ -85,6 +85,18 @@ func turns_of(status_id: String) -> int:
 
 
 ## 把带回合的状态每回合递减 1，归零时移除。
+func tick_turns_except(excluded: PackedStringArray) -> void:
+	var index := entries.size() - 1
+	while index >= 0:
+		var entry := entries[index]
+		if entry.turns > 0 and (entry.definition == null
+				or not excluded.has(entry.definition.status_id)):
+			entry.turns -= 1
+			if entry.turns == 0:
+				entries.remove_at(index)
+		index -= 1
+
+
 func tick_turns() -> void:
 	var index := entries.size() - 1
 	while index >= 0:
