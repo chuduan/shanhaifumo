@@ -62,7 +62,7 @@ func _run_test() -> void:
 	assert(wuji.energy_per_turn == 0 and wuji.secondary_energy_per_turn == 0,
 		"无极的能量不随回合回复（靠进度换）")
 	assert(wuji.max_cards_per_turn == 3, "无极每回合最多打出 3 张牌")
-	assert(wuji.intro_text == "符道师")
+	assert(wuji.intro_text == "符道师｜符宗天骄")
 	assert(wuji.silhouette_texture != null, "无极缺少剪影")
 	assert(wuji.ingame_texture != null, "无极缺少局内形象贴图")
 	# 秘技效果已配置，但无极图案、海报与部分能量美术仍回落到占位。
@@ -375,8 +375,10 @@ func _run_test() -> void:
 	assert((panel.get_node_or_null("PollutionMaxLabel") as Label).text == yunlan.pollution_max_text)
 	assert((panel.get_node_or_null("IntroLabel") as Label).text == yunlan.intro_text)
 	assert((panel.get_node_or_null("AbilityLabel") as Label).text == yunlan.ability_text)
+	assert((panel.get_node_or_null("TaglineLabel") as Label).text == yunlan.tagline_text)
+	assert((panel.get_node_or_null("DescriptionLabel") as Label).text == yunlan.description_text)
 	# 简介与能力是长文本，必须折行，否则会一直排到秘技按钮底下
-	for wrapped_name in ["IntroLabel", "AbilityLabel"]:
+	for wrapped_name in ["IntroLabel", "AbilityLabel", "TaglineLabel", "DescriptionLabel"]:
 		var wrapped := panel.get_node_or_null(wrapped_name) as Label
 		assert(wrapped.autowrap_mode != TextServer.AUTOWRAP_OFF,
 			"%s 必须折行，以免文字排到秘技按钮底下" % wrapped_name)

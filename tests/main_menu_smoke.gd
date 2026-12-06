@@ -13,8 +13,8 @@ func _run_test() -> void:
 
 	# 启动即全屏（需求：游戏打开时进入全屏模式）。3 = Window.MODE_FULLSCREEN。
 	# 全屏下面布仍是设计尺寸 1920×1080（keep），只是周围可能留黑边，见 05_ui_hud.md。
-	assert(ProjectSettings.get_setting("display/window/size/mode") == 3)
-
+	# 默认窗口启动（0 = Window.MODE_WINDOWED）；全屏由「画面设置」按存档套用（决策 #232）。
+	assert(ProjectSettings.get_setting("display/window/size/mode") == 0)
 	var settings := load("res://data/menu_settings.tres") as MenuSettings
 	assert(settings != null)
 	assert(settings.buttons.size() == 2)
@@ -40,8 +40,11 @@ func _run_test() -> void:
 
 	var button_list := menu.get_node_or_null("Center/ButtonList") as VBoxContainer
 	assert(button_list != null)
-	assert(button_list.get_child_count() == settings.buttons.size() + 1)
-	var settings_button := button_list.get_child(1) as TextureButton
+	assert(button_list.get_child_count() == settings.buttons.size() + 2)
+	var codex_button := button_list.get_child(1) as TextureButton
+	var settings_button := button_list.get_child(2) as TextureButton
+	assert(codex_button != null and codex_button.name == "CodexButton",
+		"主菜单开始游戏下方应依次为「图鉴」「设置」")
 	assert(settings_button != null and settings_button.name == "SettingsButton",
 		"主菜单「开始游戏」之后应有「设置」按钮")
 
