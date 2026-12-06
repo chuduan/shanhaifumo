@@ -18,12 +18,18 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 
 EscMenu="*res://scenes/EscMenu.tscn"
 RunSession="*res://scripts/game_session.gd"
+SaveManager="*res://scripts/save_manager.gd"
+DisplaySettings="*res://scripts/display_settings.gd"
+FpsDisplay="*res://scripts/fps_display.gd"
+AudioManager="*res://scripts/audio_manager.gd"
 
 [display]
 
 window/size/viewport_width=1920
 window/size/viewport_height=1080
-window/size/mode=3
+window/size/mode=0
+window/size/window_width_override=1920
+window/size/window_height_override=1080
 window/stretch/mode="canvas_items"
 
 [rendering]
