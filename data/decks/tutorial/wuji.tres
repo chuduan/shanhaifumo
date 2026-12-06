@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="DeckDefinition" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/deck_definition.gd" id="1_deck"]
+[ext_resource type="Script" path="res://scripts/deck_entry_definition.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://data/cards/daohewuxing.tres" id="passive_card"]
+[ext_resource type="Resource" path="res://data/cards/qian.tres" id="card_1"]
+[ext_resource type="Resource" path="res://data/cards/kun.tres" id="card_2"]
+[ext_resource type="Resource" path="res://data/cards/kan.tres" id="card_3"]
+[ext_resource type="Resource" path="res://data/cards/li.tres" id="card_4"]
+[ext_resource type="Resource" path="res://data/cards/zhen.tres" id="card_5"]
+[ext_resource type="Resource" path="res://data/cards/xun.tres" id="card_6"]
+[ext_resource type="Resource" path="res://data/cards/gen.tres" id="card_7"]
+[ext_resource type="Resource" path="res://data/cards/dui.tres" id="card_8"]
+
+[sub_resource type="Resource" id="Entry_1"]
+script = ExtResource("2_entry")
+card = ExtResource("card_1")
+count = 1
+
+[sub_resource type="Resource" id="Entry_2"]
+script = ExtResource("2_entry")
+card = ExtResource("card_2")
+count = 1
+
+[sub_resource type="Resource" id="Entry_3"]
+script = ExtResource("2_entry")
+card = ExtResource("card_3")
+count = 1
+
+[sub_resource type="Resource" id="Entry_4"]
+script = ExtResource("2_entry")
+card = ExtResource("card_4")
+count = 1
+
+[sub_resource type="Resource" id="Entry_5"]
+script = ExtResource("2_entry")
+card = ExtResource("card_5")
+count = 1
+
+[sub_resource type="Resource" id="Entry_6"]
+script = ExtResource("2_entry")
+card = ExtResource("card_6")
+count = 1
+
+[sub_resource type="Resource" id="Entry_7"]
+script = ExtResource("2_entry")
+card = ExtResource("card_7")
+count = 1
+
+[sub_resource type="Resource" id="Entry_8"]
+script = ExtResource("2_entry")
+card = ExtResource("card_8")
+count = 1
+
+[resource]
+script = ExtResource("1_deck")
+deck_id = "tutorial_wuji"
+display_name = "新手教程·无极"
+passive_card = ExtResource("passive_card")
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_1"), SubResource("Entry_2"), SubResource("Entry_3"), SubResource("Entry_4"), SubResource("Entry_5"), SubResource("Entry_6"), SubResource("Entry_7"), SubResource("Entry_8")])

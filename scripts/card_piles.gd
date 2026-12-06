@@ -19,6 +19,11 @@ var discard_pile := CardPile.new()
 var hand := CardPile.new()
 var exhaust_pile := CardPile.new()
 
+## **有序抽牌**开关：为 `true` 时从抽牌堆**按顺序**取（卡组顺序即牌序），
+## 用于新手教程关——前几阶段要去掉随机性、固定牌序（见 [`09_cards.md`]「有序抽牌」）。
+## 默认 `false`：正式战斗仍是随机抽牌（规则 3）。
+var draw_in_order: bool = false
+
 
 ## 四个牌堆，顺序固定：**抽牌堆 / 弃牌堆 / 手牌 / 消耗牌堆**。
 func all_piles() -> Array[CardPile]:
@@ -27,21 +32,23 @@ func all_piles() -> Array[CardPile]:
 
 
 ## 战斗开始：清空四个牌堆，再把**卡组**里的卡全部放进抽牌堆（规则 2）。
-## 卡组见 [`14_roles.md`]（各角色的起始牌组尚未定）。
-func start_battle(deck: Array[CardDefinition]) -> void:
+## 卡组见 [`14_roles.md`]。`in_order` 为 `true` 时本场改走**有序抽牌**（教程关用）。
+func start_battle(deck: Array[CardDefinition], in_order: bool = false) -> void:
 	for pile in all_piles():
 		pile.clear()
+	draw_in_order = in_order
 	draw_pile.add_cards(deck)
 
 
 ## 抽 `count` 张牌（规则 3）：从抽牌堆**随机**取；抽牌堆空时先把**整个弃牌堆**加回抽牌堆。
+## **有序抽牌**（`draw_in_order`）时改为按顺序取最前一张，牌序 = 卡组顺序。
 ## 两堆都空时抽不到牌，不做别的——返回**实际抽到**的牌（可能少于 count）。
 func draw(count: int) -> Array[CardDefinition]:
 	var drawn: Array[CardDefinition] = []
 	for _index in count:
 		if draw_pile.is_empty():
 			_refill_draw_from_discard()
-		var card := draw_pile.take_random()
+		var card := draw_pile.take_next() if draw_in_order else draw_pile.take_random()
 		if card == null:
 			break
 		hand.add_card(card)
@@ -105,7 +112,8 @@ func get_sizes() -> Dictionary:
 
 
 ## 把整个弃牌堆搬回抽牌堆（规则 3 的重洗）。
-## 抽牌是**随机取**、不是从顶上抽，所以这里不需要真的打乱顺序；
+## 随机抽牌时不需要真的打乱顺序；**有序抽牌**时也不打乱——弃牌按原顺序接到抽牌堆尾部，
+## 所以牌序在整个教程关里都是确定的。
 ## 消耗牌堆**不参与**搬运（规则 4）。
 func _refill_draw_from_discard() -> void:
 	draw_pile.add_cards(discard_pile.take_all())

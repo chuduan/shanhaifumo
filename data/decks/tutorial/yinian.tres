@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="DeckDefinition" load_steps=22 format=3]
+
+[ext_resource type="Script" path="res://scripts/deck_definition.gd" id="1_deck"]
+[ext_resource type="Script" path="res://scripts/deck_entry_definition.gd" id="2_entry"]
+[ext_resource type="Resource" path="res://data/cards/yinian_passive_luocha.tres" id="passive_card"]
+[ext_resource type="Resource" path="res://data/cards/yinian_bengshan.tres" id="card_1"]
+[ext_resource type="Resource" path="res://data/cards/yinian_pishan.tres" id="card_2"]
+[ext_resource type="Resource" path="res://data/cards/yinian_xianshi.tres" id="card_3"]
+[ext_resource type="Resource" path="res://data/cards/yinian_jinzhongzhao.tres" id="card_4"]
+[ext_resource type="Resource" path="res://data/cards/yinian_shouxin.tres" id="card_5"]
+[ext_resource type="Resource" path="res://data/cards/yinian_xinlian.tres" id="card_6"]
+[ext_resource type="Resource" path="res://data/cards/yinian_baoyuan.tres" id="card_7"]
+[ext_resource type="Resource" path="res://data/cards/yinian_faxiang.tres" id="card_8"]
+[ext_resource type="Resource" path="res://data/cards/yinian_chanjing.tres" id="card_9"]
+[ext_resource type="Resource" path="res://data/cards/yinian_chanxin.tres" id="card_10"]
+
+[sub_resource type="Resource" id="Entry_1"]
+script = ExtResource("2_entry")
+card = ExtResource("card_1")
+count = 1
+
+[sub_resource type="Resource" id="Entry_2"]
+script = ExtResource("2_entry")
+card = ExtResource("card_2")
+count = 1
+
+[sub_resource type="Resource" id="Entry_3"]
+script = ExtResource("2_entry")
+card = ExtResource("card_3")
+count = 1
+
+[sub_resource type="Resource" id="Entry_4"]
+script = ExtResource("2_entry")
+card = ExtResource("card_4")
+count = 1
+
+[sub_resource type="Resource" id="Entry_5"]
+script = ExtResource("2_entry")
+card = ExtResource("card_5")
+count = 1
+
+[sub_resource type="Resource" id="Entry_6"]
+script = ExtResource("2_entry")
+card = ExtResource("card_6")
+count = 1
+
+[sub_resource type="Resource" id="Entry_7"]
+script = ExtResource("2_entry")
+card = ExtResource("card_7")
+count = 1
+
+[sub_resource type="Resource" id="Entry_8"]
+script = ExtResource("2_entry")
+card = ExtResource("card_8")
+count = 1
+
+[sub_resource type="Resource" id="Entry_9"]
+script = ExtResource("2_entry")
+card = ExtResource("card_9")
+count = 1
+
+[sub_resource type="Resource" id="Entry_10"]
+script = ExtResource("2_entry")
+card = ExtResource("card_10")
+count = 1
+
+[resource]
+script = ExtResource("1_deck")
+deck_id = "tutorial_yinian"
+display_name = "新手教程·一念"
+passive_card = ExtResource("passive_card")
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_1"), SubResource("Entry_2"), SubResource("Entry_3"), SubResource("Entry_4"), SubResource("Entry_5"), SubResource("Entry_6"), SubResource("Entry_7"), SubResource("Entry_8"), SubResource("Entry_9"), SubResource("Entry_10")])

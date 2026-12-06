@@ -18,6 +18,12 @@ func _run_test() -> void:
 	var role: RoleDefinition = role_settings.roles[0]
 	var session := root.get_node_or_null("RunSession") as GameSession
 	assert(session != null, "项目应注册 RunSession 单例")
+	# 这条测试验的是**【普通】第 0 关流程**：教程模式会换教程卡组、死亡会复活、还要弹提示，
+	# 会把这套数值断言全带偏。用**内存覆盖**把「教程已看过」置位（决策 #244：不写真实存档），
+	# 让第 0 关按普通关卡跑；末尾清掉覆盖。
+	var saves := root.get_node_or_null("SaveManager")
+	assert(saves != null, "项目应注册 SaveManager 单例")
+	saves.set_tutorial_seen(true)
 	session.select_level("mountain", level)
 	session.select_role(role)
 	# 默认卡组是空的（决策 #95）：走界面的测试要先把一份完整卡组存进 RunSession
@@ -160,5 +166,6 @@ func _run_test() -> void:
 		and capped_session.carried_pollution == 85,
 		"污染代价达到上限时应拒绝结算并保留奇遇")
 	capped_session.free()
+	saves.set_tutorial_seen(null)
 	print("Encounter integration smoke test passed.")
 	quit()

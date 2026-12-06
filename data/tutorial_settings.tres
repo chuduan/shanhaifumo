@@ -1,0 +1,586 @@
+[gd_resource type="Resource" script_class="TutorialSettings" load_steps=66 format=3]
+
+[ext_resource type="Script" path="res://scripts/tutorial_settings.gd" id="1_settings"]
+[ext_resource type="Script" path="res://scripts/tutorial_step.gd" id="2_step"]
+[ext_resource type="Script" path="res://scripts/tutorial_role_steps.gd" id="3_role_steps"]
+[ext_resource type="Resource" path="res://data/decks/tutorial/yunlan.tres" id="deck_yunlan"]
+[ext_resource type="Resource" path="res://data/decks/tutorial/yinian.tres" id="deck_yinian"]
+[ext_resource type="Resource" path="res://data/decks/tutorial/wuji.tres" id="deck_wuji"]
+[ext_resource type="Resource" path="res://data/decks/tutorial/wangyinshaonian.tres" id="deck_wangyinshaonian"]
+
+[sub_resource type="Resource" id="Common_1"]
+script = ExtResource("2_step")
+step_id = "common_stages"
+title = "关卡 · 五个小关"
+text = "每一关固定 5 个小关，顺序不会变：两场普通战斗 → 一场精英 → 一次奇遇 → 最后是首领。"
+anchor = "enemy"
+stage = 1
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Common_2"]
+script = ExtResource("2_step")
+step_id = "common_intent"
+title = "战斗 · 敌人意图"
+text = "敌人头顶的图标是它本回合要做的事：攻击、防御还是特殊招式。先看清意图，再决定用哪张牌。"
+anchor = "enemy_intent"
+stage = 1
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Common_3"]
+script = ExtResource("2_step")
+step_id = "common_pollution"
+title = "战斗 · 污染值"
+text = "左上角的数字是污染值（当前 / 上限）。只有受到伤害才会涨：敌方攻击、中毒、灼烧、缠绞都会。涨满就死亡。"
+anchor = "pollution_value"
+stage = 1
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Common_4"]
+script = ExtResource("2_step")
+step_id = "common_revive"
+title = "战斗 · 死了会怎样"
+text = "这是教程关：前 3 次死亡会清空污染并原地复活，第 4 次才真正败北。"
+anchor = "pollution"
+stage = 1
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Common_5"]
+script = ExtResource("2_step")
+step_id = "common_elite"
+title = "小关 · 精英"
+text = "这一场是精英：血量更厚、意图更重。污染值会跨小关保留，别带着高污染硬拼。"
+anchor = "enemy"
+stage = 3
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Common_6"]
+script = ExtResource("2_step")
+step_id = "common_event"
+title = "小关 · 奇遇"
+text = "第 4 小关是奇遇：两个选项代价不同，二选一之后进入首领战。"
+anchor = ""
+stage = 4
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Common_7"]
+script = ExtResource("2_step")
+step_id = "common_boss"
+title = "小关 · 首领"
+text = "最后一场是首领战。污染沿用上一关，先看清意图，再把爆发留到合适的时候。"
+anchor = "enemy"
+stage = 5
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yunlan_1"]
+script = ExtResource("2_step")
+step_id = "yunlan_hand"
+title = "云岚 · 手牌"
+text = "下面这一排是你的手牌，每回合开始抽 4 张。"
+anchor = "hand|hand_card"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yunlan_2"]
+script = ExtResource("2_step")
+step_id = "yunlan_piles"
+title = "云岚 · 抽牌堆 / 弃牌堆"
+text = "抽牌堆是还没抽到的牌，弃牌堆是打出去或弃掉的牌。抽牌堆空了，会把整个弃牌堆洗回来继续抽。"
+anchor = "draw_pile|discard_pile"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yunlan_3"]
+script = ExtResource("2_step")
+step_id = "yunlan_limit"
+title = "云岚 · 每回合 3 张"
+text = "一回合最多打 3 张。第 4 张起，每打一张会立刻受到相当于污染上限 5% 的伤害（上限 100 时是 5 点）。"
+anchor = "hand"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yunlan_4"]
+script = ExtResource("2_step")
+step_id = "yunlan_qi"
+title = "云岚 · 炁在哪"
+text = "左下这个圆是「炁」，这一击的燃料。鼠标左键点它，提取 1 点。"
+anchor = "energy"
+stage = 0
+advance_mode = 1
+condition = 1
+
+[sub_resource type="Resource" id="Yunlan_5"]
+script = ExtResource("2_step")
+step_id = "yunlan_qi_gesture"
+title = "云岚 · 炁怎么操作"
+text = "左键提取 1 点；右键把它放回 1 点；双击是全部提取 / 全部放回；按住不动会连续提取或放回。"
+anchor = "energy"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yunlan_6"]
+script = ExtResource("2_step")
+step_id = "yunlan_extracted"
+title = "云岚 · 浮出来的炁"
+text = "提到场上的炁会浮在角色旁边——它们还没进牌，只等你注入。"
+anchor = "extracted"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yunlan_7"]
+script = ExtResource("2_step")
+step_id = "yunlan_inject"
+title = "云岚 · 注入"
+text = "把浮着的炁拖到一张手牌上就是注入。注入几点，这张牌就多结算几次加成：掌心雷每点 +3 伤害。"
+anchor = "extracted|hand_card"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yunlan_8"]
+script = ExtResource("2_step")
+step_id = "yunlan_pick"
+title = "云岚 · 点一张手牌"
+text = "鼠标左键点一张手牌：这张牌会举到屏幕正中，等你指定目标。"
+anchor = "hand_card"
+stage = 0
+advance_mode = 1
+condition = 5
+
+[sub_resource type="Resource" id="Yunlan_9"]
+script = ExtResource("2_step")
+step_id = "yunlan_release"
+title = "云岚 · 点敌人释放"
+text = "再把左键点到敌人身上释放（要贴到敌人才算）。右键、或再点一次手牌，都可以取消；不需要目标的牌，举起来后再点一次空地就行。"
+anchor = "enemy_intent|enemy"
+stage = 0
+advance_mode = 1
+condition = 2
+
+[sub_resource type="Resource" id="Yunlan_10"]
+script = ExtResource("2_step")
+step_id = "yunlan_gain"
+title = "云岚 · 伤害换炁"
+text = "中下这条进度：每攒满 10 点实际伤害就换 1 点炁。另外每回合开始也自动 +1 炁。"
+anchor = "progress|energy"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yunlan_11"]
+script = ExtResource("2_step")
+step_id = "yunlan_passive"
+title = "云岚 · 被动 煞炁五劫"
+text = "每打出满 5 点炁，被动就对随机一个敌人追加 5 点伤害——炁打得越多，追加越多。"
+anchor = "hand"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yunlan_12"]
+script = ExtResource("2_step")
+step_id = "yunlan_ultimate"
+title = "云岚 · 秘技 云流绝炁"
+text = "秘技不吃进度：只要当前有常规炁，就能把这份炁再复制一份成临时炁（回合结束消失）。冷却 0，每回合都能放一次。"
+anchor = "ultimate|energy"
+stage = 0
+advance_mode = 1
+condition = 4
+
+[sub_resource type="Resource" id="Group_yunlan"]
+script = ExtResource("3_role_steps")
+role_id = "yunlan"
+deck = ExtResource("deck_yunlan")
+steps = Array[ExtResource("2_step")]([SubResource("Yunlan_1"), SubResource("Yunlan_2"), SubResource("Yunlan_3"), SubResource("Yunlan_4"), SubResource("Yunlan_5"), SubResource("Yunlan_6"), SubResource("Yunlan_7"), SubResource("Yunlan_8"), SubResource("Yunlan_9"), SubResource("Yunlan_10"), SubResource("Yunlan_11"), SubResource("Yunlan_12")])
+
+[sub_resource type="Resource" id="Wuji_1"]
+script = ExtResource("2_step")
+step_id = "wuji_hand"
+title = "无极 · 补满 8 张"
+text = "无极没有抽牌堆和弃牌堆：每回合开始直接把牌补到 8 张，这 8 张用完就真的没了。"
+anchor = "hand|hand_card"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wuji_2"]
+script = ExtResource("2_step")
+step_id = "wuji_yinyang"
+title = "无极 · 阴与阳"
+text = "左下两个圆是阴与阳，各自上限 5 点。鼠标左键点其中的圆，提取 1 点。"
+anchor = "energy|secondary_energy"
+stage = 0
+advance_mode = 1
+condition = 1
+
+[sub_resource type="Resource" id="Wuji_3"]
+script = ExtResource("2_step")
+step_id = "wuji_switch"
+title = "无极 · 阴与阳怎么点"
+text = "阴、阳各是一个圆：点哪个圆就提哪个。右键是把它放回 1 点，双击全部提取 / 放回，按住连续操作。"
+anchor = "energy|secondary_energy"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wuji_4"]
+script = ExtResource("2_step")
+step_id = "wuji_form"
+title = "无极 · 卦牌形态"
+text = "每张卦牌都有阴形与阳形：默认是阳形，出牌后下一张沿用它上一次的形态。"
+anchor = "hand_card"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wuji_5"]
+script = ExtResource("2_step")
+step_id = "wuji_form_switch"
+title = "无极 · 切换形态"
+text = "点卡面可以在阴形 / 阳形之间切换，出牌按当前形态结算。"
+anchor = "hand_card"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wuji_6"]
+script = ExtResource("2_step")
+step_id = "wuji_limit"
+title = "无极 · 每回合 3 张"
+text = "一回合最多打 3 张。第 4 张起，每打一张会立刻受到相当于污染上限 5% 的伤害（上限 100 时是 5 点）。"
+anchor = "hand"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wuji_7"]
+script = ExtResource("2_step")
+step_id = "wuji_pick"
+title = "无极 · 点一张手牌"
+text = "鼠标左键点一张手牌：这张牌会举到屏幕正中，等你指定目标。"
+anchor = "hand_card"
+stage = 0
+advance_mode = 1
+condition = 5
+
+[sub_resource type="Resource" id="Wuji_8"]
+script = ExtResource("2_step")
+step_id = "wuji_release"
+title = "无极 · 点敌人释放"
+text = "再把左键点到敌人身上释放（要贴到敌人才算）。右键、或再点一次手牌，都可以取消；不需要目标的牌，举起来后再点一次空地就行。"
+anchor = "enemy_intent|enemy"
+stage = 0
+advance_mode = 1
+condition = 2
+
+[sub_resource type="Resource" id="Wuji_9"]
+script = ExtResource("2_step")
+step_id = "wuji_gain"
+title = "无极 · 伤害回阴阳"
+text = "每造成 10 点实际伤害，阴阳各回 1 点——打得疼，就回得快。"
+anchor = "progress|energy"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wuji_10"]
+script = ExtResource("2_step")
+step_id = "wuji_passive"
+title = "无极 · 被动 道合五行"
+text = "五行相生相克：阴形与阳形搭配出相生关系时，效果会额外触发，出牌前看一眼属性球。"
+anchor = "hand"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wuji_11"]
+script = ExtResource("2_step")
+step_id = "wuji_seal"
+title = "无极 · 解封八卦"
+text = "八卦（乾、坤、震、巽、坎、离、艮、兑）每一张的阴形与阳形都用过一次，秘技才会解封。"
+anchor = "ultimate"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wuji_12"]
+script = ExtResource("2_step")
+step_id = "wuji_ultimate"
+title = "无极 · 秘技 八卦归道"
+text = "解封且阴 > 0 才能放。放完重新封印，下一轮要重新把八卦阴阳各用一遍。"
+anchor = "ultimate"
+stage = 0
+advance_mode = 1
+condition = 4
+
+[sub_resource type="Resource" id="Group_wuji"]
+script = ExtResource("3_role_steps")
+role_id = "wuji"
+deck = ExtResource("deck_wuji")
+steps = Array[ExtResource("2_step")]([SubResource("Wuji_1"), SubResource("Wuji_2"), SubResource("Wuji_3"), SubResource("Wuji_4"), SubResource("Wuji_5"), SubResource("Wuji_6"), SubResource("Wuji_7"), SubResource("Wuji_8"), SubResource("Wuji_9"), SubResource("Wuji_10"), SubResource("Wuji_11"), SubResource("Wuji_12")])
+
+[sub_resource type="Resource" id="Yinian_1"]
+script = ExtResource("2_step")
+step_id = "yinian_hand"
+title = "一念 · 手牌"
+text = "下面这一排是手牌，每回合开始抽 4 张。"
+anchor = "hand|hand_card"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yinian_2"]
+script = ExtResource("2_step")
+step_id = "yinian_piles"
+title = "一念 · 抽牌堆 / 弃牌堆"
+text = "抽牌堆是还没抽到的牌，弃牌堆是打出去或弃掉的牌；抽牌堆空了会把弃牌堆洗回来。"
+anchor = "draw_pile|discard_pile"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yinian_3"]
+script = ExtResource("2_step")
+step_id = "yinian_limit"
+title = "一念 · 每回合 3 张"
+text = "一回合最多打 3 张。第 4 张起，每打一张会立刻受到相当于污染上限 5% 的伤害（上限 100 时是 5 点）。"
+anchor = "hand"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yinian_4"]
+script = ExtResource("2_step")
+step_id = "yinian_awaken"
+title = "一念 · 觉醒条"
+text = "中下这条是觉醒条，从 0% 到 100%，整场战斗都在攒。"
+anchor = "progress"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yinian_5"]
+script = ExtResource("2_step")
+step_id = "yinian_awaken_source"
+title = "一念 · 觉醒怎么涨"
+text = "觉醒不是靠输出：是你受到的伤害在攒——神路线按护盾吸收的量算，魔路线按实际掉的污染算，每 10 点 +5%。"
+anchor = "pollution|progress"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yinian_6"]
+script = ExtResource("2_step")
+step_id = "yinian_stages"
+title = "一念 · 四道坎"
+text = "25% 属性增幅、50% 全卡组进化、75% 再增幅（神路线还会每回合削掉敌人 20% 属性）、100% 终极形态。"
+anchor = "progress"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yinian_7"]
+script = ExtResource("2_step")
+step_id = "yinian_pick"
+title = "一念 · 点一张手牌"
+text = "鼠标左键点一张手牌：这张牌会举到屏幕正中，等你指定目标。"
+anchor = "hand_card"
+stage = 0
+advance_mode = 1
+condition = 5
+
+[sub_resource type="Resource" id="Yinian_8"]
+script = ExtResource("2_step")
+step_id = "yinian_release"
+title = "一念 · 点敌人释放"
+text = "再把左键点到敌人身上释放（要贴到敌人才算）。右键、或再点一次手牌，都可以取消；不需要目标的牌，举起来后再点一次空地就行。"
+anchor = "enemy_intent|enemy"
+stage = 0
+advance_mode = 1
+condition = 2
+
+[sub_resource type="Resource" id="Yinian_9"]
+script = ExtResource("2_step")
+step_id = "yinian_xianshi"
+title = "一念 · 现世本我"
+text = "这张要消耗觉醒进度才能打，但能换一波爆发——觉醒过半后基本每回合都能开。"
+anchor = "hand_card"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yinian_10"]
+script = ExtResource("2_step")
+step_id = "yinian_passive"
+title = "一念 · 被动 伏魔罗刹"
+text = "被动自动生效，不需要你手动操作。"
+anchor = "hand"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Yinian_11"]
+script = ExtResource("2_step")
+step_id = "yinian_ultimate"
+title = "一念 · 秘技"
+text = "两个秘技任选其一：罗刹焚世劫 / 九世轮回身。需要当前有炁，冷却 3 回合。"
+anchor = "ultimate"
+stage = 0
+advance_mode = 1
+condition = 4
+
+[sub_resource type="Resource" id="Group_yinian"]
+script = ExtResource("3_role_steps")
+role_id = "yinian"
+deck = ExtResource("deck_yinian")
+steps = Array[ExtResource("2_step")]([SubResource("Yinian_1"), SubResource("Yinian_2"), SubResource("Yinian_3"), SubResource("Yinian_4"), SubResource("Yinian_5"), SubResource("Yinian_6"), SubResource("Yinian_7"), SubResource("Yinian_8"), SubResource("Yinian_9"), SubResource("Yinian_10"), SubResource("Yinian_11")])
+
+[sub_resource type="Resource" id="Wangyinshaonian_1"]
+script = ExtResource("2_step")
+step_id = "wangyin_hand"
+title = "网瘾少年 · 手牌"
+text = "下面这一排是手牌，每回合开始抽 5 张。"
+anchor = "hand|hand_card"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wangyinshaonian_2"]
+script = ExtResource("2_step")
+step_id = "wangyin_no_limit"
+title = "网瘾少年 · 没有出牌上限"
+text = "这个角色不受「一回合 3 张」限制：电量够就能一直出。"
+anchor = "hand"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wangyinshaonian_3"]
+script = ExtResource("2_step")
+step_id = "wangyin_battery"
+title = "网瘾少年 · 电量"
+text = "左下大圆是电量：上限 100，开局 60，每回合 +20，出牌要扣电量。"
+anchor = "energy"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wangyinshaonian_4"]
+script = ExtResource("2_step")
+step_id = "wangyin_turn_battery"
+title = "网瘾少年 · 本回合电量"
+text = "外圈小圆是「本回合电量」：上限 30，每回合 +20，回合结束清零。"
+anchor = "secondary_energy"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wangyinshaonian_5"]
+script = ExtResource("2_step")
+step_id = "wangyin_pay_order"
+title = "网瘾少年 · 先扣哪个"
+text = "出牌时先扣本回合电量，不够再扣总电量——所以先把本回合那 30 点花掉。"
+anchor = "energy|secondary_energy"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wangyinshaonian_6"]
+script = ExtResource("2_step")
+step_id = "wangyin_sanjian"
+title = "网瘾少年 · 一键三连"
+text = "右键点这张牌切换档位：0 / 20 / 40 电量 → 3 / 6 / 12 伤害（有提取中的炁时，右键优先放回）。"
+anchor = "hand_card"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wangyinshaonian_7"]
+script = ExtResource("2_step")
+step_id = "wangyin_pick"
+title = "网瘾少年 · 点一张手牌"
+text = "鼠标左键点一张手牌：这张牌会举到屏幕正中，等你指定目标。"
+anchor = "hand_card"
+stage = 0
+advance_mode = 1
+condition = 5
+
+[sub_resource type="Resource" id="Wangyinshaonian_8"]
+script = ExtResource("2_step")
+step_id = "wangyin_release"
+title = "网瘾少年 · 点敌人释放"
+text = "再把左键点到敌人身上释放（要贴到敌人才算）。右键、或再点一次手牌，都可以取消；不需要目标的牌，举起来后再点一次空地就行。"
+anchor = "enemy_intent|enemy"
+stage = 0
+advance_mode = 1
+condition = 2
+
+[sub_resource type="Resource" id="Wangyinshaonian_9"]
+script = ExtResource("2_step")
+step_id = "wangyin_low"
+title = "网瘾少年 · 低电"
+text = "付完电后总电量低于 20 时，这次伤害减半——出牌前留够电。"
+anchor = "energy"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wangyinshaonian_10"]
+script = ExtResource("2_step")
+step_id = "wangyin_passive"
+title = "网瘾少年 · 被动 电子包浆"
+text = "每次成功给敌人叠上负面状态，包浆 +1；同一个技能最多 +2 层。"
+anchor = "hand"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wangyinshaonian_11"]
+script = ExtResource("2_step")
+step_id = "wangyin_full"
+title = "网瘾少年 · 满 5 层"
+text = "包浆满 5 层后，你的下一次主动技能会给主目标再叠 1 层「电子包浆」，并返还 10 点电量。"
+anchor = "hand"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Wangyinshaonian_12"]
+script = ExtResource("2_step")
+step_id = "wangyin_no_ultimate"
+title = "网瘾少年 · 没有秘技"
+text = "这个角色没有秘技，靠电量组合和包浆压场面。"
+anchor = "ultimate"
+stage = 0
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="Group_wangyinshaonian"]
+script = ExtResource("3_role_steps")
+role_id = "wangyinshaonian"
+deck = ExtResource("deck_wangyinshaonian")
+steps = Array[ExtResource("2_step")]([SubResource("Wangyinshaonian_1"), SubResource("Wangyinshaonian_2"), SubResource("Wangyinshaonian_3"), SubResource("Wangyinshaonian_4"), SubResource("Wangyinshaonian_5"), SubResource("Wangyinshaonian_6"), SubResource("Wangyinshaonian_7"), SubResource("Wangyinshaonian_8"), SubResource("Wangyinshaonian_9"), SubResource("Wangyinshaonian_10"), SubResource("Wangyinshaonian_11"), SubResource("Wangyinshaonian_12")])
+
+[resource]
+script = ExtResource("1_settings")
+tutorial_level_number = 0
+ordered_draw_stages = PackedInt32Array(1, 2, 3)
+random_seed = 20260101
+revive_limit = 3
+death_taunts = PackedStringArray("新手教程不应该会死啊？", "你到底在干什么！！！", "？", "毁灭吧！")
+revive_pollution = 0
+role_select_hint_text = "本关是新手教程：将使用默认卡组，不需要配置卡组，直接点「开始战斗」。"
+deck_edit_disabled_hint_text = "新手教程使用默认卡组，不需要配置卡组。"
+common_steps = Array[ExtResource("2_step")]([SubResource("Common_1"), SubResource("Common_2"), SubResource("Common_3"), SubResource("Common_4"), SubResource("Common_5"), SubResource("Common_6"), SubResource("Common_7")])
+role_steps = Array[ExtResource("3_role_steps")]([SubResource("Group_yunlan"), SubResource("Group_wuji"), SubResource("Group_yinian"), SubResource("Group_wangyinshaonian")])

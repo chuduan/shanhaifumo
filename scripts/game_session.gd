@@ -4,6 +4,7 @@ class_name GameSession
 const COMBAT_RULES: CombatRules = preload("res://data/combat_rules.tres")
 ## 卡组的**选牌要求**（被动卡张数与非被动卡种数）与卡组编辑界面共用同一份配置。
 const DECK_RULES: DeckEditorSettings = preload("res://data/deck_editor_settings.tres")
+const TUTORIAL_SETTINGS_PATH := "res://data/tutorial_settings.tres"
 const WUJI_TRIGRAM_CARD_IDS := ["qian", "kun", "xun", "zhen", "kan", "li", "gen", "dui"]
 
 var selected_map_id: String = ""
@@ -26,6 +27,12 @@ var _selected_ultimates_by_role: Dictionary = {}
 ## 无极「八卦归道」的形态解封进度：每个卦用 bit 0 记录阴、bit 1 记录阳。
 var _wuji_secret_technique_forms: Dictionary = {}
 
+## **教程模式**：山经第 0 关且玩家还没看过教程时为 `true`（由 `InGame`/`RoleSelect` 依据
+## `TutorialSettings.tutorial_level_number` 与 `SaveManager.is_tutorial_seen()` 设置）。
+## 开启后：卡组用**教程专用卡组**、不再要求先编辑卡组、战斗里播提示并可复活。
+var tutorial_mode: bool = false
+var _tutorial_settings: TutorialSettings
+
 
 func select_level(map_id: String, level: LevelButtonDefinition) -> void:
 	selected_map_id = map_id
@@ -40,6 +47,20 @@ func select_level(map_id: String, level: LevelButtonDefinition) -> void:
 	run_burn_per_hit = 0
 	_edited_decks.clear()
 	_wuji_secret_technique_forms.clear()
+	refresh_tutorial_mode()
+
+
+## 重新判定**是否走教程模式**：关卡编号 == 教程关，且玩家**还没看过**教程。
+## `select_level()` 会自动调用；测试与调试也可以手动调。
+func refresh_tutorial_mode() -> bool:
+	tutorial_mode = false
+	if not is_tutorial_level():
+		return false
+	var saves := get_node_or_null("/root/SaveManager")
+	if saves != null and saves.has_method("is_tutorial_seen") and saves.is_tutorial_seen():
+		return false
+	tutorial_mode = true
+	return true
 
 
 func select_role(role: RoleDefinition) -> void:
@@ -156,9 +177,31 @@ func _build_fixed_deck(role: RoleDefinition) -> DeckDefinition:
 	return deck
 
 
+## 新手教程配置（`data/tutorial_settings.tres`）；首次访问时才加载。
+func tutorial_settings() -> TutorialSettings:
+	if _tutorial_settings == null:
+		_tutorial_settings = load(TUTORIAL_SETTINGS_PATH) as TutorialSettings
+	return _tutorial_settings
+
+
+## 当前选中的关卡是不是**新手教程关**（`TutorialSettings.tutorial_level_number`，即山经第 0 关）。
+func is_tutorial_level() -> bool:
+	var settings := tutorial_settings()
+	if settings == null or selected_level == null:
+		return false
+	return selected_level.level_number == settings.tutorial_level_number
+
+
 func deck_for_role(role: RoleDefinition) -> DeckDefinition:
 	if role == null:
 		return null
+	# 教程关优先用**教程专用卡组**：卡组顺序就是固定牌序，且不影响角色的生产默认卡组。
+	if tutorial_mode:
+		var settings := tutorial_settings()
+		if settings != null:
+			var tutorial_deck := settings.deck_for_role(role.role_id)
+			if tutorial_deck != null:
+				return tutorial_deck
 	var edited_deck := _edited_decks.get(role.role_id) as DeckDefinition
 	if edited_deck != null:
 		return edited_deck
@@ -180,7 +223,13 @@ func save_deck_for_role(role: RoleDefinition, deck: DeckDefinition) -> bool:
 ## 这个角色本次运行是否已经**编辑好一套符合要求的卡组**（被动卡与非被动卡数量都达标）。
 ## 角色选择界面的「开始战斗」以此为准：没编辑完就不让开打。
 func is_deck_ready(role: RoleDefinition) -> bool:
-	if role != null and (role.role_id == "wangyinshaonian" or role.role_id == "yinian"):
+	if role == null:
+		return false
+	# 教程关用教程专用卡组，「开始战斗」不该因为「还没手动编辑过卡组」而变灰
+	# （云岚的默认卡组是空的、无极的固定卡组要过一次编辑器，见决策 #95 / #140）。
+	if tutorial_mode:
+		return true
+	if role.role_id == "wangyinshaonian" or role.role_id == "yinian":
 		return true
 	var deck := _edited_decks.get(role.role_id) as DeckDefinition if role != null else null
 	if deck == null:

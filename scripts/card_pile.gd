@@ -46,11 +46,19 @@ func add_cards(cards: Array[CardDefinition]) -> void:
 		add_card(card)
 
 
-## **随机取走**一张并返回；空牌堆返回 null。抽牌堆用这个方法。
+## **随机取走**一张并返回；空牌堆返回 null。抽牌堆**默认**用这个方法。
 func take_random() -> CardDefinition:
 	if _cards.is_empty():
 		return null
 	return _cards.pop_at(randi() % _cards.size())
+
+
+## **按顺序**取走最前一张并返回；空牌堆返回 null。
+## 教程关要去掉随机性、固定牌序时，抽牌堆改用它（见 [`09_cards.md`] 的「有序抽牌」）。
+func take_next() -> CardDefinition:
+	if _cards.is_empty():
+		return null
+	return _cards.pop_front()
 
 
 ## 按**引用**取走指定的一张；不在堆里返回 null。手牌按内容打出/弃掉时用。

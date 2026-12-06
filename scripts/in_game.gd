@@ -186,6 +186,9 @@ func _ready() -> void:
 	_show_default_enemies()
 	_setup_aim_layer()
 	_setup_discard_layer()
+	# 教程必须在 `_setup_battle()` **之前**就绪：后者会立刻开打，
+# 而固定牌序与死亡拦截都要在 `start()` 之前设置。
+	_setup_tutorial()
 	_setup_battle()
 	_build_hand_terms()
 
@@ -241,6 +244,8 @@ func start_battle(role: RoleDefinition,
 			session.starting_event_strength_for_current_encounter()
 		pending_battle_option = session.pending_battle_option
 		run_burn_per_hit = session.run_burn_per_hit
+	# 教程关：固定牌序与固定种子必须在 `_battle.start()` **之前**决定，start() 会带进牌堆。
+	_apply_tutorial_battle_rules(session)
 	var deck_override := session.deck_for_role(role) if session != null else null
 	if not _battle.start(role, enemy_ids, starting_energy_override, deck_override,
 			starting_pollution_override, pending_battle_option, run_burn_per_hit,
@@ -254,8 +259,39 @@ func start_battle(role: RoleDefinition,
 		set_enemy_states(_battle.enemy_states)
 	else:
 		_show_default_enemies()
+	_refresh_battle_music()
 	show_role(role)
 	_refresh_battle_hud()
+	# 教程：每个小关只在**第一次**进入时播它自己的提示（关卡介绍按阶段出现），
+	# 等一帧让 HUD 落位。
+	if _tutorial_active and session != null:
+		var stage_number := session.current_stage_number()
+		if not _tutorial_shown_stages.has(stage_number):
+			call_deferred("_play_tutorial_stage", stage_number)
+
+
+## 战斗音乐（决策 #240）：场上任一敌人 `tier == 2`（领主 / Boss）就播 Boss 曲，
+## 否则确保环境队列在播（已在播则不重头开始，见 `AudioManager.play_ambient_queue()`）。
+func _refresh_battle_music() -> void:
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio == null:
+		return
+	if _has_boss_enemy():
+		audio.play_boss_music()
+	else:
+		audio.play_ambient_queue()
+
+
+## 本场是否含 Boss（`enemies/*.tres` 的 `tier`；0=普通 / 1=精英 / 2=领主）。
+func _has_boss_enemy() -> bool:
+	if _battle == null:
+		return false
+	for enemy_state in _battle.enemy_states:
+		if enemy_state == null or enemy_state.definition == null:
+			continue
+		if enemy_state.definition.tier == EnemyCombatDefinition.Tier.BOSS:
+			return true
+	return false
 
 
 ## 战斗模块（只读用途：测试与以后的结果面板取状态）。未启动时也存在，但阶段是"未开始"。
@@ -270,6 +306,10 @@ func finish_battle() -> void:
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	if _battle.is_defeat() or _completed_stage_number == 5:
 		_battle_started = false
+		# 离开 Boss / 结束本场：停 Boss 曲并恢复环境队列（决策 #240）。
+		var audio := get_node_or_null("/root/AudioManager")
+		if audio != null:
+			audio.stop_boss_music()
 		if session != null:
 			session.clear_level()
 		var error := get_tree().change_scene_to_file(MAP_SCENE)
@@ -1624,15 +1664,19 @@ func _populate_hand_terms() -> void:
 		return
 	var display_mode := _battle.card_display_mode(_hand_term_card) if _battle != null else "default"
 	var text := _hand_term_card.description_for_mode(display_mode)
+	if text.is_empty():
+		text = _hand_term_card.description
+	var rect := _hand_term_anchor.get_global_rect()
+	var x := rect.end.x + DECK_EDITOR_SETTINGS.term_panel_offset
+	var y := rect.position.y
+
+	# 只显示卡牌描述里出现的特殊名词（状态等），不重复卡牌描述本身。
 	var terms: Array[String] = []
 	for term in CARD_SETTINGS.description_bold_terms:
 		if not term.is_empty() and text.contains(term) and DECK_EDITOR_SETTINGS.term_glossary.has(term):
 			terms.append(term)
 	if terms.is_empty():
 		return
-	var rect := _hand_term_anchor.get_global_rect()
-	var x := rect.end.x + DECK_EDITOR_SETTINGS.term_panel_offset
-	var y := rect.position.y
 	for term in terms:
 		var panel := _create_hand_term_panel(term, DECK_EDITOR_SETTINGS.term_glossary[term])
 		panel.position = Vector2(x, y)
@@ -1808,6 +1852,11 @@ func _on_hand_card_hover(entry: Dictionary, hovered: bool) -> void:
 		_hovered_card_view = node
 		_apply_hand_hover_push(node)
 		_tween_card_position(node, home - Vector2(0, in_game_settings.hand_hover_lift))
+		# 悬浮提示：记录卡片与锚点，延时后弹出「卡名 + 完整描述」与术语说明。
+		_hand_term_card = entry.get("card") as CardDefinition
+		_hand_term_anchor = node
+		if _hand_term_timer != null and _hand_term_card != null:
+			_hand_term_timer.start()
 	else:
 		if _hand_term_timer != null:
 			_hand_term_timer.stop()
@@ -1915,6 +1964,9 @@ func _on_hand_card_input(event: InputEvent, entry: Dictionary) -> void:
 		return
 	if not _battle.begin_aim(card):
 		_remove_aimed_card_view()
+	else:
+		# 教程：牌已经举起来、正在等玩家点敌人。
+		_mark_tutorial_condition(TutorialStep.Condition.AIMED)
 	_refresh_battle_hud()
 
 
@@ -2028,6 +2080,9 @@ func _refresh_battle_hud() -> void:
 	_refresh_hand_area()
 	if _battle == null:
 		return
+	# 教程：本回合已经打出过牌，就满足「出牌」类提示的等待条件。
+	if _battle.cards_played_this_turn > 0:
+		_mark_tutorial_condition(TutorialStep.Condition.CARD_PLAYED)
 	_sync_extracted_energy_views()
 	_refresh_pollution_value()
 	var sizes := _battle.pile_sizes()
@@ -2686,6 +2741,8 @@ func _setup_battle() -> void:
 func _on_combat_ended(victory: bool) -> void:
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	_completed_stage_number = 0
+	# 教程：这一场的提示随战斗结束收起，别跟着飘到下一场。
+	_tutorial_cancel_stage()
 	if session != null:
 		_completed_stage_number = session.current_stage_number()
 		session.record_combat_result(victory, _battle.energy, _battle.pollution)
@@ -2705,12 +2762,25 @@ func _on_combat_ended(victory: bool) -> void:
 		_show_unconfigured_stage(missing_stage_number)
 
 
+## 显示第 `stage_number` 阶段的奇遇。
+## 教程里第 4 小关**先播一句说明**（弹窗一开就占满屏，说明只能抢在它前面）。
 func _show_event_stage(stage_number: int) -> void:
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	if session == null:
 		push_error("显示奇遇需要 RunSession。")
 		return
-	var event := session.event_for_stage(stage_number)
+	if _tutorial_active and _tutorial != null \
+			and not _tutorial_shown_stages.has(stage_number) \
+			and not _tutorial.steps_for_stage(stage_number).is_empty():
+		_play_tutorial_stage(stage_number,
+			func() -> void: _open_event_popup(stage_number))
+		return
+	_open_event_popup(stage_number)
+
+
+## 真正创建并展示奇遇弹窗。
+func _open_event_popup(stage_number: int) -> void:
+	var event := session_event_for_stage(stage_number)
 	if event == null:
 		push_error("找不到待显示的第 %d 阶段奇遇。" % stage_number)
 		return
@@ -2726,6 +2796,12 @@ func _show_event_stage(stage_number: int) -> void:
 	add_child(_event_popup)
 	_event_popup.present_event(event, stage_number,
 		_battle.pollution, _battle.pollution_max)
+
+
+## 取某阶段的奇遇定义（`_open_event_popup` 用；分开写是为了让教程钩子先跑）。
+func session_event_for_stage(stage_number: int) -> EventDefinition:
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	return session.event_for_stage(stage_number) if session != null else null
 
 
 func _on_event_completed(event_id: String, stage_number: int,
@@ -3006,6 +3082,9 @@ func _sync_extracted_energy_views() -> void:
 	if _battle == null or _extracted_energy_layer == null or _preserve_energy_views_during_release:
 		return
 	var point_count := _battle.extracted_points()
+	# 教程：提取过一次炁 / 阴阳，就满足「提取」类提示的等待条件。
+	if point_count > 0:
+		_mark_tutorial_condition(TutorialStep.Condition.EXTRACT)
 	var changed := false
 	while _extracted_energy_views.size() < point_count:
 		var icon := _create_extracted_energy_view()
@@ -3532,6 +3611,7 @@ func _tick_energy_gesture(delta: float) -> void:
 
 func _on_ultimate_pressed() -> void:
 	if _battle != null and _battle.activate_ultimate():
+		_mark_tutorial_condition(TutorialStep.Condition.ULTIMATE)
 		_refresh_battle_hud()
 
 
@@ -3809,3 +3889,316 @@ func _spawn_combat_number(kind: String, target: String, index: int, amount: int,
 	tween.tween_property(label, "position:y", label.position.y - rise, life)
 	tween.tween_property(label, "modulate:a", 0.0, life).set_delay(life * 0.45)
 	tween.chain().tween_callback(label.queue_free)
+
+
+# ---------------------------------------------------------------- 新手教程
+#
+# 山经第 0 关 = 新手教程关（见 12_levels.md、tutorial_settings.gd）：
+# 1. 提示锚定**现有 HUD**，由 `TutorialOverlay` 挖空高亮 + 气泡说明；
+# 2. 前几阶段**去掉随机性、固定牌序**（`Battle.force_ordered_draw` + 固定种子）；
+# 3. 教程内死亡**清空污染并复活**，超过次数才真正败北（`Battle.defeat_interceptor`）。
+
+## 教程配置路径（Autoload 之外的纯数据，按需加载）。
+const TUTORIAL_SETTINGS_PATH := "res://data/tutorial_settings.tres"
+
+var _tutorial: TutorialSettings
+var _tutorial_overlay: TutorialOverlay
+var _tutorial_popup: TutorialPopup
+## 本局是否处在**教程模式**（由 `GameSession.tutorial_mode` 决定，整关有效）。
+var _tutorial_active: bool = false
+## 已经播过提示的小关号：同一个小关不重复播（关卡介绍按阶段分发）。
+var _tutorial_shown_stages: Dictionary = {}
+## 当前这段提示播完后要执行的动作（奇遇：提示关掉再弹弹窗）。
+var _tutorial_after: Callable
+var _tutorial_steps: Array[TutorialStep] = []
+var _tutorial_step_index: int = 0
+## 玩家已经做过的动作（`TutorialStep.Condition` 为键）：用于「已完成就跳过等待」。
+var _tutorial_conditions_met: Dictionary = {}
+## 教程内的死亡次数：前 `revive_limit` 次复活，之后不再复活。
+var _tutorial_deaths: int = 0
+
+
+## 建教程用的两个覆盖层（提示气泡 / 死亡嘲讽）。不进教程模式时**不创建任何节点**。
+func _setup_tutorial() -> void:
+	_tutorial = load(TUTORIAL_SETTINGS_PATH) as TutorialSettings
+	if _tutorial == null:
+		return
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	_tutorial_active = session != null and session.tutorial_mode
+	if not _tutorial_active:
+		# 打出原因，省得以后「教程怎么没出现」再排查一遍：第 0 关只看「有没有看过」这个标记。
+		var at_tutorial_level := session != null and session.selected_level != null \
+			and session.selected_level.level_number == _tutorial.tutorial_level_number
+		if at_tutorial_level:
+			print("[教程] 第 %d 关已标记「看过」——本次按普通关卡运行（设置 → 其他 可重置）。"
+				% _tutorial.tutorial_level_number)
+		return
+	print("[教程] 第 %d 关 + 未看过 → 进入教程模式。" % _tutorial.tutorial_level_number)
+	_tutorial_overlay = TutorialOverlay.new()
+	add_child(_tutorial_overlay)
+	_tutorial_overlay.advance_requested.connect(_on_tutorial_advance)
+	_tutorial_popup = TutorialPopup.new()
+	add_child(_tutorial_popup)
+
+
+## 开战**之前**应用教程规则：要不要固定牌序、钉不钉随机种子、挂不挂复活拦截。
+## 非教程关卡会明确复位成「随机抽牌 + 没有复活」，正式战斗行为不变。
+func _apply_tutorial_battle_rules(session: GameSession) -> void:
+	if _battle == null:
+		return
+	_battle.force_ordered_draw = false
+	_battle.defeat_interceptor = Callable()
+	if not _tutorial_active or _tutorial == null or session == null:
+		return
+	if _tutorial.is_ordered_draw_stage(session.current_stage_number()):
+		# 有序抽牌：牌序 = 教程卡组的 entries 顺序，每次都一样。
+		_battle.force_ordered_draw = true
+		# 顺带把抛硬币、随机打击目标、随机清负面也钉死：教程演示不该每次都不一样。
+		seed(_tutorial.random_seed)
+	_battle.defeat_interceptor = _on_tutorial_defeat
+
+
+## 播放**某个小关**的提示：关卡介绍按阶段分发（1 总览/意图/污染/复活，3 精英，4 奇遇，5 首领），
+## 第 1 小关再追加本角色的专属步骤（讲清「这个角色怎么玩」）。
+## 同一个小关只播一次；播完可选地执行 `after`（奇遇要等提示关掉再弹弹窗）。
+func _play_tutorial_stage(stage_number: int, after: Callable = Callable()) -> void:
+	if not _tutorial_active or _tutorial == null or _tutorial_overlay == null:
+		return
+	if _tutorial_shown_stages.has(stage_number):
+		return
+	_tutorial_shown_stages[stage_number] = true
+	_tutorial_steps.clear()
+	for step in _tutorial.steps_for_stage(stage_number):
+		_tutorial_steps.append(step)
+	if stage_number == 1 and _current_role != null:
+		for step in _tutorial.steps_for_role(_current_role.role_id):
+			_tutorial_steps.append(step)
+	_tutorial_step_index = 0
+	_tutorial_after = after
+	if _tutorial_steps.is_empty():
+		_finish_tutorial_hints()
+		return
+	_show_tutorial_step()
+
+
+## 收起当前小关的提示并把队列清空（换阶段/战斗结束时用，免得旧提示卡在下一场）。
+func _tutorial_cancel_stage() -> void:
+	_tutorial_steps.clear()
+	_tutorial_step_index = 0
+	_tutorial_after = Callable()
+	if _tutorial_overlay != null:
+		_tutorial_overlay.hide_overlay()
+
+
+func _current_tutorial_step() -> TutorialStep:
+	if _tutorial_step_index < 0 or _tutorial_step_index >= _tutorial_steps.size():
+		return null
+	return _tutorial_steps[_tutorial_step_index]
+
+
+func _show_tutorial_step() -> void:
+	var step := _current_tutorial_step()
+	if step == null or _tutorial_overlay == null:
+		_finish_tutorial_hints()
+		return
+	var holes := _tutorial_anchor_rects(step.anchor)
+	var manual := step.advance_mode == TutorialStep.AdvanceMode.MANUAL
+	_tutorial_overlay.show_step(step.title, step.text, holes, manual,
+		_tutorial_step_index + 1, _tutorial_steps.size())
+	if not manual and bool(_tutorial_conditions_met.get(step.condition, false)):
+		_tutorial_overlay.set_can_advance(true)
+
+
+## 气泡上的「下一步」（以及等动作步骤里被放出来的「继续」）。
+func _on_tutorial_advance() -> void:
+	if not _tutorial_active:
+		return
+	_tutorial_step_index += 1
+	if _tutorial_step_index >= _tutorial_steps.size():
+		_finish_tutorial_hints()
+	else:
+		_show_tutorial_step()
+
+
+## 玩家做出了某个动作：若当前步骤正等它，就放出「继续」。
+func _mark_tutorial_condition(condition: int) -> void:
+	if not _tutorial_active:
+		return
+	if bool(_tutorial_conditions_met.get(condition, false)):
+		return
+	_tutorial_conditions_met[condition] = true
+	var step := _current_tutorial_step()
+	if step != null and step.advance_mode == TutorialStep.AdvanceMode.CONDITION \
+			and step.condition == condition and _tutorial_overlay != null:
+		_tutorial_overlay.set_can_advance(true)
+
+
+## 这一段提示播完了（或玩家中途放弃）：收起气泡、记下「教程已看过」，再执行排队的 `after`。
+func _finish_tutorial_hints() -> void:
+	if _tutorial_overlay != null:
+		_tutorial_overlay.hide_overlay()
+	_tutorial_steps.clear()
+	_tutorial_step_index = 0
+	var saves := get_node_or_null("/root/SaveManager")
+	if saves != null and saves.has_method("mark_tutorial_seen"):
+		saves.mark_tutorial_seen()
+	var after := _tutorial_after
+	_tutorial_after = Callable()
+	if after.is_valid():
+		after.call()
+
+
+## 死亡拦截：前 `revive_limit` 次清空污染复活并弹一句嘲讽，第 N+1 次放任败北。
+func _on_tutorial_defeat() -> bool:
+	if not _tutorial_active or _tutorial == null or _battle == null:
+		return false
+	_tutorial_deaths += 1
+	if not _tutorial.can_revive(_tutorial_deaths):
+		# 教程的最后一次死亡：提示收掉、标记看过，然后走正常败北流程。
+		_finish_tutorial_hints()
+		return false
+	_battle.revive_player(_tutorial.revive_pollution)
+	_show_tutorial_popup(_tutorial.death_taunt(_tutorial_deaths))
+	return true
+
+
+func _show_tutorial_popup(text: String) -> void:
+	if _tutorial_popup == null or text.is_empty():
+		return
+	_tutorial_popup.open(text)
+
+
+## 锚点字段 → 一组屏幕矩形：支持用 `|` 写多个锚点（如 `energy|progress`），
+## 让一条提示能同时框住「讲的那几块」。解析不出矩形的锚点会被丢掉。
+func _tutorial_anchor_rects(anchor_field: String) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	if anchor_field.is_empty():
+		return rects
+	for anchor_id in anchor_field.split("|", false):
+		var rect := _tutorial_anchor_rect(anchor_id.strip_edges())
+		if rect.has_area():
+			rects.append(rect)
+	return rects
+
+
+## 单个锚点名 → 现有控件的屏幕矩形（设计分辨率坐标）。
+## 名字表见 05_ui_hud/index.md 的「锚点表」；找不到或不可见时返回空矩形。
+func _tutorial_anchor_rect(anchor_id: String) -> Rect2:
+	var node: Control = null
+	match anchor_id:
+		"pollution":
+			node = _badge
+		"pollution_value":
+			# 数字标签只在悬停时显示；不显示时退回到整块徽章，别让框消失。
+			node = _badge_value if _badge_value != null \
+				and _badge_value.is_visible_in_tree() else _badge
+		"progress":
+			node = _progress_label if _progress_label != null \
+				and _progress_label.is_visible_in_tree() else _hud_groups.get("HUDTopLeft") as Control
+		"piles":
+			return _group_content_rect(_hud_groups.get("CardPiles") as Control)
+		"draw_pile":
+			node = _hud_buttons.get("DrawPile") as Control
+		"discard_pile":
+			node = _hud_buttons.get("DiscardPile") as Control
+		"exhaust_pile":
+			node = _hud_buttons.get("ExhaustPile") as Control
+		"hand":
+			return _hand_cards_rect()
+		"hand_card":
+			node = _first_hand_card_view()
+		"energy":
+			node = _hud_buttons.get(ENERGY_SLOT_ID) as Control
+		"secondary_energy":
+			node = _hud_buttons.get(SECONDARY_ENERGY_SLOT_ID) as Control
+		"extracted":
+			return _extracted_energy_rect()
+		"ultimate":
+			node = _hud_buttons.get(ULTIMATE_SLOT_ID) as Control
+		"end_turn":
+			node = _hud_buttons.get(END_TURN_SLOT_ID) as Control
+		"enemy":
+			return _group_content_rect(_enemies)
+		"enemy_intent":
+			node = _first_enemy_intent_view()
+		_:
+			node = null
+	if node == null or not node.is_visible_in_tree():
+		return Rect2()
+	return _control_screen_rect(node)
+
+
+## 控件在屏幕上的**视觉**矩形：按变换取两个角再归一。
+## 直接用 `global_position + size` 会漏掉 `scale`（手牌卡是 0.8 倍缩放）——框会比卡大一圈。
+func _control_screen_rect(node: Control) -> Rect2:
+	var xform := node.get_global_transform_with_canvas()
+	var rect := Rect2(xform * Vector2.ZERO, Vector2.ZERO)
+	rect = rect.expand(xform * node.size)
+	return rect
+
+
+## 分组容器（`HUD/CardPiles`、`HUD/HandArea`、`Battlefield/Enemies` 等）本身铺满整屏，
+## 直接框它等于框住整个屏幕。这里取**可见子节点的并集**当它的实际范围。
+func _group_content_rect(group: Control) -> Rect2:
+	if group == null or not group.is_visible_in_tree():
+		return Rect2()
+	var rect := Rect2()
+	for child in group.get_children():
+		if child is Control and (child as Control).is_visible_in_tree():
+			var item := _control_screen_rect(child)
+			if item.has_area():
+				rect = item if not rect.has_area() else rect.merge(item)
+	return rect
+
+
+## `HUD/HandArea` 分组里还挂着能量圆、秘技、回合结束这些控件，直接取并集会把它们全框进来。
+## 这里只取**手牌本身**（节点名 `HandCard*`，没开打时是占位槽 `Slot*`）。
+func _hand_cards_rect() -> Rect2:
+	var hand := _hud_groups.get("HandArea") as Control
+	if hand == null:
+		return Rect2()
+	var rect := Rect2()
+	for child in hand.get_children():
+		if not (child is Control) or not (child as Control).is_visible_in_tree():
+			continue
+		var child_name := String(child.name)
+		if not (child_name.begins_with("HandCard") or child_name.begins_with("Slot")):
+			continue
+		var item := _control_screen_rect(child)
+		if item.has_area():
+			rect = item if not rect.has_area() else rect.merge(item)
+	return rect
+
+
+## 手牌区里的第一张卡（卡节点名以 `HandCard` 开头）；没有牌时退回到整个手牌区。
+func _first_hand_card_view() -> Control:
+	var hand := _hud_groups.get("HandArea") as Control
+	if hand == null:
+		return null
+	for child in hand.get_children():
+		if child is Control and String(child.name).begins_with("HandCard") \
+				and (child as Control).is_visible_in_tree():
+			return child
+	return hand
+
+
+## 第一个敌人的意图图标（没有敌人 / 没显示意图时返回 null → 不挖洞）。
+func _first_enemy_intent_view() -> Control:
+	if _enemies == null:
+		return null
+	for child in _enemies.get_children():
+		var intent := child.get_node_or_null("Intent") as Control
+		if intent != null and intent.is_visible_in_tree():
+			return intent
+	return null
+
+
+## 场上浮着的炁图标的包围矩形；一个都没有时返回空矩形。
+func _extracted_energy_rect() -> Rect2:
+	var rect := Rect2()
+	for view in _extracted_energy_views:
+		if view == null or not view.is_visible_in_tree():
+			continue
+		var item := _control_screen_rect(view)
+		rect = item if not rect.has_area() else rect.merge(item)
+	return rect

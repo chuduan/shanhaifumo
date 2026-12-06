@@ -77,6 +77,16 @@ enum CombatResult {
 ## 四个牌堆（规则见 [`09_cards.md`]）。
 var piles := CardPiles.new()
 
+## **有序抽牌**开关：`true` 时本场从抽牌堆按顺序取牌（卡组顺序即牌序）。
+## 只有新手教程关的前几阶段会打开它；正式战斗保持随机抽牌。
+## 必须在 `start()` **之前**设置，`start()` 会把它带进 `piles.start_battle()`。
+var force_ordered_draw: bool = false
+
+## **死亡拦截**：污染值满时先调用它，返回 `true` 表示「已复活、别结束战斗」。
+## 新手教程用它实现「教程内死亡清空污染并复活」；正式战斗里它无效（Callable 为空），
+## 所以败北流程与原先完全一致。
+var defeat_interceptor: Callable
+
 ## 当前角色（取自它的抽牌数、能量、卡组）。
 var role: RoleDefinition
 
@@ -291,6 +301,7 @@ var hidden_dragon_guard_percent: int:
 ## 内部：防止「惊雷启蛰」在它自己造成的伤害里无限递归。
 var _triggering_enemy_change: bool = false
 ## 内部：当前这条效果是否强制作用于全体敌人（`CardEffectDefinition.apply_to_all`）。
+var _huangquan_settling: bool = false
 var _last_effect_damage: int = 0
 var _effect_force_all: bool = false
 ## 「阴阳无极·相合」给**本张卡**的临时增强百分比，结算完这张卡后清零。
@@ -469,7 +480,7 @@ func start(new_role: RoleDefinition,
 	var deck: Array[CardDefinition] = []
 	if starting_deck != null:
 		deck = starting_deck.expand()
-	piles.start_battle(deck)
+	piles.start_battle(deck, force_ordered_draw)
 	energy = role.starting_energy if role != null else 0
 	if starting_energy_override >= 0:
 		energy = starting_energy_override
@@ -1273,7 +1284,23 @@ func _enter_phase(next_phase: Phase) -> void:
 
 ## 第 1 轮**不再回复**：开局已经给过 `starting_energy`，第 1 轮再 +1 会变成 4 点。
 ## 规则见 [`03_rules.md`](03_rules.md) 的「已定的数值」。
+
+## 玩家状态：回合开始通用递减（turns=0 的层数状态不受影响）。
+func _tick_player_status_turns() -> void:
+	player_status_bag.tick_turns_except(PackedStringArray(["huangquan_suit"]))
+
+
+## 敌人状态：敌方回合结束递减；黄泉讼由自身结算逻辑管理，在这里跳过。
+func _tick_enemy_status_turns() -> void:
+	for enemy in enemy_states:
+		if enemy == null or not enemy.is_alive():
+			continue
+		enemy.status_bag.tick_turns_except(PackedStringArray(["huangquan_suit"]))
+	enemy_states_changed.emit()
+
+
 func _player_turn_start() -> void:
+	_tick_player_status_turns()
 	# 菩提固御：接下来两回合，每回合 +10 护盾（不含获得当回合）。
 	if player_status_bag.has("puti_guard"):
 		var puti_left := player_status_bag.value_of("puti_guard")
@@ -1534,6 +1561,26 @@ func _player_resolve_judgement() -> bool:
 			player_burn -= 1
 			player_status_changed.emit()
 			return false
+	# 黄泉讼·业债：玩家回合结束，对全体敌人按记录值结算（正常伤害，先扣盾），然后清空并移除。
+	if player_status_bag.has("huangquan_debt"):
+		var debt_value := player_status_bag.value_of("huangquan_debt")
+		player_status_bag.remove("huangquan_debt", 1 << 20)
+		if debt_value > 0:
+			_huangquan_settling = true
+			for index in enemy_states.size():
+				if _is_live_enemy(index):
+					_damage_enemy(index, debt_value, true)
+					_apply_run_burn(index)
+			_huangquan_settling = false
+			_log("黄泉讼：业债结算 %d 点伤害。" % debt_value)
+	# 黄泉讼：回合结束 X=X-1，为 0 时移除。
+	if player_status_bag.has("huangquan_suit"):
+		var hq_turns := player_status_bag.turns_of("huangquan_suit")
+		if hq_turns <= 1:
+			player_status_bag.remove("huangquan_suit", 1 << 20)
+		else:
+			player_status_bag.set_turns("huangquan_suit", hq_turns - 1)
+		player_status_changed.emit()
 	# 泣血屏障：回合结束对全体造成记录伤害 50%。
 	if player_status_bag.has("qixue_barrier"):
 		var qixue := player_status_bag.value_of("qixue_barrier")
@@ -1859,20 +1906,7 @@ func _enemy_turn_end() -> void:
 			enemy.behavior.on_enemy_turn_end(round_number)
 	enemy_states_changed.emit()
 	_tick_hidden_dragon_attack()
-	# 黄泉讼：回合数递减，到期追加 20% 记录伤害。
-	for enemy in enemy_states:
-		if enemy == null or not enemy.is_alive() or not enemy.status_bag.has("huangquan_suit"):
-			continue
-		var turns_left := enemy.status_bag.turns_of("huangquan_suit")
-		if turns_left > 1:
-			enemy.status_bag.set_turns("huangquan_suit", turns_left - 1)
-		else:
-			var recorded := enemy.status_bag.value_of("huangquan_suit")
-			enemy.status_bag.remove("huangquan_suit")
-			var index := enemy_states.find(enemy)
-			if recorded > 0:
-				_damage_enemy_direct(index, maxi(floori(float(recorded) * 0.2), 1))
-				_log("黄泉讼：%s 追加 %d 点伤害。" % [enemy.behavior.get_display_name(), maxi(floori(float(recorded) * 0.2), 1)])
+	_tick_enemy_status_turns()
 	_log("敌人回合 · 回合结束。")
 	# 尊嘟：本回合结束后获得一个额外回合（不增加轮数）。
 	if player_status_bag.value_of("zundu") > 0:
@@ -3414,6 +3448,16 @@ func _wy_on_negative_applied() -> void:
 func _apply_generic_status(status_id: String, layers: int, turns: int, heal_per_layer: int = 0) -> void:
 	if layers == 0:
 		return
+	# 黄泉讼：首次添加，重复施加则延长。
+	if status_id == "huangquan_suit":
+		if player_status_bag.has("huangquan_suit"):
+			player_status_bag.set_turns("huangquan_suit",
+				player_status_bag.turns_of("huangquan_suit") + maxi(turns, 1))
+		else:
+			player_status_bag.add(STATUS_CATALOG.find("huangquan_suit"),
+				maxi(layers, 1), maxi(turns, 1))
+		player_status_changed.emit()
+		return
 	match status_id:
 		"bleed":
 			player_bleed = maxi(player_bleed + layers, 0)
@@ -3740,11 +3784,13 @@ func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) ->
 	if from_player_attack and health_loss > 0:
 		_yinian_add(health_loss)
 		_wy_on_hit_negative(enemy)
-		# 黄泉讼：把本次伤害记入目标状态（保留剩余回合）。
-		if enemy.status_bag.has("huangquan_suit"):
-			var recorded := enemy.status_bag.value_of("huangquan_suit")
-			enemy.status_bag.set_value("huangquan_suit", recorded + health_loss,
-				enemy.status_bag.turns_of("huangquan_suit"), STATUS_CATALOG.find("huangquan_suit"))
+		# 黄泉讼：记录自身造成伤害的 20% 为业债（结算伤害不再记录）。
+		if not _huangquan_settling and player_status_bag.has("huangquan_suit"):
+			var debt_gain := floori(float(health_loss) * 0.2)
+			if debt_gain > 0:
+				var debt_now := player_status_bag.value_of("huangquan_debt")
+				player_status_bag.set_value("huangquan_debt", debt_now + debt_gain, 0,
+					STATUS_CATALOG.find("huangquan_debt"))
 		# 罗刹真身：本回合后续伤害附加 30% 灼烧。
 		if player_status_bag.has("luocha_true"):
 			enemy.burn += maxi(floori(float(health_loss) * 0.3), 1)
@@ -4397,6 +4443,9 @@ func _check_combat_end() -> bool:
 	if not _encounter_active or _combat_result != CombatResult.NONE:
 		return _combat_result != CombatResult.NONE
 	if pollution_max > 0 and pollution >= pollution_max:
+		# 教程关：先给拦截器一次机会（复活），它说「救回来了」就不结束战斗。
+		if _try_intercept_defeat():
+			return false
 		_finish_combat(CombatResult.DEFEAT)
 		return true
 	for enemy in enemy_states:
@@ -4404,6 +4453,40 @@ func _check_combat_end() -> bool:
 			return false
 	_finish_combat(CombatResult.VICTORY)
 	return true
+
+
+## 教程复活：把玩家从「污染满」状态拉回来——**敌人血量与状态一律不动**。
+## 清空污染（`pollution_after` 可留一点）、清掉全部玩家负面状态、重置本回合的出牌计数，
+## 让玩家能立刻接着打。由 `InGame` 在拦截器里调用（见 `defeat_interceptor`）。
+func revive_player(pollution_after: int = 0) -> void:
+	if _combat_result != CombatResult.NONE:
+		return
+	pollution = clampi(pollution_after, 0, maxi(pollution_max - 1, 0))
+	for status_id in COMBAT_RULES.negative_player_status_ids:
+		player_status_bag.set_value(status_id, 0)
+	player_bleed = 0
+	player_weak_turns = 0
+	player_labor = 0
+	player_poison = 0
+	player_tangle = 0
+	player_drought = 0
+	player_fragile = 0
+	player_burn = 0
+	player_fear = false
+	player_feared_last_turn = false
+	cards_played_this_turn = 0
+	player_energy_depletion = _cards_per_turn()
+	_log("教程复活：污染清零（%d/%d），异常状态已解除，战斗继续。" % [pollution, pollution_max])
+	pollution_changed.emit()
+	player_status_changed.emit()
+	hand_changed.emit()
+
+
+## 有死亡拦截器时调用它；返回 ``true`` = 玩家已被复活、别结束战斗。
+func _try_intercept_defeat() -> bool:
+	if not defeat_interceptor.is_valid():
+		return false
+	return bool(defeat_interceptor.call())
 
 
 func _finish_combat(result: CombatResult) -> void:

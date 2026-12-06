@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="InGameSettings" load_steps=242 format=3]
+[gd_resource type="Resource" script_class="InGameSettings" load_steps=256 format=3]
 
 [ext_resource type="Script" path="res://scripts/in_game_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/hud_slot_definition.gd" id="2_hud_slot"]
@@ -136,6 +136,15 @@
 [ext_resource type="Texture2D" path="res://assets/textures/state/zengshang.svg" id="119_state_zengshang"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/xixue.svg" id="120_state_xixue"]
 [ext_resource type="Texture2D" path="res://assets/textures/state/fenxin.svg" id="121_state_fenxin"]
+
+[ext_resource type="Texture2D" path="res://assets/textures/state/qixue_barrier.svg" id="122_state_qixue_barrier"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/huangquan_suit.svg" id="123_state_huangquan_suit"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/puti_guard.svg" id="124_state_puti_guard"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/daohua_puti.svg" id="125_state_daohua_puti"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/daohua_yanluo.svg" id="126_state_daohua_yanluo"]
+[ext_resource type="Texture2D" path="res://assets/textures/state/luocha_true.svg" id="127_state_luocha_true"]
+
+[ext_resource type="Texture2D" path="res://assets/textures/state/huangquan_debt.svg" id="128_state_huangquan_debt"]
 
 [sub_resource type="Resource" id="HudSlot_deck"]
 script = ExtResource("2_hud_slot")
@@ -1136,6 +1145,57 @@ indicator_id = "fenxin"
 icon_texture = ExtResource("121_state_fenxin")
 category = 2
 
+[sub_resource type="Resource" id="StateIcon_qixue_barrier"]
+script = ExtResource("28_indicator")
+display_name = "泣血屏障"
+description = "回合结束时对全体造成本回合受到伤害 50%。"
+indicator_id = "qixue_barrier"
+icon_texture = ExtResource("122_state_qixue_barrier")
+category = 1
+[sub_resource type="Resource" id="StateIcon_huangquan_suit"]
+script = ExtResource("28_indicator")
+display_name = "黄泉讼"
+description = "记录受到的伤害，2 回合后追加 20%。"
+indicator_id = "huangquan_suit"
+icon_texture = ExtResource("123_state_huangquan_suit")
+category = 1
+[sub_resource type="Resource" id="StateIcon_puti_guard"]
+script = ExtResource("28_indicator")
+display_name = "菩提固御"
+description = "接下来 {X} 回合每回合获得 10 点护盾。"
+indicator_id = "puti_guard"
+icon_texture = ExtResource("124_state_puti_guard")
+category = 0
+[sub_resource type="Resource" id="StateIcon_daohua_puti"]
+script = ExtResource("28_indicator")
+display_name = "道化菩提"
+description = "每打 1 张牌获得 2 点护盾；每受 1 次攻击给攻击者 1 层梵音。"
+indicator_id = "daohua_puti"
+icon_texture = ExtResource("125_state_daohua_puti")
+category = 2
+[sub_resource type="Resource" id="StateIcon_daohua_yanluo"]
+script = ExtResource("28_indicator")
+display_name = "道化阎罗"
+description = "每打 1 张牌对所有敌人施加 1 层灼烧。"
+indicator_id = "daohua_yanluo"
+icon_texture = ExtResource("126_state_daohua_yanluo")
+category = 2
+[sub_resource type="Resource" id="StateIcon_luocha_true"]
+script = ExtResource("28_indicator")
+display_name = "罗刹真身"
+description = "本回合后续伤害额外附加 30% 灼烧。"
+indicator_id = "luocha_true"
+icon_texture = ExtResource("127_state_luocha_true")
+category = 0
+
+[sub_resource type="Resource" id="StateIcon_huangquan_debt"]
+script = ExtResource("28_indicator")
+display_name = "黄泉讼·业债"
+description = "回合结束时对所有敌人造成 X 点伤害，然后清空。"
+indicator_id = "huangquan_debt"
+icon_texture = ExtResource("128_state_huangquan_debt")
+category = 2
+
 [resource]
 script = ExtResource("1_settings")
 background_texture = ExtResource("3_stage_background")
@@ -1173,7 +1233,7 @@ enemy_health_bar_fill_color = Color(0.701961, 0.14902, 0.12549, 1)
 enemy_health_bar_text_color = Color(0.968627, 0.945098, 0.909804, 1)
 enemy_health_bar_border_width = 1
 enemy_health_bar_font_size = 16
-status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_damage_reduction"), SubResource("StateIcon_attribute_buff"), SubResource("StateIcon_origin_flow_attack"), SubResource("StateIcon_origin_flow_defense"), SubResource("StateIcon_five_calamities"), SubResource("StateIcon_energy_depletion"), SubResource("StateIcon_strength"), SubResource("StateIcon_agility"), SubResource("StateIcon_temporary_strength"), SubResource("StateIcon_temporary_agility"), SubResource("StateIcon_powerless"), SubResource("StateIcon_fragile"), SubResource("StateIcon_shield_break"), SubResource("StateIcon_stat_reduction"), SubResource("StateIcon_thorns"), SubResource("StateIcon_burn"), SubResource("StateIcon_yin_yang_yang"), SubResource("StateIcon_yin_yang_yin"), SubResource("StateIcon_five_elements_metal"), SubResource("StateIcon_five_elements_wood"), SubResource("StateIcon_five_elements_water"), SubResource("StateIcon_five_elements_fire"), SubResource("StateIcon_five_elements_earth"), SubResource("StateIcon_earth_metal"), SubResource("StateIcon_metal_water"), SubResource("StateIcon_armor"), SubResource("StateIcon_wind_pressure"), SubResource("StateIcon_poison"), SubResource("StateIcon_tangle"), SubResource("StateIcon_drought"), SubResource("StateIcon_fear"), SubResource("StateIcon_morale"), SubResource("StateIcon_heads"), SubResource("StateIcon_huangshang"), SubResource("StateIcon_stored_blood"), SubResource("StateIcon_water_mirror"), SubResource("StateIcon_shenming"), SubResource("StateIcon_hidden_dragon_guard"), SubResource("StateIcon_hidden_dragon_attack"), SubResource("StateIcon_thunder_dormancy"), SubResource("StateIcon_thunder_dormancy_count"), SubResource("StateIcon_downed"), SubResource("StateIcon_mafu_omen"), SubResource("StateIcon_wind_breeze"), SubResource("StateIcon_wind_strong"), SubResource("StateIcon_wind_gale"), SubResource("StateIcon_winter_hide"), SubResource("StateIcon_progress"), SubResource("StateIcon_yin_yang"), SubResource("StateIcon_five_elements"), SubResource("StateIcon_intangible"), SubResource("StateIcon_eternal_shield"), SubResource("StateIcon_tisheng_weiruo"), SubResource("StateIcon_zhuru_huming"), SubResource("StateIcon_xulei"), SubResource("StateIcon_fei_field_deadgrass"), SubResource("StateIcon_dabing"), SubResource("StateIcon_xianji"), SubResource("StateIcon_dahan"), SubResource("StateIcon_xuanyuan"), SubResource("StateIcon_fei_field_drought"), SubResource("StateIcon_zhuru_kongming"), SubResource("StateIcon_dazzle"), SubResource("StateIcon_jiu_shou_kusawa"), SubResource("StateIcon_fei_field_plague"), SubResource("StateIcon_duan_shou"), SubResource("StateIcon_zekun"), SubResource("StateIcon_baojang"), SubResource("StateIcon_electronic_baojang"), SubResource("StateIcon_red_heat"), SubResource("StateIcon_banwei"), SubResource("StateIcon_break_defense"), SubResource("StateIcon_paralysis"), SubResource("StateIcon_confusion"), SubResource("StateIcon_taunt"), SubResource("StateIcon_silence"), SubResource("StateIcon_dodge"), SubResource("StateIcon_counter"), SubResource("StateIcon_unyielding"), SubResource("StateIcon_merit"), SubResource("StateIcon_hold"), SubResource("StateIcon_blade_shield"), SubResource("StateIcon_backlash"), SubResource("StateIcon_yanglongxia"), SubResource("StateIcon_shengdian"), SubResource("StateIcon_jiadu"), SubResource("StateIcon_zundu"), SubResource("StateIcon_xirang"), SubResource("StateIcon_dianzizhacai"), SubResource("StateIcon_shenhua"), SubResource("StateIcon_mohua"), SubResource("StateIcon_fanin"), SubResource("StateIcon_zengshang"), SubResource("StateIcon_xixue"), SubResource("StateIcon_fenxin")])
+status_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("StateIcon_labor"), SubResource("StateIcon_weak"), SubResource("StateIcon_shield"), SubResource("StateIcon_stun"), SubResource("StateIcon_bleed"), SubResource("StateIcon_dantian"), SubResource("StateIcon_damage_reduction"), SubResource("StateIcon_attribute_buff"), SubResource("StateIcon_origin_flow_attack"), SubResource("StateIcon_origin_flow_defense"), SubResource("StateIcon_five_calamities"), SubResource("StateIcon_energy_depletion"), SubResource("StateIcon_strength"), SubResource("StateIcon_agility"), SubResource("StateIcon_temporary_strength"), SubResource("StateIcon_temporary_agility"), SubResource("StateIcon_powerless"), SubResource("StateIcon_fragile"), SubResource("StateIcon_shield_break"), SubResource("StateIcon_stat_reduction"), SubResource("StateIcon_thorns"), SubResource("StateIcon_burn"), SubResource("StateIcon_yin_yang_yang"), SubResource("StateIcon_yin_yang_yin"), SubResource("StateIcon_five_elements_metal"), SubResource("StateIcon_five_elements_wood"), SubResource("StateIcon_five_elements_water"), SubResource("StateIcon_five_elements_fire"), SubResource("StateIcon_five_elements_earth"), SubResource("StateIcon_earth_metal"), SubResource("StateIcon_metal_water"), SubResource("StateIcon_armor"), SubResource("StateIcon_wind_pressure"), SubResource("StateIcon_poison"), SubResource("StateIcon_tangle"), SubResource("StateIcon_drought"), SubResource("StateIcon_fear"), SubResource("StateIcon_morale"), SubResource("StateIcon_heads"), SubResource("StateIcon_huangshang"), SubResource("StateIcon_stored_blood"), SubResource("StateIcon_water_mirror"), SubResource("StateIcon_shenming"), SubResource("StateIcon_hidden_dragon_guard"), SubResource("StateIcon_hidden_dragon_attack"), SubResource("StateIcon_thunder_dormancy"), SubResource("StateIcon_thunder_dormancy_count"), SubResource("StateIcon_downed"), SubResource("StateIcon_mafu_omen"), SubResource("StateIcon_wind_breeze"), SubResource("StateIcon_wind_strong"), SubResource("StateIcon_wind_gale"), SubResource("StateIcon_winter_hide"), SubResource("StateIcon_progress"), SubResource("StateIcon_yin_yang"), SubResource("StateIcon_five_elements"), SubResource("StateIcon_intangible"), SubResource("StateIcon_eternal_shield"), SubResource("StateIcon_tisheng_weiruo"), SubResource("StateIcon_zhuru_huming"), SubResource("StateIcon_xulei"), SubResource("StateIcon_fei_field_deadgrass"), SubResource("StateIcon_dabing"), SubResource("StateIcon_xianji"), SubResource("StateIcon_dahan"), SubResource("StateIcon_xuanyuan"), SubResource("StateIcon_fei_field_drought"), SubResource("StateIcon_zhuru_kongming"), SubResource("StateIcon_dazzle"), SubResource("StateIcon_jiu_shou_kusawa"), SubResource("StateIcon_fei_field_plague"), SubResource("StateIcon_duan_shou"), SubResource("StateIcon_zekun"), SubResource("StateIcon_baojang"), SubResource("StateIcon_electronic_baojang"), SubResource("StateIcon_red_heat"), SubResource("StateIcon_banwei"), SubResource("StateIcon_break_defense"), SubResource("StateIcon_paralysis"), SubResource("StateIcon_confusion"), SubResource("StateIcon_taunt"), SubResource("StateIcon_silence"), SubResource("StateIcon_dodge"), SubResource("StateIcon_counter"), SubResource("StateIcon_unyielding"), SubResource("StateIcon_merit"), SubResource("StateIcon_hold"), SubResource("StateIcon_blade_shield"), SubResource("StateIcon_backlash"), SubResource("StateIcon_yanglongxia"), SubResource("StateIcon_shengdian"), SubResource("StateIcon_jiadu"), SubResource("StateIcon_zundu"), SubResource("StateIcon_xirang"), SubResource("StateIcon_dianzizhacai"), SubResource("StateIcon_shenhua"), SubResource("StateIcon_mohua"), SubResource("StateIcon_fanin"), SubResource("StateIcon_zengshang"), SubResource("StateIcon_xixue"), SubResource("StateIcon_fenxin"), SubResource("StateIcon_qixue_barrier"), SubResource("StateIcon_huangquan_suit"), SubResource("StateIcon_puti_guard"), SubResource("StateIcon_daohua_puti"), SubResource("StateIcon_daohua_yanluo"), SubResource("StateIcon_luocha_true"), SubResource("StateIcon_huangquan_debt")])
 intent_icon_definitions = Array[ExtResource("28_indicator")]([SubResource("IntentIcon_attack"), SubResource("IntentIcon_defense"), SubResource("IntentIcon_buff"), SubResource("IntentIcon_debuff"), SubResource("IntentIcon_stun"), SubResource("IntentIcon_summon"), SubResource("IntentIcon_field"), SubResource("IntentIcon_idle")])
 status_icon_size = Vector2(32, 32)
 status_icon_gap = 8.0
