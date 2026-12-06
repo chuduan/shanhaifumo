@@ -12,10 +12,17 @@ class_name EscMenuSettings
 @export var dim_color: Color = Color(0, 0, 0, 0.5)
 
 @export_group("菜单面板")
-## 面板贴图。**不铺满屏幕**，显示尺寸由 panel_size 决定，贴图画布尺寸必须与它一致。
+## 面板贴图。**不铺满屏幕**；面板按**九宫格**拉伸，四边与边角保持原样。
 @export var panel_texture: Texture2D
-## 面板尺寸，单位：像素。
+## 面板**最小**尺寸，单位：像素。按钮列比它高时，面板自动向下长高
+## （见 `panel_content_padding` 与 `panel_max_height_ratio`）。
 @export var panel_size: Vector2 = Vector2(720, 560)
+## 九宫格边距，单位：像素。面板长高时只有中间区被拉伸，边框不会被拉变形。
+@export var panel_patch_margin: int = 28
+## 按钮列与面板上下边缘之间至少留出的空白，单位：像素。
+@export var panel_content_padding: float = 56
+## 面板高度上限，按**屏幕可视高度的比例**计。按钮再多也不会顶出屏幕。
+@export var panel_max_height_ratio: float = 0.8
 ## 面板相对**屏幕正中**的偏移，单位：像素；默认居中。
 @export var panel_center_offset: Vector2 = Vector2.ZERO
 

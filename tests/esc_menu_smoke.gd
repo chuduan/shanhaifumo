@@ -19,17 +19,21 @@ func _run_test() -> void:
 	var settings := load(ESC_MENU_SETTINGS) as EscMenuSettings
 	assert(settings != null)
 
-	# ---- 面板是一张贴图，且**不占满整屏** ----
+	# ---- 面板是**九宫格**贴图，且**不占满整屏** ----
 	assert(settings.panel_texture != null, "菜单面板缺少贴图")
-	assert(settings.panel_texture.get_size() == settings.panel_size,
-		"面板贴图画布应与显示尺寸一致")
 	assert(settings.panel_size.x < VIEWPORT.x and settings.panel_size.y < VIEWPORT.y,
 		"菜单不应占满整个屏幕")
-	# 面板高度要放得下按钮列
-	var column_height := settings.buttons.size() * settings.button_size.y
-	if settings.buttons.size() > 1:
-		column_height += (settings.buttons.size() - 1) * settings.button_separation
-	assert(settings.panel_size.y > column_height, "面板高度应放得下按钮列")
+	# 九宫格边距必须比面板本身小，否则中间区没有可拉伸的余地
+	assert(settings.panel_patch_margin > 0, "九宫格边距应大于 0")
+	assert(settings.panel_patch_margin * 2 < settings.panel_size.y,
+		"九宫格边距应小于面板高度的一半")
+	# 实际按钮 = 配置按钮 + 「图鉴」「设置」两个插入项，面板要放得下它们
+	var menu_button_count := settings.buttons.size() + 2
+	var column_height := menu_button_count * settings.button_size.y \
+		+ (menu_button_count - 1) * settings.button_separation
+	var required_panel_height := column_height + settings.panel_content_padding * 2.0
+	assert(required_panel_height <= VIEWPORT.y * settings.panel_max_height_ratio,
+		"按钮列连同上下的留白应放得进屏幕高度上限")
 
 	# ---- 遮罩：半透明，能把当前场景压暗 ----
 	assert(settings.dim_color.a > 0.0 and settings.dim_color.a < 1.0, "遮罩应是半透明")
@@ -75,30 +79,44 @@ func _run_test() -> void:
 
 	# ---- 遮罩铺满整屏、面板居中且不占满 ----
 	var dim := menu.get_node_or_null("Dim") as ColorRect
-	var panel := menu.get_node_or_null("Panel") as TextureRect
+	var panel := menu.get_node_or_null("Panel") as NinePatchRect
 	assert(dim != null, "缺少压暗层")
-	assert(panel != null, "缺少菜单面板")
+	assert(panel != null, "缺少菜单面板（应为 NinePatchRect：放大时边框不拉伸）")
 	assert(dim.color == settings.dim_color)
 	assert(dim.size == VIEWPORT, "压暗层应铺满整屏")
 	assert(dim.mouse_filter == Control.MOUSE_FILTER_STOP, "压暗层要挡住下面的界面，别让点击穿透")
 	assert(panel.texture == settings.panel_texture)
-	assert(panel.size == settings.panel_size)
-	assert(panel.position == (VIEWPORT - settings.panel_size) / 2.0, "面板应屏幕居中")
+	assert(panel.patch_margin_left == settings.panel_patch_margin, "面板应使用配置的九宫格边距")
+	assert(panel.patch_margin_top == settings.panel_patch_margin)
+	assert(panel.size.x == settings.panel_size.x, "面板宽度应等于配置宽度")
+	assert(panel.size.y >= required_panel_height,
+		"面板高度应按按钮列长高（5 个按钮曾溢出到面板外）")
+	assert(panel.size.y <= VIEWPORT.y * settings.panel_max_height_ratio,
+		"面板高度不应超过屏幕高度上限")
+	assert(panel.position == ((VIEWPORT - panel.size) / 2.0).floor(), "面板应屏幕居中")
 
 	# ---- 三个按钮的节点 ----
-	var button_list := menu.get_node_or_null("Panel/Center/ButtonList")
+	var button_list := menu.get_node_or_null("Panel/Center/ButtonList") as VBoxContainer
 	assert(button_list != null, "缺少按钮列")
-	assert(button_list.get_child_count() == 4)
+	assert(button_list.get_child_count() == 5)
+	# 整列按钮必须落在面板内部——「按钮跑到面板外」就是这个缺陷，留作回归点。
+	await process_frame
+	var column_top := button_list.global_position.y - panel.global_position.y
+	assert(column_top >= 0.0, "按钮列顶部不应超出面板")
+	assert(column_top + button_list.size.y <= panel.size.y + 0.5, "按钮列底部不应超出面板")
 	# 顺序：返回（配置按钮 0）→ 设置（插在之后）→ 其余配置按钮
-	var settings_button := button_list.get_child(1) as TextureButton
+	var codex_button := button_list.get_child(1) as TextureButton
+	assert(codex_button != null and codex_button.name == "CodexButton",
+		"「图鉴」应在「设置」上方")
+	var settings_button := button_list.get_child(2) as TextureButton
 	assert(settings_button != null and settings_button.name == "SettingsButton",
 		"「设置」应紧跟「返回」之后")
 	assert(settings_button is SmartButton, "设置按钮应是单贴图 SmartButton")
 	var settings_label := settings_button.get_node_or_null("ButtonLabel") as Label
 	assert(settings_label != null and settings_label.text == "设置", "设置按钮应有文字")
 	var definition_index := 0
-	for index in 4:
-		if index == 1:
+	for index in button_list.get_child_count():
+		if index == 1 or index == 2:
 			continue
 		var button := button_list.get_child(index) as TextureButton
 		assert(button != null)

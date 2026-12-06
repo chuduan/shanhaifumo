@@ -1,108 +1,744 @@
 extends Control
 class_name SettingsOverlay
 
-## 通用「设置」浮层：暗底 + 深色圆角面板 + 标题「设置」+ 底部「确定 / 返回」。
-## 主界面与 ESC 菜单共用（决策 #191）。
+## 通用「设置」浮层（决策 #191 / #227）。
+## 版式：屏幕 75% 宽 × 80% 高的圆角面板；上 10% 标题「设置·settings」，
+## 下 20% 按钮「恢复默认 / 返回游戏」，中间左侧导航 + 右侧内容区。
 
 signal confirmed
 signal returned
+signal defaults_restored
 
-const PANEL_SIZE := Vector2(720, 520)
-const BUTTON_SIZE := Vector2(240, 84)
-const BUTTON_TEXTURE := preload("res://assets/textures/mainmenu/menu_button_normal.png")
+const PANEL_WIDTH_RATIO := 0.75
+const PANEL_HEIGHT_RATIO := 0.8
+const TITLE_BAND_RATIO := 0.10
+const FOOTER_BAND_RATIO := 0.15
+const NAV_WIDTH_RATIO := 0.22
+const CORNER_RADIUS := 18
+## 底部按钮距面板右边缘的距离。
+const FOOTER_SIDE_MARGIN := 48.0
+
 const TITLE_COLOR := Color(0.94, 0.9, 0.82, 1)
 const TEXT_COLOR := Color(0.929412, 0.901961, 0.839216, 1)
+const PANEL_BG := Color(0.16, 0.15, 0.13, 0.98)
+const BORDER_COLOR := Color(0.72, 0.64, 0.5, 1)
+
+const NAV_ACTIVE_BG := Color(0.78, 0.68, 0.48, 1)
+const NAV_ACTIVE_TEXT := Color(0.14, 0.12, 0.1, 1)
+const NAV_IDLE_BG := Color(0.22, 0.2, 0.17, 1)
+const NAV_IDLE_TEXT := Color(0.62, 0.58, 0.5, 1)
+
+const SLIDER_MIN := 0.0
+const SLIDER_MAX := 100.0
+const DEFAULT_VOLUMES := {"master": 100.0, "music": 100.0, "sfx": 100.0}
+const BUS_BY_KEY := {"master": "Master", "music": "Music", "sfx": "SFX"}
+
+## 画面设置（决策 #228）
+const WINDOW_MODE_LABELS := ["窗口", "无边框窗口", "全屏"]
+## 0=窗口 1=无边框窗口 2=全屏（用自定义编号，避免引用 DisplayServer 常量生成运行期值）。
+const WINDOW_MODE_KINDS := [0, 1, 2]
+const RESOLUTION_PRESETS := [Vector2i(1280, 720), Vector2i(1600, 900),
+	Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160)]
+const FPS_CAP_OPTIONS := [30, 60, 120, 500, 0]
+const FPS_CAP_LABELS := ["30", "60", "120", "500", "无上限"]
+const FPS_POSITION_LABELS := ["无", "左上角", "右上角", "左下角", "右下角"]
+
+var _section_pages: Dictionary = {}
+var _window_mode_index: int = 0
+var _resolution_index: int = 2
+var _fps_cap_index: int = 1
+var _vsync_enabled: bool = true
+var _fps_position_index: int = 0
+
+var _panel: Control
+var _title_band: Control
+var _footer_band: Control
+var _nav_list: VBoxContainer
+var _content_area: Control
+var _nav_buttons: Dictionary = {}
+var _sliders: Dictionary = {}
+## 打开时默认停在「游戏设置」页（导航第一项，决策 #246）。
+var _active_section: String = "misc"
+var _volumes: Dictionary = DEFAULT_VOLUMES.duplicate()
+## 「其他」页上给玩家看的重置反馈文字（点过「重新观看新手教程」后改写）。
+var _tutorial_hint: Label
 
 
 func _ready() -> void:
 	name = "SettingsOverlay"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_load_volumes()
+	_load_video_state_only()
 	_build()
 	visible = false
+	get_viewport().size_changed.connect(_relayout)
 
 
 func open() -> void:
 	visible = true
 	move_to_front()
+	_relayout()
 
 
 func close() -> void:
 	visible = false
 
 
+# ---------- 构建 ----------
+
 func _build() -> void:
 	var dim := ColorRect.new()
+	dim.name = "SettingsDim"
 	dim.color = Color(0, 0, 0, 0.55)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(dim)
 
-	var panel := PanelContainer.new()
-	panel.name = "SettingsPanel"
+	# 用 Control 承载，避免 PanelContainer 强制子节点填满而破坏上下分区。
+	_panel = Control.new()
+	_panel.name = "SettingsPanel"
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_panel)
+
+	var background := Panel.new()
+	background.name = "PanelBackground"
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.16, 0.15, 0.13, 0.98)
-	style.set_corner_radius_all(16)
-	style.border_width_left = 2
-	style.border_width_top = 2
-	style.border_width_right = 2
-	style.border_width_bottom = 2
-	style.border_color = Color(0.72, 0.64, 0.5, 1)
-	panel.add_theme_stylebox_override("panel", style)
-	var screen := Vector2(get_viewport().get_visible_rect().size)
-	panel.position = ((screen - PANEL_SIZE) / 2.0).floor()
-	panel.custom_minimum_size = PANEL_SIZE
-	add_child(panel)
+	style.bg_color = PANEL_BG
+	style.set_corner_radius_all(CORNER_RADIUS)
+	style.set_border_width_all(2)
+	style.border_color = BORDER_COLOR
+	background.add_theme_stylebox_override("panel", style)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(background)
+
+	_title_band = Control.new()
+	_title_band.name = "TitleBand"
+	_title_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(_title_band)
 
 	var title := Label.new()
 	title.name = "SettingsTitle"
-	title.text = "设置"
+	title.text = "设置·settings"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 36)
 	title.add_theme_color_override("font_color", TITLE_COLOR)
-	title.position = Vector2(0, 28)
-	title.size = Vector2(PANEL_SIZE.x, 48)
-	panel.add_child(title)
+	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title_band.add_child(title)
 
-	var buttons := HBoxContainer.new()
-	buttons.name = "SettingsButtons"
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 40)
-	buttons.position = Vector2(0, PANEL_SIZE.y - BUTTON_SIZE.y - 44)
-	buttons.size = Vector2(PANEL_SIZE.x, BUTTON_SIZE.y)
-	panel.add_child(buttons)
+	_content_area = Control.new()
+	_content_area.name = "SettingsBody"
+	_content_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(_content_area)
 
-	buttons.add_child(_create_button("确定", "SettingsConfirmButton", _on_confirm))
-	buttons.add_child(_create_button("返回", "SettingsBackButton", _on_back))
+	var nav := PanelContainer.new()
+	nav.name = "NavPanel"
+	var nav_style := StyleBoxFlat.new()
+	nav_style.bg_color = Color(0.12, 0.11, 0.1, 0.9)
+	nav_style.set_corner_radius_all(12)
+	nav.add_theme_stylebox_override("panel", nav_style)
+	nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content_area.add_child(nav)
+
+	_nav_list = VBoxContainer.new()
+	_nav_list.name = "NavList"
+	_nav_list.add_theme_constant_override("separation", 12)
+	nav.add_child(_nav_list)
+	_add_nav_button("misc", "游戏设置")
+	_add_nav_button("audio", "音效设置")
+	_add_nav_button("video", "画面设置")
+
+	var content := PanelContainer.new()
+	content.name = "ContentPanel"
+	var content_style := StyleBoxFlat.new()
+	content_style.bg_color = Color(0.19, 0.18, 0.16, 0.95)
+	content_style.set_corner_radius_all(12)
+	content.add_theme_stylebox_override("panel", content_style)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content_area.add_child(content)
+
+	# 两个分区各自一页，靠 visible 切换。
+	var audio_box := VBoxContainer.new()
+	audio_box.name = "ContentBox_audio"
+	audio_box.add_theme_constant_override("separation", 24)
+	content.add_child(audio_box)
+	audio_box.add_child(_create_section_title("音效设置"))
+	audio_box.add_child(_create_volume_row("master", "主音量"))
+	audio_box.add_child(_create_volume_row("music", "音乐音量"))
+	audio_box.add_child(_create_volume_row("sfx", "音效音量"))
+	_section_pages["audio"] = audio_box
+
+	var video_box := VBoxContainer.new()
+	video_box.name = "ContentBox_video"
+	video_box.add_theme_constant_override("separation", 18)
+	content.add_child(video_box)
+	video_box.add_child(_create_section_title("画面设置"))
+	video_box.add_child(_create_option_row("WindowMode", "全屏模式",
+		WINDOW_MODE_LABELS, _window_mode_index, _on_window_mode_selected))
+	video_box.add_child(_create_option_row("Resolution", "分辨率",
+		_preset_labels(), _resolution_index, _on_resolution_selected))
+	video_box.add_child(_create_option_row("FpsCap", "帧数上限",
+		FPS_CAP_LABELS, _fps_cap_index, _on_fps_cap_selected))
+	video_box.add_child(_create_check_row("Vsync", "垂直同步", _vsync_enabled, _on_vsync_toggled))
+	video_box.add_child(_create_option_row("FpsPosition", "显示帧数",
+		FPS_POSITION_LABELS, _fps_position_index, _on_fps_position_selected))
+	_section_pages["video"] = video_box
+
+	# 「游戏设置」页：目前只有「重新观看新手教程」（决策 #244 / #245）。
+	var misc_box := VBoxContainer.new()
+	misc_box.name = "ContentBox_misc"
+	misc_box.add_theme_constant_override("separation", 18)
+	content.add_child(misc_box)
+	misc_box.add_child(_create_section_title("游戏设置"))
+
+	var tutorial_row := HBoxContainer.new()
+	tutorial_row.name = "TutorialRow"
+	tutorial_row.add_theme_constant_override("separation", 24)
+	misc_box.add_child(tutorial_row)
+	tutorial_row.add_child(_create_button("重新观看新手教程", "ResetTutorialButton",
+		_on_reset_tutorial))
+
+	_tutorial_hint = Label.new()
+	_tutorial_hint.name = "TutorialHint"
+	_tutorial_hint.text = "重玩青丘密林（第 0 关）时会重新播放提示与教学。"
+	_tutorial_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tutorial_hint.add_theme_font_size_override("font_size", 24)
+	_tutorial_hint.add_theme_color_override("font_color", TEXT_COLOR)
+	misc_box.add_child(_tutorial_hint)
+	_section_pages["misc"] = misc_box
+
+	_footer_band = Control.new()
+	_footer_band.name = "FooterBand"
+	_footer_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(_footer_band)
+
+	var footer := HBoxContainer.new()
+	footer.name = "SettingsButtons"
+	footer.alignment = BoxContainer.ALIGNMENT_END
+	footer.add_theme_constant_override("separation", 24)
+	footer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	footer.offset_right = -FOOTER_SIDE_MARGIN
+	_footer_band.add_child(footer)
+	footer.add_child(_create_button("恢复默认", "SettingsDefaultsButton", _on_restore_defaults))
+	footer.add_child(_create_button("返回游戏", "SettingsBackButton", _on_back))
+
+	# 页面可见性由 `_on_nav_pressed()` 统一决定（它同时刷高亮），这里不再逐个写死。
+	_on_nav_pressed(_active_section)
+	_relayout()
+	_load_video()
 
 
-func _create_button(text: String, node_name: String, callback: Callable) -> SmartButton:
-	var button := SmartButton.new()
+func _create_button(text: String, node_name: String, callback: Callable) -> Button:
+	var button := Button.new()
 	button.name = node_name
-	button.texture_normal = BUTTON_TEXTURE
-	button.ignore_texture_size = true
-	button.stretch_mode = TextureButton.STRETCH_SCALE
-	button.custom_minimum_size = BUTTON_SIZE
+	button.text = text
+	button.custom_minimum_size = Vector2(240, 72)
+	button.size = button.custom_minimum_size
+	button.add_theme_font_size_override("font_size", 30)
+	button.add_theme_color_override("font_color", TEXT_COLOR)
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", NAV_ACTIVE_TEXT)
+	var style := StyleBoxFlat.new()
+	style.bg_color = NAV_IDLE_BG
+	style.set_corner_radius_all(10)
+	style.set_border_width_all(1)
+	style.border_color = BORDER_COLOR
+	button.add_theme_stylebox_override("normal", style)
+	var hover := style.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.30, 0.27, 0.22, 1)
+	button.add_theme_stylebox_override("hover", hover)
+	var pressed := style.duplicate() as StyleBoxFlat
+	pressed.bg_color = NAV_ACTIVE_BG
+	button.add_theme_stylebox_override("pressed", pressed)
 	button.pressed.connect(callback)
-	var label := Label.new()
-	label.name = "ButtonLabel"
-	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	label.add_theme_font_size_override("font_size", 32)
-	label.add_theme_color_override("font_color", TEXT_COLOR)
-	button.add_child(label)
 	return button
 
 
-## 「确定」与「返回」是两个独立接口；当前都只关闭界面（决策 #191）。
-func _on_confirm() -> void:
+func _add_nav_button(section_id: String, text: String) -> void:
+	var button := Button.new()
+	button.name = "Nav_%s" % section_id
+	button.text = text
+	button.custom_minimum_size = Vector2(0, 64)
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.add_theme_font_size_override("font_size", 26)
+	button.pressed.connect(_on_nav_pressed.bind(section_id))
+	_nav_list.add_child(button)
+	_nav_buttons[section_id] = button
+
+
+func _create_section_title(text: String) -> Label:
+	var label := Label.new()
+	label.name = "ContentTitle"
+	label.text = text
+	label.add_theme_font_size_override("font_size", 30)
+	label.add_theme_color_override("font_color", TITLE_COLOR)
+	return label
+
+
+func _preset_labels() -> Array:
+	var labels: Array = []
+	for preset in RESOLUTION_PRESETS:
+		labels.append("%d × %d" % [preset.x, preset.y])
+	return labels
+
+
+## 一行「标签 + 下拉选择框」。
+func _create_option_row(node_prefix: String, label_text: String,
+		options: Array, selected: int, callback: Callable) -> Control:
+	var row := HBoxContainer.new()
+	row.name = "%sRow" % node_prefix
+	row.add_theme_constant_override("separation", 16)
+	row.custom_minimum_size = Vector2(0, 52)
+
+	var label := Label.new()
+	label.text = label_text
+	label.custom_minimum_size = Vector2(140, 0)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_color_override("font_color", TEXT_COLOR)
+	row.add_child(label)
+
+	var dropdown := OptionButton.new()
+	dropdown.name = "%sOptions" % node_prefix
+	dropdown.custom_minimum_size = Vector2(0, 44)
+	dropdown.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dropdown.add_theme_font_size_override("font_size", 22)
+	dropdown.add_theme_color_override("font_color", TEXT_COLOR)
+	dropdown.add_theme_color_override("font_hover_color", Color.WHITE)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = NAV_IDLE_BG
+	normal.set_corner_radius_all(8)
+	normal.set_border_width_all(1)
+	normal.border_color = BORDER_COLOR
+	normal.content_margin_left = 12
+	normal.content_margin_right = 12
+	dropdown.add_theme_stylebox_override("normal", normal)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.30, 0.27, 0.22, 1)
+	dropdown.add_theme_stylebox_override("hover", hover)
+	dropdown.add_theme_stylebox_override("pressed", normal)
+	dropdown.add_theme_stylebox_override("focus", normal)
+	for option in options:
+		dropdown.add_item(String(option))
+	dropdown.select(clampi(selected, 0, maxi(options.size() - 1, 0)))
+	dropdown.item_selected.connect(callback)
+	row.add_child(dropdown)
+	return row
+
+
+func _set_option_selection(node_prefix: String, index: int) -> void:
+	var dropdown := _option_button(node_prefix)
+	if dropdown != null:
+		dropdown.select(clampi(index, 0, maxi(dropdown.item_count - 1, 0)))
+
+
+func _create_check_row(node_name: String, label_text: String, checked: bool,
+		callback: Callable) -> Control:
+	var row := HBoxContainer.new()
+	row.name = "%sRow" % node_name
+	row.add_theme_constant_override("separation", 16)
+	row.custom_minimum_size = Vector2(0, 48)
+
+	var label := Label.new()
+	label.text = label_text
+	label.custom_minimum_size = Vector2(140, 0)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_color_override("font_color", TEXT_COLOR)
+	row.add_child(label)
+
+	var check := CheckBox.new()
+	check.name = node_name
+	check.button_pressed = checked
+	check.custom_minimum_size = Vector2(0, 56)
+	check.add_theme_font_size_override("font_size", 24)
+	check.add_theme_constant_override("h_separation", 14)
+	_enlarge_check_icons(check, 36)
+	check.toggled.connect(callback)
+	row.add_child(check)
+	return row
+
+
+## Godot 的勾选框图标由主题提供，放大需要把图标重采样后覆盖。
+func _enlarge_check_icons(check: CheckBox, size_px: int) -> void:
+	for state in ["checked", "unchecked", "checked_disabled", "unchecked_disabled"]:
+		var icon := check.get_theme_icon(state)
+		if icon == null:
+			continue
+		var image := icon.get_image()
+		if image == null:
+			continue
+		image.resize(size_px, size_px, Image.INTERPOLATE_LANCZOS)
+		check.add_theme_icon_override(state, ImageTexture.create_from_image(image))
+
+
+func _create_volume_row(key: String, label_text: String) -> Control:
+	var row := HBoxContainer.new()
+	row.name = "Volume_%s" % key
+	row.add_theme_constant_override("separation", 20)
+	row.custom_minimum_size = Vector2(0, 56)
+
+	var label := Label.new()
+	label.text = label_text
+	label.custom_minimum_size = Vector2(160, 0)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 26)
+	label.add_theme_color_override("font_color", TEXT_COLOR)
+	row.add_child(label)
+
+	var slider := HSlider.new()
+	slider.name = "Slider_%s" % key
+	slider.min_value = SLIDER_MIN
+	slider.max_value = SLIDER_MAX
+	slider.step = 1.0
+	slider.value = float(_volumes.get(key, 100.0))
+	slider.custom_minimum_size = Vector2(0, 28)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.value_changed.connect(_on_volume_changed.bind(key))
+	row.add_child(slider)
+	_sliders[key] = slider
+
+	var value_label := Label.new()
+	value_label.name = "Value_%s" % key
+	value_label.custom_minimum_size = Vector2(70, 0)
+	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	value_label.add_theme_font_size_override("font_size", 24)
+	value_label.add_theme_color_override("font_color", TEXT_COLOR)
+	value_label.text = "%d%%" % int(slider.value)
+	row.add_child(value_label)
+	return row
+
+
+# ---------- 布局 ----------
+
+func _relayout() -> void:
+	if _panel == null:
+		return
+	var screen := get_viewport().get_visible_rect().size
+	var panel_size := Vector2(screen.x * PANEL_WIDTH_RATIO, screen.y * PANEL_HEIGHT_RATIO)
+	_panel.size = panel_size
+	_panel.position = ((screen - panel_size) / 2.0).floor()
+
+	var title_h := panel_size.y * TITLE_BAND_RATIO
+	var footer_h := panel_size.y * FOOTER_BAND_RATIO
+	_title_band.position = Vector2.ZERO
+	_title_band.size = Vector2(panel_size.x, title_h)
+
+	var body_top := title_h
+	var body_h := maxf(panel_size.y - title_h - footer_h, 1.0)
+	_content_area.position = Vector2(0, body_top)
+	_content_area.size = Vector2(panel_size.x, body_h)
+
+	var margin := 24.0
+	var nav_w := panel_size.x * NAV_WIDTH_RATIO
+	var nav_panel := _content_area.get_node_or_null("NavPanel") as Control
+	if nav_panel != null:
+		nav_panel.position = Vector2(margin, margin)
+		nav_panel.size = Vector2(nav_w, body_h - margin * 2)
+	var content_panel := _content_area.get_node_or_null("ContentPanel") as Control
+	if content_panel != null:
+		content_panel.position = Vector2(margin * 2 + nav_w, margin)
+		content_panel.size = Vector2(panel_size.x - nav_w - margin * 3, body_h - margin * 2)
+
+	_footer_band.position = Vector2(0, panel_size.y - footer_h)
+	_footer_band.size = Vector2(panel_size.x, footer_h)
+
+
+# ---------- 交互 ----------
+
+func _on_nav_pressed(section_id: String) -> void:
+	_active_section = section_id
+	_refresh_nav_styles()
+	for key in _section_pages:
+		var page := _section_pages[key] as Control
+		if page != null:
+			page.visible = key == section_id
+
+
+func _refresh_nav_styles() -> void:
+	for section_id in _nav_buttons:
+		var button := _nav_buttons[section_id] as Button
+		var active: bool = section_id == _active_section
+		var style: StyleBoxFlat = StyleBoxFlat.new()
+		style.set_corner_radius_all(10)
+		style.bg_color = NAV_ACTIVE_BG if active else NAV_IDLE_BG
+		button.add_theme_stylebox_override("normal", style)
+		button.add_theme_stylebox_override("hover", style)
+		button.add_theme_stylebox_override("pressed", style)
+		button.add_theme_color_override("font_color",
+			NAV_ACTIVE_TEXT if active else NAV_IDLE_TEXT)
+		button.add_theme_color_override("font_hover_color",
+			NAV_ACTIVE_TEXT if active else TEXT_COLOR)
+
+
+func _on_volume_changed(value: float, key: String) -> void:
+	_volumes[key] = value
+	var slider_node: HSlider = _sliders.get(key) as HSlider
+	if slider_node != null:
+		var parent: Node = slider_node.get_parent()
+		var value_label := parent.get_node_or_null("Value_%s" % key) as Label
+		if value_label != null:
+			value_label.text = "%d%%" % int(value)
+	_apply_volume(key)
+	_save_volumes()
+
+
+func _on_restore_defaults() -> void:
+	for key in DEFAULT_VOLUMES:
+		_volumes[key] = DEFAULT_VOLUMES[key]
+		var slider: HSlider = _sliders.get(key) as HSlider
+		if slider != null:
+			slider.value = DEFAULT_VOLUMES[key]
+		_apply_volume(key)
+	_save_volumes()
+	_restore_default_video()
+	defaults_restored.emit()
+
+
+## 「返回游戏」关闭浮层（决策 #191）。
+func _on_back() -> void:
+	returned.emit()
 	confirmed.emit()
 	close()
 
 
-func _on_back() -> void:
-	returned.emit()
-	close()
+## 「重新观看新手教程」：把「教程已看过」清回 false，下次进第 0 关重新播放（决策 #244）。
+## 只改进度标记，不动任何其它设置。
+func _on_reset_tutorial() -> void:
+	var saves := _save_manager()
+	if saves == null or not saves.has_method("reset_tutorial_seen"):
+		push_warning("缺少 SaveManager，无法重置新手教程标记。")
+		return
+	saves.reset_tutorial_seen()
+	if _tutorial_hint != null:
+		_tutorial_hint.text = "已重置：下次进入青丘密林（第 0 关）会重新播放教程。"
+
+
+# ---------- 音量与持久化 ----------
+
+func _apply_volume(key: String) -> void:
+	var bus_name: String = String(BUS_BY_KEY.get(key, "Master"))
+	var index: int = AudioServer.get_bus_index(bus_name)
+	if index < 0:
+		return
+	var linear := clampf(float(_volumes.get(key, 100.0)) / 100.0, 0.0, 1.0)
+	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(linear, 0.0001)))
+	AudioServer.set_bus_mute(index, linear <= 0.001)
+
+
+## 确保 Music / SFX 总线存在（Godot 默认只有 Master）。
+func _ensure_buses() -> void:
+	for key in BUS_BY_KEY:
+		var bus_name: String = BUS_BY_KEY[key]
+		if AudioServer.get_bus_index(bus_name) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, bus_name)
+
+
+func _load_volumes() -> void:
+	_ensure_buses()
+	var store := _save_manager()
+	if store == null:
+		return
+	var config: ConfigFile = store.load_settings()
+	for key in DEFAULT_VOLUMES:
+		_volumes[key] = float(config.get_value(store.SECTION_AUDIO, key, DEFAULT_VOLUMES[key]))
+	for key in _volumes:
+		_apply_volume(key)
+
+
+func _save_volumes() -> void:
+	var store := _save_manager()
+	if store == null:
+		return
+	var config: ConfigFile = store.load_settings()
+	for key in _volumes:
+		config.set_value(store.SECTION_AUDIO, key, float(_volumes[key]))
+	store.save_settings(config)
+
+
+## 统一存档入口（autoload SaveManager）。
+func _save_manager() -> Node:
+	return get_node_or_null("/root/SaveManager")
+
+
+func _display_settings() -> Node:
+	return get_node_or_null("/root/DisplaySettings")
+
+
+## 供测试读取当前滑条数值。
+func volume_of(key: String) -> float:
+	return float(_volumes.get(key, 0.0))
+
+
+# ---------- 画面设置 ----------
+
+func _on_window_mode_selected(index: int) -> void:
+	_window_mode_index = index
+	_set_option_selection("WindowMode", index)
+	_apply_window_mode()
+	_save_video()
+
+
+func _on_resolution_selected(index: int) -> void:
+	_resolution_index = index
+	_set_option_selection("Resolution", index)
+	_apply_resolution()
+	_save_video()
+
+
+func _on_fps_cap_selected(index: int) -> void:
+	_fps_cap_index = index
+	_set_option_selection("FpsCap", index)
+	_apply_fps_cap()
+	_save_video()
+	_refresh_fps_label_position()
+
+
+func _on_vsync_toggled(pressed: bool) -> void:
+	_vsync_enabled = pressed
+	_apply_vsync()
+	_save_video()
+
+
+func _on_fps_position_selected(index: int) -> void:
+	_fps_position_index = index
+	_set_option_selection("FpsPosition", index)
+	# 先存盘，再让常驻 FpsDisplay 读取新配置。
+	_save_video()
+	_refresh_fps_label_position()
+
+
+func _option_button(node_prefix: String) -> OptionButton:
+	if _section_pages.is_empty():
+		return null
+	var page := _section_pages.get("video") as Control
+	if page == null:
+		return null
+	var row := page.get_node_or_null("%sRow" % node_prefix)
+	if row == null:
+		return null
+	return row.get_node_or_null("%sOptions" % node_prefix) as OptionButton
+
+
+func _apply_window_mode() -> void:
+	var display := _display_settings()
+	if display != null:
+		display.set_window_mode(_window_mode_index)
+		return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	_relayout()
+
+
+func _apply_resolution() -> void:
+	var display := _display_settings()
+	if display != null:
+		display.set_resolution(_resolution_index)
+	_relayout()
+
+
+func _apply_fps_cap() -> void:
+	var display := _display_settings()
+	if display != null:
+		display.set_fps_cap(_fps_cap_index)
+		return
+	Engine.max_fps = FPS_CAP_OPTIONS[clampi(_fps_cap_index, 0, FPS_CAP_OPTIONS.size() - 1)]
+
+
+func _apply_vsync() -> void:
+	var display := _display_settings()
+	if display != null:
+		display.set_vsync(_vsync_enabled)
+		return
+	DisplayServer.window_set_vsync_mode(
+		DisplayServer.VSYNC_ENABLED if _vsync_enabled else DisplayServer.VSYNC_DISABLED)
+
+
+# ---------- 帧数显示 ----------
+
+## 帧数显示交给常驻 FpsDisplay（决策 #228），这里只负责通知它刷新。
+func _ensure_fps_label() -> void:
+	var fps_display := get_node_or_null("/root/FpsDisplay")
+	if fps_display != null and fps_display.has_method("reload"):
+		fps_display.reload()
+
+
+func _refresh_fps_label_position() -> void:
+	_ensure_fps_label()
+
+
+# ---------- 画面持久化 ----------
+
+func _load_video_state_only() -> void:
+	var display := _display_settings()
+	if display != null:
+		_window_mode_index = display.window_mode_index
+		_resolution_index = display.resolution_index
+		_fps_cap_index = display.fps_cap_index
+		_vsync_enabled = display.vsync_enabled
+	var store := _save_manager()
+	if store != null:
+		var config: ConfigFile = store.load_settings()
+		_fps_position_index = int(config.get_value(store.SECTION_VIDEO, "fps_position", _fps_position_index))
+
+
+## 构建完成后应用画面设置并创建帧数显示。
+func _load_video() -> void:
+	_load_video_state_only()
+	_ensure_fps_label()
+
+
+func _save_video() -> void:
+	_save_fps_position()
+
+## 画面设置本体由 DisplaySettings 保存，这里只需写上帧数显示位置。
+func _save_fps_position() -> void:
+	var store := _save_manager()
+	if store == null:
+		return
+	var config: ConfigFile = store.load_settings()
+	config.set_value(store.SECTION_VIDEO, "fps_position", _fps_position_index)
+	store.save_settings(config)
+
+
+## 供测试读取当前选择。
+func video_selection() -> Dictionary:
+	return {
+		"window_mode": _window_mode_index,
+		"resolution": _resolution_index,
+		"fps_cap": _fps_cap_index,
+		"vsync": _vsync_enabled,
+		"fps_position": _fps_position_index,
+	}
+
+
+func _restore_default_video() -> void:
+	_window_mode_index = 0
+	_resolution_index = 2
+	_fps_cap_index = 1
+	_vsync_enabled = true
+	_fps_position_index = 0
+	var groups := {
+		"WindowMode": _window_mode_index,
+		"Resolution": _resolution_index,
+		"FpsCap": _fps_cap_index,
+		"FpsPosition": _fps_position_index,
+	}
+	for prefix in groups:
+		_set_option_selection(prefix, int(groups[prefix]))
+	var video_page := _section_pages.get("video") as Control
+	if video_page != null:
+		var vsync_box := video_page.get_node_or_null("VsyncRow/Vsync") as CheckBox
+		if vsync_box != null:
+			vsync_box.button_pressed = true
+	_apply_window_mode()
+	_apply_resolution()
+	_apply_fps_cap()
+	_apply_vsync()
+	_refresh_fps_label_position()
+	_save_video()
