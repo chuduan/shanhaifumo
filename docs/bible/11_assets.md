@@ -220,3 +220,61 @@
 - `events/dangkang/background.png`、`events/xixiyu/background.png`、`events/chenghuang/background.png`；
 - `events/lushu/background.png` 已替换为蜀鹿正式图。
 
+## 音频资源（决策 #239）
+
+| 文件 | 用途 |
+|---|---|
+| `assets/audio/music/shanjing_ui.mp3` | 主菜单、山经地图、山经选人（循环） |
+| `assets/audio/music/haijing_ui.mp3` | 海经地图、海经选人（循环） |
+
+- 统一入口：autoload **`AudioManager`**（`scripts/audio_manager.gd`），游戏脚本禁止直接操作 `AudioStreamPlayer`。
+- 总线：`Music` / `SFX`（缺失自动创建）；音量由「设置 · 音效设置」的 `music` 值控制（写入 `save/settings.cfg`）。
+- 切歌带 0.8 秒淡入淡出；同一首正在播放时忽略重复请求。
+
+## 环境音乐队列（决策 #240）
+
+- 目录：`assets/audio/music/ambient/`，16 首 `.ogg`，文件名保留下载时的序号并改成 ASCII 安全形式
+  （`01_wind_from_the_east.ogg` … `16_jade_river.ogg`）；原始文件留在 `待加入/Ambient/`。
+
+| 序号 | 文件 | 原名 |
+|---|---|---|
+| 01 | `ambient/01_wind_from_the_east.ogg` | Wind from the East |
+| 02 | `ambient/02_the_dragons_dream.ogg` | The Dragon's Dream |
+| 03 | `ambient/03_eyes_of_the_white_tiger.ogg` | Eyes of the White Tiger |
+| 04 | `ambient/04_mask_of_the_moon.ogg` | Mask of the Moon |
+| 05 | `ambient/05_whispers_of_the_oni.ogg` | Whispers of the Oni |
+| 06 | `ambient/06_whispers_from_the_mountain.ogg` | Whispers from the Mountain |
+| 07 | `ambient/07_a_wind_from_the_east.ogg` | A Wind from the East |
+| 08 | `ambient/08_the_sleeping_mountain.ogg` | The Sleeping Mountain |
+| 09 | `ambient/09_garden_of_falling_leaves.ogg` | Garden of Falling Leaves |
+| 10 | `ambient/10_tea_beneath_the_pines.ogg` | Tea Beneath the Pines |
+| 11 | `ambient/11_echoes_of_the_old_temple.ogg` | Echoes of the Old Temple |
+| 12 | `ambient/12_beyond_the_bamboo_gate.ogg` | Beyond the Bamboo Gate |
+| 13 | `ambient/13_the_path_of_white_stones.ogg` | The Path of White Stones |
+| 14 | `ambient/14_the_village_beyond_the_clouds.ogg` | The Village Beyond the Clouds |
+| 15 | `ambient/15_footsteps_through_the_fog.ogg` | Footsteps Through the Fog |
+| 16 | `ambient/16_jade_river.ogg` | Jade River |
+
+### 队列规则
+
+- 16 首组成**随机循环队列**：每轮洗牌，每首一轮只播一次；一轮播完重新洗牌，
+  且洗牌后第一首不会与刚播完的那首相同（避免连续重复）。
+- 单曲**不自身循环**（`loop = false`）：一首播完由 `AudioStreamPlayer.finished`
+  立刻接下一首，中间不留静音空档。
+- 队列由 autoload `AudioManager` 持有并 `PROCESS_MODE_ALWAYS`，**不受场景切换影响**：
+  普通战斗 → 精英战斗 → 奇遇之间切场景继续播当前曲，`play_ambient_queue()`
+  在已在播时**不重新洗牌**。
+- 音量同样走 `Music` 总线（`audio.music`）。
+- 接入点：`scripts/in_game.gd` 的 `start_battle()`（无 Boss 时）、`scripts/event_popup.gd`
+  的 `present_event()`。主菜单 / 地图 / 选人仍是 `shanjing_ui` / `haijing_ui`，
+  切换到界面曲时局内音乐会淡出（两者互斥，不会叠在一起）。
+
+### Boss 音乐（待补素材）
+
+- 预留常量 `AudioManager.BOSS_TRACK = res://assets/audio/music/boss_battle.ogg`。
+- 判定：`enemies/*.tres` 的 `tier == 2`（`EnemyCombatDefinition.Tier.BOSS`）——当前敌人池里
+  飞、蛊、九尾狐、马腹、钦䲹、诸怀、烛龙 共 7 个。
+- 进入 Boss 战：淡出环境队列 → 播 Boss 曲（循环）；离开 Boss：停 Boss 曲 → 重新洗牌恢复队列。
+- **素材缺失时的降级**：`play_boss_music()` 只 `push_warning` 并让环境队列继续播放，不静音。
+  补入 `assets/audio/music/boss_battle.ogg` 并 `--import` 后自动生效，无需改代码。
+

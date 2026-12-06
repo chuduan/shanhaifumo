@@ -1660,3 +1660,296 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **范围说明：**按用户确认「先接文本与图片」，11 个新状态与对应效果尚未实现；选项只映射了现有字段（污染增减、力量、荆棘）。
 - **验证：**5 个事件加载正常（2 分支 / 6 选项）；`event_popup`、`encounter_integration`、`map_screen` 通过。
 
+## 决策 #221 — 2026-11-24
+
+- **决策内容：**实现状态回合递减，并在 `docs/setting/states.md` 为 33 个新增状态写明消失机制：
+  - 玩家状态在玩家回合开始 `tick_turns()`；敌人状态在敌方回合结束 `tick_turns_except(["huangquan_suit"])`（黄泉讼继续手动结算，避免双扣）。
+  - 回合型写明「回合结束 X=X-1，为 0 时移除」，局内写「持续 X 回合」；层数型写明「整场保留」；触发型写明「触发后 X-1/移除」。
+- **理由：**用户指出非永驻 buff 必须写明层数消失机制，回合递减此前未实现。
+- **影响：**`scripts/status_bag.gd`（`tick_turns_except`）、`scripts/battle.gd`（两处 tick 调用）、`docs/setting/states.md`（33 条）。
+- **验证：**`status_bag`、`battle`、`in_game`、`new_roles`、`card_effects` 及全量 24/24 通过。
+
+## 决策 #222 — 2026-11-24
+
+- **决策内容：**(1) `states.md` 局内写法调整：整场状态不再标「（整场）」，触发型改为「下 X 张牌 / 下次…」。(2) 卡牌全面审计发现 6 个状态 **从未写入词条表**：泣血屏障、菩提固御、黄泉讼、罗刹真身、道化菩提、道化阎罗；补入词条与图标（98 条 / 107 图标）并为这 6 条补 states.md 条目，卡牌效果随之真正生效。(3) 审计修正：`negative_random` 等为伪状态令牌；`hand_thunder`/`qi_blade_formless` 使用默认 kind=0 的既有伤害效果，非空效果（误改已回退）。
+- **理由：**用户要求检查所有卡牌实现与状态对应关系，并调整 states.md 局内写法。
+- **影响：**`data/status_catalog.tres`、`data/in_game_settings.tres`、`docs/setting/states.md`、`tests/status_catalog_smoke.gd`、`tests/combat_indicators_smoke.gd`。
+- **验证：**卡牌结构审计 0 问题；`status_catalog`、`combat_indicators`、`battle`、`in_game` 及全量 24/24 通过。
+
+## 决策 #223 — 2026-11-24
+
+- **决策内容：**黄泉讼重做：
+  - 「黄泉讼」改为施加到**玩家**的持续状态（X 回合），期间将自身造成伤害的 **20%** 记入「黄泉讼·业债」；重复施放 **+2 回合**。
+  - 新增「黄泉讼·业债」（点数）：**玩家回合结束**时对全体敌人造成 X 点伤害（正常伤害，先扣护盾），随后清空并移除。
+  - 黄泉讼到期只停止记录，不额外结算；业债结算伤害不再记录。
+  - 每秒/每段的自身伤害（含持续伤害）均计入 20%。
+- **理由：**用户重新定义为「只记录 20% 为业债，业债回合结束结算并清空」。
+- **影响：**`data/status_catalog.tres`（99 条）、`data/in_game_settings.tres`（108 图标）、`data/cards/yinian_huangquan.tres`、`scripts/battle.gd`、`docs/setting/states.md`。
+- **验证：**临时脚本：重复施放 2+2=4 回合；100 伤害记录 20% 为业债；回合结束对全体结算（先扣盾）5 点并清空移除；全量 24/24 通过。
+
+## 决策 #224 — 2026-11-24
+
+- **决策内容：**按用户对 states.md 的修改同步黄泉讼实现：持续时间改为**玩家回合结束 X=X-1，为 0 时移除**（不再走回合开始的通用递减）；回合结束先结算业债，再递减黄泉讼。重复施放仍保留「+2 回合」（用户确认）。
+- **理由：**用户修改了黄泉讼/业债描述，并确认保留重复施放延长。
+- **影响：**`scripts/battle.gd`。
+- **验证：**临时脚本：2 回合 → 第 1 次回合结束 X=1 且业债结算清零；第 2 次回合结束移除；全量 24/24 通过。
+
+## 决策 #225 — 2026-11-24
+
+- **决策内容：**网瘾少年选卡机制改为「点击被动卡选卡组」：
+  - 移除角色选择界面与卡组编辑界面的顶部卡组按钮；
+  - 卡组编辑内点击被动卡 → 选中其对应卡组（`RoleDefinition.deck_options` 中 `passive_card` 匹配）；
+  - 下方只展示所选卡组内的主动卡；不显示勾选标记；主动卡左键无效（光标为箭头）；
+  - 确认时直接保存该预设卡组。
+- **理由：**用户要求去掉顶部按钮，用被动卡承载卡组选择，并只展示已选卡组内容。
+- **影响：**`scripts/role_select.gd`、`scripts/deck_editor.gd`、`05_ui_hud/index.md`。
+- **验证：**临时脚本：无 `RoleSelectors` 节点；初始展示 12 张（3 被动 + 9 主动）；点第 2 套被动卡后 `selected_deck_index=1` 且只展示该组 14 张；主动卡点击连接数 0、无 SelectionMark；全量 24/24 通过。
+
+## 决策 #226 — 2026-11-24
+
+- **决策内容：**网瘾少年选卡界面文案与提示调整：
+  - 分区标题改为「选择流派」「改流派卡牌展示」，通过新增配置 `preset_passive_section_text` / `preset_active_section_text` 提供（其它角色仍用原模板）。
+  - 当前选中流派的被动卡显示 √ 勾选标记（`_is_selected_preset_passive()`）；主动卡依旧无勾选、不可点击。
+- **理由：**用户要求改文案并为被动卡选择加勾选提示。
+- **影响：**`scripts/deck_editor_settings.gd`、`data/deck_editor_settings.tres`、`scripts/deck_editor.gd`、`05_ui_hud/index.md`。
+- **验证：**临时脚本：标题输出「选择流派 / 改流派卡牌展示」；初始仅 1 个 √（当前流派被动卡），切换流派后 √ 跟随到新流派；全量 24/24 通过。
+
+## 决策 #227 — 2026-11-24
+
+- **决策内容：**重做设置浮层 `SettingsOverlay`：
+  - 面板 75% 宽 × 80% 高、居中圆角；上 10% 标题「设置·settings」，下 20% 按钮「恢复默认 / 返回游戏」；
+  - 中间为左侧导航 + 右侧内容；导航选中项亮色、其余暗色；
+  - 导航首项「音效设置」，右侧为标题 + 主音量 / 音乐音量 / 音效音量三行横向滑块（含百分比）；
+  - 音量应用到 `AudioServer` 的 Master / Music / SFX 总线（缺失自动创建），存档 `user://audio_settings.cfg`；
+  - 承载容器从 `PanelContainer` 改为 `Control` + 背景 `Panel`，否则分区会被强制填满。
+- **理由：**用户给出设置界面新设计（比例、分区、导航 + 内容、音量滑块）。
+- **影响：**`scripts/settings_overlay.gd`、`05_ui_hud/index.md`。
+- **验证：**临时脚本：面板 1440×864（75%/80%）、标题带 10%、中间 70%、底部 20%；导航 1 项「音效设置」且选中为亮色；内容含 3 个音量行；滑块 40 → 主音量 40、Master 总线 -8dB；`esc_menu`、`main_menu`、`in_game` 及全量 24/24 通过。
+
+## 决策 #228 — 2026-11-24
+
+- **决策内容：**(1) 修正网瘾少年卡组编辑分区标题错字：「改流派卡牌展示」→「该流派卡牌展示」。(2) 设置浮层新增「画面设置」页：全屏模式（窗口/无边框窗口/全屏）、分辨率（5 个 16:9 预设）、帧数上限（30/60/120/500/无上限）、垂直同步勾选框、显示帧数（无/四角）；导航切换两页，选中项亮色。(3) 新增常驻 autoload `FpsDisplay` 负责跨场景的帧数显示与帧数上限应用，画面设置存 `user://video_settings.cfg`。
+- **理由：**用户要求修正文案并为设置界面增加画面设置。
+- **影响：**`scripts/deck_editor_settings.gd`、`data/deck_editor_settings.tres`、`scripts/settings_overlay.gd`、`scripts/fps_display.gd`（新增）、`project.godot`（autoload）、`05_ui_hud/index.md`。
+- **验证：**临时脚本：导航 2 项且切页正确；画面页 5 组控件（3/5/5/复选框/5）；帧数位置右上 (1758,12)、左下 (12,1038)、选「无」隐藏；帧数上限「30」→ `Engine.max_fps=30`、「无上限」→ 0；`esc_menu`、`main_menu`、`deck_editor`、`in_game` 及全量 24/24 通过。
+- **备注：**`in_game_smoke` 存在既有偶发断言 `炁图标应采用配置的缩小尺寸`（动画启动后立即读尺寸，高负载下会失败），单独运行与复跑均通过。
+
+## 决策 #229 — 2026-11-24
+
+- **决策内容：**画面设置的选项控件从「一排按钮」改为**下拉选择框**（`OptionButton`，选中项由下拉框自身显示）；垂直同步勾选框放大：勾选图标重采样到 36px、行高 56、字号 24。
+- **理由：**用户要求改用下拉框，并指出勾选框过小。
+- **影响：**`scripts/settings_overlay.gd`、`05_ui_hud/index.md`。
+- **验证：**临时脚本：四个选项均为 `OptionButton`（3/5/5/5 项，选中项文本正确）；勾选框图标 36×36、尺寸 44×56；下拉切换「无上限」→ `Engine.max_fps=0`；`esc_menu`、`main_menu` 及全量 24/24 通过。
+
+## 决策 #230 — 2026-11-24
+
+- **决策内容：**新增统一存档目录与入口：`user://save/`（自动创建）存放游戏持久化内容；新增 autoload `SaveManager`（`scripts/save_manager.gd`）统一提供目录/路径/读写；设置文件迁到 `user://save/settings.cfg`（`audio` / `video` 两个分区），并把旧的 `audio_settings.cfg`、`video_settings.cfg` 自动迁移合并后删除。`SettingsOverlay` 与 `FpsDisplay` 全部改走 `SaveManager`。
+- **理由：**用户要求增加 save 目录存放游戏内容，先让设置可保存。
+- **影响：**`scripts/save_manager.gd`（新增）、`project.godot`（autoload）、`scripts/settings_overlay.gd`、`scripts/fps_display.gd`、`07_file_layout.md`。
+- **验证：**临时脚本：`user://save` 自动创建；设置写入 `settings.cfg`（master=35、fps_cap=120、fps_position=右下、vsync=false）；重启后读回一致且 `Engine.max_fps=120`、FPS 开机显示；`esc_menu`、`main_menu`、`in_game` 及全量 24/24 通过。
+
+## 决策 #231 — 2026-11-24
+
+- **决策内容：**设置浮层版式微调：底部区从 20% 改为 **15%**（中间区变为 75%），底部两个按钮从居中改为**靠右排列**（右端距面板边缘 48px，按钮间距 24px）。
+- **理由：**用户要求底部收窄并把按钮移到右侧。
+- **影响：**`scripts/settings_overlay.gd`、`05_ui_hud/index.md`。
+- **验证：**临时脚本：标题 10% / 中间 75% / 底部 15%；按钮右端距面板右边 48px；`esc_menu`、`main_menu` 及全量 24/24 通过。
+
+## 决策 #232 — 2026-11-24
+
+- **决策内容：**修复「窗口模式 / 分辨率改了没反应」：
+  - 新增 autoload **`DisplaySettings`**（`scripts/display_settings.gd`），启动时按 `save/settings.cfg` 的 `video` 分区应用窗口模式、分辨率、垂直同步、帧数上限；
+  - 菜单里改动统一调用 `DisplaySettings` 的 setter（保存 + 立即应用）；
+  - 改用 `Window` 接口（`window.mode` / `borderless` / `size` / `position`）替代直接 `DisplayServer` 调用，窗口尺寸改变后在当前屏幕居中；
+  - 全屏下分辨率只记录、不套用（全屏尺寸由系统决定），切回窗口模式时立即套用；
+  - `SettingsOverlay` 只保留「显示帧数位置」的保存，其余交给 `DisplaySettings`。
+- **理由：**用户反馈窗口与分辨率选项无效；根因是旧实现只在菜单内改动、启动不应用，且项目默认全屏（`window/size/mode=3`）导致分辨率选择被忽略。
+- **影响：**`scripts/display_settings.gd`（新增）、`project.godot`（autoload）、`scripts/settings_overlay.gd`、`05_ui_hud/index.md`。
+- **验证：**临时脚本：`DisplaySettings` 读档（mode=0、res=2、fps 上限、vsync）；`set_window_mode(0)+set_resolution(0)` 后窗口尺寸变为 1280×720；保存到 `settings.cfg` 的 `video` 分区；`esc_menu`、`main_menu`、`in_game` 及全量 24/24 通过。
+
+## 决策 #233 — 2026-11-24
+
+- **决策内容：**修复「窗口模式 / 分辨率始终无效」的真正根因：
+  - 项目原先 `display/window/size/mode=3`（全屏启动），窗口会进入**独占全屏（mode=4）**；在这种状态下 `window_set_mode` / `window_set_size` 全都被系统忽略，所以任何选项都没反应；
+  - 全屏分支里先调 `WINDOW_FLAG_BORDERLESS=false` 再进全屏，正是触发独占全屏的原因，已去掉该调用；
+  - 项目改为**默认窗口启动**（`mode=0`）并补 `window_width/height_override=1920×1080`；全屏与否交给 `DisplaySettings` 按存档在启动时套用；
+  - `main_menu_smoke` 的「默认全屏」断言同步改为「默认窗口启动」。
+- **理由：**用户反馈窗口与分辨率设置无效；并指定检查启动脚本参数。
+- **影响：**`project.godot`、`scripts/display_settings.gd`、`tests/main_menu_smoke.gd`、`05_ui_hud/index.md`。
+- **验证（真实窗口 + 帧探针，非 headless）：**启动 `mode=3`（按存档全屏）→ 切窗口 `mode=0` 且 1280×720 → 选 1280×720 居中 (320,180) → 选 2560×1440 生效 → 切全屏 `mode=3` → 切回窗口仍为 2560×1440；`esc_menu`、`main_menu`、`in_game` 及全量 24/24 通过。
+- **备注：**`启动游戏.bat` 只传 `--path`，无强制全屏参数，脚本本身正常。
+
+## 决策 #234 — 2026-11-27
+
+- **决策内容：**修复「选大于显示器的分辨率后窗口超出屏幕」：
+  - `apply_resolution()` 把目标尺寸按 `DisplayServer.screen_get_size()` 逐轴夹住（`min(preset, screen)`），再按夹住后的尺寸居中，并 `push_warning` 提示；
+  - 新增 `effective_resolution(index)` 返回当前显示器下的实际可用尺寸；
+  - `DisplaySettings` 启动应用延后两帧（`call_deferred` + 两个 `process_frame`），避免窗口校准阶段设置被引擎覆盖。
+- **理由：**用户反馈切换大分辨率后画面超出屏幕；实测启动瞬间直接设置也会被覆盖。
+- **影响：**`scripts/display_settings.gd`、`05_ui_hud/index.md`。
+- **验证（真实窗口）：**显示器 1920×1080 下选 3840×2160 → 窗口夹为 1920×1080 并居中，`effective_resolution(4)=(1920,1080)`；再切 1280×720、1600×900 均正确；存档 `resolution=0` 重启后窗口为 1280×720；全量 24/24 通过。
+
+## 决策 #235 — 2026-11-27
+
+- **决策内容：**按《角色简介(1).docx》补齐角色简介：
+  - `RoleDefinition` 新增 `tagline_text`（一句诗）与 `description_text`（简介段落）；
+  - 选人界面新增 `TaglineLabel` / `DescriptionLabel` 两个自动换行标签，并下移 `AbilityLabel` 避免重叠；
+  - 写入无极（符道师｜符宗天骄）、云岚（炁功师｜隐观天骄）、一念（武僧｜禅院天骄）三段文本，原文照抄；
+  - 网瘾少年按同格式新拟：电流客｜机屏天骄 /「满格电量，一键三连」/ 简介段落。
+- **理由：**用户提供角色简介文档并要求修改；确认「分三块显示」且网瘾少年也写一份。
+- **影响：**`scripts/role_definition.gd`、`scripts/role_select.gd`、`scripts/role_select_settings.gd`、`data/role_select_settings.tres`、`data/roles/*.tres`、`tests/role_select_smoke.gd`、`14_roles.md`。
+- **验证：**临时脚本：四个角色 `IntroLabel/TaglineLabel/DescriptionLabel/AbilityLabel` 均正确，简介段落高度 117–147、底部 383 < 能力标签 392，无重叠；`role_select`、`in_game`、`new_roles` 及全量 24/24 通过。
+
+## 决策 #236 — 2026-11-27
+
+- **决策内容：**修复手牌悬浮提示：`_hand_term_card` / `_hand_term_anchor` 此前从未赋值，`_populate_hand_terms()` 属死代码（所有角色都没有提示）。现在在 `_on_hand_card_hover()` 悬浮时记录卡片与锚点并启动计时器；提示内容改为「卡名 + 完整描述」为第一块，其后追加命中的术语面板。
+- **理由：**用户反馈网瘾少年卡牌悬浮没有提示。
+- **影响：**`scripts/in_game.gd`、`05_ui_hud/index.md`。
+- **验证：**临时脚本：网瘾少年手牌悬浮 0.6s 后 `HandTermLayer` 出现 1 个面板，标题为卡名「充电宝·嘶鸣回响」、正文为完整描述；`in_game`、`card_view`、`new_roles` 及全量 24/24 通过。
+
+## 决策 #237 — 2026-11-27
+
+- **决策内容：**
+  - 手牌悬浮提示改为**只显示特殊名词说明**（去掉上一版新增的「卡名 + 完整描述」面板）；
+  - `term_glossary` 与 `description_bold_terms` 各补 35 项术语（网瘾 / 一念 / 新增战斗状态，如包浆、电子包浆、红温、班味、破防、麻痹、混乱、嘲讽、沉默、闪避、反击、不屈、功德、硬撑、刀盾、反噬、养龙虾、省电模式、假嘟、尊嘟、息壤种、电子榨菜、梵音、增伤、吸血、焚心、泣血屏障、黄泉讼 等），说明取自状态词条表；
+  - 卡组编辑界面同样能显示这些术语（术语表扩充后生效）；
+  - 卡组编辑分区标题改为「选择流派」「流派卡牌一览」。
+- **理由：**用户指出应展示卡牌里的特殊名词而非重复描述，且卡组界面也要展示、名词需加粗、标题错字未改。
+- **影响：**`scripts/in_game.gd`、`data/deck_editor_settings.tres`、`data/card_settings.tres`、`scripts/deck_editor_settings.gd`、`05_ui_hud/index.md`。
+- **验证：**临时脚本：局内网瘾卡悬浮出现 1–2 个术语面板（破防 / 包浆 / 红温）；卡组编辑悬浮出现 1–2 个术语面板；标题输出「选择流派 / 流派卡牌一览」；`deck_editor`、`in_game`、`card_view` 及全量 24/24 通过。
+
+## 决策 #238 — 2026-11-27
+
+- **决策内容：**主菜单与 ESC 菜单在「设置」上方新增「图鉴」按钮，接入 `_open_codex()`：存在 `res://scenes/Codex.tscn` 时切场景，否则提示「图鉴尚未开放」。图鉴界面内容按用户要求**暂不实现**。
+- **理由：**用户要求两个菜单都加图鉴按钮并排在设置上方；同时确认图鉴内容先不做。
+- **影响：**`scripts/main_menu.gd`、`scripts/esc_menu.gd`、`tests/main_menu_smoke.gd`、`tests/esc_menu_smoke.gd`、`05_ui_hud/index.md`。
+- **验证：**临时脚本：主菜单按钮顺序 `StartButton/CodexButton/SettingsButton/QuitButton`，ESC 为 `ResumeButton/CodexButton/SettingsButton/MainMenuButton/QuitGameButton`；`main_menu`、`esc_menu` 及全量 24/24 通过。
+
+## 决策 #239 — 2026-11-30
+
+- **决策内容：**接入界面音乐并建立音频统一入口：
+  - 两首音乐放入 `assets/audio/music/`：`shanjing_ui.mp3`（主菜单 / 山经地图 / 山经选人）、`haijing_ui.mp3`（海经地图 / 海经选人）；
+  - 新增 autoload **`AudioManager`**：`play_music(id)` / `stop_music()` / `track_for_map(map_id)`，0.8s 淡入淡出、循环播放、同曲去重；
+  - 总线 `Music` / `SFX` 自动创建，音量取自 `save/settings.cfg` 的 `audio.music`（与设置界面联动）；
+  - 接入点：`main_menu.gd`（主菜单）、`map_screen.gd`（`_set_map_content` 切图即换曲）、`role_select.gd`（按 `RunSession.selected_map_id` 选区）。
+- **理由：**用户把界面音乐放入 `待加入/` 并要求接入游戏。
+- **影响：**`assets/audio/music/*.mp3`、`scripts/audio_manager.gd`（新增）、`project.godot`（autoload）、`scripts/{main_menu,map_screen,role_select}.gd`、`11_assets.md`。
+- **验证：**临时脚本：`Music`/`SFX` 总线索引 1/2；主菜单、山经地图、山经选人 = `shanjing_ui` 且在播放；`track_for_map("sea")=haijing_ui`，海经选人 = `haijing_ui`；`main_menu`、`map_screen`、`map_switch`、`role_select`、`in_game` 及全量 24/24 通过。
+
+
+## 决策 #240 — 2026-12-01
+
+- **决策内容：**接入 16 首环境音乐随机队列 + Boss 音乐切换：
+  - `待加入/Ambient/` 的 16 首 `.ogg` 复制进 `assets/audio/music/ambient/`，保留下载序号并改成 ASCII 安全名（`01_wind_from_the_east.ogg` … `16_jade_river.ogg`），已 `--import`；
+  - `AudioManager` 新增 `play_ambient_queue()` / `stop_ambient_queue()` / `play_boss_music()` / `stop_boss_music()` / `advance_ambient_queue()` 与只读查询 `is_ambient_playing()`、`current_ambient_track()`、`is_boss_playing()`、`is_boss_available()`；
+  - 队列规则：16 首每轮洗牌、一轮内不重复，洗牌后第一首跳过刚播完的那首；单曲 `loop = false`，靠 `finished` 无缝接下一首；autoload 持有 + `PROCESS_MODE_ALWAYS`，**场景切换继续播当前曲**，`play_ambient_queue()` 在已在播时不重头开始；
+  - Boss 判定：`enemies/*.tres` 的 `tier == 2`（`EnemyCombatDefinition.Tier.BOSS`）。进入 Boss 战淡出队列切 Boss 曲，离开 Boss 停 Boss 曲并重新洗牌恢复队列；
+  - **Boss 音乐缺失降级**：`BOSS_TRACK = res://assets/audio/music/boss_battle.ogg` 不存在时只 `push_warning` + 代码 TODO，并让环境队列继续播放（不静音）；
+  - 界面曲与局内音乐**互斥**：`play_music()` 会淡出局内音乐，`play_ambient_queue()` 会淡出界面曲，避免两首叠放；主菜单 / 地图 / 选人仍用 `shanjing_ui` / `haijing_ui`。
+- **理由：**用户要求普通 / 精英战斗与奇遇共用一套 16 首随机环境音乐，Boss 战单独切曲，且队列要跨场景连续。
+- **影响：**`assets/audio/music/ambient/*.ogg`（新增 16 首 + `.import`）、`scripts/audio_manager.gd`、`scripts/in_game.gd`（`_refresh_battle_music` / `_has_boss_enemy` / `finish_battle`）、`scripts/event_popup.gd`、`11_assets.md`。
+- **验证：**临时脚本 `tests/_tmp_ambient_queue_check.gd`：16 首全部可加载且路径唯一；一轮 16 首不重复、洗牌后不与上一首重复；`finished` 触发后自动切下一首且继续出声；已在播时 `play_ambient_queue()` 不换曲；敌人池 7 个 `tier == 2` 被识别为 Boss、普通战斗 `_has_boss_enemy()` 为 false 且队列保持播放；Boss 素材缺失时降级为队列继续播；环境音乐走 `Music` 总线且总线音量跟随 `audio.music`。随后全量 24/24 通过。
+
+
+## 决策 #241 — 2026-12-05
+
+- **决策内容：**山经第 0 关（青丘密林）作为**新手教程关**，提示挂在现有 HUD 上而不是新建教学场景：
+  - 新增 `TutorialSettings`（`data/tutorial_settings.tres`）= 通用提示 + 各角色分组（`TutorialRoleSteps`：`role_id` + **教程专用卡组** + 专属提示）+ 有序抽牌阶段 + 复活次数 + 死亡文案 + 角色选择横幅；
+  - 新增 `TutorialStep`（`step_id` / `text` / `anchor` / `advance_mode` / `condition`）、`TutorialOverlay`（整屏压暗 + 锚点挖洞描边 + 气泡 + 「下一步」）、`TutorialPopup`（死亡嘲讽）；
+  - 锚点复用现有控件：`pollution`=_badge、`piles`=`HUD/CardPiles`、`hand`=`HUD/HandArea`、`energy`/`ultimate`/`end_turn`=对应按钮、`enemy`=`Battlefield/Enemies`；
+  - 推进方式**混合**：说明性提示手动「下一步」，动作类提示等玩家真的做出动作（`EXTRACT` / `CARD_PLAYED` / `ULTIMATE`）；被动类提示无可观测触发点，统一走手动；
+  - 教程内**前 3 次死亡**清空污染并复活（弹一句嘲讽，文案取自 `新手教程.docx`），**第 4 次**正式败北：`Battle.defeat_interceptor` 拦截 `_check_combat_end()`，`Battle.revive_player()` 只清玩家侧状态、不动敌人；
+  - **仅首次**：`SaveManager.is_tutorial_seen()` / `mark_tutorial_seen()`（`save/settings.cfg` 的 `[progress] tutorial_seen`），看完/放弃/最后一次死亡时写入；
+  - 教程模式由 `GameSession.tutorial_mode` 表达，`deck_for_role()` 优先返回教程卡组、`is_deck_ready()` 直接放行（否则云岚/无极因默认卡组为空永远开不了打）。
+- **理由：**项目所有者要求把第 0 关做成新手教程、在原 UI 上给每个角色不同的提示（附 `新手教程.docx`），并明确「教程文案由我拟稿」「只首次可见」「手动/条件混合推进」。
+- **影响：**`scripts/{tutorial_settings,tutorial_step,tutorial_role_steps,tutorial_overlay,tutorial_popup,in_game,battle,game_session,save_manager,role_select}.gd`；`data/tutorial_settings.tres`、`data/decks/tutorial/*.tres`（4 套）；`tests/{tutorial_smoke,tutorial_flow_smoke}.gd`（新增）、`tests/encounter_integration_smoke.gd`（显式关掉教程再测普通流程）；`05_ui_hud/index.md`、`12_levels.md`。
+- **验证：**`tutorial_smoke`（数据完整性 / 四角色固定牌序一致 / 教程门槛 / 复活 3 次后第 4 次败北 / 仅首次标记）；`tutorial_flow_smoke`（真开 InGame：提示层出现、逐条推进到底、首手即卡组前 N 张、教程内死亡复活并弹窗）；全量 26/26 通过。
+
+## 决策 #242 — 2026-12-05
+
+- **决策内容：**ESC 菜单面板改成**按按钮数自适应高度**：`_panel` 由 `TextureRect`（`STRETCH_SCALE`）改为 `NinePatchRect`（`patch_margin = panel_patch_margin`），`panel_size` 语义改为**最小**尺寸，实际高度 = `clamp(按钮列高 + 2×panel_content_padding, panel_size.y, 视口高 × panel_max_height_ratio)`；`open()` 时重算。
+- **理由：**加了「图鉴」「设置」后共 5 个按钮，需要 `5×110 + 4×28 = 662`，而面板固定 560，**按钮落到面板外**（项目所有者报告）。九宫格放大不会拉变形，也不需要重绘贴图。
+- **影响：**`scripts/esc_menu_settings.gd`（新增 `panel_patch_margin` / `panel_content_padding` / `panel_max_height_ratio`）、`scripts/esc_menu.gd`（`_relayout_panel()` / `button_column_height()`）、`tests/esc_menu_smoke.gd`（改为断言「面板 ≥ 按钮列 + 留白」「按钮列整列落在面板内」）、`05_ui_hud/esc_menu.md`。
+- **验证：**`esc_menu` 冒烟通过；5 按钮时面板 720×800，按钮列完全在面板内。
+
+## 决策 #243 — 2026-12-05
+
+- **决策内容：**教程关**前几阶段去掉随机性、固定牌序**：
+  - `CardPile.take_next()` + `CardPiles.draw_in_order`：开启后抽牌堆**按顺序**取最前一张，牌序 = 卡组 `entries` 顺序；弃牌堆搬回时按原顺序接尾，**全程不重洗**；
+  - `Battle.force_ordered_draw` 在 `start()` 之前设置并带进牌堆；正式战斗恒为 `false`（规则 3 的随机抽牌一字不改）；
+  - 范围可配：`TutorialSettings.ordered_draw_stages = [1,2,3]`（两普通 + 精英），阶段 4 是奇遇（无战斗），**阶段 5 首领恢复随机**；这些阶段同时 `seed(random_seed)`，把抛硬币、随机打击目标、随机清负面一并钉死。
+- **理由：**项目所有者在既定计划上追加要求「新手教程前几阶段去掉随机性，直接固定牌序」。敌人意图本来就是固定循环（`enemy_behavior` 按 `intent_names` 取模），真正的牌序随机只有 `take_random()`。
+- **影响：**`scripts/{card_pile,card_piles,battle,in_game,game_session}.gd`；`data/decks/tutorial/*.tres`（每张 `count = 1`，顺序即牌序）；`09_cards.md`、`12_levels.md`。
+- **验证：**`tutorial_smoke` 断言四角色两次开局的**手牌序列完全一致**且逐张等于卡组顺序；`tutorial_flow_smoke` 断言实开场景里 `force_ordered_draw` 为真、手牌 = 教程卡组前 N 张；全量 26/26 通过。
+
+## 决策 #244 — 2026-12-06
+
+- **决策内容：**「教程已看过」标记与磁盘解耦，并给玩家自助重看入口：
+  - `SaveManager` 新增内存覆盖 `_tutorial_seen_override` + `set_tutorial_seen(Variant)`：覆盖生效期间 `is_tutorial_seen()` / `mark_tutorial_seen()` **只改内存、不写 `settings.cfg`**；
+  - 新增 `reset_tutorial_seen()`：玩家侧唯一的重置入口，把存档里的 `[progress] tutorial_seen` 置 `false`；
+  - 设置浮层新增第三页「其他」（导航 `Nav_misc`），页内「重新观看新手教程」按钮（`ResetTutorialButton`）调用它并就地提示；
+  - 三个冒烟测试（`tutorial` / `tutorial_flow` / `encounter_integration`）改用内存覆盖，不再 `set_setting()` 写真实存档；`tutorial` 新增断言「用覆盖读写时 `[progress]` 段不变」；
+  - `InGame` 的提示启动条件由「阶段号 == 1」改为「本局第一场战斗」（`_tutorial_hints_started`），并在判定处打印 `[教程] …` 日志说明本次为何播 / 为何不播。
+- **理由：**项目所有者报告「新手教程哪去了？」。排查发现真实存档 `settings.cfg` 里 `[progress] tutorial_seen=true`（mtime 正是收尾跑测试的时刻），即**测试写脏了玩家进度**，第 0 关因此按普通关卡运行；同时玩家也没有任何自助手段把教程调回来。原有实现把「看过」当纯进度、只允许手改文件，属于设计缺口。
+- **影响：**`scripts/save_manager.gd`、`scripts/settings_overlay.gd`、`scripts/in_game.gd`、`tests/{tutorial_smoke,tutorial_flow_smoke,encounter_integration_smoke}.gd`、`05_ui_hud/index.md`、`12_levels.md`。
+- **验证：**三项相关冒烟单独通过；全量 26/26 通过，且跑全量前后 `user://save/settings.cfg` 的 SHA256 **完全一致**（测试不再改动玩家存档）；实机存档已把 `tutorial_seen` 清回未看过。
+
+## 决策 #245 — 2026-12-06
+
+- **决策内容：**新手教程提示的**可读性、定位与编排**整体重做，并调整设置导航：
+  - **可读性**：气泡改 `PanelContainer → MarginContainer(28) → VBox`，标题行（`角色 · 机制` / `小关 · 主题`，26px 金色）+ 步骤计数（`3 / 12`）+ 正文 **30px、近白 `Color(1,0.98,0.94)`、6px 深色描边**；底色 `Color(0.06,0.05,0.05,0.98)`、金边 3px；压暗层 0.55 → **0.62**、高亮线 4 → **5px**。死亡嘲讽弹窗同步到 38px + 描边。
+  - **不许出屏**：宽度 `clamp(可用宽 × 0.62, 640, 1180)`；先给正文 `custom_minimum_size.x` 定死换行宽度、再 `reset_size()` 量高度；位置「洞下方 → 上方 → 居中」后**双轴 clamp** 到 `[24, 视口 − 尺寸 − 24]`；`show_step()` 之后 `call_deferred("_refit_bubble")` 在下一帧补量（容器布局异步，这是「文字撑出屏幕」的根因）。
+  - **按小关分发**：`TutorialStep` 新增 `title` 与 `stage`（`0` = 本局首战，`1–5` = 只在对应小关）。第 1 小关播关卡总览/敌人意图/污染值/死了会复活 + 该角色 7 条专属教学；第 3 小关播精英（含「污染跨小关保留」）；第 4 小关在奇遇弹窗**之前**播二选一说明；第 5 小关播首领。`InGame` 新增 `_play_tutorial_stage()` / `_tutorial_cancel_stage()` / `_tutorial_shown_stages`，战斗结束时收起未播完的队列；`_show_event_stage()` 拆出 `_open_event_popup()`，通过 `_tutorial_after` 实现「先播说明再弹窗」。
+  - **角色介绍具体化**：四角色各 7 条、带标题，写清操作与数值（云岚：4 抽 3 打/炁的四种提取手势/注入加成/每 10 点伤害 +1 炁/煞炁五劫每 5 点炁追加 5 伤害；无极：补至 8 张/阴阳各上限 5/每 10 伤害阴阳各 +1/八卦解封；一念：每 10 点 +5%、25/50/75/100 档、50% 全卡组进化；网瘾：抽 5 无张数上限/电量 100·60·+20/本回合电量 30·+20/三连 0·20·40 → 3·6·12/低于 20 伤害减半/无秘技）。数字均与 `battle.gd`、`data/roles/*.tres` 核对过。
+  - **设置导航**：`misc` 页由「其他」改名**「游戏设置」**并移到导航**第一位**（游戏设置 → 音效设置 → 画面设置）；默认激活项仍是「音效设置」，不改变打开习惯。
+- **理由：**项目所有者反馈：教程文字太淡看不清、部分文字跑到屏幕外、角色专属介绍不够明确、关卡介绍应当到对应关卡再弹，并要求把「其他」改为「游戏设置」放最上面。
+- **影响：**`scripts/{tutorial_step,tutorial_settings,tutorial_overlay,tutorial_popup,in_game,settings_overlay}.gd`；`data/tutorial_settings.tres`（重新生成，通用 7 条 + 四角色各 7 条）；`tests/{tutorial_smoke,tutorial_flow_smoke}.gd`；`05_ui_hud/index.md`、`12_levels.md`。
+- **验证：**`tutorial` 断言标题/stage 字段、阶段 1/3/4/5 各有且仅有该段提示、导航首项为「游戏设置」；`tutorial_flow` 断言气泡矩形完全落在 1920×1080 内、首条标题为「关卡 · 五个小关」、第 3 小关能再弹「小关 · 精英」。全量套件 25/26 通过（`in_game` 触发既有偶发断言「炁图标缩小尺寸」，单独重跑通过），`settings.cfg` 跑套件前后 SHA256 不变。
+
+## 决策 #246 — 2026-12-06
+
+- **决策内容：**设置浮层**默认打开「游戏设置」页**（覆盖 #245「默认仍停在音效设置」的口径）：
+  - `SettingsOverlay._active_section` 初值 `"audio"` → **`"misc"`**；
+  - `_build()` 结尾由 `_refresh_nav_styles()` 改为 **`_on_nav_pressed(_active_section)`**：同一个入口同时设选中态、刷高亮、按 key 切各页 `visible`，避免「高亮游戏设置、右侧却显示音效页」的错位；
+  - 删除建页时 `video_box.visible = false` / `misc_box.visible = false` 的写死，页面初始可见性交给上述统一入口。
+- **理由：**项目所有者要求把默认项改为「游戏设置」（导航第一项）。
+- **影响：**`scripts/settings_overlay.gd`、`tests/tutorial_smoke.gd`（新增默认页断言）、`05_ui_hud/index.md`（导航三项 + 默认页说明）。
+- **验证：**`tutorial` 断言 `_active_section == "misc"`、`ContentBox_misc` 可见而音效/画面页不可见、导航首位仍是「游戏设置」；`tutorial` 与 `tutorial_flow` 单独通过；全量套件与存档 SHA256 对比见同批回归记录。
+
+## 决策 #247 — 2026-12-06
+
+- **决策内容：**新手教程文案**按代码事实纠正 6 处**，并把提示改成「用框标到具体部件」：
+  - **纠错**（原文 → 事实）：
+    1. 云岚「秘技进度每 10 点伤害或 10 点炁涨 1 格」→ **云岚没有秘技进度**：`can_use_ultimate()` 只要求出牌阶段 + 常规炁 > 0 + 冷却；`activate_ultimate()` 把当前常规炁**再复制一份成临时炁**（`ultimate_temporary_energy_multiplier = 1`、冷却 0）。
+    2. 云岚「第 4 张起污染上限 −5%」→ **每多打一张立刻受伤害**：`_consume_energy_depletion()` 扣完本回合张数后再出牌，走 `_apply_energy_depletion_overplay_damage()`，伤害 = 污染上限 × 5%（上限 100 时 5 点）。
+    3. 一念「先打输出把觉醒攒起来」→ **觉醒来自受到的伤害**：神路线按护盾吸收量、魔路线按实际掉血量累加，每 10 点 +5%（`battle.gd:2884-2889`、`3702-3712`）。
+    4. 一念「秘技一回合一次」→ **冷却 3 回合**（`ultimate_cooldown_rounds = 3`），两个秘技「罗刹焚世劫」「九世轮回身」。
+    5. 通用「出牌与受伤都会让污染上涨」→ **出牌本身不涨污染**，只有受到伤害（敌方攻击 / 中毒 / 灼烧 / 缠绞 / 超次数反噬）才涨。
+    6. 网瘾「叠满 5 层强化下一张主动牌」→ 给敌人**成功施加负面**才 +1 层（每技能最多 2 层），满 5 层后**下一次主动技能**给主目标 +1 层「电子包浆」并**返还 10 电量**。
+  - **锚点细粒度化**：`TutorialStep.anchor` 支持 `a|b` 多锚点；新增 `pollution_value` / `progress` / `draw_pile` / `discard_pile` / `exhaust_pile` / `hand_card` / `secondary_energy` / `extracted` / `enemy_intent`（映射见 05_ui_hud 的锚点表）。
+  - **多框高亮**：`TutorialOverlay.show_step()` 收 `Array[Rect2]`，压暗按并集挖洞、逐框描金边；新增 `highlight_rects()` / `highlight_union()`。
+  - **步骤细分**：云岚 11 条、其余三角色各 10 条，每条只讲一个部件（牌堆/手牌/意图/污染数字/炁/浮炁/注入/进度/被动/秘技），配合「等动作」推进。
+- **理由：**项目所有者反馈「教程还是不够详细、具体部分要用框让玩家看见、部分文案描述有误」，要求核对文案。
+- **影响：**`scripts/{tutorial_overlay,in_game}.gd`、`data/tutorial_settings.tres`（重新生成，60 个 sub-resource）、`tests/{tutorial_smoke,tutorial_flow_smoke}.gd`、`05_ui_hud/index.md`。
+- **验证：**`tutorial` 断言锚点白名单（含 `|` 分段）、每角色步骤 ≥ 9；`tutorial_flow` 断言首条框住敌群、框中不出屏、逐条推进时**除「浮出来的炁」外每条都必须有框**；全量 26/26 通过，`settings.cfg` 前后 SHA256 不变。
+
+## 决策 #248 — 2026-12-06
+
+- **决策内容：**修正教程里三处与实现不符的交互，并把「打牌」拆成两步：
+  - **手牌框按视觉矩形算**：新增 `in_game.gd::_control_screen_rect()`（取 canvas 变换的两个角再归一），所有锚点与「浮着的炁」包围框都改用它。手牌卡 `scale = 0.8`（视觉 176×256、节点仍 220×320），原来用 `global_position + size` 会让框大一圈。
+  - **手势文案纠正**：能量圆是**左键提取 1 点 / 右键放回 1 点 / 双击全部提取或全部放回 / 按住连续**（`_energy_gesture_extracting = mouse_button == MOUSE_BUTTON_LEFT`）；**无极的阴、阳是两个独立圆**，点哪个提哪个，不存在「右键切阴阳」；「一键三连」是**右键点那张牌**切档（且有提取中的炁时右键优先放回）。
+  - **瞄准拆两步**：`TutorialStep.Condition` 末尾追加 `AIMED`（旧值 0–4 不变），`begin_aim()` 成功后标记；四角色的出牌教学统一拆成「点一张手牌（等 `AIMED`）」+「点敌人释放（等 `CARD_PLAYED`）」，并写明右键/再点手牌可取消、无目标卡举起后再点一次空地即释放。
+- **理由：**项目所有者反馈「手牌框不准确」「文案写右键提取 5 点、实际右键是放回」「打出手牌没教怎么瞄准，应拆成点卡牌 + 点敌人两步」。
+- **影响：**`scripts/{tutorial_step,in_game}.gd`、`data/tutorial_settings.tres`（重生成：云岚/无极/网瘾各 12 条、一念 11 条）、`tests/{tutorial_smoke,tutorial_flow_smoke}.gd`、`05_ui_hud/index.md`（锚点按视觉矩形 + 手势约定）。
+- **验证：**`tutorial` 断言 `Condition` 旧值与 `AIMED == 5`、四角色都含 AIMED / CARD_PLAYED 两步；`tutorial_flow` 断言手牌框尺寸 ≈ `hand_slot_size`（176×256，误差 ≤ 2px）——直接锁死缩放漏算；全量 26/26 通过，`settings.cfg` 前后 SHA256 不变。
+
+## 决策 #249 — 2026-12-06
+
+- **决策内容：**用**真渲染截图**复查教程提示，修掉三处只有画出来才看得见的问题：
+  1. **分组容器被当成整屏**：`Battlefield/Enemies`、`HUD/CardPiles`、`HUD/HandArea` 都是铺满全屏的层级容器，直接框它们等于框住整个屏幕——第一张截图里连压暗都"消失"了（洞=全屏、四条压暗矩形全为 0）。改为 `_group_content_rect()`：取**可见子节点的并集**；`enemy` / `piles` 用它。
+  2. **手牌框圈进无关控件**：`HandArea` 里还挂着能量圆、秘技、回合结束，并集会把这些全框进来。新增 `_hand_cards_rect()`：只取名字以 `HandCard` / `Slot` 开头的子节点，`hand` 锚点改用它（实测正好框住 4 张牌）。
+  3. **等动作步骤的文案自相矛盾**：条件没达成时提示「完成这个动作后自动继续」，达成后又同时出现「下一步」按钮。改为达成时把提示改写成「已经做到了，点「下一步」继续。」（`TutorialOverlay.CONDITION_DONE_HINT`）。
+- **理由：**项目所有者要求「继续完成所有任务」。代码层测试全绿并不能证明"看得见"，因此用 `root.get_texture().get_image().save_png()` 在真窗口里逐条截图人工核对。
+- **影响：**`scripts/{in_game,tutorial_overlay}.gd`、`tests/tutorial_flow_smoke.gd`（新增两条回归断言）、`05_ui_hud/index.md`。
+- **验证：**截图核对 7 条代表性提示（总览/意图/污染/手牌/牌堆/炁/吸附释放）：压暗正常、金框贴合目标、气泡不出屏；`tutorial_flow` 新增断言「手牌行的框不得超过视口 75%×45%」（防止再退化成整屏）与原有「单卡框 = 176×256」；全量 26/26 通过，`settings.cfg` 前后 SHA256 不变。
+- **备注：**截图脚本是一次性的（`_tmp_shot.gd`），核对完即删，不入库。

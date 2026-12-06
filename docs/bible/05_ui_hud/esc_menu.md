@@ -9,7 +9,7 @@
 | 元素 | 节点 | 说明 |
 |---|---|---|
 | 压暗层 | `Dim` | 铺满整屏的 `ColorRect`，颜色（含透明度）来自 `dim_color`；`MOUSE_FILTER_STOP`，**挡住下面的界面、不让点击穿透** |
-| 菜单面板 | `Panel` | **一张贴图**，按屏幕居中，显示尺寸 = `panel_size`（**不占满整屏**）；贴图画布尺寸必须与它一致 |
+| 菜单面板 | `Panel` | **`NinePatchRect`**（决策 #242）：`panel_size` 是**最小**尺寸，按钮列更高时按内容向下长高，最高不超过屏幕高度的 `panel_max_height_ratio`；九宫格边距 `panel_patch_margin` 保证放大时边框不变形，**不需要重绘贴图** |
 | 按钮列 | `Panel/Center/ButtonList` | 面板内居中的 `VBoxContainer`，间距 = `button_separation` |
 | 菜单按钮 | 各 `button_id`（`ResumeButton` / `MainMenuButton` / `QuitGameButton`） | 与主界面同一套 `MenuButtonDefinition`；**贴图与外观参数沿用主界面的 `menu_button_*`**（同一组 PNG、同一尺寸/字号/颜色/间距） |
 

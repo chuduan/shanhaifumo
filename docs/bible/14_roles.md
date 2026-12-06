@@ -132,3 +132,17 @@
 - **卡牌文案**：`description_yang`=神、`description_yin`=魔、`description_short`=基础/神/魔三行简版；局内按路线取单形态。
 - **奥义**：九世轮回身（9 回合防御累积）、罗刹焚世劫（释放瞬间生命快照计算）。
 - **路线标记**：局内显示「神化 / 魔化」状态，仅用于标明本局路线，无数值效果。
+
+## 角色简介三段文本（决策 #235）
+
+选人界面右侧面板按四段显示，字段都在 `data/roles/<role_id>.tres`：
+
+| 字段 | 内容 | 示例（无极） |
+|---|---|---|
+| `intro_text` | 定位｜称号 | `符道师｜符宗天骄` |
+| `tagline_text` | 一句诗 | `“八卦分阴阳，五行定符章”` |
+| `description_text` | 简介段落（自动换行） | 符宗天骄的来历与修行 |
+| `ability_text` | 能力说明 | `阴阳道法：…` |
+
+布局偏移与字号在 `data/role_select_settings.tres`：`intro_offset`(44,150)、`tagline_offset`(44,196)、`description_offset`(44,236)、`ability_offset`(44,392)。
+

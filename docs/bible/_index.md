@@ -102,6 +102,8 @@
 | 添加或修改音效、音乐及总线 | [`06_audio.md`](06_audio.md) | 音频调用统一遵循 AudioManager 约定与事件命名。 |
 | 新增、移动或整理项目文件 | [`07_file_layout.md`](07_file_layout.md) | 按目录职责放置文件，保持工程结构一致。 |
 | 修改节点、变量或信号命名 | [`08_naming.md`](08_naming.md) | 按统一命名约定命名，不要自造格式。 |
+| 改新手教程的提示文案 / 锚点 / 固定牌序范围 | [`12_levels.md`](12_levels.md) 的「关卡 0 = 新手教程关」与 [`05_ui_hud/index.md`](05_ui_hud/index.md) 的「新手教程提示」 | 文案、锚点、牌序阶段全在 `data/tutorial_settings.tres`；教程卡组在 `data/decks/tutorial/<role_id>.tres`（每张 `count = 1`，**entries 顺序即牌序**）。改动后跑 `tutorial` 与 `tutorial_flow` 两个冒烟。 |
+| 改 ESC 菜单面板尺寸 / 按钮列表 | [`05_ui_hud/esc_menu.md`](05_ui_hud/esc_menu.md) 与 `data/esc_menu_settings.tres` | 面板是 `NinePatchRect`，`panel_size` 是**最小**尺寸、按按钮数自动长高；增删按钮只改 `buttons` 数组，别再把高度写死。 |
 | 记录或核对已作出的设计决定 | [`99_decisions.md`](99_decisions.md) | 已确认的决策只追加记录，不覆盖旧条目。 |
 | **在分支上做改动，决策记到哪** | [`98_branch_decisions.md`](98_branch_decisions.md) 与 [`../prompt/update_bible.md`](../prompt/update_bible.md) | **先看分支、再看仓库根有没有 `.main_operator`**：不在 `main` 或没有该标识 → 只写 98、不碰 99；在 `main` 且有标识 → 写 99，并在 98 有未合并条目时先问是否清空。格式与 99 完全一致。 |
 | 判断功能优先级或 MVP 范围 | [`03_rules.md`](03_rules.md) | 优先级按 P0–P3 记录在 03_rules.md；MVP 清单归 `docs/MVP_Scope.md`（待建）。 |

@@ -262,3 +262,12 @@ Godot 可能为脚本生成 `.uid` 文件，并会为每张贴图生成 `.png.im
 - 删除或移动脚本/资源前，先搜索 `.tscn`、`.tres`、代码与配置中的引用，并保留必要 UID/资源映射。
 - Bible 文件新增、改名或职责变化后，必须同步更新 [`_index.md`](_index.md) 的文件索引和速查表。
 - **文本文件一律 LF**：仓库根 `.gitattributes` 固定 `* text=auto eol=lf`，图片 / 音频 / 字体等二进制资源标为 `binary`、不做行尾转换（决策 #142）；**不要依赖个人的 `core.autocrlf` 设置**——新文件按 LF 保存，若行尾又变回 CRLF，先确认 `.gitattributes` 是否生效，不要靠改本机 Git 配置绕过。
+
+## 存档目录（决策 #230）
+
+- 运行期持久化统一放 **`user://save/`**（首次启动自动创建）。
+- 设置文件：`user://save/settings.cfg`，分区 `audio`（master/music/sfx）与 `video`（window_mode/resolution/fps_cap/vsync/fps_position）。
+- 旧版分散在 `user://` 根下的 `audio_settings.cfg`、`video_settings.cfg` 会在启动时自动合并进 `settings.cfg` 并删除。
+- 统一入口：autoload **`SaveManager`**（`scripts/save_manager.gd`），提供 `save_dir()`、`settings_path()`、`load_settings()`、`save_settings()`、`get_setting()`、`set_setting()`。
+- 开发机实际路径：`%APPDATA%\Godot\app_userdata\山海伏魔录\save\`。
+
