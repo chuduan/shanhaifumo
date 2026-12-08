@@ -1953,3 +1953,28 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`scripts/{in_game,tutorial_overlay}.gd`、`tests/tutorial_flow_smoke.gd`（新增两条回归断言）、`05_ui_hud/index.md`。
 - **验证：**截图核对 7 条代表性提示（总览/意图/污染/手牌/牌堆/炁/吸附释放）：压暗正常、金框贴合目标、气泡不出屏；`tutorial_flow` 新增断言「手牌行的框不得超过视口 75%×45%」（防止再退化成整屏）与原有「单卡框 = 176×256」；全量 26/26 通过，`settings.cfg` 前后 SHA256 不变。
 - **备注：**截图脚本是一次性的（`_tmp_shot.gd`），核对完即删，不入库。
+## 决策 #250 — 2026-12-08
+
+- **决策内容：**把 `待加入/图集` 的正式美术接入工程，并顺带定下三条资源规则：
+  1. **场景命名改成「每关一张通用图 + 阶段 / 变体覆盖」**：`levels/level{关}_background.png` 与 `battle/battle_ground_{关}.png` 是通用图；领主专属再放 `{关}_{阶段}_{变体键}` 变体（九尾狐 `three_tail` / `six_tail` / `nine_tail`、蜚 `field1` / `field2` / `field3`、马腹 `human` / `tiger`、诸怀 `4_5`）。原先「7 关 × 5 阶段 = 70 张逐阶段占位图」全部删除，取图顺序为「关_阶段_变体 → 关_变体 → 关_阶段 → 关」。
+  2. **新增 `EnemyBehavior.art_variant_key()`**（默认空串），与 `ZhulongBehavior.environment_key()` 是同一套「行为驱动视觉」写法：`get_texture()` 按「显式 `texture_path` → `<变体键>.png` → `texture.png`」解析并缓存。九尾狐按阶段返回 `three_tail/six_tail/nine_tail`，马腹按 `_form` 返回 `human/tiger`，蜚的场地键由 Battle 在换场 / 场地消散时通过 `set_visual_field()` 同步（只影响取图，不动 `fei_field` 结算）。
+  3. **领主立绘抠图**：10 张 1536×1536 RGB 立绘用本地算法（边缘洪水填充 + 内部残留清理 + 主体收缩 1px + 反解偏色）转 RGBA、缩到 512 长边，放进 `assets/textures/enemies/<敌人名>/`。
+- **理由：**项目所有者要求「把 `待加入/图集` 里的图片接入对应位置，需要调整的部分询问我」。逐项确认结果为：`111.png` 先不接入；立绘要抠背景转透明；多形态做成动态切换；网瘾少年按「全身终稿 → 局内形象、头像终稿 → 剪影、电量图标 → 能量图标」对应，海报保留占位、13 张过程图不接入；入库保持原样 PNG（不转 WebP）。
+- **影响：**`scripts/{enemy_behavior,in_game,battle}.gd`、`enemies/{jiuweihu,mafu,fei}.gd`、`data/in_game_settings.tres`（默认背景 / 地面改指新文件）、`data/roles/wangyinshaonian.tres`（新增 `energy_texture`）、`assets/textures/{levels,battle,enemies,roles}`、`tests/in_game_smoke.gd`、新增 `tests/enemy_art_smoke.gd`；文档改 `07_file_layout.md`、`11_assets.md`、`12_levels.md`、`17_enemy_art_progress.md`。
+- **验证：**`enemy_art` 断言三种变体键随阶段 / 形态 / 场地变化、七位领主立绘路径存在且能取到、六关阶段 5 的变体图按候选顺序命中；全量 27/27 通过。**接入过程中被测试抓到两个真问题**：删假图的正则误删了刚复制的诸怀专属图（`level4_5_background.png` 恰好是「两段编号」），以及 `in_game_settings.tres` 仍引用被删的 `level0_1_background.png` / `battle_ground_0_1.png` 导致整个设置资源加载失败、8 个测试卡到超时——两者均已修复并复跑。
+
+## 决策 #251 — 2026-12-08
+
+- **决策内容：**场景贴图的测试判据从「画布像素尺寸等于显示区域」改为「**宽高比一致**（容差 2%）」，并把「7 关 × 5 阶段共 35 张逐文件断言」改为「每关一张通用图存在 + 宽高比正确」。
+- **理由：**正式美术的画布不是设计空间尺寸（背景 2848×1600 或 2048×1152，地面 3904×1056 / 3072×832 / 3040×832），但宽高比与显示区域一致，`TextureRect` 用 `STRETCH_SCALE` 拉伸不会变形。原断言把占位图的像素尺寸写死了，接真图必然变红。
+- **影响：**`tests/in_game_smoke.gd`（新增 `_aspect_matches()` 辅助函数）。
+- **验证：**`in_game` 通过；实测最偏的地面为 3040×832 对 1920×520，比例差 1.04%，2% 容差可容纳。
+## 决策 #252 — 2026-12-08
+
+- **决策内容：**主界面改用正式背景美术，并把入口收敛成一个按钮：
+  1. `assets/textures/mainmenu/menu_background.png` 换成用户提供的 **1672×941** 成品（路径与 uid 不变，按 `STRETCH_SCALE` 铺满 1920×1080；宽高比 1.7768 ≈ 16:9）；
+  2. 主界面**只保留「开始游戏」**（原「开始」改名），位置由新增的 `MenuSettings.button_area_rect`（默认 `Rect2(680, 873, 560, 90)`，设计空间坐标）决定——**只有一个按钮时铺满该区域**，这条带子正是背景图下方中央预留的横条；
+  3. 图鉴 / 设置 / 退出游戏**从主界面移除**，统一由 ESC 菜单提供；ESC 菜单新增「按当前场景隐藏」规则：`target_scene_path` 等于当前场景时该按钮隐藏（所以站在主界面按 Esc 不显示「返回主菜单」），面板高度只按**可见**按钮计算。
+- **理由：**项目所有者要求「将这张图作为 mainmenu 背景；主界面按钮改为只有一个『开始游戏』，位置在图下方中央预留区域；其余按钮只能在 esc 菜单打开」。执行前确认了三项：在主界面隐藏「返回主菜单」、按钮按测量值 560×90、直接覆盖原背景文件（不新建文件名）。
+- **影响：**`scripts/{main_menu,menu_settings,esc_menu}.gd`、`data/menu_settings.tres`、`assets/textures/mainmenu/menu_background.png`、`tests/{main_menu_smoke,esc_menu_smoke}.gd`；文档改 `05_ui_hud/main_menu.md`、`11_assets.md`、`13_outer_flow.md`。
+- **验证：**`main_menu` 断言只有 1 个按钮、文案「开始游戏」、`ButtonArea` 与配置矩形一致、按钮铺满该带、**没有** 图鉴/设置/退出游戏、背景宽度 ≥1600 且宽高比 ≈16:9；`esc_menu` 断言主界面场景下 `_should_show(MainMenuButton) == false`、可见按钮 4 个、面板高度按 4 个按钮重算；全量 **27/27 通过**。另实渲染两张 1280×720 截图（主界面 / 主界面按 Esc）确认按钮压在预留带内、ESC 里没有「返回主菜单」。
