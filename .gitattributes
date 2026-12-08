@@ -3,6 +3,11 @@
 # 导致每次 `git diff` 都像整文件重写、`git diff --check` 满屏 trailing whitespace。
 * text=auto eol=lf
 
+# 例外：Windows 批处理必须是 CRLF。cmd 对 LF-only 的 `goto` / 标签不可靠，
+# 而 `启动游戏.bat` 是要拷给别人双击运行的，不能靠"本机能跑"过关。
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
 # 二进制资源：不做行尾转换、不做 diff
 *.png binary
 *.jpg binary
