@@ -644,8 +644,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
 
-- `wangyinshaonian·通用`：造成伤害，2 点 | amount=2
-- `wangyinshaonian·通用`：降低敌人伤害，10，持续 2 回合 | amount=10 duration_turns=2
+- （无效果）
 
 ## 挖呀挖·息壤种（wa_ya_wa）
 
@@ -694,8 +693,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
 
-- `wangyinshaonian·通用`：造成伤害，2 点 | amount=2
-- `wangyinshaonian·通用`：对敌人施加状态，`paralysis` × 1 | amount=1
+- （无效果）
 
 ## 硬控·相柳缠身（xiangliu_bind）
 
@@ -896,6 +894,7 @@
 ### 编码口径（读自动区前先看）
 
 - **被动卡在自动区显示「（无效果）」**：道合五行、煞炁五劫、炁体源流、阴阳无极这四张的效果写在脚本里，不落 `CardEffectDefinition`；这是既有设计（白名单，见 [`09_cards.md`](09_cards.md) 的三接口一节），不是缺数据。
+- **`role_action_id` 卡在自动区显示「（无效果）」也是正常的**：效果写在 `Battle._apply_effects()` 的分支里，数值在 `.tres` 的 `role_action_values`。当前有这些：`sanjian`（一键三连）、`wangyin_xiangliu_bind`（相柳缠身）、`wangyin_exorcism_step`（却邪步）、`chanxin_*`（一念禅心）。**相柳缠身 / 却邪步**的数值口径见 [`03_rules.md`](03_rules.md) 的「网瘾少年：两张硬控卡与断网重连」（决策 #257）。
 - **`DAMAGE_SELF` 的正负**：正数扣污染、负数回复；`damage_source` 为「存血百分比」时**符号被强制为回复**，并在结算后**清空存血**（坤·阴「养息」就是这么实现的，自动区里显示成「对自己造成伤害」不要按字面理解）。
 - **`amount` 是「1 点能量也没注入」时的基础值**，`inject_bonus` 是每点额外注入的线性加成；`inject_threshold` 非 0 时按门槛分段加成。
 - **`STUN_BY_TIER`（艮·阴）的 `amount=0`** 是正常的：眩晕回合数按 `inject_bonus` 与目标阶级查表，不读 `amount`。

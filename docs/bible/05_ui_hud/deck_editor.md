@@ -18,13 +18,15 @@
 - **数量不对时「确定」变灰且点不动**：顶部 `SelectionCount` 同时显示「被动卡：N / 1　　非被动卡：N / 10」，任一数量不符就把 `ConfirmButton.disabled` 置真并套用 `confirm_disabled_modulate`；`DeckEditor.is_selection_complete()` 是这个判定的公开入口。
 - **不再自动补牌**：原先「非被动卡未满时用掌心雷补足」的规则已取消——只有玩家亲自选满要求的种数才能确认，`build_selected_deck()` 在数量不符时返回 null。
 - 确认后把卡组保存到运行期间的 `/root/RunSession`，并返回角色选择界面；之后仍由「开始战斗」按钮进入战斗。取消只返回、不保存本次编辑。再次打开时读取当前运行期卡组。
-- 编辑后的卡组只在当前运行期间有效；新选关或清关时清空。**默认卡组是空的**（决策 #95），所以没编辑过就没有卡组、也不能开打——打开编辑界面时一张都不会预选。
+- 编辑后的卡组只在当前运行期间有效；新选关或清关时清空。**云岚的默认卡组是已有十张 + 被动「煞炁五劫」**（决策 #255 修订 #95），打开编辑界面时会**预选这套默认卡组**，玩家在此基础上改；不编辑也能直接开打。无极没有默认卡组，仍需自己选一次。
 
 ## 节点与交互边界
 
 节点名：`DeckEditor`、`Panel`、`SelectionCount`、`CardViewport`、`CardContent`、`ScrollTrack`、`TrackTexture`、`ScrollThumb`、`ConfirmButton`、`CancelButton`；动态卡牌按钮为 `Card0…N`，选中标记为各卡按钮的 `SelectionMark`。
 
 卡牌展示复用 [`card.md`](card.md) 的 `CardView`；每张卡的名称与描述取自其 `CardDefinition`，外框取当前角色配置。编辑页面只负责选择、滚动与保存，不在 `CardView` 中实现卡组状态。
+
+**建卡顺序有个坑**（BUG-18）：`_create_card_button()` 是先把 `CardView` 挂到按钮上并调 `show_card()`，**最后**才把按钮挂进 `CardContent`——所以卡面的 `_ready()` 发生在 `show_card()` **之后**。`CardView` 现在会自己重放已画过的卡（见 [`card.md`](card.md) 的「卡面内容初始化」），因此这里不用改调用顺序；但以后给卡面加新的按角色字段时，必须同时写进 `_apply_card_state()` 的重放状态，否则只会在卡组编辑里失效、战斗里看不出来。
 
 ## 简化描述与「特殊名词」介绍（决策 #138 / #139）
 

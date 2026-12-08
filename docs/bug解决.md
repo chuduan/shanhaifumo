@@ -82,3 +82,93 @@
   - 检测：**已证实**（该效果块只有 `kind = 17`；坤的同名效果也一样缺参数）
   - 处理：艮、坤两处都补 `mode = 3`、`amount = 20`、`inject_bonus = 5`。
 
+## BUG-10 新手教程里秘技按钮是灰的，却不放秘技就不能继续
+
+- **现象**：教程最后一条「秘技」提示要求玩家真的放出秘技才往下走，但此时常规炁已被前面的注入用掉，秘技按钮是灰的，教程卡住无法继续。
+- **解决状态**：已解决
+- **猜测原因（1）**：教程步骤用「条件推进」等待 `Condition.ULTIMATE`，而 `Battle.can_use_ultimate()` 要求**常规炁 > 0** 且处于 `PLAYER_PLAY`、没有举牌；教程把秘技排在注入 / 出牌之后，条件普遍不成立。
+  - 检测：**已证实**（`data/tutorial_settings.tres` 的 `yunlan_ultimate` / `wuji_ultimate` / `yinian_ultimate` 都是 `advance_mode = 1`、`condition = 4`；`battle.gd` 的 `can_use_ultimate()` 在 `_current_non_temporary_energy() <= 0` 时返回 false）
+  - 处理：三条秘技提示统一改为手动推进（`advance_mode = 0`、`condition = 0`），文案与高亮锚点原样保留；秘技本身仍可正常点。无极还要「解封」、一念有冷却，条件式同样易卡，故一并改。
+
+## BUG-11 网瘾少年打出部分卡牌后游戏卡死
+
+- **现象**：网瘾少年打到某几张牌后界面不再响应，回合也结束不了。
+- **解决状态**：已加防护（**根因未复现**，见下方待办）
+- **猜测原因（1）**：`begin_aim()` 只校验电量 / 冷却，**不校验本回合出牌次数上限**；而 `release_aim()` 在「次数上限 / 电量不足 / 冷却中 / 牌已不在手牌」四个失败分支直接 `return false`，**不清 `_aimed_card`**。卡被举到中场后每次点击都被瞄准层吞掉，视觉上就是卡死。（此前已排查：牌堆、状态机与全部 `while` 循环都有出口，`in_game.gd` 没有 `await` 死等。）
+  - 检测：**代码路径已证实**存在该状态；玩家实际触发的那一次未复现
+  - 处理：①`begin_aim()` 先判 `can_play_more_cards()` 与结算闸门；②失败分支一律 `cancel_aim()` 把卡退回手牌；③新增 `_is_settling` 重入闸门；④结算后 `_sanitize_player_resources()` 把能量 / 枯竭层数 / 污染夹到非负；⑤瞄准看门狗 `CombatRules.aim_stuck_watchdog_seconds`（默认 6 秒）自动取消。
+- **待办**：复现时把 `data/combat_rules.tres` 的 `log_card_resolution` 改成 `true`，抓出牌诊断日志（卡 id、能量前后、阶段）后再定位根因。
+
+## BUG-12 战斗场景前景（地面）与背景接缝非常突兀
+
+- **现象**：战斗里地面贴图上边与阶段背景硬拼，第 560 行出现一刀切的横向色带，前景像贴在背景上。
+- **解决状态**：程序侧已解决；**美术重画待办**
+- **猜测原因（1）**：`Ground` 是独立 `TextureRect`，两张贴图各自成画、顶边 alpha 全不透明，没有任何过渡。
+  - 检测：**已证实**（对比 `level0_background.png` 与 `battle_ground_0.png` 的拼合）
+  - 处理：新增 `assets/shaders/ground_feather.gdshader`，`Ground` 挂材质把最上面 `ground_feather_height`（默认 90px）做成平滑透明；参数在 `InGameSettings`，16 张地面图都不改。
+- **待办**：`docs/art_review/ground_seams/` 已出 16 组「现状 / 羽化后」对照图，美术按图把接缝重画到羽化后也看不出横向断层（见 `docs/Priority_Backlog.md`）。
+
+## BUG-13 云岚默认卡组没有卡，不手动组卡就开不了打
+
+- **现象**：选云岚后「开始战斗」是灰的，必须先打开卡组编辑把 10 张主动卡和被动卡选一遍。
+- **解决状态**：已解决
+- **猜测原因（1）**：决策 #95 把默认卡组设为空，`is_deck_ready()` 只认运行期编辑过的卡组。
+  - 检测：**已证实**（`data/decks/yunlan.tres` 的 `entries` 为空；`game_session.gd` 的 `is_deck_ready()` 在编辑记录为空时直接 false）
+  - 处理：默认卡组写入已有 10 张主动卡 + 被动「煞炁五劫」；`is_deck_ready()` 在无编辑记录时回退到 `RoleDefinition.deck` 并按「1 被动 + N 主动」校验（决策 #255）。
+
+## BUG-14 网瘾少年卡牌文字位置不对、看不清
+
+- **现象**：新卡面上的卡名与描述贴在内框装饰光上，文字整体偏上、底部空一大块，缩成手牌后对比度太低看不清。
+- **解决状态**：已解决
+- **猜测原因（1）**：文字区沿用了占位卡面的坐标（`26,60/26,94`），而新边框的内框更靠内、顶部还有徽章与手柄；底色层 alpha 0.88，让内框的紫蓝光透上来，浅色字压在上面。
+  - 检测：**已证实**（1:1 渲染图可见文字贴边、底部留白；底色层为半透明）
+  - 处理：标题框内缩到 `(34,68,152,28)`、描述框 `(34,102,152,168)`；底色 alpha 0.88→0.96 并压深；新增 `text_outline_size = 3` + `role_text_outline_colors` 给文字加暗描边；描述字号按角色 17→18 并垂直居中（`role_description_font_sizes` / `role_description_vertical_alignments`）。
+
+## BUG-15 抽卡三选一：选的牌没到手、另外两张消失
+
+- **现象**：打出「来生预取」类三选一后，选中的牌没有进手牌，另外两张也不见了，卡组越打越少。
+- **解决状态**：已解决
+- **猜测原因（1）**：`_start_play_choice()` 先把 3 张从牌堆 `take_at(0)` 取出；选中后只处理这一张（`choice_play` 走「直接打出」），`_play_choice_cards.clear()` 把另外两张直接丢掉，既没回原牌堆也没进弃牌堆。
+  - 检测：**已证实**（代码路径 + 新增 `choice_cards` 冒烟在修复前会少牌）
+  - 处理：新增 `CardDefinition.choice_to_hand`（与 `choice_play` 互斥）；`resolve_play_choice()` 增加「加入手牌」分支；**任何分支都把未选中的牌按原顺序放回来源牌堆**（`_return_unchosen_choice_cards()`）；`yinian_laisheng.tres` 改为入手机制并同步卡面文案，`yinian_wangsheng.tres` 保持「选 1 张打出」但同样回堆。
+
+## BUG-16 相柳缠身 / 却邪步打出后卡死
+
+- **现象**：打出「硬控·相柳缠身」「退退退·却邪步」后界面不再响应，只能强退。
+- **解决状态**：已解决（卡死按防护处理；根因未在 headless 复现）
+- **猜测原因（1）**：卡池里真正用的是 `wangyin_xiang_liu` / `wangyin_tui_tui_tui` 这两张；前者把 `kind = 38`（枚举里是「敌人数值降低」，不是「施加状态」）填了 `status_id = "paralysis"`，后者 `kind = 22` **在 `CardEffectDefinition.Kind` 里根本不存在**。另外 `xiangliu_bind` / `qiesha_step` 这一对重复卡只有 `role_action_id`、代码里没有任何分支。
+  - 检测：**已证实**（卡池 `deck_editor_settings.tres` 引用的是 `wangyin_xiang_liu` / `wangyin_tui_tui_tui`；枚举表里 21 之后直接是 23；真机卡死未复现）
+  - 处理：①两张卡池卡去掉错误的效果数组，统一改成 `role_action_id` + `role_action_values` 走新实现（伤害 + 麻痹 / 伤害降低 + 3 层沉默）；②出牌收尾统一走 `_finish_card_resolution()`，所有提前返回分支都清结算闸门；③新增结算看门狗 `CombatRules.card_resolution_watchdog_seconds`（默认 3 秒），`InGame._process` 超时强制收尾并刷新 HUD；④新增 `wangyin_hard_control` 冒烟（直接使用卡池里的这两张），断言打出后仍处于出牌阶段。
+
+## BUG-17 第二套卡组被动「断网重连」不触发、也看不到
+
+- **现象**：用第二套卡组打了多张牌，没感觉到减伤，界面上也看不到缓存层数。
+- **解决状态**：已解决
+- **猜测原因（1）**：界面完全没有缓存显示，减伤只在日志里；同时 `_wy_skill_cache` 在**付款时**读到的是上一张牌结算后的残留值。
+  - 检测：**部分证实**（无 HUD 确实存在；`_wy_skill_cache` 的重置发生在 `_apply_effects()`，晚于 `_pay_wangyin_card_cost()`）
+  - 处理：付款前重置 `_wy_skill_cache`；`Battle` 暴露 `wangyin_cache_layers()/progress()/step()/max_layers()`；HUD 新增 `CacheBadge`（位置/字号/颜色在 `InGameSettings.cache_badge_*`），只在带该被动时显示，文案「缓存 N/3 · M/20电」；`wangyin_cards` 冒烟补「10 电→进度 10、再 10 电→1 层、缓存减 1 点伤害」。
+
+## BUG-18 卡组编辑里网瘾卡面被打回默认布局（卡名压顶、描述墨色看不清）
+
+- **现象**：卡组编辑的「选择流派」与「流派卡牌一览」里，网瘾少年的每张卡卡名都压在画框顶边上、描述横铺满整张卡且是暗墨色几乎看不清；同一张卡在手牌里却完全正常。耗电数字仍是青色、内部底色也还在。
+- **解决状态**：已解决
+- **猜测原因（1）**：`CardView._ready()` 里的 `apply_layout()` 用全局默认值重设了标题框 / 描述框 / 字号 / 字色，把按角色覆盖的那一套覆盖掉。
+  - 检测：**已证实**（`deck_editor.gd` 的 `_create_card_button()` 在 `button` 挂进 `_content` **之前**就调 `card_view.show_card()`，所以卡面的 `_ready()` 被推迟到之后执行并覆盖；`in_game.gd` 三处都是先入树再画卡所以不受影响；新增 `tools/wangyin_deck_card_preview.gd` 复刻该入树顺序可 1:1 复现，真机进卡组编辑同样复现）
+  - 处理：`CardView` 把 `show_card()` 的入参记成状态（`_card` / `_frame_texture_override` / `_description_override` / `_battery_cost_override`），渲染主体抽成可重复调用的 `_apply_card_state()`；`_ready()` 在 `apply_layout()` 之后若有已画过的卡就重放一遍；`set_description()` / `set_battery_cost()` 同步写入状态，重放不会把战斗侧的动态耗电打回卡面基础值。四个调用点一行未改。`card_view` 冒烟新增「先 `show_card` 再 `add_child`」用例（修复前必失败）。
+
+## BUG-19 换了电脑后「启动游戏.bat」提示找不到引擎
+
+- **现象**：别人装了 Godot，双击 `启动游戏.bat` 仍打印 `[ERROR] Godot executable not found.` 并提示去设 `GODOT_PATH`。
+- **解决状态**：已解决
+- **猜测原因（1）**：脚本只探测三样——环境变量 `GODOT_PATH`、三个写死的安装路径、PATH 里的 `godot`；Godot 安装时不会把自己加进 PATH，所以对方的安装位置一律落空。
+  - 检测：**已证实**（脚本原第 14–22 行只有这三条探测；本机验证：移除 `godot_path.txt` 且禁用自动扫描后必然落到该分支）
+  - 处理：探测顺序改为 `GODOT_PATH` → 同目录 `godot_path.txt`（记住上次答案）→ 常见安装目录通配 → PATH → **交互式提示**（支持粘贴 / 拖拽 exe，粘贴目录也行），命中后写入 `godot_path.txt`（已进 `.gitignore`）；路径统一去引号与首尾空格；首次运行（`.godot` 导入缓存缺失，它是 gitignore 的）自动跑 `--headless --import`，失败会打印警告；运行前打印引擎 / 工程 / 导入状态，非零退出保留窗口。另外把 `.bat` 固定成 CRLF（`.gitattributes` 加 `*.bat text eol=crlf`）——仓库默认是 LF，而 cmd 对 LF-only 的 `goto` / 标签不可靠，否则「本机能跑、别人不能跑」会复现成另一种形式。
+
+## BUG-20 冒烟 `in_game` 偶发超时（炁图标尺寸断言）
+
+- **现象**：全量冒烟里 `in_game` 时不时 TIMEOUT（单跑却通过），跑到断言「炁图标应采用配置的缩小尺寸」就挂住不退出。
+- **解决状态**：已解决
+- **猜测原因（1）**：断言用精确比较比浮点尺寸。
+  - 检测：**已证实**（加诊断后打印出实际 `size=(31.99998, 32.0)`；`canvas_items` 拉伸下控件尺寸会带浮点误差，`Vector2 ==` 自然判不等）
+  - 处理：改成 `is_equal_approx`；诊断打印只在真的不近似相等时才输出（顺带把实际值写进断言消息，下次一眼能看出差多少）。
+

@@ -16,13 +16,13 @@
 | `map/` | 地图界面贴图（各张地图的背景、卷轴的**轴体与桌面**、阴阳鱼） | `mountain_map_background.png`、`sea_map_background.png`、`scroll_axle.png`、`scroll_desk.png`、`level_button_normal.png`、`level_button_hover.png`、`level_button_pressed.png`、`dark_fish_normal.png`、`dark_fish_hover.png`、`dark_fish_pressed.png`、`light_fish_normal.png`、`light_fish_hover.png`、`light_fish_pressed.png` |
 | `ui_hud/` | **通用 UI 贴图**：按钮、面板底、方框外框，以及**战斗场景 HUD** 的占位按钮 / 圆圈 / 牌堆图标 / **准星** | `back_button_normal/hover/pressed.png`、`prev_button_normal/hover/pressed.png`、`next_button_normal/hover/pressed.png`、`deck_edit_button_normal/hover/pressed.png`、`start_battle_button_normal/hover/pressed.png`、`description_panel.png`、`role_slot_frame.png`、`pollution_icon.png`；战斗 HUD：`hud_square_button_normal/hover/pressed.png`、`hud_circle_normal/hover/pressed.png`、`hud_pile_normal/hover/pressed.png`、`hud_end_turn_normal/hover/pressed.png`、`hand_slot_placeholder.png`、`crosshair_placeholder.png`、`crosshair_snap_placeholder.png`；卡组编辑：`deck_editor_panel.svg`、`deck_editor_selected.svg`、`deck_editor_scroll_track.svg`、`deck_editor_scroll_thumb_normal/hover/pressed.svg` |
 | `battle/` | **战斗场景专用贴图**（不含 HUD，HUD 在 `ui_hud/`）：**每关一张地面带，领主可再放阶段 / 形态 / 场地变体**，编号与 `levels/` 的背景一致 | `battle_ground_0…battle_ground_6.png`（每关一张，含站立线）；领主变体：`battle_ground_0_5_three_tail/six_tail/nine_tail.png`（九尾狐三阶段）、`battle_ground_1_5_field1/2/3.png`（蜚三个绝境场地）、`battle_ground_2_5_human/tiger.png`（马腹两形态）、`battle_ground_4_5.png`（诸怀）；关卡 6 仍是占位 |
-| `cards/` | **卡牌贴图**，**平铺、按角色命名**：`<role_id>_cardframe_<状态>.png` 是该角色的卡面（云岚 `default`；无极 `yin` / `yang` / `neutral`），`default_cardframe_default.png` 是不属于任何角色的兜底卡面；**没有角色子目录、也没有卡插画**（决策 #111 / #112） | `default_cardframe_default.png`、`yunlan_cardframe_default.png`、`wuji_cardframe_yin.png`、`wuji_cardframe_yang.png`、`wuji_cardframe_neutral.png` |
+| `cards/` | **卡牌贴图**，**平铺、按角色命名**：`<role_id>_cardframe_<状态>.png` 是该角色的卡面（云岚 `default`；无极 `yin` / `yang` / `neutral`），`default_cardframe_default.png` 是不属于任何角色的兜底卡面；**没有角色子目录、也没有卡插画**（决策 #111 / #112）。网瘾少年沿用早期短前缀 `wangyin_cardframe_default.png`（决策 #256） | `default_cardframe_default.png`、`yunlan_cardframe_default.png`、`wuji_cardframe_yin.png`、`wuji_cardframe_yang.png`、`wuji_cardframe_neutral.png`、`yinian_cardframe_default.png`、`wangyin_cardframe_default.png` |
 | `enemies/` | 敌人贴图，**一个敌人一个目录**：`<敌人名>/texture.png`；多形态 / 多阶段的敌人再放 `<敌人名>/<变体键>.png` | `enemy_placeholder.png`（**通用占位剪影**，不放进任何敌人目录，缺图时局内自动用它）。七位领主已接入 P0 静态立绘（见 [`17_enemy_art_progress.md`](17_enemy_art_progress.md)）；取图按「显式 `texture_path` → `<变体键>.png` → `texture.png`」解析，变体键由 `EnemyBehavior.art_variant_key()` 给出，所以接新美术**不用改 `data/enemies/*.tres`** |
 | `levels/` | 关卡内场景贴图：**每关一张通用背景，领主的阶段 / 形态 / 场地可再加变体** | `level0_background…level5_background.png`（六关正式美术）、`level6_background.png`（占位）；领主变体 `level0_5_three_tail_background.png`（九尾狐三阶段）、`level1_5_field1/2/3_background.png`（蜚）、`level2_5_human/tiger_background.png`（马腹）、`level4_5_background.png`（诸怀）；取图顺序为「关_阶段_变体 → 关_变体 → 关_阶段 → 关」 |
 | `roles/` | **角色贴图**：剪影、海报、秘技图案、**能量图标**、局内形象，以及角色还没有美术时的占位；命名以 `role_id` 为前缀 | 云岚：`yunlan_poster.png`（海报）、`yunlan_cut.png`（剪影）、`yunlan_ultimate.png`（秘技图案，角色选择界面 + 战斗场景秘技圆圈）、`yunlan_energy.png`（**能量图标**，战斗场景能量圆圈）、`yunlan_ingame.png`（局内形象）；无极：`wuji_cut.png`（剪影）、`wuji_ingame.png`（局内形象）、`wuji_energy.png`（整条阴阳鱼，保留作回退）、`wuji_energy_yang_half.png` / `wuji_energy_yin_half.png`（整鱼左半 / 右半，两个半鱼按钮拼图）、`wuji_energy_yin.png` / `wuji_energy_yang.png`（全画布分色图，已提取图标），秘技 / 海报待补；网瘾少年：`wangyin_cut.png`（剪影 1024²）、`wangyin_ingame.png`（局内形象 480×640）、`wangyin_energy.png`（**电量图标** 512²，挂在 `energy_texture`），海报仍用占位；占位：`ultimate_button.png`（秘技按钮圆形底衬）、`role_poster_placeholder.png`（海报兜底） |
 | `state/` | 战斗状态与敌人意图图标，**全部是 64×64 的 SVG「圆底 + 浅色图形」**（决策 #108 把最后的纯色占位也换掉了；决策 #118 补齐了无极相关状态）；换图只需改 `in_game_settings.tres` 里对应的 `Texture2D` | 状态：`labor.svg`、`weak.svg`、`shield.svg`、`stun.svg`、`bleed.svg`、`dantian.svg`、`damage_reduction.svg`、`myriad_qi_return_to_origin.svg`、`origin_flow_attack.svg`、`origin_flow_defense.svg`、`five_calamities.svg`、`energy_depletion.svg`、`strength.svg`、`agility.svg`、`temporary_strength.svg`、`temporary_agility.svg`、`powerless.svg`、`fragile.svg`、`shield_break.svg`、`stat_reduction.svg`、`thorns.svg`、`burn.svg`、`yin_yang_yang.svg`、`yin_yang_yin.svg`、`five_elements_metal.svg`、`five_elements_wood.svg`、`five_elements_water.svg`、`five_elements_fire.svg`、`five_elements_earth.svg`；意图：`intent_attack.svg`、`intent_defense.svg`、`intent_buff.svg`、`intent_debuff.svg`；眩晕意图复用 `stun.svg` |
 | `events/common/` | 奇遇弹窗通用素材 | 目录已预留，当前全部用代码样式框绘制 |
-| `events/<event_id>/` | 各奇遇的**整场共用全屏底图** `background.png`（一张，三个步骤共用） | 鹿蜀已接入 `events/lushu/background.png`（1920×1080）；旧的步骤 / 结果插画位保留为回退，不再要求配齐 |
+| `events/<event_id>/` | 各奇遇的**整场共用全屏底图** `background.png`（一张，三个步骤共用） | 已接入 4 个：`lushu`（1920×1080）、`dangkang`、`xixiyu`、`chenghuang`。**仍缺 `longchi`（第 2 关）与 `qitu`（第 3 关）**——这两关走「宣纸兜底」渲染（决策 #254），不会再出现黑屏；把图放进同名目录即可自动生效，不用改配置。旧的步骤 / 结果插画位保留为回退，不再要求配齐 |
 
 | 文件 | 用途 | 画布 | 颜色来源 | 引用者 / 节点 |
 |---|---|---|---|---|
@@ -69,6 +69,8 @@
 | `cards/wuji_cardframe_yin.png` | **无极的卡面**（`yin` 状态：阴系卡，如坤 / 巽 / 离 / 兑） | 220×320 | 同上 | `RoleDefinition.card_frame_textures["yin"]`（`role_id = "wuji"`）→ 无极阴系卡的 `Card/Frame` |
 | `cards/wuji_cardframe_yang.png` | **无极的卡面**（`yang` 状态：阳系卡，如乾 / 震 / 坎 / 艮） | 220×320 | 同上 | `RoleDefinition.card_frame_textures["yang"]` → 无极阳系卡的 `Card/Frame` |
 | `cards/wuji_cardframe_neutral.png` | **无极的卡面**（`neutral` 状态：没有阴阳标记的牌，如两张被动） | 220×320 | 同上 | `RoleDefinition.card_frame_textures["neutral"]` → 无极被动牌的 `Card/Frame` |
+| `cards/yinian_cardframe_default.png` | **一念的卡面**（`default` 状态） | 220×320 | 同上（宣纸底 + 墨框） | `RoleDefinition.card_frame_textures["default"]`（`role_id = "yinian"`）→ 一念的 `Card/Frame` |
+| `cards/wangyin_cardframe_default.png` | **网瘾少年的卡面（正式美术）**：透明内部 + 深靛紫霓虹外框 + 金色装饰 + 左上角耗电徽章。**贴图里不烤数字**——那个「6」已擦除，数字由运行时 `BatteryCost` 层按 `battery_cost` 画 | 220×320 | 霓虹紫 `#3B2E8F` / 冰蓝辉光 / 金色 `#C9A227`；**内部底色不烘在图里**，由 `CardSettings.role_card_background_colors` 的 `Background` 层铺 | `RoleDefinition.card_frame_textures["default"]`（`role_id = "wangyinshaonian"`，沿用早期短前缀 `wangyin`）→ 网瘾卡的 `Card/Frame`；源文件 `山海伏魔录_素材原件/待加入/网瘾少年卡面.png`（1024×1536），处理脚本 `tools/bake_wangyin_card_frame.py` |
 | `events/lushu/background.png` | 鹿蜀**整场共用的全屏底图**（神兽在上半部，下半部为水面雾气留白） | **1920×1080（16:9）** | 用户提供的美术成品，**不做任何修改**；`STRETCH_KEEP_ASPECT_COVERED` 铺满、不留黑边 | `EventDefinition.background_texture`（`data/events/lushu.tres`）→ `EventPopup/Background` |
 | `events/lushu/branch_selection.png` | 鹿蜀分支选择页插画（**回退位**，底图缺失时才用） | 待美术提供 | 水墨调性 | 回退：`EventDefinition.branch_selection_texture` |
 | `events/lushu/effect_selection.png` | 鹿蜀效果选择页插画（**回退位**） | 待美术提供 | 水墨调性 | 回退：`EventDefinition.effect_selection_texture` |
@@ -177,7 +179,7 @@
 | `enemies/changyou.tres` | `EnemyCombatDefinition` | 长右生命值与各意图对应的伤害 / 多段数 / 虚弱 / 护盾数值 | [`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) |
 | `roles/yunlan.tres` | `RoleDefinition` | 云岚的**完整定义**（文案、污染值数值上限、其他玩法数值、六张贴图、卡组引用）。**独立成文件**，这样 `role_select_settings.tres` 与 `in_game_settings.tres`（`character_role`）引用的是同一份 | [`14_roles.md`](14_roles.md) |
 | `roles/wuji.tres` | `RoleDefinition` | 无极的**定义**：文案、污染值上限、抽牌数 8、卡组数量 8、每回合出牌上限 3、阴 / 阳两池能量；贴图有剪影、局内形象、卡牌外框与能量图案（整条阴阳鱼保留回退、阴 / 阳各半作拼图按钮、阴 / 阳全图作已提取图标，见 [`14_roles.md`](14_roles.md)；秘技 / 海报待补） | 同上 |
-| `decks/yunlan.tres` | `DeckDefinition` | 云岚的**默认卡组：留空**（`entries` 为空、无被动卡，决策 #95）——组卡由运行期卡组编辑完成；当前运行期编辑卡组由 `RunSession` 覆盖 | [`09_cards.md`](09_cards.md)、[`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md) |
+| `decks/yunlan.tres` | `DeckDefinition` | 云岚的**默认卡组：10 张主动卡 + 被动「煞炁五劫」**（决策 #255 修订 #95）——运行期在卡组编辑里确认过的卡组会覆盖它 | [`09_cards.md`](09_cards.md)、[`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md) |
 | `cards/hand_thunder.tres` | `CardDefinition` | **掌心雷**：卡名、卡面文字、**效果**（`DAMAGE 4` + `inject_bonus 3`） | [`09_cards.md`](09_cards.md) |
 
 界面配置资源由场景或节点的 Inspector 属性引用（如 `MainMenu.menu_settings`）；共用战斗规则由 `Battle` 预加载，敌人战斗数据按 `enemy_id` 从 `data/enemies/` 加载。奇遇的**整场底图**由 `data/events/<event_id>.tres` 的 `background_texture` 引用，叠层布局、颜色、字号、卡片尺寸与遮罩参数由 `data/event_popup_settings.tres` 管理（旧版中央面板字段仍在该资源里，但不再参与渲染）。数值本身仍保存在配置资源中，不写在脚本里。
@@ -234,7 +236,7 @@
 ## 环境音乐队列（决策 #240）
 
 - 目录：`assets/audio/music/ambient/`，16 首 `.ogg`，文件名保留下载时的序号并改成 ASCII 安全形式
-  （`01_wind_from_the_east.ogg` … `16_jade_river.ogg`）；原始文件留在 `待加入/Ambient/`。
+  （`01_wind_from_the_east.ogg` … `16_jade_river.ogg`）；原始下载文件已不随工程走：与 `assets/` 内容**逐字节相同**的 16 份副本在去重时删除，其余整目录 `待加入/` 于 2026-12-08 迁到工程外 `..\山海伏魔录_素材原件\待加入\`（决策 #253）。
 
 | 序号 | 文件 | 原名 |
 |---|---|---|

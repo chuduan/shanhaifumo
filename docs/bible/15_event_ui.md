@@ -6,7 +6,9 @@
 
 - 奇遇作为关卡阶段单独配置，不伪装成敌人遭遇。`LevelButtonDefinition.events` 中的 `LevelEventDefinition` 以 `stage_number` 指定阶段，并引用 `EventDefinition`。
 - `EventDefinition` 保存事件 ID、名称、叙事文本、**整场共用的全屏底图**（`background_texture`）与 `EventBranchDefinition` 列表。分支保存结果文本、可选的结果图与 `EventOptionDefinition` 列表；选项保存 ID、名称、说明与可选污染代价。
-- 底图取图顺序：`EventDefinition.background_texture`（三个步骤共用同一张）→ 该步骤原有的独立插画（`branch_selection_texture` / `effect_selection_texture` / 分支 `result_texture`，保留为回退）→ 深色兜底（`EventPopupSettings.overlay_fallback_color`，不显示「图片待补」一类的占位文字）。
+- 底图取图顺序：`EventDefinition.background_texture`（三个步骤共用同一张）→ 该步骤原有的独立插画（`branch_selection_texture` / `effect_selection_texture` / 分支 `result_texture`，保留为回退）→ **宣纸兜底**（决策 #254）：一张都取不到时切「宣纸模式」——铺 `EventPopupSettings.panel_color` 浅纸底、关掉底部压暗渐变、文字换深墨色、卡片换浅纸卡面加墨色描边，**不显示「图片待补」一类的占位文字**。
+  绝不能退回近乎纯黑的底：黑底 + 浅色文字 + 半透明深色卡片，玩家会以为「奇遇根本没有界面」。
+- 缺底图不等于可以缺内容：`tests/event_popup_all_smoke.gd` 逐个关卡断言标题非空、卡片数等于分支数、内容栈落在视口内，并断言**缺图时兜底必须是浅色**（`fill.color.get_luminance() > 0.5`）。
 - `GameSession` 记录已完成的奇遇阶段。完成当前阶段后，局内流程启动下一已配置阶段；若下一阶段不存在，显示未配置提示并停留，不推测敌人或结束关卡。
 
 ## 弹窗步骤

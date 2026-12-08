@@ -1978,3 +1978,103 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **理由：**项目所有者要求「将这张图作为 mainmenu 背景；主界面按钮改为只有一个『开始游戏』，位置在图下方中央预留区域；其余按钮只能在 esc 菜单打开」。执行前确认了三项：在主界面隐藏「返回主菜单」、按钮按测量值 560×90、直接覆盖原背景文件（不新建文件名）。
 - **影响：**`scripts/{main_menu,menu_settings,esc_menu}.gd`、`data/menu_settings.tres`、`assets/textures/mainmenu/menu_background.png`、`tests/{main_menu_smoke,esc_menu_smoke}.gd`；文档改 `05_ui_hud/main_menu.md`、`11_assets.md`、`13_outer_flow.md`。
 - **验证：**`main_menu` 断言只有 1 个按钮、文案「开始游戏」、`ButtonArea` 与配置矩形一致、按钮铺满该带、**没有** 图鉴/设置/退出游戏、背景宽度 ≥1600 且宽高比 ≈16:9；`esc_menu` 断言主界面场景下 `_should_show(MainMenuButton) == false`、可见按钮 4 个、面板高度按 4 个按钮重算；全量 **27/27 通过**。另实渲染两张 1280×720 截图（主界面 / 主界面按 Esc）确认按钮压在预留带内、ESC 里没有「返回主菜单」。
+
+## 决策 #253 — 2026-12-08
+
+- **决策内容：**工程体积压缩，按「不改变任何现状」的口径只做零风险项：
+  1. **git 打包**：`git gc --prune=now --aggressive`，5220 个 loose 对象 → 1 个 pack / 4578 objects，`size-pack` 从 **388.29 MiB 降到 357.30 MiB**；提交历史与哈希不变（HEAD 仍 `649ad32`）。
+  2. **素材原件迁出工程**：工程内 `待加入/` 整目录（90 个文件 / 99.65 MB）移到工程外 `..\山海伏魔录_素材原件\待加入\`，一个文件不删，附 `README.txt` 记来源与接回步骤；其中 **38 个已入库文件（38.61 MB，`怪物图片/` 一至终章的怪物原图）** 从 git 索引移除，实测代码与资源对该目录零引用。
+  3. **删除 `.venv/`**（Python 3.13 虚拟环境，10.55 MB / 869 文件，未入库、全工程零引用）。
+  4. **清空 `.godot/` 导入缓存**（535.66 MB / 1194 文件）。重建后只有 **219.32 MB / 582 文件、耗时 8.6 秒**——差的 313 MB 是 Godot 历次改导入设置残留、**从不自动回收**的旧 `.ctex` 死条目。
+  5. **明确不做**：贴图转 WebP（实测无损可压到 61.2%，但要改 185 处 `res://` 路径引用，且不重写历史会让 `.git` 反增约 122 MB，总占用反而 +44 MB）；重写 git 历史（历史冗余实测仅约 31 MB，收益不抵 force push 风险）；音频重编码（无 ffmpeg，OGG/MP3 已在常规码率）；把贴图降到设计分辨率（39 个 ≥1920 宽文件占 156 MB，降了在高分屏会变软）。
+- **理由：**项目所有者要求「现在整体文件太大了，能否在不改变任何现状的情况下压缩一下大小」。逐项实测后确认：PNG 无损重编码只能省 **1.8%**（已到 zlib 极限），大背景全是 RGB 不透明、无 alpha 可剥，所以「文件名与像素都不变」的方案只能落在**缓存、git 打包、工程外原件**三处。
+- **影响：**工程磁盘占用 **1321.5 MB → 644.82 MB（−51.2%）**，工程文件数（不含 `.git`）3301 → 1148；`assets/`（284.72 MB）与全部脚本、配置、测试**零改动**；`readme.md` 未动（本次未推送）。文档改 `07_file_layout.md`（`.godot/` / `.venv/` / `待加入/` 三处职责与可删性）、`11_assets.md`（环境音乐原始文件来源改为工程外）、`handoff.md` §5.4（补「`.godot/` 不存在时必须先 `--import`」一行）。
+- **验证：**`git fsck` 无 error、`git rev-parse HEAD` 仍 `649ad32`；删缓存后 `--headless --path . --import` 无 `Failed loading resource`、重建 582 文件 / 219 MB；逐个核对 `assets/` 下 **279 个 `.import` 的 `dest_files` 全部存在、0 孤儿旁文件、0 资源缺旁文件**；全量冒烟 **27/27 通过**（首轮 `in_game` 触发历史已知的偶发断言超时，单独重跑 4.8 秒 PASS）。
+- **附勘误：**#252 记录的 `MenuSettings.button_area_rect` 默认值写的是 `Rect2(680, 873, 560, 90)`，实际其后已上调为 **`Rect2(680, 827, 560, 90)`**（按钮上移 46px 以居中于背景预留带），以 `data/menu_settings.tres` 为准。
+- **待办：**38 条 `待加入/` 删除已 `git add` 进索引，但**未提交、未推送**，等所有者决定。
+
+## 决策 #254 — 2026-12-08
+
+- **决策内容：**针对所有者反馈的三件事分别处理：
+  1. **主界面按钮对齐横匾**：`MenuSettings.button_area_rect` 由 `Rect2(680, 827, 560, 90)` 改为 **`Rect2(754, 803, 436, 98)`**（默认值与 `data/menu_settings.tres` 同步）。依据是对 `menu_background.png` 的实测：横匾**暖褐填充体**在 1920 空间是 x 750–1189、y 803–901（中心 969,852），按钮铺满填充体。**先前按匾两侧的云纹角饰外沿量出 649×112 是错的**——那样按钮会左右各溢出 100 多像素、下沿也越出匾底，看上去像"按钮掉到匾下面"。
+  2. **缺底图的奇遇不再黑屏**：`longchi`（第 2 关）与 `qitu`（第 3 关）的 `assets/textures/events/<id>/background.png` **根本不存在**，此前退回 `overlay_fallback_color`（近乎纯黑 #141110），配上浅色文字与半透明深色卡片，观感就是"没有界面"。改为**宣纸模式**：`EventPopup` 新增 `_paper_mode` 与 `_ink_color/_ink_secondary_color/_ink_disabled_color` 三个取色辅助，无底图时铺 `EventPopupSettings.panel_color` 浅纸底、关掉底部压暗渐变、文字转深墨、卡片换浅纸卡面 + 墨色描边（`_card_style()` 内分支）。
+  3. **新增回归测试** `tests/event_popup_all_smoke.gd`：遍历 6 个关卡各自的 stage 4 奇遇（此前只有鹿蜀一个事件被覆盖），断言弹窗可见、铺满整屏、内容栈非空、标题非空、卡片数等于分支数、内容栈落在视口内，并断言**缺图时兜底必须是浅色**。
+- **理由：**所有者要求「游戏内除了第0关以外的奇遇没有界面」「出现了按钮实际位置与鼠标位置不一致的问题」「开始游戏按钮位置还是偏下」。
+- **影响：**`scripts/menu_settings.gd`、`data/menu_settings.tres`、`scripts/event_popup.gd`、`tests/main_menu_smoke.gd`（居中容差由"精确等于 960"放宽为 ±30，因为背景美术里横匾本身略偏右）、新增 `tests/event_popup_all_smoke.gd`；文档改 `05_ui_hud/main_menu.md`、`11_assets.md`（标注两关仍缺底图）、`15_event_ui.md`（宣纸兜底与回归测试）。
+- **验证：**窗口化 1920×1080 实渲染主界面并叠框比对，按钮矩形 `(754,803,436,98)` 与匾体实测框 `(750,803,439,98)` 重合、角饰露在两侧；实渲染 longchi 弹窗确认铺底色 luminance **0.885**（浅纸），标题「蠪蛭」、说明与两张墨边卡片清晰可读；全量冒烟 **28/28 通过**。
+- **未解决（待继续）：**「点击位置与视觉不一致」。已实测证明**不是几何或缩放问题**：按钮 Control 矩形等于配置、`menu_button_normal.png` alpha 包围盒满画布（inset 全 0）、`content_scale` 在 1920×1080 与 1280×720 下均为等比 0.667 且正反投影自洽、系统 DPI 为 96（100%）、Godot `screen_get_scale = 1.0`；真实流程探针（第 1 关推进到阶段 3 后触发 `_on_combat_ended`）也确认 `EventPopup` 正常创建且内容齐全。所有者反馈方向为「要往**下方**偏一点才点得中」，即热区低于视觉，下一步计划给 `tools/` 加一个按键开关的热区描边（复用 `hit_region_debug.gd` 的绿/品红画法）以便截图定位，未在本次擅自改动画布拉伸策略。
+- **待办：**本次改动**未提交、未推送**。
+
+## 决策 #254 — 2026-12-08
+
+- **决策内容：**把 `docs/bible/14_roles.md` 与 `docs/Priority_Backlog.md` 同步到「四名角色全部接入」的现状：
+  1. 角色名单表第 3、4 行由占位（`role_2`…`role_3`）替换为 `wangyinshaonian` 网瘾少年、`yinian` 一念，状态列写清各自的抽牌数 / 出牌数 / 卡组要求 / 能量或觉醒 / 秘技与卡面；
+  2. 角色定义字段表 `role_id` 行的 `role_1`…`role_3` 标注为「早期占位写法，现已无占位条目」；
+  3. 「待定」中的「第 3–4 位仍是占位」改为「四名角色均已接入，正式名单与人数（`ROLE-6`）仍待定」，并记下网瘾少年 / 一念的 `ability_text` 为空（新增 `ROLE-7`）；
+  4. 「卡组初始化」的运行期说明补上 `deck_options` / `fixed_active_cards` 的取值顺序与 `is_deck_ready()` 的三个例外（教程模式、网瘾少年、一念），原文「两名角色都必须先编辑卡组才能开打」改为只针对云岚与无极；
+  5. 角色外框清单补上网瘾少年与一念，并记录四套外框加兜底共 7 张 PNG 实测均为 220×320（= `CardSettings.card_size`）；
+  6. 角色名单补一条：下方三个方框是 `SLOT_COUNT = 3` 的「上一个 / 当前 / 下一个」循环窗口，不是角色数量；
+  7. `08_naming.md` 的角色字段清单补齐 `energy_max`、`secondary_energy_max`、`tagline_text`、`description_text`、`deck`、`fixed_active_cards`、`energy_kind_textures`、`energy_pair_halves`、`card_pool`、`deck_options`。
+- **理由：**决策 #201 / #235 已把网瘾少年与一念做进 `data/roles/` 与战斗逻辑，但角色名单表、待定条目与 backlog 仍停留在「第 3–4 位占位」，与 `data/role_select_settings.tres` 的 `roles` 数组不符；`08_naming.md` 也漏了后续新增的导出字段。项目所有者要求「一并更新 bible」。
+- **影响：**仅文档（`docs/bible/14_roles.md`、`docs/bible/08_naming.md`、`docs/bible/99_decisions.md`、`docs/Priority_Backlog.md`）；不改代码、数值与资源，不触发冒烟测试。
+- **验证：**`docs/bible/14_roles.md` 与 `docs/Priority_Backlog.md` 中已无 `role_2` / `role_3` / 「角色 2–4」/「仍是占位」残留；表格四个 `role_id` 与 `data/role_select_settings.tres` 的 `roles` 数组及 `data/roles/*.tres` 文件名逐一对应；`08_naming.md` 字段清单与 `role_definition.gd` 的 36 个 `@export` 对齐。未运行 Godot 测试（纯文档改动）。
+
+## 决策 #255 — 2026-12-08
+
+- **决策内容：**针对所有者反馈的四件事：
+  1. **云岚默认卡组由「空」改为「已有十张」**（修订决策 #95）：`data/decks/yunlan.tres` 写入 10 条 `count = 1` 的主动卡（掌心雷、源流护体、炁刃无形、吐纳法、云露凝炁、炁行周天、炁灵风刃、化力卸劲、万炁归元、静炁凝神）+ `passive_card` = 煞炁五劫；`GameSession.is_deck_ready()` 在没有运行期编辑卡组时**回退到 `RoleDefinition.deck` 并按「1 被动 + N 主动」校验**，所以云岚不编辑也能开打。教程关仍用 `data/decks/tutorial/yunlan.tres`（固定牌序），不受影响。
+  2. **教程「秘技」步骤改为手动推进**：`data/tutorial_settings.tres` 的 `yunlan_ultimate` / `wuji_ultimate` / `yinian_ultimate` 由 `advance_mode = 1`（等动作）改为 `0`（点「下一步」），`condition = 4` 改为 `0`。原因是 `can_use_ultimate()` 要求常规炁 > 0，而教程此时炁已被注入用光，秘技按钮是灰的——「必须放秘技才能继续」直接死锁。
+  3. **战斗前景羽化**：新增 `assets/shaders/ground_feather.gdshader`，`Ground` 挂 `ShaderMaterial`，把地面最上面 `ground_feather_height`（设计空间像素，默认 90）做成 `smoothstep` 透明，消除地面与阶段背景的一刀切横向接缝；`ground_feather_height / _curve / _min_alpha` 全部在 `InGameSettings`（不变量 2），16 张地面图不改。美术逐张重画接缝列为待办（对照图在 `docs/art_review/ground_seams/`）。
+  4. **出牌流程防护**（网瘾少年「打出部分卡牌后卡死」）：`begin_aim()` 增加出牌次数上限与结算闸门校验；`release_aim()` 的失败分支统一 `cancel_aim()` 退回手牌；新增 `_is_settling` 重入闸门、`_sanitize_player_resources()` 结算自净；`Battle.aim_watchdog_expired()` + `InGame._process` 组成瞄准看门狗（`CombatRules.aim_stuck_watchdog_seconds`，默认 6 秒，0 = 关闭）；新增诊断开关 `CombatRules.log_card_resolution`（默认 false）。
+- **理由：**所有者原话：「前景与背景合起来非常突兀」「出现了一个 bug，新手教程中秘技无法使用但是必须使用秘技才能继续」「网瘾少年打出部分卡牌后游戏卡死」「将云岚的默认卡组改成已有十张卡」。确认口径：前景「程序羽化 + 后续美术重画两者都要」、教程秘技「改成手动下一步」、网瘾「先做防护」、卡组「就这十张 + 煞炁五劫」。
+- **影响：**`data/decks/yunlan.tres`、`data/tutorial_settings.tres`、`data/in_game_settings.tres`、`data/combat_rules.tres`、`assets/shaders/ground_feather.gdshader`（新增）、`scripts/in_game_settings.gd`、`scripts/in_game.gd`、`scripts/battle.gd`、`scripts/combat_rules.gd`、`scripts/game_session.gd`；测试改 `battle_smoke`、`tutorial_smoke`、`role_select_smoke`、`deck_editor_smoke`、`in_game_smoke`，新增 `tests/wangyin_cards_smoke.gd`；工具新增 `tools/bake_ground_seam_preview.py`。文档改 `09_cards.md`、`14_roles.md`、`11_assets.md`、`04_combat.md`、`05_ui_hud/battle.md`、`_index.md`、`docs/handoff.md`、`docs/bug解决.md`（BUG-10…13）、`docs/Priority_Backlog.md`。
+- **验证：**新增 `wangyin_cards` 冒烟（三套网瘾卡组逐张出牌，断言无瞄准残留、能量非负、四堆总数不减少）通过；全量冒烟 **29/29 通过**（首次跑出 `deck_editor` / `role_select` 两项超时，原因是它们仍断言「云岚默认卡组为空」，已按本决策改为默认预选 / 默认就绪后复跑通过）；新增 shader 后先跑 `--import`。
+- **未解决（待继续）：**①网瘾卡死的**根因**未复现，本次只做防护 + 诊断，需所有者复现时打开 `log_card_resolution`；②16 张地面前景与背景的接缝仍待美术重画（对照图已出）。
+
+## 决策 #256 — 2026-12-08
+
+- **决策内容：**把 `素材原件/待加入/网瘾少年卡面.png`（1024×1536）接成网瘾少年的正式卡面：
+  1. **擦掉烤死的「6」**：`CardView` 本来就会在左上角圆圈里按 `battery_cost` 画数字，贴图上再烤一个会叠字。新增 `tools/bake_wangyin_card_frame.py`：按「同一半径上非白色像素的中位色」建径向色表重绘徽章内部（最外发光环保留），再做一次径向平滑，最后 LANCZOS 缩到 **220×320** 覆盖 `assets/textures/cards/wangyin_cardframe_default.png`（沿用早期短前缀，`RoleDefinition` 引用不变）。
+  2. **内部底色做成按角色的配置**（而不是烘进图里）：`CardView` 新增 `Background` 层（`Panel` + `StyleBoxFlat`，画在 `Frame` 下面）；`CardSettings` 新增 `role_card_background_colors`（没有条目的角色**整层隐藏**）、`card_background_rect`、`card_background_corner_radius`、`card_background_border_color/_width`。目前只有网瘾少年配了深靛底色。
+  3. **文字色也按角色覆盖**：`role_title_colors` / `role_description_colors` / `role_battery_cost_colors`；深色底配浅色字（网瘾：标题 `#EAF2FF`、描述 `#D6D9F2`、耗电 `#7CE3FF`）。
+  4. **几何按新美术调**：耗电圆圈 `Rect2(10, 11, 45, 45)`、字号 20；网瘾标题框 `Rect2(26, 60, 168, 28)`、描述框 `Rect2(26, 94, 168, 188)`（新边框顶带被徽章与手柄占满，文字区整体下移）。
+  5. **耗电为 0 也显示「0」**：圆圈表达的就是「这张牌要耗多少电」；只有**没有 `battery_cost` 字段**的卡才隐藏该层。
+  6. 顺手修正 `_apply_title_layout()` 的顺序：**先改字号再设尺寸**，否则 `Label` 的最小高度会把配置的标题框撑大（网瘾的 28px 高会被撑到 30+）。
+- **理由：**所有者要求「在素材原件\\待加入\\中加入了网瘾少年的卡牌边框，略作修改，把左上角数字变成可变的该卡牌耗电量数字，为其添加内部背景并作为网瘾少年的卡面」。确认口径：内部底色「做成配置项、按角色选」；耗电 0「显示 0」。擦数字而不是保留，是因为运行时数字会叠在烤死的数字上。
+- **影响：**`assets/textures/cards/wangyin_cardframe_default.png`（换成正式美术）、`data/card_settings.tres`、`scripts/card_settings.gd`、`scripts/card_view.gd`、`tests/card_view_smoke.gd`；工具新增 `tools/bake_wangyin_card_frame.py` 与 `tools/wangyin_card_preview.gd`。文档改 `05_ui_hud/card.md`、`11_assets.md`、`14_roles.md`、`_index.md`。
+- **验证：**`card_view` 冒烟新增断言（五层顺序含 `Background`、网瘾底色 / 文字色 / 标题与描述覆盖框 / 耗电数字取 `battery_cost`、`set_battery_cost(0)` 显示「0」、卡面贴图 = 220×320、其它角色无底色层）通过；`tools/wangyin_card_preview.gd` 用 `SubViewport` 按 1:1 出图，目视确认「20 / 0」落在圆圈内、标题在徽章下方不重叠、深底浅字可读；全量冒烟 **29/29 通过**；换图后先跑 `--import`。
+- **备注：**徽章内部是「径向色表重绘 + 平滑」，放大到 4× 仍能看出比手绘略平；220×320 实际显示下看不出。若以后美术给了不带数字的原图，直接替换 PNG 即可，脚本无需再跑。
+
+## 决策 #257 — 2026-12-08
+
+- **决策内容：**修测试反馈的四个 bug：
+  1. **网瘾卡面排版与对比度**（只改配置）：标题框 `(34,68,152,28)`、描述框 `(34,102,152,168)`、底色层 `(26,42,168,240)`；底色 alpha `0.88 → 0.96` 并压深到 `#141026`；新增 `text_outline_size = 3` 与 `role_text_outline_colors`（暗描边）；新增 `role_description_font_sizes`（网瘾 18）与 `role_description_vertical_alignments`（网瘾居中）。
+  2. **三选一改为「选 1 张入手」**：`CardDefinition` 新增 `choice_to_hand`（与 `choice_play` 互斥）；`Battle.resolve_play_choice()` 增加入手分支，**任何分支都把没选中的牌按原顺序放回来源牌堆**（`_return_unchosen_choice_cards()`），不再凭空消失；`yinian_laisheng.tres` 改为入手并同步卡面文案，`yinian_wangsheng.tres` 保持「选 1 张打出」但同样回堆。
+  3. **相柳缠身 / 却邪步补齐实现**：卡池里真正用的是 `wangyin_xiang_liu` / `wangyin_tui_tui_tui`，前者把 `kind = 38`（敌人数值降低）当成「施加状态」用、后者用了**不存在的 `kind = 22`**，而 `xiangliu_bind` / `qiesha_step` 这对重复卡只有 `role_action_id`、代码无分支。两张卡池卡统一改成 `role_action_id` + `role_action_values` 走新实现：相柳缠身造成 `values[0]` 伤害并施加 `paralysis`（沿用状态自带的「每层 -1、最多 2 层、持续 2 回合」）；却邪步造成伤害 + 按 `values[1]` 降低目标伤害，并用**战斗内专用计数** `_qiesha_layers` 叠到 `values[3]` 层时附加 `silence` 并清零。出牌收尾统一走 `_finish_card_resolution()`；新增结算看门狗 `CombatRules.card_resolution_watchdog_seconds`（默认 3 秒）+ `Battle.force_finish_resolution()`，`InGame._process` 超时强制收尾。
+  4. **断网重连可见化**：付款前重置 `_wy_skill_cache`（原来在 `_apply_effects()` 里重置，晚于付款，会读到上一张的残留值）；新增 `wangyin_cache_layers()/progress()/step()/max_layers()`；HUD 新增 `CacheBadge`（「缓存 N/3 · M/20电」，位置/字号/颜色在 `InGameSettings.cache_badge_*`），只在带该被动时显示。
+- **理由：**所有者反馈：「网瘾少年卡牌里字的位置不对，且看不清」「抽卡技能抽取卡选择与到手不一致」「硬控-相柳缠身、退退退-却邪步卡牌打出卡退」「网瘾少年第二套卡组被动未触发，且判定不明显」；追问确认：文字「贴边 / 压装饰光 + 偏上留白 + 对比低」、三选一「选完不是到手里」、卡退是「卡死不动」、被动「没减伤也看不到任何提示」。
+- **影响：**`scripts/battle.gd`、`scripts/card_definition.gd`、`scripts/card_settings.gd`、`scripts/card_view.gd`、`scripts/combat_rules.gd`、`scripts/in_game.gd`、`scripts/in_game_settings.gd`、`data/card_settings.tres`、`data/in_game_settings.tres`、`data/combat_rules.tres`、`data/cards/yinian_laisheng.tres`；测试新增 `tests/choice_cards_smoke.gd`、`tests/wangyin_hard_control_smoke.gd`，扩展 `wangyin_cards_smoke`（缓存）与 `in_game_smoke`（CacheBadge）。文档改 `05_ui_hud/card.md`、`05_ui_hud/battle.md`、`09_cards.md`、`03_rules.md`、`14_roles.md`、`16_cards_implementation.md`、`docs/bug解决.md`（BUG-14…17）。
+- **验证：**`choice_cards`（入手的牌在手牌、未选两张回堆、四堆总数守恒）、`wangyin_hard_control`（两张卡打出后仍处于出牌阶段、伤害/麻痹/减伤/3 层沉默生效）、`wangyin_cards`（10 电 → 进度 10；再 10 电 → 1 层缓存；缓存减 1 点伤害）、`in_game`（CacheBadge 显隐与「缓存 0/3」文案）通过；全量冒烟 **31/31 通过**。
+- **附带修掉的一个偶发**：`_clear_extracted_energy_views()` 原来只 `queue_free()`，旧炁图标在下一帧前仍占着图层下标 0，战斗切换时按图标读尺寸会读到上一场残留（`in_game` 冒烟偶发失败）。改为先 `remove_child()` 再 `queue_free()`。
+- **未解决（待继续）：**真机上「相柳缠身 / 却邪步 卡死」的根因**未复现**（只加了收尾与看门狗兜底）；若复现时仍卡死，请把 `CombatRules.log_card_resolution` 打开并提供日志。
+
+## 决策 #258 — 2026-12-08
+
+- **决策内容：**修两处新反馈：
+  1. **`CardView` 不再依赖 `show_card()` 的调用时机**：把入参记成状态（`_card` / `_frame_texture_override` / `_description_override` / `_battery_cost_override`），渲染主体抽成可重复调用的 `_apply_card_state()`；`_ready()` 在 `apply_layout()` 之后若这张卡已经画过就重放一遍。`set_description()` / `set_battery_cost()` 同步写状态，重放不会把战斗侧刷过的动态耗电打回卡面基础值。四个调用点一行未改。
+  2. **`启动游戏.bat` 改为自适应**：引擎探测顺序 `GODOT_PATH` → 同目录 `godot_path.txt`（记住上次答案）→ 常见安装目录通配（`Godot_v4*.exe`）→ PATH → **交互式粘贴 / 拖拽**；路径统一去引号与首尾空格；首次运行（`.godot` 缺失，它被 gitignore）自动 `--headless --import`；运行前打印引擎 / 工程 / 导入状态，非零退出保留窗口。`godot_path.txt` 进 `.gitignore`。
+- **理由：**所有者反馈：「启动脚本在别人的电脑上启动不了」「网瘾少年的卡牌显示仍有问题，如图所示」；追问确认对方**已装 Godot**，脚本停在 `[ERROR] Godot executable not found.`（只探测三个写死路径 + PATH，而 Godot 不会把自己加进 PATH）。
+- **影响：**`scripts/card_view.gd`、`启动游戏.bat`、`.gitattributes`（新增 `*.bat` / `*.cmd` 强制 CRLF 的例外：仓库默认 `* text=auto eol=lf`，但 cmd 对 LF-only 的 `goto` / 标签不可靠，而这个 bat 是要拷给别人双击的）、`.gitignore`；测试扩展 `tests/card_view_smoke.gd`（「先 `show_card` 再入树」用例）；新增工具 `tools/wangyin_deck_card_preview.gd`（按卡组编辑的入树顺序 1:1 渲染，回归用）。文档改 `docs/bug解决.md`（BUG-18 / BUG-19）、`05_ui_hud/card.md`、`05_ui_hud/deck_editor.md`、`handoff.md`。
+- **验证：**根因实测——`deck_editor.gd` 的 `_create_card_button()` 在按钮入树**之前**就调 `show_card()`，卡面的 `_ready()` 因此推迟、并用 `apply_layout()` 把按角色的坐标与字色按全局默认值覆盖（与截图里「耗电数字仍青、内底仍在，只有标题 / 描述被打回墨色默认布局」完全吻合）；`in_game.gd` 三处都是先入树再画卡，所以手牌正常。新增用例复刻该顺序（修复前必失败）。真机复核：角色选择 → 网瘾少年 → 卡组编辑，「选择流派」3 张 + 「流派卡牌一览」9 张全部正常。启动脚本分支实测：自动探测命中、`godot_path.txt` 记住的路径生效、手填（含引号与首尾空格）生效、干净目录首次自动导入生效。冒烟 **31/31 通过**。
+
+## 决策 #259 — 2026-12-08
+
+- **决策内容：**局内新增**被动卡可视 UI**，替换掉网瘾专用的「缓存 N/3 · M/20电」小条：
+  1. **位置**：屏幕**左下角** `HUD/PassiveSlot` `(20, 776) 92×134` —— 落在角色贴图下沿（脚底 y=770）与抽牌堆（y=964）之间的空档，和抽/弃牌堆同一列（语义是「你的牌」），也是玩家出牌时的视线区。
+  2. **形式**：**缩略卡面**（`Card.tscn` × `passive_card_scale` 0.42）+ 卡下短状态行 `HUD/PassiveState`；缩略卡**只留卡名与外框**（0.42 下描述不可读，显式隐藏 `Description` 节点）；悬停弹出 `HUD/PassiveDetail` `(104, 636) 220×320` 的 **1:1 卡面** + 名称 / 卡面描述 / 当前数值提示。
+  3. **状态数字只显示「状态图标承载不了」的那些**：断网重连 `N/3`、煞炁五劫 `N/5`、炁体源流 `+N/-M`；**电子包浆 / 弹幕护体的层数已经是玩家左侧的状态图标，不再重复显示**。文本由 `Battle.passive_state_text()` / `Battle.passive_detail_text()` 给，数值全部取自现有 getter 与 `COMBAT_RULES`。
+  4. **没有被动卡时整个槽位隐藏**（如无极未配卡组），不留空框。
+- **理由：**所有者要求「为所有角色的被动卡在局内添加一个可视的 UI」，并明确不知道放哪；追问后选定：位置＝左下角抽牌堆正上方、形式＝缩略卡面 + 悬停看详情、旧缓存条＝合并删掉。
+- **影响：**`scripts/in_game.gd`（新增 `_refresh_passive_slot()` / `_ensure_passive_slot()` / 悬停三函数，删除 `_cache_badge` 与 `_refresh_cache_badge()`）、`scripts/battle.gd`（新增两个展示用函数）、`scripts/in_game_settings.gd` + `data/in_game_settings.tres`（新增 `passive_*` 一组，删除 `cache_badge_*`）；测试改 `tests/in_game_smoke.gd`；新增工具 `tools/passive_slot_preview.gd`（拉起真实战斗整屏截图，用来核对外观，注意必须 `show_role()` 再 `start_battle()`，否则卡面回落到兜底）。文档改 `05_ui_hud/battle.md`（表格「断网重连缓存」行 → 「被动卡」行）。
+- **验证：**冒烟 `in_game` 断言：槽位可见且按 `passive_slot_rect` 摆放、与中央战场不相交、缩略卡的角色 id 是 `wangyinshaonian`、状态行为 `0/3`、`passive_detail_text()` 含「缓存」；换回「电子包浆」卡组时槽位仍在而状态行隐藏。全量冒烟 **31/31 通过**。`tools/passive_slot_preview.gd` 出图核对：霓虹框 + 卡名 + 青色 `0/3` 均在正确位置（初版 0.33 缩放卡名只有 8px 读不清，据此调到 0.42）。
+- **顺带修掉的测试偶发：**`in_game` 那条「炁图标应采用配置的缩小尺寸」在两轮全量里偶发超时；加诊断后抓到实际值是 `(31.99998, 32.0)` —— `canvas_items` 拉伸下控件尺寸带浮点误差，而断言用的是精确 `==`。改成 `is_equal_approx` 后不再偶发（见 `docs/bug解决.md` BUG-20）。

@@ -14,7 +14,7 @@
 | 区域 | 节点 | 位置与尺寸（设计空间 1920×1080） |
 |---|---|---|
 | 阶段背景 | `Background` | 铺满整屏。取**关卡阶段背景**（见 [`../12_levels.md`](../12_levels.md)）；关卡与阶段还没在界面之间传递，现在由配置固定一张 |
-| 地面 | `Ground` | `(0, 560) 1920×520`，**一路铺到屏幕底部**；贴图里画了远端边界线与**站立线**（世界坐标 y=770）。贴图按关卡阶段取名（`battle_ground_{关卡号}_{阶段号}.png`，35 张），现在固定用 `0_1` |
+| 地面 | `Ground` | `(0, 560) 1920×520`，**一路铺到屏幕底部**；贴图里画了远端边界线与**站立线**（世界坐标 y=770）。贴图按关卡阶段取名（`battle_ground_{关卡号}_{阶段号}.png`，现有 16 张），现在固定用 `0_1`。**顶部羽化**：`Ground` 挂 `assets/shaders/ground_feather.gdshader`，把最上面 `ground_feather_height`（设计空间像素，默认 90）做成渐变透明，消除地面与阶段背景之间一刀切的横向接缝；曲线与最顶边透明度也在 `InGameSettings` 里 |
 | 战场容器 | `Battlefield` | 铺满整屏，只负责层级 |
 | 玩家 | `Battlefield/Player` | **脚底中心** `(250, 770)`、落位框 `300×500`；贴图取自角色的 `ingame_texture` |
 | 敌群 | `Battlefield/Enemies/Enemy0…N` | 区域 `(1250, 440) 580×330`（脚底线 = 区域底边）；默认 3 个，前后错位；每个敌人有 `Name` 与 `HealthBar` |
@@ -28,6 +28,7 @@
 | 瞄准层 | `AimLayer`、`ExtractedEnergyLayer` | `AimLayer` 铺满整屏、位于 HUD 之上，承载选中卡、准星与伤害预览；最上层的 `ExtractedEnergyLayer` 显示炁图标且忽略鼠标输入。瞄准层仅在瞄准时可见 |
 | 能量 | `HUD/HandArea/EnergyButton` | 整鱼矩形 `(370, 888) 84×84`，数值显示在按钮下方；云岚是完整圆圈，图案取 `RoleDefinition.energy_texture`；**无极拼图时**它是整鱼的**右半** `(412, 888) 42×84`，贴 `energy_pair_halves[0]`（阴）。未瞄准时每次点击提取 1 点，图标环绕鼠标；选卡瞄准时图标改为围绕屏幕中心；瞄准中点击无效 |
 | 第二种能量 | `HUD/HandArea/SecondaryEnergyButton` | 默认在主能量圆圈**左边** `(234, 872) 118×118`；只给**有两种能量**的角色用。**无极改成整条旋转阴阳鱼后它一直隐藏**（阴 / 阳都点主能量按钮，见下），云岚下也一直隐藏 |
+| 被动卡 | `HUD/PassiveSlot`（内含 `Card`、`Hover`）、`HUD/PassiveState`、`HUD/PassiveDetail` | `(20, 776) 92×134`：当前卡组那张被动卡的缩略图（`Card.tscn` × `passive_card_scale` 0.42），落在角色贴图下沿与抽牌堆之间、与抽/弃牌堆同列；**没有被动卡时整个槽位隐藏**（不留空框）。缩略卡**只留卡名与外框**——0.42 缩放下描述文字不可读，`Description` 节点显式隐藏。卡正下方 `HUD/PassiveState` `(16, 914) 100×28` 显示短状态：断网重连 `N/3`、煞炁五劫 `N/5`、炁体源流 `+N/-M`；文本为空时这一行隐藏（**电子包浆 / 弹幕护体的层数已经是玩家侧状态图标，不重复显示**）。悬停时弹出 `HUD/PassiveDetail` `(104, 636) 220×320` 的 1:1 卡面 + 名称 / 卡面描述 / 当前数值提示。位置 / 缩放 / 字号 / 颜色在 `InGameSettings.passive_*`；短状态与详细文案分别由 `Battle.passive_state_text()` / `Battle.passive_detail_text()` 给（决策 #259） |
 | 秘技 | `HUD/HandArea/UltimateButton` | `(1466, 888) 84×84`，圆圈里是**当前角色已选择的秘技图案**（从 `GameSession.selected_ultimate_for(role)` 读取其 `UltimateDefinition.ultimate_texture`） |
 | 回合结束 | `HUD/HandArea/EndTurnButton` | `(1690, 860) 200×72`，文字「第 N 回合结束」跟着 `Battle.round_number` 变；在消耗牌堆**上方**，两者同处右下角但不相撞。**已接战斗逻辑**：点击 → `Battle.end_turn()` |
 
@@ -36,6 +37,7 @@
 - **16:9 靠"画布恒为 1920×1080"实现**，沿用 [共通设计空间规则](../05_ui_hud.md#设计空间与拉伸策略)：全部坐标是**绝对坐标**，`canvas_items` + `keep` 负责等比缩放，非 16:9 时加黑边而不是让元素错位。**`HUDTopLeft` / `HUDTopRight` / `CardPiles` / `HandArea` / `Battlefield` / `Enemies` 是组织层级用的容器，不承担比例换算**——它们的坐标就是子元素的绝对坐标。
 - **人物必须脚底贴地**：`StandingSprite`（`scripts/standing_sprite.gd`）按贴图比例算出显示尺寸，再把**底边压到脚底线上**、横向居中。不能用 `STRETCH_KEEP_ASPECT_CENTERED`——那是居中放置，脚底会随画布留白上下飘。判断标准是显示矩形的底边恰等于配置的脚底 y。
 - **中央战场（`400–1500 × 180–680`）不放常驻 UI**：所有 HUD 元素的矩形都不得与它相交（有断言）。敌人**本体**可以探进这块区域——它是玩法对象，不是 UI。
+- **左下角是被动卡与牌堆的地盘**：抽/弃牌堆贴住左下角，被动卡槽 `HUD/PassiveSlot` 就在它们正上方、同一列（决策 #259）。改这块时要先看 `x 20–112 / y 776–960` 是否已被占；这台位置也是角色贴图（下沿 y=770）与抽牌堆之间的唯一空档。要看实际样子可以用 `godot --path . --script res://tools/passive_slot_preview.gd` 直接出一张整屏图（**必须先 `show_role()` 再 `start_battle()`**，漏了卡面会回落到兜底宣纸卡面）。
 - **敌群支持多个**：`InGame.set_enemies(textures)` 是唯一入口，数量由调用方决定；排布见 `InGameSettings.enemy_layout()`——横向等分、偶数位站前排、奇数位后退一层（脚底抬高 `enemy_depth_rise`、整体缩 `enemy_depth_scale`），并且**列宽同时是该列贴图的宽度上限**（只压缩列宽而不缩贴图，人一多就会互相压住）。默认数量在配置里（`enemy_default_count`）。
 - **敌人名称与血条按需显示**：平时隐藏；鼠标悬停存活敌人本体时显示其名称、血条与状态图标，本体至名称、血条和可见状态图标的悬停区域连续衔接，离开整体区域后隐藏。右上角 `EnemyHealthBarButton` 可切换全体存活敌人的名称、血条与状态图标。敌人死亡后本体、名称与血条都隐藏。血条读取 `BattleEnemyState.health` 与 `EnemyCombatDefinition.max_health`。
 - **玩家状态图标竖排在角色左侧、从上到下**（决策 #108）：有状态时常驻，图标列左沿距角色左沿 `player_status_side_gap`（12px）、顶端距角色顶部 `player_status_vertical_gap`（8px），行距 `status_icon_gap`。顺序固定为 劳役 → 虚弱 → 流血 → 护盾 → 力量 → 敏捷 → 阴阳 → 五行 → 伤害减免 → 炁行丹田 → 万炁归元 → 能量枯竭 → 炁体源流·攻 → 炁体源流·防 → 煞炁五劫（先负面、后正面、被动最末；阴阳 / 五行只在无极这种有两种能量的角色身上出现，且**按当前状态换图标**：阴 / 阳各一张，金木水火土各一张，悬停提示也随之显示当前那一种）。**敌人状态图标**位于血条下方，与名称 / 血条同步显隐；当前显示流血、灼烧、数值降低、护盾与眩晕。图标右下角显示层数 / 百分比；**悬停时不再用系统 tooltip**，而是在图标旁弹出**圆角矩形**（决策 #139）：上方居中显示较大的状态名，下方左对齐显示 `docs/setting/states.md` 里的简介，尺寸与配色由 `InGameSettings.status_tip_*` 配置。状态分类由 `CombatIndicatorDefinition.Category` 标记。

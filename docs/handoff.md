@@ -26,6 +26,7 @@ godot --path <仓库根目录> --headless --script res://tests/encounter_integra
 ```
 
 6. 想在 VS Code 里用 Godot 的 MCP 服务：仓库里带了 `.vscode/mcp.json`，但里面的 `GODOT_PATH` 是**上一个使用者机器上的绝对路径**，把它改成你自己那份 Godot 可执行文件的路径再用。
+7. 不想开编辑器、只想把游戏跑起来：双击仓库根的 `启动游戏.bat`。引擎按 `GODOT_PATH` → 同目录 `godot_path.txt` → 常见安装目录 → PATH 的顺序找，**都找不到会让你粘贴 / 拖入 exe 路径**并记进 `godot_path.txt`（本机私有，已进 `.gitignore`），所以换电脑只要装了 Godot 4 就能跑，不用手配环境变量。别人刚拿到的副本没有 `.godot/`（它被 gitignore），脚本会先自动跑一次 `--headless --import` 再启动。
 
 ## 3. 目录地图
 
@@ -197,6 +198,7 @@ git diff --cached --name-only   # 已暂存
 | 新增 / 修改 `.png` / `.svg` / 其它贴图 | **必须** |
 | 新增 / 修改 / 移动 `.tres` | **必须** |
 | 新增 / 修改 `.tscn` | 建议（新引用的资源要先导入） |
+| **`.godot/` 不存在**（刚清过缓存、或刚克隆下来） | **必须**——缓存是纯派生的，但没它所有读资源的测试会一起报 `No loader found for resource` |
 | 只改 `.gd` | 不需要 |
 | 只改 `.md` / `project.godot` | 不需要 |
 
@@ -388,7 +390,7 @@ func _init() -> void:
 - **加一张卡**：在 `data/cards/` 新建 `<card_id>.tres`（`CardDefinition`：`card_id`、`role_id`、`display_name`、`description`、`illustration_texture`、**`effects`**、**`target`**、`is_passive`），插画放 `assets/textures/cards/<role_id>/<card_id>.png` 且**尺寸必须是 196×119**（画布尺寸 = 显示尺寸）。**不要加费用字段**——费用体系未定。已有样例见 `data/cards/hand_thunder.tres`（掌心雷：`DAMAGE 4` + `inject_bonus 3`，`target = 1` = 需要敌人）。
 - **`target` 决定这张卡怎么出**：`NONE` = 点了直接结算；`ENEMY` = 先瞄准一个敌人再释放（`Battle.play_card()` 会拒绝这类卡）。**别按 `card_id` 写分支。**
 - **让某角色带这张卡**：改它的卡组 `data/decks/<role_id>.tres`（`DeckEntryDefinition` = 卡 + 张数）。**加牌只改配置，不写脚本。**
-- **卡组编辑**：从角色选择的 `DeckEditButton` 进入 `DeckEditor.tscn`。云岚当前卡池为 10 张主动卡与 2 张被动卡；必须选 1 张被动卡与 10 种主动卡（不再补牌，数量不符时「确定」变灰）。确认保存到本次运行的 `RunSession` 并返回角色选择；取消不保存。**必须先完成卡组编辑**，否则角色选择界面的「开始战斗」是灰色不可点——**默认卡组是空的**（决策 #95），没编辑过就没有牌可打。被动卡（炁体源流 / 煞炁五劫）的效果已在 `Battle` 中生效；炁体源流的加成在**玩家回合开始拿到炁之后算一次并锁定整回合**（决策 #96），改它的取值口径时记得同步 `_refresh_passive_qi_snapshot()` 的调用点。规则与布局见 [`bible/05_ui_hud/deck_editor.md`](bible/05_ui_hud/deck_editor.md)。
+- **卡组编辑**：从角色选择的 `DeckEditButton` 进入 `DeckEditor.tscn`。云岚当前卡池为 10 张主动卡与 2 张被动卡；必须选 1 张被动卡与 10 种主动卡（不再补牌，数量不符时「确定」变灰）。确认保存到本次运行的 `RunSession` 并返回角色选择；取消不保存。**云岚有默认十张卡（10 主动 + 被动「煞炁五劫」，决策 #255），不编辑也能直接开打**；无极仍必须先完成卡组编辑，否则「开始战斗」是灰色不可点。被动卡（炁体源流 / 煞炁五劫）的效果已在 `Battle` 中生效；炁体源流的加成在**玩家回合开始拿到炁之后算一次并锁定整回合**（决策 #96），改它的取值口径时记得同步 `_refresh_passive_qi_snapshot()` 的调用点。规则与布局见 [`bible/05_ui_hud/deck_editor.md`](bible/05_ui_hud/deck_editor.md)。
 - **加一种效果**：往 `CardEffectDefinition.Kind` **末尾**追加（枚举以整数存 `.tres`，插在中间会静默改坏已有卡牌），并在 `Battle._apply_effect()` 实现；**效果只能挂在阶段上**。
 - **牌堆持有的是卡资源的引用**：同名牌是同一个 `CardDefinition` 实例，判断张数用 `size()`，别比对引用。
 - 抽牌**是随机取**（不是"从顶上抽"），所以搬运弃牌堆时不需要真的打乱顺序。
