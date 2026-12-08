@@ -168,6 +168,8 @@ var _snowflake_drifts: Array[float] = []
 var _snowflakes_initialized: bool = false
 var _zhulong_visual_behavior: ZhulongBehavior
 var _zhulong_visual_environment: String = ""
+## 上一次用过的场景变体键（九尾狐阶段 / 马腹形态 / 蜚场地），用于判断要不要换图。
+var _last_scene_variant: String = ""
 var _environment_transition_tween: Tween
 ## HUD 的四个分组（`HUDTopLeft` / `HUDTopRight` / `CardPiles` / `HandArea`）。
 var _hud_groups: Dictionary = {}
@@ -388,6 +390,7 @@ func _refresh_enemy_displays() -> void:
 			break
 		var enemy_state := _enemy_states[index]
 		var enemy := _enemies.get_child(index) as Control
+		_update_enemy_sprite_texture(enemy, enemy_state)
 		var interactable := enemy_state.is_alive()
 		enemy.visible = interactable or enemy_state.is_downed()
 		enemy.mouse_filter = Control.MOUSE_FILTER_STOP if interactable \
@@ -396,6 +399,18 @@ func _refresh_enemy_displays() -> void:
 		_refresh_enemy_status_icons(enemy, enemy_state)
 		_refresh_enemy_intent_display(enemy, enemy_state, index)
 	_refresh_enemy_health_bar_visibility(get_global_mouse_position())
+	_refresh_battle_scene_art()
+
+
+## 领主换阶段 / 换形态后换立绘；贴图没变就不动，免得每次刷新都重排布局。
+func _update_enemy_sprite_texture(enemy: Control, enemy_state: BattleEnemyState) -> void:
+	var sprite := enemy as StandingSprite
+	if sprite == null:
+		return
+	var texture := enemy_state.behavior.get_texture()
+	if texture == null or sprite.texture == texture:
+		return
+	sprite.set_sprite(texture)
 
 
 func _refresh_zhulong_environment() -> void:
@@ -1264,33 +1279,89 @@ func _build_zhulong_snowflakes() -> void:
 			in_game_settings.zhulong_snowfall_horizontal_drift))
 
 
-## 关卡背景优先取 `level<关卡号>_<阶段号>_background.png`；
-## 该文件不存在（或还没选关）时回退到 `in_game_settings.background_texture`。
+## 当前领主的美术变体键（九尾狐 `three_tail`/`six_tail`/`nine_tail`、马腹 `human`/`tiger`、
+## 蜚 `field1`/`field2`/`field3`）。场上没有多形态领主时返回空字符串。
+func _battle_art_variant_key() -> String:
+	for enemy_state in _enemy_states:
+		var variant: String = enemy_state.behavior.art_variant_key()
+		if not variant.is_empty():
+			return variant
+	return ""
+
+
+## 背景候选路径，**按顺序取第一个存在的**：
+## `{关}_{阶段}_{变体}` → `{关}_{变体}` → `{关}_{阶段}` → `{关}`。
+## 所以一关多阶段共用一张通用图，只有带专属美术的领主才需要变体图。
+func scene_background_candidates(level_number: int, stage_number: int,
+		variant: String) -> PackedStringArray:
+	var base := "res://assets/textures/levels/level%d" % level_number
+	var paths := PackedStringArray()
+	if not variant.is_empty():
+		paths.append("%s_%d_%s_background.png" % [base, stage_number, variant])
+		paths.append("%s_%s_background.png" % [base, variant])
+	paths.append("%s_%d_background.png" % [base, stage_number])
+	paths.append("%s_background.png" % base)
+	return paths
+
+
+## 地面带的候选路径，编号与背景一致（`assets/textures/battle/`）。
+func scene_ground_candidates(level_number: int, stage_number: int,
+		variant: String) -> PackedStringArray:
+	var base := "res://assets/textures/battle/battle_ground_%d" % level_number
+	var paths := PackedStringArray()
+	if not variant.is_empty():
+		paths.append("%s_%d_%s.png" % [base, stage_number, variant])
+		paths.append("%s_%s.png" % [base, variant])
+	paths.append("%s_%d.png" % [base, stage_number])
+	paths.append("%s.png" % base)
+	return paths
+
+
+## 关卡背景：候选路径里第一个存在的图；都没有（或还没选关）时回退到
+## `in_game_settings.background_texture`。
 func _stage_background_texture() -> Texture2D:
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	if session != null and session.has_selected_level() and session.selected_level != null:
-		var path := "res://assets/textures/levels/level%d_%d_background.png" % [
+		var candidates := scene_background_candidates(
 			session.selected_level.level_number, session.current_stage_number(),
-		]
-		if ResourceLoader.exists(path):
+			_battle_art_variant_key())
+		for path in candidates:
+			if not ResourceLoader.exists(path):
+				continue
 			var stage_texture := load(path) as Texture2D
 			if stage_texture != null:
 				return stage_texture
 	return in_game_settings.background_texture
 
 
-## 地面带与阶段背景用同一套编号；缺文件时回退到 `in_game_settings.ground_texture`。
+## 地面带：同一套候选编号；缺文件时回退到 `in_game_settings.ground_texture`。
 func _stage_ground_texture() -> Texture2D:
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	if session != null and session.has_current_encounter():
-		var path := "res://assets/textures/battle/battle_ground_%d_%d.png" % [
+		var candidates := scene_ground_candidates(
 			session.selected_level.level_number, session.current_stage_number(),
-		]
-		if ResourceLoader.exists(path):
+			_battle_art_variant_key())
+		for path in candidates:
+			if not ResourceLoader.exists(path):
+				continue
 			var stage_texture := load(path) as Texture2D
 			if stage_texture != null:
 				return stage_texture
 	return in_game_settings.ground_texture
+
+
+## 领主的阶段 / 形态 / 场地变了就换背景与地面；变体键没变时什么都不做。
+func _refresh_battle_scene_art() -> void:
+	if _background == null and _ground == null:
+		return
+	var variant := _battle_art_variant_key()
+	if variant == _last_scene_variant:
+		return
+	_last_scene_variant = variant
+	if _background != null:
+		_background.texture = _stage_background_texture()
+	if _ground != null:
+		_ground.texture = _stage_ground_texture()
 
 
 func _build_ground() -> void:

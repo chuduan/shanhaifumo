@@ -56,25 +56,31 @@ func _run_test() -> void:
 		"拉伸模式应让整块画布按比例缩放（16:9 之外只是加黑边，不会错位）")
 
 	# ---- 背景与地面 ----
+	# 美术画布不必等于显示尺寸：背景与地面都按显示矩形拉伸，所以这里校验**宽高比一致**
+	# （比例不同才会变形错位），不再要求像素尺寸相同。
 	assert(settings.background_texture != null, "缺少阶段背景")
-	assert(settings.background_texture.get_size() == VIEWPORT, "背景应铺满 1920×1080")
+	assert(_aspect_matches(settings.background_texture.get_size(), VIEWPORT),
+		"背景宽高比应与 16:9 设计空间一致（实际 %s）" % settings.background_texture.get_size())
 	assert(settings.background_texture.resource_path.begins_with(
-		"res://assets/textures/levels/level"), "背景应取自关卡阶段背景")
+		"res://assets/textures/levels/level"), "背景应取自关卡背景")
 
 	assert(settings.ground_texture != null, "缺少战斗地面")
-	assert(settings.ground_texture.get_size() == settings.ground_rect.size,
-		"地面贴图画布尺寸应等于显示尺寸")
-	# 地面与阶段背景一一对应：battle_ground_{关卡号}_{阶段号}.png，7 关 × 5 阶段
+	assert(_aspect_matches(settings.ground_texture.get_size(), settings.ground_rect.size),
+		"地面贴图宽高比应与显示区域一致（实际 %s，显示 %s）" % [
+			settings.ground_texture.get_size(), settings.ground_rect.size])
+	# 每关一张通用地面：battle_ground_{关卡号}.png（领主变体另见 enemy_art 测试）
 	assert(settings.ground_texture.resource_path ==
-		"res://assets/textures/battle/battle_ground_0_1.png",
-		"地面贴图应沿用关卡编号（现在固定用 0_1，实际 %s）" % settings.ground_texture.resource_path)
+		"res://assets/textures/battle/battle_ground_0.png",
+		"地面贴图应沿用关卡编号（实际 %s）" % settings.ground_texture.resource_path)
 	for level in range(7):
-		for stage in range(1, 6):
-			var path := "res://assets/textures/battle/battle_ground_%d_%d.png" % [level, stage]
-			assert(FileAccess.file_exists(path), "缺少地面贴图 %s" % path)
-			var texture := load(path) as Texture2D
-			assert(texture != null and texture.get_size() == settings.ground_rect.size,
-				"%s 的画布尺寸应与其他阶段一致（站立线必须画在同一位置）" % path)
+		var ground_path := "res://assets/textures/battle/battle_ground_%d.png" % level
+		assert(FileAccess.file_exists(ground_path), "缺少地面贴图 %s" % ground_path)
+		var ground_texture := load(ground_path) as Texture2D
+		assert(ground_texture != null and
+			_aspect_matches(ground_texture.get_size(), settings.ground_rect.size),
+			"%s 的宽高比应与显示区域一致（站立线必须画在同一位置）" % ground_path)
+		var level_bg_path := "res://assets/textures/levels/level%d_background.png" % level
+		assert(FileAccess.file_exists(level_bg_path), "缺少关卡背景 %s" % level_bg_path)
 	assert(settings.ground_rect.position.y > 0.0 and settings.ground_rect.end.y <= VIEWPORT.y)
 	assert(settings.ground_rect.size.x == VIEWPORT.x, "地面应横贯整屏")
 
@@ -1055,7 +1061,7 @@ func _run_test() -> void:
 		"亮色圆点数应等于阴 + 阳（实际 %d）" % filled)
 	session.clear_level()
 
-	# 关卡背景：选了关就按 `level<关卡号>_<阶段号>_background.png` 取，未选关回退到设置里的默认图。
+	# 关卡背景：选了关就按「关_阶段_变体 → 关_变体 → 关_阶段 → 关」取，未选关回退到设置里的默认图。
 	var stage_level := LevelButtonDefinition.new()
 	stage_level.level_number = 1
 	var stage_encounter := LevelEncounterDefinition.new()
@@ -1067,13 +1073,13 @@ func _run_test() -> void:
 	var stage_texture: Texture2D = screen._stage_background_texture()
 	assert(stage_texture != null, "选关后应能取到阶段背景")
 	if stage_texture != null:
-		assert(stage_texture.resource_path.ends_with("level1_1_background.png"),
-			"阶段背景应按关卡号 + 阶段号取（实际 %s）" % stage_texture.resource_path)
+		assert(stage_texture.resource_path.ends_with("level1_background.png"),
+			"关卡背景应按关卡号取（该阶段无专属变体，实际 %s）" % stage_texture.resource_path)
 	var stage_ground: Texture2D = screen._stage_ground_texture()
 	assert(stage_ground != null, "选关后应能取到阶段地面")
 	if stage_ground != null:
-		assert(stage_ground.resource_path.ends_with("battle_ground_1_1.png"),
-			"阶段地面应按关卡号 + 阶段号取（实际 %s）" % stage_ground.resource_path)
+		assert(stage_ground.resource_path.ends_with("battle_ground_1.png"),
+			"关卡地面应按关卡号取（该阶段无专属变体，实际 %s）" % stage_ground.resource_path)
 	session.clear_level()
 	var fallback_texture: Texture2D = screen._stage_background_texture()
 	assert(fallback_texture == settings.background_texture, "未选关时应回退到设置里的默认背景")
@@ -1128,3 +1134,12 @@ func _fitted_size(texture: Texture2D, max_size: Vector2) -> Vector2:
 	var texture_size := texture.get_size()
 	var factor := minf(max_size.x / texture_size.x, max_size.y / texture_size.y)
 	return (texture_size * factor).round()
+
+
+## 两张画布的**宽高比**是否一致（容差 2%）。
+## 美术画布与显示区域尺寸不同没关系，比例不同才会把站立线拉歪。
+func _aspect_matches(a: Vector2, b: Vector2) -> bool:
+	if a.x <= 0.0 or a.y <= 0.0 or b.x <= 0.0 or b.y <= 0.0:
+		return false
+	var target := b.x / b.y
+	return absf((a.x / a.y) - target) <= target * 0.02

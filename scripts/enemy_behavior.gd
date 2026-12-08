@@ -21,6 +21,8 @@ class_name EnemyBehavior
 ## 敌人行为文件的目录。**文件名即敌人名**，不要建子目录。
 const ENEMY_DIR := "res://enemies/"
 const COMBAT_DATA_DIR := "res://data/enemies/"
+## 敌人美术目录：`assets/textures/enemies/<敌人名>/`（见 `17_enemy_art_progress.md`）。
+const TEXTURE_DIR := "res://assets/textures/enemies/"
 
 ## 界面上或日志里显示的名字。留空时用敌人名兜底。
 @export var display_name: String = ""
@@ -46,6 +48,9 @@ var _pending_conditional_intent: String = ""
 ## 本敌人的战斗数值配置（`on_combat_start` 时由战斗传入）：被动数值从
 ## `passive_value` / `passive_threshold` 读取，避免把可调数值写死在脚本里。
 var combat_definition: EnemyCombatDefinition = null
+## 美术贴图缓存（路径 → Texture2D）：刷新显示时反复调用 get_texture() 不必重新 load。
+var _texture_cache: Dictionary = {}
+var _warned_missing_texture: bool = false
 
 
 ## 当前预告的意图名。没有声明意图时返回空字符串。
@@ -68,14 +73,46 @@ func get_display_name() -> String:
 	return get_enemy_id()
 
 
-## 敌人美术。路径为空或文件不存在时返回 null（并给出警告）。
+## **美术变体键**：默认没有变体，返回空字符串。
+## 多阶段 / 多形态 / 多场地的敌人在自己文件里重写它，返回 `enemies/<敌人名>/<键>.png`
+## 里那个键（例如九尾狐的 `three_tail` / 马腹的 `human` / 蜚的 `field1`）。
+## 与 [`ZhulongBehavior.environment_key()`] 是同一套「行为驱动视觉」的写法。
+func art_variant_key() -> String:
+	return ""
+
+
+## 美术候选路径，按顺序取第一个存在的：
+## 1. 显式 `texture_path`（保留手写覆盖能力）；
+## 2. `enemies/<敌人名>/<变体键>.png`（变体键非空时）；
+## 3. `enemies/<敌人名>/texture.png`。
+## 所以接新美术**不用改任何 `data/enemies/*.tres`**。
+func art_texture_candidates() -> PackedStringArray:
+	var paths := PackedStringArray()
+	if not texture_path.is_empty():
+		paths.append(texture_path)
+	var base := TEXTURE_DIR + get_enemy_id() + "/"
+	var variant := art_variant_key()
+	if not variant.is_empty():
+		paths.append(base + variant + ".png")
+	paths.append(base + "texture.png")
+	return paths
+
+
+## 敌人美术。没有任何候选存在时返回 null（并只警告一次）。
 func get_texture() -> Texture2D:
-	if texture_path.is_empty():
-		return null
-	if not ResourceLoader.exists(texture_path):
-		push_warning("敌人 %s 的美术没找到：%s" % [get_enemy_id(), texture_path])
-		return null
-	return load(texture_path)
+	for path in art_texture_candidates():
+		if not ResourceLoader.exists(path):
+			continue
+		if _texture_cache.has(path):
+			return _texture_cache[path]
+		var texture := load(path) as Texture2D
+		if texture != null:
+			_texture_cache[path] = texture
+			return texture
+	if not _warned_missing_texture:
+		_warned_missing_texture = true
+		push_warning("敌人 %s 的美术没找到：%s" % [get_enemy_id(), art_texture_candidates()])
+	return null
 
 
 func get_combat_definition() -> EnemyCombatDefinition:

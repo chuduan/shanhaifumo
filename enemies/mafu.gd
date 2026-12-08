@@ -45,6 +45,11 @@ func on_status_reached_zero(status_id: String) -> void:
 	_omen_value = 2
 
 
+## 立绘跟着形态走：人形态 `human.png`、虎形态 `tiger.png`。
+func art_variant_key() -> String:
+	return "tiger" if _form == FORM_TIGER else "human"
+
+
 func prepare_enemy_intent(_turn_index: int) -> void:
 	var intents: PackedStringArray = PackedStringArray(FORM_INTENTS[_form])
 	var cursor := _form_cursors[_form]

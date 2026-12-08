@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/in_game_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/hud_slot_definition.gd" id="2_hud_slot"]
-[ext_resource type="Texture2D" path="res://assets/textures/levels/level0_1_background.png" id="3_stage_background"]
-[ext_resource type="Texture2D" path="res://assets/textures/battle/battle_ground_0_1.png" id="4_ground"]
+[ext_resource type="Texture2D" path="res://assets/textures/levels/level0_background.png" id="3_stage_background"]
+[ext_resource type="Texture2D" path="res://assets/textures/battle/battle_ground_0.png" id="4_ground"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ingame.png" id="5_character"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_energy.png" id="22_energy_icon"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_ultimate.png" id="23_ultimate_icon"]

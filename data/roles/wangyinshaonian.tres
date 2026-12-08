@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/roles/wangyin_poster.png" id="poster"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/wangyin_cut.png" id="silhouette"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/wangyin_ingame.png" id="ingame"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/wangyin_energy.png" id="energy"]
 [ext_resource type="Texture2D" path="res://assets/textures/cards/wangyin_cardframe_default.png" id="card_frame"]
 
 [resource]
@@ -18,6 +19,7 @@ role_id = "wangyinshaonian"
 poster_texture = ExtResource("poster")
 silhouette_texture = ExtResource("silhouette")
 ingame_texture = ExtResource("ingame")
+energy_texture = ExtResource("energy")
 card_frame_textures = { "default": ExtResource("card_frame") }
 display_name = "网瘾少年"
 intro_text = "电流客｜机屏天骄"

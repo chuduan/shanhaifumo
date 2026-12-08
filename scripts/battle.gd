@@ -4132,6 +4132,7 @@ func _shift_fei_field() -> void:
 	var previous := fei_field
 	fei_field = fei_field % 3 + 1
 	fei_just_shifted = true
+	_sync_fei_visual_field()
 	_sync_fei_field_status()
 	if previous == 1:
 		player_drought = 0
@@ -4143,6 +4144,16 @@ func _shift_fei_field() -> void:
 	_apply_fei_field_layers(fei_field, switch_layers)
 	player_status_changed.emit()
 	enemy_states_changed.emit()
+
+
+## 把蜚的绝境场地编号同步给行为对象，供美术取「场地一 / 二 / 三」的立绘与场景。
+## 只影响取图，不动 `fei_field` 的数值结算。
+func _sync_fei_visual_field() -> void:
+	for enemy in enemy_states:
+		if enemy.behavior.get_enemy_id() == FEI_ENEMY_ID \
+				and enemy.behavior.has_method("set_visual_field"):
+			enemy.behavior.set_visual_field(fei_field)
+			return
 
 
 ## 蜚的绝境场地每个敌人回合开始时施加 1 层（换场当回合跳过）。
@@ -4167,6 +4178,7 @@ func _clear_fei_field_if_no_source() -> void:
 		return
 	fei_field = 0
 	fei_just_shifted = false
+	_sync_fei_visual_field()
 	_sync_fei_field_status()
 	player_drought = 0
 	player_fragile = 0

@@ -7,3 +7,20 @@ extends EnemyBehavior
 func _init() -> void:
 	display_name = "蜚"
 	intent_names = ["white_head_charge", "eye_shift", "drought_stomp", "snake_tail_coil"]
+
+
+## 当前绝境场地（1 / 2 / 3，0 = 还没换场）。**只用于美术**：
+## 数值侧的场地由 Battle 的 `fei_field` 结算，这里只同步一个编号给取图用。
+var _visual_field: int = 0
+
+
+## 由 Battle 在换场 / 场地消散时调用，保证立绘与背景跟着场地走。
+func set_visual_field(index: int) -> void:
+	_visual_field = index
+
+
+## 场地一 / 二 / 三各一套背景、地面与立绘：`field1` / `field2` / `field3`。
+func art_variant_key() -> String:
+	if _visual_field <= 0:
+		return ""
+	return "field%d" % clampi(_visual_field, 1, 3)

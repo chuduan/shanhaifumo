@@ -43,10 +43,20 @@
 | 人目 | `zhuhuai_eye` | 器官 | 无贴图 | P2 |
 | 四角 | `zhuhuai_horn` | 器官 | 无贴图 | P2 |
 | 朱獳 | `zhuru` | 精英 | P0 | P2 |
-| 蜚 | `fei` | 领主 | 无贴图 | P3 |
-| 鼓 | `gu` | 领主 | 无贴图 | P3 |
-| 九尾狐 | `jiuweihu` | 领主 | 无贴图 | P3 |
-| 马腹 | `mafu` | 领主 | 无贴图 | P3 |
-| 钦䲹 | `qinpei` | 领主 | 无贴图 | P3 |
-| 诸怀 | `zhuhuai` | 领主 | 无贴图 | P3 |
-| 烛龙 | `zhulong` | 领主 | 无贴图 | P3 |
+| 蜚 | `fei` | 领主 | P0 | P3 |
+| 鼓 | `gu` | 领主 | P0 | P3 |
+| 九尾狐 | `jiuweihu` | 领主 | P0 | P3 |
+| 马腹 | `mafu` | 领主 | P0 | P3 |
+| 钦䲹 | `qinpei` | 领主 | P0 | P3 |
+| 诸怀 | `zhuhuai` | 领主 | P0 | P3 |
+| 烛龙 | `zhulong` | 领主 | P0 | P3 |
+
+## 领主立绘的命名（P0 静态单帧）
+
+七位领主的静态立绘已接入，放在各自目录下，按 `EnemyBehavior.art_variant_key()` 解析：
+
+- 单形态（蜚 / 鼓 / 钦䲹 / 诸怀 / 烛龙）：`<enemy_id>/texture.png`；
+- 多阶段 / 多形态（九尾狐 `three_tail` / `six_tail` / `nine_tail`，马腹 `human` / `tiger`）：`<enemy_id>/<变体键>.png`；
+- 蜚的三个绝境场地只换**场景图**（见 `11_assets.md` 的 `levels/`），立绘共用 `texture.png`。
+
+立绘统一为 512 长边的 RGBA 透明图，由 1536×1536 不透明美术抠背景后缩得；`zhuhuai_ear` / `zhuhuai_eye` / `zhuhuai_horn` 三个器官仍无贴图。

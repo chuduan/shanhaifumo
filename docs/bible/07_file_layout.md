@@ -88,8 +88,10 @@ project/
 │   │   └── circular_mask.gdshader
 │   └── textures/
 │       ├── battle/
-│       │   └── battle_ground_0_1.png … battle_ground_6_5.png
-│       │       （7 关 × 5 阶段 = 35 张，命名 battle_ground_{关卡号}_{阶段号}.png）
+│       │   ├── battle_ground_0.png … battle_ground_6.png
+│       │   │   （每关一张通用地面带，命名 battle_ground_{关卡号}.png）
+│       │   └── battle_ground_0_5_three_tail.png 等领主变体
+│       │       （{关卡号}_{阶段号}_{变体键}.png：九尾狐三阶段 / 蜚三场地 / 马腹两形态 / 诸怀）
 │       ├── cards/
 │       │   ├── default_cardframe_default.png
 │       │   ├── yunlan_cardframe_default.png
@@ -97,13 +99,19 @@ project/
 │       │   ├── wuji_cardframe_yang.png
 │       │   └── wuji_cardframe_neutral.png
 │       ├── enemies/
-│       │   └── enemy_placeholder.png
+│       │   ├── enemy_placeholder.png
+│       │   │   （通用占位剪影，不放进任何敌人目录）
+│       │   └── <敌人名>/texture.png 与 <变体键>.png
+│       │       （领主立绘：单形态 texture.png，多形态 three_tail / human / …）
 │       ├── events/
 │       │   ├── common/
 │       │   └── lushu/
 │       ├── levels/
-│       │   ├── level0_1_background.png … level6_5_background.png
-│       │   └── （7 关 × 5 阶段 = 35 张，命名 level{关卡号}_{阶段号}_background.png）
+│       │   ├── level0_background.png … level5_background.png
+│       │   │   （每关一张通用背景，命名 level{关卡号}_background.png）
+│       │   ├── level6_background.png（占位，海经关卡尚无美术）
+│       │   └── level0_5_three_tail_background.png 等领主变体
+│       │       （{关卡号}_{阶段号}_{变体键}_background.png）
 │       ├── mainmenu/
 │       │   ├── menu_background.png
 │       │   ├── menu_button_hover.png
