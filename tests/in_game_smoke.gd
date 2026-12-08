@@ -297,6 +297,13 @@ func _run_test() -> void:
 	assert(background.texture == settings.background_texture and background.size == VIEWPORT)
 	assert(ground.texture == settings.ground_texture)
 	assert(ground.position == settings.ground_rect.position and ground.size == settings.ground_rect.size)
+	# 前景羽化：Ground 必须挂上 shader 材质，高度按配置像素换算成 UV 比例。
+	var ground_material := ground.material as ShaderMaterial
+	assert(ground_material != null and ground_material.shader != null,
+		"地面应挂羽化材质（前景与背景接缝不做硬边）")
+	var feather_ratio: float = ground_material.get_shader_parameter("feather_height")
+	assert(absf(feather_ratio - settings.ground_feather_height / settings.ground_rect.size.y) <= 0.001,
+		"羽化高度应按 ground_rect 高度换算（实际 %s）" % feather_ratio)
 	for area in [background, ground, battlefield, player, enemies]:
 		assert((area as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE,
 			"%s 是纯显示区域，不该吃鼠标" % area.name)
@@ -537,8 +544,19 @@ func _run_test() -> void:
 	var first_energy_icon := extracted_layer.get_child(0) as TextureRect
 	assert(first_energy_icon.texture == energy_btn.texture_normal,
 		"炁动画应复制能量按钮当前图标")
-	assert(first_energy_icon.size == settings.extracted_energy_icon_size,
-		"炁图标应采用配置的缩小尺寸")
+	# 偶发：`canvas_items` 拉伸下控件尺寸会带浮点误差（实测 31.99998），
+	# 所以这里用近似比较；只有真的不等于配置值才打诊断。
+	if not first_energy_icon.size.is_equal_approx(settings.extracted_energy_icon_size):
+		for child in extracted_layer.get_children():
+			var child_control := child as Control
+			print("[diag] 炁图层子节点 %s size=%s pos=%s visible=%s" % [
+				child.name, str(child_control.size), str(child_control.position),
+				str(child_control.visible)])
+		print("[diag] 期望 %s，当前 battle 提取点数 %d" % [
+			str(settings.extracted_energy_icon_size), battle.extracted_points()])
+	assert(first_energy_icon.size.is_equal_approx(settings.extracted_energy_icon_size),
+		"炁图标应采用配置的缩小尺寸（实际 %s，期望 %s）" % [
+			str(first_energy_icon.size), str(settings.extracted_energy_icon_size)])
 	var extraction_target := screen.get_global_mouse_position()
 	var initial_energy_distance := (
 		first_energy_icon.global_position + first_energy_icon.size / 2.0
@@ -996,6 +1014,63 @@ func _run_test() -> void:
 	await process_frame
 	assert(screen.get_node_or_null("HUD/ProgressLabel") == null, "仍不应有独立进度文字")
 	session.clear_level()
+
+	# ---- 网瘾少年 · 断网重连：缓存层数与攒电进度要看得见（决策 #257）----
+	var wangyin_role: RoleDefinition = null
+	for role in role_settings.roles:
+		if role != null and role.role_id == "wangyinshaonian":
+			wangyin_role = role
+	assert(wangyin_role != null, "角色列表里应有网瘾少年")
+	assert(wangyin_role.deck_options.size() >= 2, "网瘾少年应有三套固定卡组")
+	var cache_deck: DeckDefinition = wangyin_role.deck_options[1]
+	assert(cache_deck.passive_card != null
+		and cache_deck.passive_card.card_id == "wangyin_passive_duanwang",
+		"第二套卡组应带「断网重连」被动")
+	assert(session.save_deck_for_role(wangyin_role, cache_deck))
+	screen.start_battle(wangyin_role, PackedStringArray())
+	await process_frame
+	var cache_battle: Battle = screen.battle()
+	assert(cache_battle != null and cache_battle.has_wangyin_cache_passive())
+	# 左下角的被动卡槽（决策 #259）：缩略卡 + 短状态行
+	var passive_slot := screen.get_node_or_null("HUD/PassiveSlot") as Control
+	assert(passive_slot != null and passive_slot.visible,
+		"带被动卡时应显示左下角的被动卡槽")
+	assert(passive_slot.position == settings.passive_slot_rect.position \
+		and passive_slot.size == settings.passive_slot_rect.size,
+		"被动卡槽应按 passive_slot_rect 摆放（实际 %s）" % str(_rect_of(passive_slot)))
+	assert(not CENTER_FIELD.intersects(Rect2(passive_slot.position, passive_slot.size)),
+		"被动卡槽是常驻 UI，不得与中央战场相交")
+	var passive_card_view := passive_slot.get_node_or_null("Card") as CardView
+	assert(passive_card_view != null, "被动卡槽里应有一张缩略卡")
+	assert(passive_card_view.role_id() == "wangyinshaonian",
+		"缩略卡应画的是当前卡组的被动卡（角色 id = %s）" % passive_card_view.role_id())
+	var passive_state := screen.get_node_or_null("HUD/PassiveState") as Label
+	assert(passive_state != null and passive_state.visible,
+		"带断网重连被动时应显示层数")
+	assert(passive_state.text == "0/3",
+		"初始应显示「0/3」（实际 %s）" % passive_state.text)
+	assert(cache_battle.passive_state_text() == "0/3",
+		"短状态文本应取自 Battle.passive_state_text()")
+	assert(cache_battle.passive_detail_text().contains("缓存"),
+		"悬停说明应写明缓存层数与攒电进度（实际 %s）" % cache_battle.passive_detail_text())
+	# 悬停：弹出 1:1 卡面（headless 没有真实鼠标，直接调处理函数）
+	screen._on_passive_hover(true)
+	await process_frame
+	var passive_detail := screen.get_node_or_null("HUD/PassiveDetail") as CardView
+	assert(passive_detail != null and passive_detail.visible,
+		"悬停被动卡槽应弹出 1:1 卡面")
+	assert(passive_detail.role_id() == "wangyinshaonian",
+		"1:1 卡面也应按角色取网瘾卡面（实际 %s）" % passive_detail.role_id())
+	screen._on_passive_hover(false)
+	await process_frame
+	assert(not passive_detail.visible, "移开鼠标应收起被动卡详情")
+	# 换回别的被动的卡组时：槽位还在（被动卡换了），状态行要隐藏
+	assert(session.save_deck_for_role(wangyin_role, wangyin_role.deck_options[0]))
+	screen.start_battle(wangyin_role, PackedStringArray())
+	await process_frame
+	var slot_after := screen.get_node_or_null("HUD/PassiveSlot") as Control
+	assert(slot_after != null and slot_after.visible, "换了被动卡也不该把槽位整个藏起来")
+	assert(not passive_state.visible, "电子包浆的层数走状态图标，不该再占状态行")
 
 	# ---- 无极：一整条缓慢旋转的阴阳鱼，点红区=阳、点深色区=阴（决策 #151）----
 	var wuji: RoleDefinition = null

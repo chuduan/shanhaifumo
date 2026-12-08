@@ -29,9 +29,18 @@ func _run_test() -> void:
 	var editor := current_scene as DeckEditor
 	assert(editor != null, "角色选择界面的卡组编辑按钮应打开编辑场景")
 	assert(editor.get_node("Panel").size != editor.size, "编辑面板不能覆盖整个屏幕")
-	assert(editor.selected_active_count() == 0,
-		"默认卡组是空的（决策 #95），打开编辑界面时一张都不该预选")
-	assert(editor.selected_passive_card() == null, "默认不该预选被动卡")
+	# 云岚的默认卡组是十张主动 + 被动「煞炁五劫」（决策 #255）：打开编辑器会预选它。
+	assert(editor.selected_active_count() == 10,
+		"默认十张主动卡应预选（实际 %d）" % editor.selected_active_count())
+	assert(editor.selected_passive_card() != null, "默认被动卡应预选")
+	var default_deck := editor.build_selected_deck()
+	assert(default_deck != null and default_deck.total_count() == 10)
+	# 后面「从 0 开始自己选」的流程需要一个空编辑器：先把默认预选全部取消。
+	for entry in default_deck.entries:
+		editor.toggle_card(entry.card)
+	editor.toggle_card(default_deck.passive_card)
+	assert(editor.selected_active_count() == 0, "取消后应一张都不选")
+	assert(editor.selected_passive_card() == null, "取消后不该有被动卡")
 	var settings := editor.deck_editor_settings
 	assert(settings.cards.size() == 68)
 	var expected_descriptions := {
@@ -101,7 +110,7 @@ func _run_test() -> void:
 	var calamities := _card(settings, "five_calamities_of_malignant_qi")
 	var wind_blade := _card(settings, "qi_spirit_wind_blade")
 	var confirm_button := editor.get_node("ConfirmButton") as Button
-	assert(not editor.is_selection_complete(), "默认卡组没有被动卡，应视为未选完")
+	assert(not editor.is_selection_complete(), "清空后没有被动卡，应视为未选完")
 	assert(confirm_button.disabled, "数量不足时「确定」应变灰不可点")
 	assert(confirm_button.modulate == settings.confirm_disabled_modulate,
 		"数量不足时「确定」应套用配置的灰色")

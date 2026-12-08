@@ -139,7 +139,7 @@ func _run_test() -> void:
 	assert(session.is_deck_ready(yunlan), "教程模式不该因为「还没编辑卡组」而拦住开打")
 	session.tutorial_mode = false
 	assert(session.deck_for_role(yunlan) != yunlan_deck, "非教程模式不该返回教程卡组")
-	assert(not session.is_deck_ready(yunlan), "非教程模式云岚仍需先编辑卡组（决策 #95）")
+	assert(session.is_deck_ready(yunlan), "云岚的默认十张卡应能直接开打（决策 #95 修订）")
 
 	# ---- 关卡判定：只有第 0 关算教程关 ----
 	var levels := _levels()

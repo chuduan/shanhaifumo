@@ -26,13 +26,15 @@ func _yunlan() -> RoleDefinition:
 
 
 func _run_test() -> void:
-	# ---- 卡组数据：云岚的**默认**卡组现在是空的（决策 #95），组卡由卡组编辑完成 ----
+	# ---- 卡组数据：云岚的**默认**卡组是 10 张主动卡 + 1 张被动（决策 #95 修订）----
 	var deck := load(DECK) as DeckDefinition
 	assert(deck != null, "应有 data/decks/yunlan.tres")
 	assert(deck.deck_id == "yunlan", "卡组标识应与角色一致")
-	assert(deck.total_count() == 0, "云岚的默认卡组应为空（实际 %d 张）" % deck.total_count())
-	assert(deck.passive_card == null, "默认卡组不该带被动卡")
-	assert(deck.expand().is_empty(), "空卡组展开后仍是空的")
+	assert(deck.total_count() == 10,
+		"云岚的默认卡组应有 10 张主动卡（实际 %d 张）" % deck.total_count())
+	assert(deck.passive_card != null and deck.passive_card.is_passive,
+		"默认卡组应带 1 张被动卡")
+	assert(deck.matches_requirement(1, 10), "默认卡组应满足「1 被动 + 10 主动」")
 	# 本测试需要"有牌可打"，用夹具现造一份掌心雷 × 10
 	var test_deck := TEST_DECK.thunder_deck(10)
 	assert(test_deck.total_count() == 10)

@@ -444,17 +444,36 @@ func _run_test() -> void:
 	assert(fallback_ratio > 0.76 and fallback_ratio < 0.81,
 		"圆形底衬的掩码应是内切圆（实测占比 %.3f）" % fallback_ratio)
 
-	# ---- 「开始战斗」必须先编辑好卡组（决策 #93） ----
+	# ---- 云岚自带默认十张卡（决策 #255）：不编辑也能直接开打 ----
 	var session := root.get_node_or_null("RunSession") as GameSession
 	assert(session != null)
 	session.clear_level()
 	screen.select_role(0)
 	await process_frame
 	assert(screen.get_current_role().role_id == "yunlan")
-	assert(start_battle.disabled, "没有编辑过卡组时「开始战斗」应是灰色不可点")
+	assert(session.is_deck_ready(screen.get_current_role()),
+		"云岚的默认十张卡应算卡组就绪")
+	assert(not start_battle.disabled, "默认卡组完整时「开始战斗」应可点")
+	assert(start_battle.modulate == Color.WHITE, "可点的「开始战斗」不该是灰的")
+
+	# 存一份只选了一半的卡组：仍然不可点
+	var deck_settings := load("res://data/deck_editor_settings.tres") as DeckEditorSettings
+	var partial_deck := DeckDefinition.new()
+	partial_deck.deck_id = "yunlan"
+	partial_deck.entries = []
+	var partial_entry := DeckEntryDefinition.new()
+	partial_entry.card = _deck_card(deck_settings, "hand_thunder")
+	partial_entry.count = 1
+	partial_deck.entries.append(partial_entry)
+	partial_deck.passive_card = _deck_card(deck_settings, "qi_body_origin_flow")
+	assert(session.save_deck_for_role(screen.get_current_role(), partial_deck))
+	screen.select_role(0)
+	await process_frame
+	assert(start_battle.disabled, "卡组张数不足时仍应灰色不可点")
+	assert(not session.is_deck_ready(screen.get_current_role()),
+		"编辑过的卡组不完整时不该算就绪")
 	assert(start_battle.tooltip_text == settings.deck_incomplete_tooltip_text,
 		"灰色按钮要提示先去卡组编辑")
-	assert(not session.is_deck_ready(screen.get_current_role()))
 	# 灰按钮还要「看起来是灰的」+ 悬浮时主文字下方出现一行小字（决策 #101）：
 	# 三态贴图没有禁用态，不禁用时不自己压暗就会和可点时一样亮。
 	assert(start_battle.modulate == settings.start_battle_disabled_modulate,
@@ -472,21 +491,6 @@ func _run_test() -> void:
 		"提示不该溢出按钮右边界")
 	start_battle.mouse_exited.emit()
 	assert(not start_hint.visible, "移出后提示应消失")
-
-	# 存一份只选了一半的卡组：仍然不可点
-	var deck_settings := load("res://data/deck_editor_settings.tres") as DeckEditorSettings
-	var partial_deck := DeckDefinition.new()
-	partial_deck.deck_id = "yunlan"
-	partial_deck.entries = []
-	var partial_entry := DeckEntryDefinition.new()
-	partial_entry.card = _deck_card(deck_settings, "hand_thunder")
-	partial_entry.count = 1
-	partial_deck.entries.append(partial_entry)
-	partial_deck.passive_card = _deck_card(deck_settings, "qi_body_origin_flow")
-	assert(session.save_deck_for_role(screen.get_current_role(), partial_deck))
-	screen.select_role(0)
-	await process_frame
-	assert(start_battle.disabled, "卡组张数不足时仍应灰色不可点")
 
 	# 存一份完整的卡组（1 张被动 + 10 种主动）：可以开打
 	assert(session.save_deck_for_role(screen.get_current_role(),

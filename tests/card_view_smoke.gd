@@ -51,12 +51,14 @@ func _run_test() -> void:
 	assert(card != null and card.card_settings == settings, "Card.tscn 应带上 card_settings")
 	root.add_child(card)
 
+	var background := card.get_node_or_null("Background") as Panel
 	var frame := card.get_node_or_null("Frame") as TextureRect
 	var glyph := card.get_node_or_null("ElementGlyph") as Label
 	var title := card.get_node_or_null("Title") as Label
 	var description := card.get_node_or_null("Description") as RichTextLabel
-	assert(frame != null and glyph != null and title != null and description != null,
-		"卡面应有 Frame / ElementGlyph / Title / Description 四层")
+	assert(background != null and frame != null and glyph != null and title != null
+		and description != null,
+		"卡面应有 Background / Frame / ElementGlyph / Title / Description 五层")
 	# 字号与行距要真正应用到 Description（RichTextLabel），而不只是改配置（决策 #141）
 	assert(description.get_theme_font_size("normal_font_size")
 		== settings.description_font_size,
@@ -73,8 +75,8 @@ func _run_test() -> void:
 	var order: Array[String] = []
 	for child in card.get_children():
 		order.append(child.name)
-	assert(order == ["Frame", "ElementGlyph", "Title", "Description"],
-		"四层顺序应为 外框 → 五行大字 → 名称 → 描述（实际 %s）" % [order])
+	assert(order == ["Background", "Frame", "ElementGlyph", "Title", "Description"],
+		"层级顺序应为 内部底色 → 外框 → 五行大字 → 名称 → 描述（实际 %s）" % [order])
 
 	# 空卡：名称、描述与五行大字都为空，卡面用兜底
 	card.show_card(null)
@@ -97,6 +99,39 @@ func _run_test() -> void:
 	assert(_rect_of(title) == settings.title_rect, "名称区应按配置摆放")
 	assert(_rect_of(description) == settings.description_rect, "描述区应按配置摆放")
 	assert(_rect_of(glyph) == settings.element_glyph_rect, "五行大字应按配置摆放")
+
+	# ---- 网瘾卡：按角色的内部底色、文字色与左上角耗电数字（决策 #256）----
+	var wangyin_frame: Texture2D = load(
+		"res://assets/textures/cards/wangyin_cardframe_default.png")
+	assert(wangyin_frame != null and wangyin_frame.get_size() == settings.card_size,
+		"网瘾卡面贴图必须等于 card_size（实际 %s）" % str(wangyin_frame.get_size()))
+	var teen_card: CardDefinition = load("res://data/cards/wangyin_lao_liu.tres")
+	assert(teen_card != null and teen_card.role_id == "wangyinshaonian")
+	card.show_card(teen_card, wangyin_frame)
+	assert(background.visible, "配了底色的角色应显示内部底色层")
+	var background_style := background.get_theme_stylebox("panel") as StyleBoxFlat
+	assert(background_style != null, "内部底色层应套用 StyleBoxFlat")
+	assert(background_style.bg_color.is_equal_approx(
+		settings.role_card_background_colors["wangyinshaonian"]),
+		"底色应取 CardSettings.role_card_background_colors 里该角色的颜色")
+	assert(_rect_of(background) == settings.card_background_rect, "底色层应按配置摆放")
+	assert(_rect_of(title) == settings.role_title_rects["wangyinshaonian"],
+		"网瘾卡的名称区要用按角色的覆盖框")
+	assert(_rect_of(description) == settings.role_description_rects["wangyinshaonian"],
+		"网瘾卡的描述区要用按角色的覆盖框")
+	var battery := card.get_node_or_null("BatteryCost") as Label
+	assert(battery != null and battery.visible, "网瘾卡应显示耗电数字")
+	assert(battery.text == str(int(teen_card.get("battery_cost"))),
+		"耗电数字应等于这张卡的 battery_cost（实际 %s）" % battery.text)
+	assert(battery.get_theme_color("font_color").is_equal_approx(
+		settings.role_battery_cost_colors["wangyinshaonian"]),
+		"耗电数字颜色应取按角色的覆盖色")
+	# 耗电为 0 的牌也要显示「0」（圆圈表达的就是耗电量，决策 #256）
+	card.set_battery_cost(0)
+	assert(battery.text == "0" and battery.visible, "耗电 0 也要显示「0」")
+	# 其它角色没有底色配置 → 不显示底色层，回到全局文字色
+	card.show_card(sample)
+	assert(not background.visible, "没配底色的角色不该有内部底色层")
 
 	# 五行大字：卡上没有五行标记时不显示，有标记才显示对应的字（决策 #112）
 	assert(not glyph.visible, "没有五行标记的卡不显示大字")
@@ -175,6 +210,30 @@ func _run_test() -> void:
 		"卡面进入场景树时应保留预设的卡牌名称")
 	assert(preconfigured_card.get_node("Frame").texture == yunlan_frame,
 		"卡面进入场景树时应保留预设的卡面")
+
+	# 同样的顺序换成网瘾卡（卡组编辑就是这么调的：先 show_card 再入树，见 BUG-18）：
+	# `_ready()` 里的 `apply_layout()` 不许把按角色的坐标 / 字色 / 字号冲回默认值。
+	var late_card := scene.instantiate() as CardView
+	late_card.show_card(teen_card, wangyin_frame)
+	late_card.set_battery_cost(0)
+	root.add_child(late_card)
+	var late_title := late_card.get_node("Title") as Label
+	var late_description := late_card.get_node("Description") as RichTextLabel
+	assert(_rect_of(late_title) == settings.role_title_rects["wangyinshaonian"],
+		"入树后名称区仍应是按角色的覆盖框（实际 %s）" % str(_rect_of(late_title)))
+	assert(_rect_of(late_description) == settings.role_description_rects["wangyinshaonian"],
+		"入树后描述区仍应是按角色的覆盖框（实际 %s）" % str(_rect_of(late_description)))
+	assert(late_title.get_theme_color("font_color").is_equal_approx(
+		settings.role_title_colors["wangyinshaonian"]),
+		"入树后名称字色仍应是按角色的覆盖色")
+	assert(late_description.get_theme_color("default_color").is_equal_approx(
+		settings.role_description_colors["wangyinshaonian"]),
+		"入树后描述字色仍应是按角色的覆盖色")
+	assert(late_description.get_theme_font_size("normal_font_size") \
+		== settings.role_description_font_sizes["wangyinshaonian"],
+		"入树后描述字号仍应是按角色的覆盖字号")
+	assert((late_card.get_node("BatteryCost") as Label).text == "0",
+		"入树前刷过的动态耗电不应被重放打回卡面基础值")
 
 	print("Card view smoke test passed.")
 	quit()
