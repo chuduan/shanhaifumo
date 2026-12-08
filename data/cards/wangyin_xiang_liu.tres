@@ -1,26 +1,15 @@
-[gd_resource type="Resource" script_class="CardDefinition" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_card"]
-[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
-
-[sub_resource type="Resource" id="Effect_1"]
-script = ExtResource("2_effect")
-kind = 0
-amount = 2
-
-[sub_resource type="Resource" id="Effect_2"]
-script = ExtResource("2_effect")
-kind = 38
-amount = 1
-status_id = "paralysis"
 
 [resource]
 script = ExtResource("1_card")
 card_id = "xiang_liu"
 role_id = "wangyinshaonian"
 display_name = "硬控·相柳缠身"
-description = "造成2点伤害并施加1层麻痹。"
+description = "造成2点伤害并施加1层麻痹；每层使目标下次行动伤害降低1，最多2层，持续2回合。"
 description_short = "造成2点伤害并施加1层麻痹。"
 battery_cost = 20
-effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 target = 1
+role_action_id = "wangyin_xiangliu_bind"
+role_action_values = PackedInt32Array(2, 1, 2, 2)

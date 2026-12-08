@@ -195,8 +195,8 @@ title = "云岚 · 秘技 云流绝炁"
 text = "秘技不吃进度：只要当前有常规炁，就能把这份炁再复制一份成临时炁（回合结束消失）。冷却 0，每回合都能放一次。"
 anchor = "ultimate|energy"
 stage = 0
-advance_mode = 1
-condition = 4
+advance_mode = 0
+condition = 0
 
 [sub_resource type="Resource" id="Group_yunlan"]
 script = ExtResource("3_role_steps")
@@ -321,8 +321,8 @@ title = "无极 · 秘技 八卦归道"
 text = "解封且阴 > 0 才能放。放完重新封印，下一轮要重新把八卦阴阳各用一遍。"
 anchor = "ultimate"
 stage = 0
-advance_mode = 1
-condition = 4
+advance_mode = 0
+condition = 0
 
 [sub_resource type="Resource" id="Group_wuji"]
 script = ExtResource("3_role_steps")
@@ -437,8 +437,8 @@ title = "一念 · 秘技"
 text = "两个秘技任选其一：罗刹焚世劫 / 九世轮回身。需要当前有炁，冷却 3 回合。"
 anchor = "ultimate"
 stage = 0
-advance_mode = 1
-condition = 4
+advance_mode = 0
+condition = 0
 
 [sub_resource type="Resource" id="Group_yinian"]
 script = ExtResource("3_role_steps")
