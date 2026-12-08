@@ -25,6 +25,9 @@ class_name CardDefinition
 @export var choice_pile: String = "draw"
 ## 三选一：选中的牌直接打出（true）还是丢弃（false）。
 @export var choice_play: bool = false
+## 三选一：选中的牌**加入手牌**（true，与 `choice_play` 互斥；用于「抽 3 选 1 入手」）。
+## 未选中的牌一律放回原牌堆，不再凭空消失（决策 #257）。
+@export var choice_to_hand: bool = false
 @export var description_short: String = ""
 
 ## 无极的卡：**只注入阳**时的卡面描述（决策 #137）。

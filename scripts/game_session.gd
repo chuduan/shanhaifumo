@@ -226,12 +226,15 @@ func is_deck_ready(role: RoleDefinition) -> bool:
 	if role == null:
 		return false
 	# 教程关用教程专用卡组，「开始战斗」不该因为「还没手动编辑过卡组」而变灰
-	# （云岚的默认卡组是空的、无极的固定卡组要过一次编辑器，见决策 #95 / #140）。
+	# （无极的固定卡组要过一次编辑器，见决策 #140）。
 	if tutorial_mode:
 		return true
 	if role.role_id == "wangyinshaonian" or role.role_id == "yinian":
 		return true
+	# 运行期编辑过的卡组优先；没有再退回角色自己的默认卡组（云岚的默认十张，见决策 #95 修订）。
 	var deck := _edited_decks.get(role.role_id) as DeckDefinition if role != null else null
+	if deck == null and role != null:
+		deck = role.deck
 	if deck == null:
 		return false
 	return deck.matches_requirement(

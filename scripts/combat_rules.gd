@@ -17,6 +17,17 @@ class_name CombatRules
 ## 能量枯竭归零后，每打出一张非被动卡受到的最大污染值百分比伤害。
 @export_range(0, 100, 1) var energy_depletion_overplay_damage_percent: int = 5
 
+@export_group("出牌流程防护")
+## 瞄准态持续超过这个秒数就会被看门狗强制取消（防止界面卡在"举着一张牌"）。
+## 0 = 关闭看门狗。见 04_combat.md「出牌流程防护」。
+@export_range(0.0, 60.0, 0.5) var aim_stuck_watchdog_seconds: float = 6.0
+## 出牌结算的诊断日志：每次出牌记录卡名、能量前后与阶段，用于排查卡死。
+## 平时关闭，复现卡死时打开（见 docs/bug解决.md）。
+@export var log_card_resolution: bool = false
+## 出牌结算超过这个秒数就强制收尾（清结算闸门），防止界面卡在「正在结算」。
+## 0 = 关闭看门狗。
+@export_range(0.0, 60.0, 0.5) var card_resolution_watchdog_seconds: float = 3.0
+
 @export_group("风压：山挥")
 ## 玩家攻击伤害的降低百分比，下标即风压档位（0 微风 / 1 劲风 / 2 狂风）。
 @export var wind_pressure_attack_penalty_percent: PackedInt32Array = PackedInt32Array([0, 20, 35])

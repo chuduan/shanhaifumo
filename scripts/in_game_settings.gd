@@ -45,6 +45,37 @@ class_name InGameSettings
 ## 地面带在设计空间里的矩形。人物脚底线应落在它的上下边之间。
 ## 地面**一直铺到屏幕底部**：只铺到站立线会让地面与手牌之间出现一条色带接缝。
 @export var ground_rect: Rect2 = Rect2(0, 560, 1920, 520)
+## 地面顶部羽化：把羽化后透出背景的高度（设计空间像素，从地面顶边算起）。
+## 0 = 关闭。只影响地面**最上面一小条**，接缝处不做一刀切；
+## 由 `assets/shaders/ground_feather.gdshader` 实现，35 张阶段地面图都不改。
+@export var ground_feather_height: float = 90.0
+## 羽化曲线：1 = 线性过渡；数值越大越贴着顶边开始变淡。
+@export var ground_feather_curve: float = 1.0
+## 最顶边保留的不透明度：0 = 完全透出背景，1 = 不透明（等价于只做很淡的过渡）。
+@export_range(0.0, 1.0) var ground_feather_min_alpha: float = 0.0
+
+@export_group("被动卡（屏幕左下角）")
+## 被动卡槽：缩略卡的位置与尺寸（设计空间绝对坐标）。落在角色贴图下沿（脚底 y=770）与
+## 抽牌堆（y=964）之间的空档里，和抽/弃牌堆同一列——语义上就是「你的牌」。
+## 这是**常驻 UI**，矩形不得与中央战场（400–1500 × 180–680）相交。
+@export var passive_slot_rect: Rect2 = Rect2(20, 776, 92, 134)
+## 缩略卡的缩放：卡面 220×320 乘它正好等于槽位（0.42 → 92×134）。
+## 不要再往小调：卡名字号 = `CardSettings.title_font_size × 本值`，低于 0.4 就读不清了。
+@export_range(0.1, 1.0, 0.01) var passive_card_scale: float = 0.42
+## 缩略卡下方的短状态行（层数 / 进度）；文本为空时这一行隐藏。
+@export var passive_state_rect: Rect2 = Rect2(16, 914, 100, 28)
+## 状态行字号。
+@export var passive_state_font_size: int = 16
+## 状态行文字颜色。
+@export var passive_state_color: Color = Color("#8FE7FF")
+## 状态行描边宽度（0 = 不描边）。
+@export var passive_state_outline_size: int = 2
+## 状态行描边颜色。
+@export var passive_state_outline_color: Color = Color(0, 0, 0, 0.7)
+## 悬停时弹出的 1:1 卡面位置与尺寸（设计空间绝对坐标；底边 956，不压抽牌堆）。
+@export var passive_detail_rect: Rect2 = Rect2(104, 636, 220, 320)
+## 悬停提示框的标题（框里只放当前数值，卡面本身已经写了效果描述）。
+@export var passive_detail_tip_title: String = "当前状态"
 
 @export_group("玩家（屏幕左侧）")
 ## 角色局内贴图的暂定值。实际选中的角色有 `ingame_texture` 时优先使用该贴图。

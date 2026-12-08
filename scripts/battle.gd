@@ -139,6 +139,8 @@ var awaiting_play_choice: bool = false
 var _play_choice_cards: Array[CardDefinition] = []
 var _play_choice_chosen: CardDefinition
 var _play_choice_source: String = "draw"
+## 三选一选中的牌是「加入手牌」还是「直接打出」（来自 `CardDefinition.choice_to_hand`）。
+var _play_choice_to_hand: bool = false
 var _current_cast_card: CardDefinition
 ## 最近一次出牌实际支付的电量。
 var _last_paid_amount: int = 0
@@ -364,6 +366,15 @@ var _extracted_energy_temporary_flags: Array[bool] = []
 ## 每个已提取点来自哪一池能量（0 = 主能量，1 = 第二种能量），与提取顺序一一对应。
 var _extracted_energy_kinds: Array[int] = []
 var _ultimate_used_round: int = -1
+## 瞄准态开始的时刻（`Time.get_ticks_msec()`），供看门狗判断是否卡在「举着一张牌」。
+var _aim_started_msec: int = 0
+## 出牌结算的重入闸门：结算期间再次进入 `play_card()` / `release_aim()` 直接拒绝，
+## 防止信号回调递归导致界面假死（见 04_combat.md「出牌流程防护」）。
+var _is_settling: bool = false
+## 结算开始时刻（`Time.get_ticks_msec()`），供结算看门狗判断是否卡在「正在结算」。
+var _settling_started_msec: int = 0
+## 却邪步的层数（按敌人下标），叠到上限触发沉默后清零；与 `stat_reduction` 分开记。
+var _qiesha_layers: Dictionary = {}
 
 
 ## **战斗开始**（[`04_combat.md`] 生命周期第 1 步）：
@@ -472,6 +483,10 @@ func start(new_role: RoleDefinition,
 	player_energy_depletion = _cards_per_turn()
 	_ultimate_used_round = -1
 	_active_target_index = -1
+	_aim_started_msec = 0
+	_is_settling = false
+	_settling_started_msec = 0
+	_qiesha_layers.clear()
 	passive_card = starting_deck.passive_card if starting_deck != null else null
 	passive_qi_progress = 0
 	progress = 0
@@ -506,6 +521,9 @@ func start(new_role: RoleDefinition,
 ## 打出的牌进弃牌堆，效果**立刻结算**（[`01_core_loop.md`] 的「出牌即时生效」）。
 ## **带目标的卡不要用它**：先 `begin_aim()` → 瞄准 → `release_aim()`。
 func play_card(card: CardDefinition) -> bool:
+	if _is_settling:
+		_log("上一张牌还在结算中，忽略这次出牌。")
+		return false
 	if phase != Phase.PLAYER_PLAY:
 		_log("现在不是出牌阶段，不能出牌。")
 		return false
@@ -529,21 +547,25 @@ func play_card(card: CardDefinition) -> bool:
 		return false
 	if not piles.play_card(card):
 		return false
+	_is_settling = true
+	_settling_started_msec = Time.get_ticks_msec()
+	if COMBAT_RULES != null and COMBAT_RULES.log_card_resolution:
+		_log("出牌诊断：%s（阶段 %d，能量 %d/%d，污染 %d）。" % [
+			card.card_id, phase, energy, secondary_energy, pollution])
 	_wangyin_low_battery_resolution = _pay_wangyin_card_cost(card)
 	var injected := _extracted_points
 	_record_wuji_secret_technique_form(card)
 	var overplayed := _consume_energy_depletion()
 	if overplayed and _apply_energy_depletion_overplay_damage():
+		_finish_card_resolution()
 		return true
 	last_damage = 0
 	_log("打出「%s」（注入 %d 点%s）。" % [
 		card.display_name, injected, _energy_name()])
 	_apply_effects(card, injected)
-	_current_cast_card = null
-	_wangyin_low_battery_resolution = false
 	_spend_qi_for_passive(injected)
 	_clear_extracted_energy()
-	_clamp_energy_to_max()
+	_finish_card_resolution()
 	hand_changed.emit()
 	return true
 
@@ -552,8 +574,15 @@ func play_card(card: CardDefinition) -> bool:
 ## 带目标的卡要在瞄准后 `release_aim(目标)`；不需要目标的卡也是拿起后再单击释放（`release_aim()`）。
 ## 已提取的能量保留为待注入状态；使用卡牌时注入，取消后仍可继续携带。
 func begin_aim(card: CardDefinition) -> bool:
+	if _is_settling:
+		_log("上一张牌还在结算中，暂时不能拿起新的牌。")
+		return false
 	if phase != Phase.PLAYER_PLAY:
 		_log("现在不是出牌阶段，不能出牌。")
+		return false
+	# 先判次数上限再拿起：否则牌被举到中场后 `release_aim()` 才拒绝，界面会卡在瞄准态。
+	if not can_play_more_cards():
+		_log("本回合已达到行动次数上限，不能再出牌了。")
 		return false
 	if card == null or not piles.hand.has_card(card):
 		_log("这张牌不在手牌里，不能出牌。")
@@ -574,6 +603,7 @@ func begin_aim(card: CardDefinition) -> bool:
 		_log("拿起「%s」（待注入 %d 点%s，预计伤害 %d）：移动到目标上释放。" % [
 			card.display_name, _extracted_points, _energy_name(), aimed_damage()])
 	_aimed_card = card
+	_aim_started_msec = Time.get_ticks_msec()
 	return true
 
 
@@ -649,13 +679,46 @@ func cancel_aim() -> void:
 		return
 	var card := _aimed_card
 	_aimed_card = null
+	_aim_started_msec = 0
 	_log("取消使用「%s」，保留待注入的 %d 点%s。" % [
 		card.display_name, _extracted_points, _energy_name()])
+
+
+## 瞄准态已经持续了多少秒（没有瞄准时为 0）；供 `InGame` 的看门狗判断是否卡住。
+func aim_stuck_seconds() -> float:
+	if _aimed_card == null or _aim_started_msec <= 0:
+		return 0.0
+	return float(Time.get_ticks_msec() - _aim_started_msec) / 1000.0
+
+
+## 看门狗判定：瞄准是否已超过 `CombatRules.aim_stuck_watchdog_seconds`。
+## 只做判断、不改状态——由 `InGame` 调 `_cancel_aim()`，才能把卡退回手牌、炁飞回轨道。
+func aim_watchdog_expired() -> bool:
+	if _aimed_card == null or COMBAT_RULES == null:
+		return false
+	var limit := COMBAT_RULES.aim_stuck_watchdog_seconds
+	if limit <= 0.0:
+		return false
+	return aim_stuck_seconds() >= limit
+
+
+## 结算后的自净：能量 / 污染不允许为负，能量再夹一次上限。
+## 正常流程用不到；放在这里是兜底——某张卡把数值写成负数时，
+## 界面不会因为「负数能量」卡在无法出牌的死状态（见 docs/bug解决.md）。
+func _sanitize_player_resources() -> void:
+	energy = maxi(energy, 0)
+	secondary_energy = maxi(secondary_energy, 0)
+	player_energy_depletion = maxi(player_energy_depletion, 0)
+	pollution = maxi(pollution, 0)
+	_clamp_energy_to_max()
 
 
 ## **使用拿起的卡**：进弃牌堆、注入全部已提取的炁并结算效果。
 ## 带目标的卡必须给一个存活敌人；不需要目标的卡传 `null` 即可。
 func release_aim(target: Node = null, target_index: int = -1) -> bool:
+	if _is_settling:
+		_log("上一张牌还在结算中，忽略这次释放。")
+		return false
 	if _aimed_card == null:
 		return false
 	if _play_choice_chosen != null and _aimed_card == _play_choice_chosen:
@@ -675,20 +738,21 @@ func release_aim(target: Node = null, target_index: int = -1) -> bool:
 			choice_overplayed = false
 		player_status_changed.emit()
 		if choice_overplayed and _apply_energy_depletion_overplay_damage():
+			_return_unchosen_choice_cards(choice_card)
 			_play_choice_chosen = null
-			_play_choice_cards.clear()
 			_active_target_index = -1
 			return true
 		_apply_effects(choice_card, 0)
 		piles.discard_pile.add_card(choice_card)
+		_return_unchosen_choice_cards(choice_card)
 		_play_choice_chosen = null
-		_play_choice_cards.clear()
 		_active_target_index = -1
 		hand_changed.emit()
 		player_status_changed.emit()
 		return true
 	if not can_play_more_cards():
 		_log("本回合已达到行动次数上限，不能再出牌了。")
+		cancel_aim()
 		return false
 	var needs_target := _aimed_card.needs_target_for_mode(_mode_name_for(_aimed_card))
 	if needs_target and _encounter_active and not _is_live_enemy(target_index):
@@ -697,15 +761,26 @@ func release_aim(target: Node = null, target_index: int = -1) -> bool:
 	var card := _aimed_card
 	if not can_play_card(card):
 		_log("电量不足或卡牌仍在冷却，不能释放「%s」。" % card.display_name)
+		# 牌不能打出去就退回手牌，别让界面一直停在瞄准态。
+		cancel_aim()
 		return false
 	if not piles.play_card(card):
+		cancel_aim()
 		return false
+	_is_settling = true
+	_settling_started_msec = Time.get_ticks_msec()
+	if COMBAT_RULES != null and COMBAT_RULES.log_card_resolution:
+		_log("出牌诊断：%s（阶段 %d，能量 %d/%d，污染 %d）。" % [
+			card.card_id, phase, energy, secondary_energy, pollution])
 	_wangyin_low_battery_resolution = _pay_wangyin_card_cost(card)
 	var injected := _extracted_points
 	_aimed_card = null
+	_aim_started_msec = 0
 	_record_wuji_secret_technique_form(card)
 	var overplayed := _consume_energy_depletion()
 	if overplayed and _apply_energy_depletion_overplay_damage():
+		_active_target_index = -1
+		_finish_card_resolution()
 		return true
 	_active_target_index = target_index
 	_current_cast_card = card
@@ -713,10 +788,10 @@ func release_aim(target: Node = null, target_index: int = -1) -> bool:
 	_log("对%s释放「%s」（注入 %d 点）。" % [
 		_target_label(target), card.display_name, injected])
 	_apply_effects(card, injected)
-	_wangyin_low_battery_resolution = false
 	_active_target_index = -1
 	_spend_qi_for_passive(injected)
 	_clear_extracted_energy()
+	_finish_card_resolution()
 	hand_changed.emit()
 	return true
 
@@ -1025,6 +1100,8 @@ func _pay_wangyin_card_cost(card: CardDefinition) -> bool:
 	_last_paid_amount = before_total - (energy + secondary_energy)
 	if passive_card != null \
 			and String(passive_card.get("role_action_id")) == "wangyin_passive_duanwang":
+		# 每张牌单独计「本次技能获得了几层」，不能沿用上一张牌结算后的残留值。
+		_wy_skill_cache = 0
 		_wy_spent_accum += _last_paid_amount
 		while _wy_spent_accum >= 20 and _wy_cache < 3 and _wy_skill_cache < 2:
 			_wy_spent_accum -= 20
@@ -1963,6 +2040,108 @@ func _wy_consume_pending() -> void:
 		_log("电子包浆：主目标 +1 层，返还 10 点电量。")
 
 
+## 角色专属卡：把 `role_action_values` 读成整数数组（没配时返回空）。
+func _card_action_values(card: CardDefinition) -> PackedInt32Array:
+	var raw = card.get("role_action_values") if card != null else null
+	if raw is PackedInt32Array:
+		return raw
+	return PackedInt32Array()
+
+
+## 硬控·相柳缠身：造成伤害并施加「麻痹」。
+## `role_action_values` = [伤害, 麻痹层数, 麻痹上限, 持续回合]。
+func _apply_xiangliu_bind(card: CardDefinition) -> void:
+	var values := _card_action_values(card)
+	var damage := values[0] if values.size() > 0 else 0
+	var layers := values[1] if values.size() > 1 else 0
+	var cap := values[2] if values.size() > 2 else layers
+	var turns := values[3] if values.size() > 3 else 1
+	for index in _effect_target_indices():
+		var enemy := enemy_states[index]
+		if enemy == null or not enemy.is_alive():
+			continue
+		if damage > 0:
+			_damage_enemy(index, damage, true)
+		if not enemy.is_alive() or layers <= 0:
+			continue
+		var current := enemy.status_bag.value_of("paralysis")
+		var total := mini(current + layers, maxi(cap, layers))
+		enemy.status_bag.set_value("paralysis", total, turns,
+			STATUS_CATALOG.find("paralysis"))
+		_log("相柳缠身：对 %s 施加麻痹（当前 %d 层）。" % [
+			enemy.behavior.get_display_name(), total])
+	enemy_states_changed.emit()
+
+
+## 退退退·却邪步：造成伤害 + 降低目标伤害；叠到上限层数时沉默并清零。
+## `role_action_values` = [伤害, 伤害降低百分比, 持续回合, 触发层数, 沉默回合]。
+func _apply_exorcism_step(card: CardDefinition) -> void:
+	var values := _card_action_values(card)
+	var damage := values[0] if values.size() > 0 else 0
+	var reduction := values[1] if values.size() > 1 else 0
+	var turns := values[2] if values.size() > 2 else 1
+	var trigger := values[3] if values.size() > 3 else 0
+	var silence_turns := values[4] if values.size() > 4 else 1
+	for index in _effect_target_indices():
+		var enemy := enemy_states[index]
+		if enemy == null or not enemy.is_alive():
+			continue
+		if damage > 0:
+			_damage_enemy(index, damage, true)
+		if not enemy.is_alive():
+			continue
+		if reduction > 0:
+			enemy.stat_reduction_percent = mini(enemy.stat_reduction_percent + reduction, 100)
+			enemy.stat_reduction_turns = maxi(enemy.stat_reduction_turns, turns)
+		var layers := int(_qiesha_layers.get(index, 0)) + 1
+		_qiesha_layers[index] = layers
+		if trigger > 0 and layers >= trigger:
+			_qiesha_layers[index] = 0
+			enemy.status_bag.set_value("silence", 1, maxi(silence_turns, 1),
+				STATUS_CATALOG.find("silence"))
+			_log("却邪步：%s 叠满 %d 层，附加沉默 %d 回合。" % [
+				enemy.behavior.get_display_name(), trigger, maxi(silence_turns, 1)])
+	enemy_states_changed.emit()
+
+
+## 出牌结算的统一收尾：清结算闸门与临时状态、夹取数值、刷新信号。
+## **所有提前返回的分支都必须经过它**，否则界面会停在「正在结算」而无法继续出牌。
+func _finish_card_resolution() -> void:
+	_current_cast_card = null
+	_wangyin_low_battery_resolution = false
+	_is_settling = false
+	_settling_started_msec = 0
+	_clamp_energy_to_max()
+	_sanitize_player_resources()
+
+
+## 结算看门狗：结算已持续多少秒（不在结算中为 0）。
+func resolution_stuck_seconds() -> float:
+	if not _is_settling or _settling_started_msec <= 0:
+		return 0.0
+	return float(Time.get_ticks_msec() - _settling_started_msec) / 1000.0
+
+
+## 结算看门狗判定（阈值见 `CombatRules.card_resolution_watchdog_seconds`）。
+func resolution_watchdog_expired() -> bool:
+	if COMBAT_RULES == null or not _is_settling:
+		return false
+	var limit := COMBAT_RULES.card_resolution_watchdog_seconds
+	if limit <= 0.0:
+		return false
+	return resolution_stuck_seconds() >= limit
+
+
+## 强制收尾：结算看门狗触发时由 `InGame` 调用，保证界面能继续操作。
+func force_finish_resolution() -> void:
+	if not _is_settling:
+		return
+	push_warning("出牌结算超过 %.1f 秒未完成，已强制收尾。" % resolution_stuck_seconds())
+	_finish_card_resolution()
+	hand_changed.emit()
+	player_status_changed.emit()
+
+
 func _apply_effects(card: CardDefinition, injected: int) -> void:
 	var previous_element := last_card_element
 	var cast_mode := _cast_mode_for(card, injected)
@@ -1986,6 +2165,18 @@ func _apply_effects(card: CardDefinition, injected: int) -> void:
 		_apply_sanjian(card)
 		_wy_consume_pending()
 		_apply_daohe_wuxing(previous_element, card)
+		_clamp_energy_to_max()
+		_cast_bonus_percent = 0
+		return
+	if String(card.get("role_action_id")) == "wangyin_xiangliu_bind":
+		_apply_xiangliu_bind(card)
+		_wy_consume_pending()
+		_clamp_energy_to_max()
+		_cast_bonus_percent = 0
+		return
+	if String(card.get("role_action_id")) == "wangyin_exorcism_step":
+		_apply_exorcism_step(card)
+		_wy_consume_pending()
 		_clamp_energy_to_max()
 		_cast_bonus_percent = 0
 		return
@@ -2309,7 +2500,9 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 			_effect_bonus_percent = maxi(_effect_value(effect, injected), 0)
 			_log("法相真身：本回合后续卡牌效果 +%d%%。" % _effect_bonus_percent)
 		CardEffectDefinition.Kind.XIANSHI_DRAW_CHOOSE:
-			if _current_cast_card != null and bool(_current_cast_card.get("choice_play")):
+			if _current_cast_card != null and (
+					bool(_current_cast_card.get("choice_play"))
+					or bool(_current_cast_card.get("choice_to_hand"))):
 				_start_play_choice(_current_cast_card)
 				return
 			var drawn_cards := piles.draw(2)
@@ -2703,6 +2896,69 @@ func _player_damage_after_modifiers(base_damage: int) -> int:
 ## 本场是否装配了指定 id 的被动卡。
 func has_passive_card(card_id: String) -> bool:
 	return passive_card != null and passive_card.card_id == card_id
+
+
+## 当前是否带着「断网重连」被动（缓存层数只有它才有意义）。
+func has_wangyin_cache_passive() -> bool:
+	return has_passive_card("wangyin_passive_duanwang")
+
+
+## 断网重连：当前缓存层数（0–3）。
+func wangyin_cache_layers() -> int:
+	return _wy_cache if has_wangyin_cache_passive() else 0
+
+
+## 断网重连：距离下一层缓存还差多少电（0–19，满 20 换成 1 层）。
+func wangyin_cache_progress() -> int:
+	if not has_wangyin_cache_passive():
+		return 0
+	return clampi(_wy_spent_accum, 0, 19)
+
+
+## 断网重连：每层需要消耗多少电。
+func wangyin_cache_step() -> int:
+	return 20
+
+
+## 断网重连：缓存层数上限。
+func wangyin_cache_max_layers() -> int:
+	return 3
+
+
+## 被动卡在 HUD 上要显示的**短状态**（层数 / 进度）；没有可显示的数字时返回空串。
+## 只做展示，不参与任何结算：数值全部取自本类已有的 getter 与 `COMBAT_RULES`。
+## 「电子包浆」「弹幕护体」的层数已经是玩家侧的状态图标，这里不再重复显示。
+func passive_state_text() -> String:
+	if passive_card == null:
+		return ""
+	if has_wangyin_cache_passive():
+		return "%d/%d" % [wangyin_cache_layers(), wangyin_cache_max_layers()]
+	if has_passive_card(PASSIVE_FIVE_CALAMITIES):
+		return "%d/%d" % [passive_calamity_progress(),
+			maxi(COMBAT_RULES.calamities_qi_per_strike, 1)]
+	if has_passive_card(PASSIVE_QI_BODY_ORIGIN_FLOW):
+		return "+%d/-%d" % [passive_damage_bonus(), passive_damage_reduction()]
+	return ""
+
+
+## 被动卡的**完整状态说明**（悬停提示用）；没有额外数值时返回空串。
+func passive_detail_text() -> String:
+	if passive_card == null:
+		return ""
+	if has_wangyin_cache_passive():
+		return "缓存 %d/%d 层；距离下一层还差 %d 点电（每 %d 点电换 1 层）。" % [
+			wangyin_cache_layers(), wangyin_cache_max_layers(),
+			maxi(wangyin_cache_step() - wangyin_cache_progress(), 0),
+			wangyin_cache_step()]
+	if has_passive_card(PASSIVE_FIVE_CALAMITIES):
+		var step := maxi(COMBAT_RULES.calamities_qi_per_strike, 1)
+		return "已注入 %d/%d 点%s；每攒满 %d 点对随机敌人造成 %d 点伤害。" % [
+			passive_calamity_progress(), step, _energy_name(), step,
+			COMBAT_RULES.calamities_strike_damage]
+	if has_passive_card(PASSIVE_QI_BODY_ORIGIN_FLOW):
+		return "本回合：伤害 +%d、受到的每段伤害 -%d（回合开始时按持有的%s锁定）。" % [
+			passive_damage_bonus(), passive_damage_reduction(), _energy_name()]
+	return ""
 
 
 ## 「炁体源流」本回合的增伤值（玩家回合开始时按当时的炁算好并锁定）。
@@ -3647,10 +3903,9 @@ func awaken_percent() -> int:
 ## 现世本我：玩家选定弃掉第 discard_index 张，其余保留在手牌。
 ## 三选一：从指定牌堆取最多 3 张，等待玩家选择后直接打出。
 func _start_play_choice(card: CardDefinition) -> void:
-	var pile := piles.draw_pile
 	_play_choice_source = String(card.get("choice_pile"))
-	if _play_choice_source == "discard":
-		pile = piles.discard_pile
+	_play_choice_to_hand = bool(card.get("choice_to_hand"))
+	var pile := _choice_source_pile(card)
 	_play_choice_cards.clear()
 	while _play_choice_cards.size() < 3 and not pile.is_empty():
 		var picked := pile.take_at(0)
@@ -3663,16 +3918,45 @@ func _start_play_choice(card: CardDefinition) -> void:
 	play_choice_required.emit(_play_choice_cards.duplicate())
 
 
+## 三选一的来源牌堆：`choice_pile` 为 `discard` 时取弃牌堆，否则取抽牌堆。
+func _choice_source_pile(card: CardDefinition = null) -> CardPile:
+	var source := _play_choice_source
+	if card != null:
+		source = String(card.get("choice_pile"))
+	return piles.discard_pile if source == "discard" else piles.draw_pile
+
+
+## 把**没被选中**的牌按原顺序放回来源牌堆（选中的那张由调用方处理）。
+## 不这么做的话，三选一每用一次就会让卡组少两张（决策 #257）。
+func _return_unchosen_choice_cards(chosen: CardDefinition) -> void:
+	var pile := _choice_source_pile()
+	for card in _play_choice_cards:
+		if card != null and card != chosen:
+			pile.add_card(card)
+	_play_choice_cards.clear()
+
+
 func has_choice_aim() -> bool:
 	return _play_choice_chosen != null
 
 
-## 玩家选择第 index 张，进入瞄准/打出流程。
+## 玩家选择第 index 张。
+## `choice_to_hand` 的卡：选中的**加入手牌**、其余回来源牌堆，直接结束选择；
+## 其余（`choice_play`）：进入瞄准 / 打出流程。
 func resolve_play_choice(index: int) -> bool:
 	if not awaiting_play_choice or index < 0 or index >= _play_choice_cards.size():
 		return false
-	_play_choice_chosen = _play_choice_cards[index]
 	awaiting_play_choice = false
+	var chosen := _play_choice_cards[index]
+	if _play_choice_to_hand:
+		_return_unchosen_choice_cards(chosen)
+		piles.hand.add_card(chosen)
+		_play_choice_chosen = null
+		hand_changed.emit()
+		player_status_changed.emit()
+		_log("三选一：「%s」加入手牌。" % chosen.display_name)
+		return true
+	_play_choice_chosen = chosen
 	_aimed_card = _play_choice_chosen
 	return true
 

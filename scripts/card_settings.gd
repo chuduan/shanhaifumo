@@ -24,7 +24,7 @@ class_name CardSettings
 @export var title_rect: Rect2 = Rect2(4, 0, 212, 34)
 ## 按角色覆盖标题框（网瘾卡左上角有耗电圆圈，标题需要让位）。
 @export var role_title_rects: Dictionary[String, Rect2] = {
-	"wangyinshaonian": Rect2(46, 2, 164, 30),
+	"wangyinshaonian": Rect2(34, 68, 152, 28),
 }
 ## 标题过长时允许缩到的最小字号。
 @export var title_min_font_size: int = 14
@@ -36,6 +36,25 @@ class_name CardSettings
 @export_group("描述")
 ## 描述区（卡面内坐标）。文字自动换行、从顶部开始排。
 @export var description_rect: Rect2 = Rect2(12, 40, 196, 268)
+## 按角色覆盖描述区。网瘾卡的新边框顶部被耗电徽章与手柄图案占住，文字区整体下移。
+@export var role_description_rects: Dictionary[String, Rect2] = {
+	"wangyinshaonian": Rect2(34, 102, 152, 168),
+}
+## 按角色覆盖描述字号（深色底、字号小的时候看不清，网瘾卡放大到 18）。
+@export var role_description_font_sizes: Dictionary[String, int] = {
+	"wangyinshaonian": 18,
+}
+## 按角色覆盖描述区的垂直对齐（`HorizontalAlignment` 之外的另一维）。
+## 默认 0 = 顶部排；网瘾卡给 1 = 居中，避免文字挤在顶部、底下空一大块。
+@export var role_description_vertical_alignments: Dictionary[String, int] = {
+	"wangyinshaonian": 1,
+}
+## 文字描边宽度（像素，0 = 不描边）。深色底上的浅色字靠它拉开对比。
+@export var text_outline_size: int = 0
+## 按角色覆盖文字描边色（名称与描述共用）。
+@export var role_text_outline_colors: Dictionary[String, Color] = {
+	"wangyinshaonian": Color(0.043137, 0.039216, 0.094118, 1),
+}
 ## 描述字号。
 @export var description_font_size: int = 18
 ## 描述的行距（像素）。负数收紧行距，正数拉开；RichTextLabel 的 `line_separation`。
@@ -55,9 +74,37 @@ class_name CardSettings
 @export var element_glyph_rect: Rect2 = Rect2(0, 70, 220, 180)
 ## 五行大字的字号。
 ## 网瘾卡：左上角圆圈内的耗电数字。
-@export var battery_cost_rect: Rect2 = Rect2(13, 11, 26, 26)
-@export var battery_cost_font_size: int = 15
+@export var battery_cost_rect: Rect2 = Rect2(10, 11, 45, 45)
+@export var battery_cost_font_size: int = 20
 @export var battery_cost_color: Color = Color("#2F2B26")
 @export var element_glyph_font_size: int = 120
 ## 五行大字的颜色，**透明度写在颜色里**（默认墨色 alpha 0.15，只做标识、不抢名称与描述）。
 @export var element_glyph_color: Color = Color(0.184314, 0.168627, 0.14902, 0.15)
+
+@export_group("按角色：内部底色与文字色")
+## 卡面内部的底色层，画在 `Frame` **下面**。key 是 `role_id`；**没有条目的角色不加这一层**
+## （云岚 / 无极 / 一念都靠外框贴图自带的宣纸底，行为与以前完全一致）。
+## 这一层只做底色，边框与徽章仍由 `Frame` 贴图负责。
+@export var role_card_background_colors: Dictionary[String, Color] = {
+	"wangyinshaonian": Color(0.078431, 0.062745, 0.156863, 0.96),
+}
+## 底色层的区域（卡面内坐标）：取边框内缘，留出装饰边。
+@export var card_background_rect: Rect2 = Rect2(26, 42, 168, 240)
+## 底色层的圆角半径（像素）。
+@export var card_background_corner_radius: int = 6
+## 底色层的描边颜色（alpha 写在颜色里）。
+@export var card_background_border_color: Color = Color(0.294118, 0.235294, 0.560784, 0.55)
+## 底色层的描边宽度（像素，0 = 不描边）。
+@export var card_background_border_width: int = 1
+## 按角色覆盖标题色（深色底的角色要用浅色字）。
+@export var role_title_colors: Dictionary[String, Color] = {
+	"wangyinshaonian": Color(0.917647, 0.949020, 1, 1),
+}
+## 按角色覆盖描述色。
+@export var role_description_colors: Dictionary[String, Color] = {
+	"wangyinshaonian": Color(0.839216, 0.850980, 0.949020, 1),
+}
+## 按角色覆盖耗电数字色（它画在深蓝圆圈里，默认墨色看不清）。
+@export var role_battery_cost_colors: Dictionary[String, Color] = {
+	"wangyinshaonian": Color(0.486275, 0.890196, 1, 1),
+}

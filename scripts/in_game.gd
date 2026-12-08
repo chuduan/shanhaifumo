@@ -34,6 +34,8 @@ const ENEMY_HEALTH_BAR_SLOT_ID := "EnemyHealthBarButton"
 const MAP_SCENE := "res://scenes/MapScreen.tscn"
 ## 把方形图案裁成圆形的遮罩（见 `assets/shaders/circular_mask.gdshader`）。
 const CIRCULAR_MASK_SHADER := "res://assets/shaders/circular_mask.gdshader"
+## 地面顶部羽化（见 `assets/shaders/ground_feather.gdshader`）：柔化前景与背景的横向接缝。
+const GROUND_FEATHER_SHADER := "res://assets/shaders/ground_feather.gdshader"
 ## 卡面场景（提前放到手牌里的那张卡）。
 const CARD_SCENE := "res://scenes/Card.tscn"
 ## 非战斗奇遇弹窗。
@@ -80,6 +82,15 @@ var _badge_silhouette: TextureRect
 var _badge_value: Label
 ## HUD 上的「进度」文字（角色属性，见 `03_rules.md`）；阈值为 0 的角色整条隐藏。
 var _progress_label: Label
+## 被动卡槽（常驻 UI，屏幕左下角）：缩略卡 + 短状态行，悬停弹出 1:1 卡面与说明。
+var _passive_slot: Control
+var _passive_card: CardView
+var _passive_state_label: Label
+var _passive_detail: CardView
+## 缩略卡当前画的是哪张被动卡；换卡组时据此决定要不要重画（避免每次刷新都重排文字）。
+var _passive_shown_card: CardDefinition
+## 悬停提示是不是被动卡弹出来的（退出悬停时要把它收掉，别把别人的提示关掉）。
+var _passive_tip_shown: bool = false
 ## 按 `slot_id` 索引的 HUD 按钮，用于按角色换图案（能量 / 秘技）与刷新数字。
 var _hud_buttons: Dictionary = {}
 ## 显示角色图案的 HUD 元素（单态贴图）：它们的悬停 / 按下反馈靠 `modulate` 明暗，
@@ -1373,10 +1384,30 @@ func _build_ground() -> void:
 	# 地面贴图的画布尺寸就是显示尺寸，所以直接拉伸不产生额外变形
 	ground.stretch_mode = TextureRect.STRETCH_SCALE
 	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ground.material = _build_ground_feather_material(rect.size)
 	ground.position = rect.position
 	ground.size = rect.size
 	add_child(ground)
 	_ground = ground
+
+
+## 地面顶部的羽化材质：高度按 `ground_rect` 换算成 UV 比例，参数全部来自 `InGameSettings`。
+## 高度 <= 0 时返回 `null`（不挂材质，等价于关闭）。
+func _build_ground_feather_material(ground_size: Vector2) -> ShaderMaterial:
+	if in_game_settings == null or in_game_settings.ground_feather_height <= 0.0:
+		return null
+	var shader := load(GROUND_FEATHER_SHADER) as Shader
+	if shader == null:
+		push_warning("缺少地面羽化 shader：%s" % GROUND_FEATHER_SHADER)
+		return null
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	var ratio := in_game_settings.ground_feather_height / maxf(ground_size.y, 1.0)
+	material.set_shader_parameter("feather_height", clampf(ratio, 0.0, 1.0))
+	material.set_shader_parameter("feather_curve", maxf(in_game_settings.ground_feather_curve, 0.01))
+	material.set_shader_parameter("feather_min_alpha",
+		clampf(in_game_settings.ground_feather_min_alpha, 0.0, 1.0))
+	return material
 
 
 func _build_battlefield() -> void:
@@ -1459,6 +1490,132 @@ func _refresh_progress_label() -> void:
 	_progress_label.visible = true
 	_progress_label.text = in_game_settings.progress_label_template % [
 		_battle.progress_name(), _battle.progress_ratio_text()]
+
+
+## 被动卡槽：当前卡组的那张被动卡（每个卡组正好 1 张），放在屏幕左下角。
+## 缩略卡只留卡名与外框（0.33 缩放后描述文字是糊的），卡下跟一行短状态；
+## 悬停时在右上方弹出 1:1 卡面 + 名称与完整说明。位置 / 尺寸 / 颜色都在
+## `InGameSettings.passive_*`（见 05_ui_hud/battle.md）。
+func _refresh_passive_slot() -> void:
+	var passive: CardDefinition = _battle.passive_card if _battle != null else null
+	if passive == null:
+		if _passive_slot != null:
+			_passive_slot.visible = false
+		if _passive_state_label != null:
+			_passive_state_label.visible = false
+		_hide_passive_detail()
+		return
+	_ensure_passive_slot()
+	if _passive_slot == null:
+		return
+	_passive_slot.visible = true
+	if _passive_shown_card != passive and _passive_card != null:
+		_passive_card.show_card(passive, _frame_for_definition(passive))
+		var description := _passive_card.get_node_or_null("Description") as Control
+		if description != null:
+			description.visible = false
+		_passive_shown_card = passive
+	var state_text := _battle.passive_state_text()
+	_passive_state_label.text = state_text
+	_passive_state_label.visible = not state_text.is_empty()
+	if _passive_detail != null and _passive_detail.visible:
+		_passive_detail.show_card(passive, _frame_for_definition(passive))
+
+
+## 第一次需要时把被动卡槽、状态行与悬停详情卡建出来（之后复用）。
+func _ensure_passive_slot() -> void:
+	if _passive_slot != null:
+		return
+	if in_game_settings == null:
+		return
+	var hud := get_node_or_null(HUD_NODE)
+	var scene := load(CARD_SCENE) as PackedScene
+	if hud == null or scene == null:
+		return
+
+	_passive_slot = Control.new()
+	_passive_slot.name = "PassiveSlot"
+	_passive_slot.position = in_game_settings.passive_slot_rect.position
+	_passive_slot.size = in_game_settings.passive_slot_rect.size
+	_passive_slot.mouse_filter = Control.MOUSE_FILTER_PASS
+	hud.add_child(_passive_slot)
+
+	var card := scene.instantiate() as CardView
+	if card != null:
+		card.name = "Card"
+		card.scale = Vector2.ONE * in_game_settings.passive_card_scale
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_passive_slot.add_child(card)
+		_passive_card = card
+
+	# 悬停热区铺满槽位：卡面自己不吃鼠标，交互统一由这一层按钮收。
+	var hover := Button.new()
+	hover.name = "Hover"
+	hover.flat = true
+	hover.focus_mode = Control.FOCUS_NONE
+	hover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hover.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	hover.mouse_entered.connect(_on_passive_hover.bind(true))
+	hover.mouse_exited.connect(_on_passive_hover.bind(false))
+	_passive_slot.add_child(hover)
+
+	_passive_state_label = Label.new()
+	_passive_state_label.name = "PassiveState"
+	_passive_state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_passive_state_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_passive_state_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_passive_state_label.position = in_game_settings.passive_state_rect.position
+	_passive_state_label.size = in_game_settings.passive_state_rect.size
+	_passive_state_label.add_theme_font_size_override("font_size",
+		in_game_settings.passive_state_font_size)
+	_passive_state_label.add_theme_color_override("font_color",
+		in_game_settings.passive_state_color)
+	_passive_state_label.add_theme_constant_override("outline_size",
+		in_game_settings.passive_state_outline_size)
+	_passive_state_label.add_theme_color_override("font_outline_color",
+		in_game_settings.passive_state_outline_color)
+	_passive_state_label.visible = false
+	hud.add_child(_passive_state_label)
+
+	var detail := scene.instantiate() as CardView
+	if detail != null:
+		detail.name = "PassiveDetail"
+		detail.position = in_game_settings.passive_detail_rect.position
+		detail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		detail.visible = false
+		hud.add_child(detail)
+		_passive_detail = detail
+
+
+func _on_passive_hover(entered: bool) -> void:
+	if entered:
+		_show_passive_detail()
+	else:
+		_hide_passive_detail()
+
+
+## 悬停：1:1 卡面（卡面本身已经写了效果描述）+ 只显示**当前数值**的提示框。
+## 没有额外数值的被动（如阴阳无极）就只弹卡面，不弹空提示框。
+func _show_passive_detail() -> void:
+	if _passive_detail == null or _battle == null or _battle.passive_card == null:
+		return
+	var passive := _battle.passive_card
+	_passive_detail.show_card(passive, _frame_for_definition(passive))
+	_passive_detail.visible = true
+	var detail := _battle.passive_detail_text()
+	if detail.is_empty():
+		return
+	_show_tip_text(in_game_settings.passive_detail_tip_title, detail, _passive_detail)
+	_passive_tip_shown = true
+
+
+func _hide_passive_detail() -> void:
+	if _passive_detail != null:
+		_passive_detail.visible = false
+	if _passive_tip_shown:
+		if _status_tip != null:
+			_status_tip.visible = false
+		_passive_tip_shown = false
 
 
 ## 能量圆圈：点一次提取 1 点，之后点有目标的卡时全部注入（见 `05_ui_hud.md` 的「手牌与瞄准」）。
@@ -2173,6 +2330,7 @@ func _refresh_battle_hud() -> void:
 	_refresh_energy_dots()
 	_refresh_energy_tip_text()
 	_refresh_progress_label()
+	_refresh_passive_slot()
 	_refresh_energy_dots()
 	_refresh_secondary_energy_visibility()
 	_update_energy_button_tooltip()
@@ -3127,6 +3285,15 @@ func _process(delta: float) -> void:
 	_tick_energy_spin(delta)
 	if _battle == null:
 		return
+	# 看门狗：瞄准卡住超过配置秒数就强制取消，避免界面停在「举着一张牌」、点击全被吞掉。
+	if _battle.aim_watchdog_expired():
+		push_warning("瞄准超过 %s 秒未释放或取消，看门狗已把卡退回手牌。"
+			% _battle.aim_stuck_seconds())
+		_cancel_aim()
+	# 结算看门狗：结算卡住（例如某张卡的效果没走完）时强制收尾，保证还能继续出牌。
+	if _battle.resolution_watchdog_expired():
+		_battle.force_finish_resolution()
+		_refresh_battle_hud()
 	var aiming := _battle.aimed_card() != null
 	if _aim_layer.visible != aiming:
 		_aim_layer.visible = aiming
@@ -3318,11 +3485,17 @@ func _update_extracted_energy_layer_visibility() -> void:
 
 func _clear_extracted_energy_views() -> void:
 	_stop_energy_icon_tweens()
+	# 立刻从父节点摘掉再 queue_free：否则在下一帧之前，旧图标仍占着图层里的下标 0，
+	# 战斗刚切换时按图标读尺寸 / 位置会读到上一场的残留（测试里表现为偶发的尺寸不符）。
 	for icon in _extracted_energy_views:
 		if is_instance_valid(icon):
+			if icon.get_parent() != null:
+				icon.get_parent().remove_child(icon)
 			icon.queue_free()
 	for icon in _flying_energy_views:
 		if is_instance_valid(icon):
+			if icon.get_parent() != null:
+				icon.get_parent().remove_child(icon)
 			icon.queue_free()
 	_extracted_energy_views.clear()
 	_flying_energy_views.clear()

@@ -9,7 +9,7 @@ class_name TutorialRoleSteps
 @export var role_id: String = ""
 
 ## 教程专用卡组：这张卡组**只**给教程关用，不改角色的生产默认卡组
-## （云岚的默认卡组按决策 #95 就是空的，无极靠编辑器的固定预选，见决策 #140）。
+## （云岚默认已有十张卡，决策 #255；无极靠编辑器的固定预选，见决策 #140）。
 ## 卡组里**每张 count = 1**，`entries` 的书写顺序**就是固定牌序**（有序抽牌按它取牌）。
 @export var deck: DeckDefinition
 

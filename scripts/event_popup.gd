@@ -31,6 +31,35 @@ var _option_list: VBoxContainer
 var _back_button: Button
 
 
+## 无底图时切到「宣纸模式」：浅纸底 + 深墨字。
+##
+## 为什么需要：`longchi`（第 2 关）与 `qitu`（第 3 关）这两个事件没有底图，
+## 以前兜底用的是 `overlay_fallback_color`（近乎纯黑 #141110），配上浅色文字与
+## 半透明深色卡片，玩家看到的就是"一整屏黑、看不清文字也看不见卡片"。
+## 宣纸模式改用配置里早就有的墨色文字 + 浅纸卡面，保证缺图时依然可读。
+var _paper_mode: bool = false
+
+
+## 正文主色：有底图时浅色字，宣纸模式深墨字。
+func _ink_color() -> Color:
+	var settings := _settings()
+	return settings.text_color if _paper_mode else settings.overlay_text_color
+
+
+## 次要文字色（说明 / 提示）。
+func _ink_secondary_color() -> Color:
+	var settings := _settings()
+	return settings.secondary_text_color if _paper_mode \
+		else settings.overlay_secondary_text_color
+
+
+## 不可选文字色。
+func _ink_disabled_color() -> Color:
+	var settings := _settings()
+	return settings.disabled_text_color if _paper_mode \
+		else settings.overlay_disabled_text_color
+
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -180,9 +209,18 @@ func _clear_stack() -> void:
 
 func _apply_background() -> void:
 	var texture := _step_background_texture()
+	_paper_mode = texture == null
 	_background.texture = texture
 	_background.visible = texture != null
-	_background_fill.visible = texture == null
+	_background_fill.visible = _paper_mode
+	if _paper_mode:
+		# 缺底图时铺宣纸色，而不是近乎纯黑：否则卡片与文字全糊在黑底上。
+		_background_fill.color = _settings().panel_color
+	else:
+		_background_fill.color = _settings().overlay_fallback_color
+	# 底部那块压暗渐变只服务于"深色底 + 浅色字"，宣纸模式下必须关掉。
+	if _shade != null:
+		_shade.visible = not _paper_mode
 
 
 func _step_background_texture() -> Texture2D:
@@ -237,7 +275,7 @@ func _render_result_step() -> void:
 	_add_description(_branch.result_text)
 	_add_small_description(_option.description)
 	var notice := _create_label(settings.preview_notice_text,
-		settings.notice_font_size, settings.overlay_secondary_text_color)
+		settings.notice_font_size, _ink_secondary_color())
 	notice.name = "ResultNotice"
 	notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -265,7 +303,7 @@ func _create_option_list(width: float) -> VBoxContainer:
 func _add_title(text: String) -> void:
 	var settings := _settings()
 	var label := _create_label(text, settings.overlay_title_font_size,
-		settings.overlay_text_color)
+		_ink_color())
 	label.name = "TitleLabel"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -277,7 +315,7 @@ func _add_description(text: String) -> void:
 		return
 	var settings := _settings()
 	var label := _create_label(text, settings.overlay_body_font_size,
-		settings.overlay_text_color)
+		_ink_color())
 	label.name = "DescriptionLabel"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -292,7 +330,7 @@ func _add_small_description(text: String) -> void:
 		return
 	var settings := _settings()
 	var label := _create_label(text, settings.overlay_small_font_size,
-		settings.overlay_secondary_text_color)
+		_ink_secondary_color())
 	label.name = "ResultDetailLabel"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -307,7 +345,9 @@ func _create_label(text: String, font_size: int, color: Color) -> Label:
 	label.text = text
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_shadow_color", settings.overlay_text_shadow_color)
+	label.add_theme_color_override("font_shadow_color",
+		Color(1.0, 0.98, 0.94, 0.55) if _paper_mode
+		else settings.overlay_text_shadow_color)
 	label.add_theme_constant_override("shadow_offset_x", 2)
 	label.add_theme_constant_override("shadow_offset_y", 2)
 	label.add_theme_constant_override("shadow_outline_size", 6)
@@ -342,15 +382,13 @@ func _create_card(title_text: String, detail_text: String,
 	content.offset_top = 8.0
 	content.offset_bottom = -8.0
 
-	var title_color := settings.overlay_disabled_text_color if disabled \
-		else settings.overlay_text_color
+	var title_color := _ink_disabled_color() if disabled else _ink_color()
 	var title_label := _create_label(title_text, settings.option_font_size, title_color)
 	title_label.name = "CardTitle"
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(title_label)
 	if not detail_text.is_empty():
-		var detail_color := settings.overlay_disabled_text_color if disabled \
-			else settings.overlay_secondary_text_color
+		var detail_color := _ink_disabled_color() if disabled else _ink_secondary_color()
 		var detail_label := _create_label(detail_text,
 			settings.overlay_option_desc_font_size, detail_color)
 		detail_label.name = "CardDetail"
@@ -362,7 +400,24 @@ func _create_card(title_text: String, detail_text: String,
 
 func _card_style(settings: EventPopupSettings, state: int, disabled: bool) -> StyleBox:
 	var flat := StyleBoxFlat.new()
-	if disabled:
+	if _paper_mode:
+		# 宣纸模式：浅纸卡面 + 墨色描边。深色半透明卡片铺在黑底上看不出边界，
+		# 所以缺底图时必须换成这一套，否则玩家以为"没有选项"。
+		if disabled:
+			flat.bg_color = settings.button_disabled_color
+			flat.border_color = settings.panel_border_color
+		else:
+			match state:
+				0:
+					flat.bg_color = settings.button_normal_color
+					flat.border_color = settings.button_border_color
+				1:
+					flat.bg_color = settings.button_hover_color
+					flat.border_color = settings.panel_border_color
+				_:
+					flat.bg_color = settings.button_pressed_color
+					flat.border_color = settings.panel_border_color
+	elif disabled:
 		flat.bg_color = settings.overlay_card_disabled_color
 		flat.border_color = settings.overlay_card_border_color
 	else:
