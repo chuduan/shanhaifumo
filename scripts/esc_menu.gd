@@ -21,6 +21,8 @@ var _button_list: VBoxContainer
 ## 记录「暂停是不是本菜单造成的」：只取消暂停自己按下的那一次，
 ## 免得以后局内自己的暂停状态被菜单顺手清掉。
 var _paused_by_me: bool = false
+## 按钮节点 → 配置项：打开时按当前场景判断每个配置按钮该不该显示。
+var _button_definitions: Dictionary = {}
 ## 设置弹窗（标题 + 右上角关闭）。
 var _settings_overlay: SettingsOverlay
 
@@ -44,14 +46,37 @@ func is_open() -> bool:
 	return visible
 
 
-## 打开菜单：显示覆盖层并暂停游戏。
+## 打开菜单：按当前场景刷新按钮显隐，再显示覆盖层并暂停游戏。
 func open() -> void:
+	# 切场景不会重建本 Autoload，所以每次都重算「哪些按钮该显示」
+	# （例如已在主界面时不显示「返回主菜单」）。
+	_sync_button_visibility()
 	# 窗口尺寸可能变过，开之前按当前视口重新算一次面板高度与位置。
 	_relayout_panel()
 	visible = true
 	if not get_tree().paused:
 		get_tree().paused = true
 		_paused_by_me = true
+
+
+## 配置按钮是否该显示：**已经在目标场景里时隐藏**（主界面按 Esc 不显示「返回主菜单」）。
+func _should_show(definition: MenuButtonDefinition) -> bool:
+	if definition == null or definition.target_scene_path.is_empty():
+		return true
+	var scene := get_tree().current_scene
+	if scene == null:
+		return true
+	return scene.scene_file_path != definition.target_scene_path
+
+
+## 按当前场景刷新按钮列的显隐；「图鉴」「设置」这类脚本内插入项没有配置项，永远显示。
+func _sync_button_visibility() -> void:
+	if _button_list == null:
+		return
+	for child in _button_list.get_children():
+		var definition := _button_definitions.get(child) as MenuButtonDefinition
+		if definition != null:
+			child.visible = _should_show(definition)
 
 
 ## 关闭菜单（= 继续游戏）：恢复暂停。
@@ -115,7 +140,9 @@ func _build() -> void:
 
 	var inserted_settings := false
 	for definition in esc_menu_settings.buttons:
-		_button_list.add_child(_create_button(definition))
+		var button := _create_button(definition)
+		_button_definitions[button] = definition
+		_button_list.add_child(button)
 		# 「设置」紧跟第一个按钮（返回）之后
 		if not inserted_settings:
 			# 图鉴排在设置上方。
@@ -126,14 +153,19 @@ func _build() -> void:
 	_relayout_panel()
 
 
-## 按钮列实际需要的高度（按钮本身 + 之间的间距）。
+## 按钮列实际需要的高度（**只算可见的按钮** + 之间的间距）。
+## 隐藏的按钮（如主界面上的「返回主菜单」）不占面板高度。
 func button_column_height() -> float:
-	var count := _button_list.get_child_count() if _button_list != null \
-		else esc_menu_settings.buttons.size()
-	if count <= 0:
+	if _button_list == null:
 		return 0.0
-	return count * esc_menu_settings.button_size.y \
-		+ (count - 1) * esc_menu_settings.button_separation
+	var visible_count := 0
+	for child in _button_list.get_children():
+		if child.visible:
+			visible_count += 1
+	if visible_count <= 0:
+		return 0.0
+	return visible_count * esc_menu_settings.button_size.y \
+		+ (visible_count - 1) * esc_menu_settings.button_separation
 
 
 ## 面板高度按按钮列**自适应**：不低于 `panel_size.y`，不高于屏幕高度的

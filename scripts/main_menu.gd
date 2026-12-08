@@ -1,6 +1,9 @@
 extends Control
 
-## 启动主界面：全屏背景贴图加一列由配置驱动的按钮。
+## 启动主界面：全屏背景贴图 + 背景预留带里的按钮。
+##
+## 主界面**只放「开始游戏」**（决策 #252）；图鉴 / 设置 / 退出游戏都收进 ESC 菜单
+## （`scripts/esc_menu.gd`，全局 Autoload，任何场景按 Esc 都能开）。
 
 @export var menu_settings: MenuSettings
 
@@ -28,14 +31,21 @@ func _build_background() -> void:
 	add_child(background)
 
 
-var _settings_overlay: SettingsOverlay
-
-
 func _build_button_list() -> void:
+	# 按钮统一放在背景图下方中央的预留带里（`MenuSettings.button_area_rect`，设计空间坐标）。
+	# 主界面只留「开始游戏」；图鉴 / 设置 / 退出游戏都挪进 ESC 菜单（决策 #252）。
+	var area := Control.new()
+	area.name = "ButtonArea"
+	area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	area.position = menu_settings.button_area_rect.position
+	area.size = menu_settings.button_area_rect.size
+	add_child(area)
+
 	var center := CenterContainer.new()
 	center.name = "Center"
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	area.add_child(center)
 
 	var button_list := VBoxContainer.new()
 	button_list.name = "ButtonList"
@@ -43,14 +53,13 @@ func _build_button_list() -> void:
 	button_list.add_theme_constant_override("separation", menu_settings.button_separation)
 	center.add_child(button_list)
 
-	var inserted_settings := false
+	var single_button := menu_settings.buttons.size() == 1
 	for definition in menu_settings.buttons:
-		button_list.add_child(_create_button(definition))
-		if not inserted_settings:
-			# 图鉴排在设置上方。
-			button_list.add_child(_create_text_button("图鉴", "CodexButton", _open_codex))
-			button_list.add_child(_create_text_button("设置", "SettingsButton", _open_settings))
-			inserted_settings = true
+		var button := _create_button(definition)
+		if single_button:
+			# 只有一个按钮时铺满整个预留带，位置与大小都来自配置，不写死在脚本里。
+			button.custom_minimum_size = menu_settings.button_area_rect.size
+		button_list.add_child(button)
 
 
 func _create_button(definition: MenuButtonDefinition) -> TextureButton:
@@ -99,63 +108,3 @@ func _change_to_target_scene(definition: MenuButtonDefinition) -> void:
 
 func _quit_game() -> void:
 	get_tree().quit()
-
-## 「设置」按钮：与其它菜单按钮同款（单贴图 + SmartButton 程序化反馈）。
-func _create_text_button(text: String, node_name: String, callback: Callable) -> TextureButton:
-	var button := SmartButton.new()
-	button.name = node_name
-	button.texture_normal = menu_settings.button_texture_normal
-	button.ignore_texture_size = true
-	button.stretch_mode = TextureButton.STRETCH_SCALE
-	button.custom_minimum_size = menu_settings.button_size
-	button.pressed.connect(callback)
-	var label := Label.new()
-	label.name = "ButtonLabel"
-	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	label.add_theme_font_size_override("font_size", menu_settings.button_font_size)
-	label.add_theme_color_override("font_color", menu_settings.button_text_color)
-	button.add_child(label)
-	return button
-
-
-func _open_settings() -> void:
-	if _settings_overlay == null:
-		_settings_overlay = SettingsOverlay.new()
-		add_child(_settings_overlay)
-	_settings_overlay.open()
-
-## 图鉴入口（决策 #238）：图鉴场景尚未实现，先保留入口并给出提示。
-func _open_codex() -> void:
-	const CODEX_SCENE_PATH := "res://scenes/Codex.tscn"
-	if ResourceLoader.exists(CODEX_SCENE_PATH):
-		get_tree().change_scene_to_file(CODEX_SCENE_PATH)
-		return
-	push_warning("图鉴尚未开放：%s 不存在。" % CODEX_SCENE_PATH)
-	_show_codex_hint()
-
-
-func _show_codex_hint() -> void:
-	var layer := get_node_or_null("CodexHint")
-	if layer == null:
-		layer = Label.new()
-		layer.name = "CodexHint"
-		layer.text = "图鉴尚未开放"
-		layer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		layer.add_theme_font_size_override("font_size", 32)
-		layer.add_theme_color_override("font_color", Color(0.94, 0.9, 0.82, 1))
-		layer.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-		layer.offset_left = -200
-		layer.offset_right = 200
-		layer.offset_top = -160
-		layer.offset_bottom = -110
-		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(layer)
-	layer.visible = true
-	var timer := get_tree().create_timer(1.2)
-	timer.timeout.connect(func() -> void:
-		if is_instance_valid(layer):
-			layer.visible = false)

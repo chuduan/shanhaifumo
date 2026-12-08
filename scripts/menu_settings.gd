@@ -26,3 +26,9 @@ class_name MenuSettings
 @export_group("按钮列表")
 ## 主界面按顺序自上而下排列的按钮；增删条目即可增删按钮，不需要改脚本。
 @export var buttons: Array[MenuButtonDefinition] = []
+
+@export_group("按钮位置")
+## 按钮区域（设计空间 1920×1080 的坐标）：主界面背景图下方中央预留的那条带子。
+## 单个按钮在这个区域内**居中**；配多个按钮时在区域内**竖排居中**。
+## 换背景图后只需调这一行，不用改脚本。
+@export var button_area_rect: Rect2 = Rect2(680, 827, 560, 90)

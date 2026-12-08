@@ -10,15 +10,9 @@
 [sub_resource type="Resource" id="MenuButtonDefinition_start"]
 script = ExtResource("2_menu_button_definition")
 button_id = "StartButton"
-text = "开始"
+text = "开始游戏"
 action = 1
 target_scene_path = "res://scenes/MapScreen.tscn"
-
-[sub_resource type="Resource" id="MenuButtonDefinition_quit"]
-script = ExtResource("2_menu_button_definition")
-button_id = "QuitButton"
-text = "退出游戏"
-action = 2
 
 [resource]
 script = ExtResource("1_menu_settings")
@@ -27,4 +21,5 @@ button_texture_normal = ExtResource("4_menu_button_normal")
 button_texture_hover = ExtResource("5_menu_button_hover")
 button_texture_pressed = ExtResource("6_menu_button_pressed")
 button_text_color = Color(0.929412, 0.901961, 0.839216, 1)
-buttons = Array[ExtResource("2_menu_button_definition")]([SubResource("MenuButtonDefinition_start"), SubResource("MenuButtonDefinition_quit")])
+button_area_rect = Rect2(680, 827, 560, 90)
+buttons = Array[ExtResource("2_menu_button_definition")]([SubResource("MenuButtonDefinition_start")])

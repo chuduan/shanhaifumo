@@ -1,6 +1,7 @@
 extends SceneTree
 
-## 主界面冒烟测试：配置资源、场景结构、单贴图按钮与居中竖排布局。
+## 主界面冒烟测试（决策 #252）：新背景、**只有一个「开始游戏」**、按钮落在背景预留带内，
+## 「图鉴 / 设置 / 退出游戏」已从主界面移出（改由 ESC 菜单提供）。
 ## 运行：godot --headless --script res://tests/main_menu_smoke.gd
 
 
@@ -12,17 +13,36 @@ func _run_test() -> void:
 	assert(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/MainMenu.tscn")
 
 	# 启动即全屏（需求：游戏打开时进入全屏模式）。3 = Window.MODE_FULLSCREEN。
-	# 全屏下面布仍是设计尺寸 1920×1080（keep），只是周围可能留黑边，见 05_ui_hud.md。
 	# 默认窗口启动（0 = Window.MODE_WINDOWED）；全屏由「画面设置」按存档套用（决策 #232）。
 	assert(ProjectSettings.get_setting("display/window/size/mode") == 0)
+
 	var settings := load("res://data/menu_settings.tres") as MenuSettings
 	assert(settings != null)
-	assert(settings.buttons.size() == 2)
-	assert(settings.buttons[0].button_id == "StartButton")
-	assert(settings.buttons[0].action == MenuButtonDefinition.MenuAction.START_GAME)
-	assert(settings.buttons[0].target_scene_path == "res://scenes/MapScreen.tscn")
-	assert(settings.buttons[1].button_id == "QuitButton")
-	assert(settings.buttons[1].action == MenuButtonDefinition.MenuAction.QUIT)
+	assert(settings.buttons.size() == 1,
+		"主界面只该有「开始游戏」一个按钮（实际 %d 个）" % settings.buttons.size())
+	var start_definition := settings.buttons[0]
+	assert(start_definition.button_id == "StartButton")
+	assert(start_definition.text == "开始游戏", "按钮文案应改为「开始游戏」")
+	assert(start_definition.action == MenuButtonDefinition.MenuAction.START_GAME)
+	assert(start_definition.target_scene_path == "res://scenes/MapScreen.tscn")
+
+	# ---- 背景：换成正式美术，不再是 1920×1080 的 10 KB 占位图 ----
+	var background_texture := settings.background_texture
+	assert(background_texture != null, "缺少主界面背景")
+	assert(background_texture.get_width() >= 1600,
+		"背景应是正式美术（宽度应 ≥1600，实际 %d）" % background_texture.get_width())
+	var ratio := float(background_texture.get_width()) / float(background_texture.get_height())
+	assert(absf(ratio - 16.0 / 9.0) <= 0.02,
+		"背景宽高比应接近 16:9（实际 %.4f）" % ratio)
+
+	# ---- 预留带：位置与尺寸来自配置，且位于画面下方、水平居中 ----
+	var area_rect := settings.button_area_rect
+	assert(area_rect.size.x > 0.0 and area_rect.size.y > 0.0, "预留带不能是空矩形")
+	assert(is_equal_approx(area_rect.get_center().x, 960.0),
+		"预留带应水平居中于 1920 设计空间（实际中心 x=%.1f）" % area_rect.get_center().x)
+	assert(area_rect.position.y > 1080.0 * 0.6,
+		"预留带应在画面下方（实际 y=%.1f）" % area_rect.position.y)
+	assert(area_rect.end.y <= 1080.0, "预留带不该超出画面底部")
 
 	var menu_scene := load("res://scenes/MainMenu.tscn") as PackedScene
 	assert(menu_scene != null)
@@ -38,45 +58,42 @@ func _run_test() -> void:
 	assert(background.texture == settings.background_texture)
 	assert(background.mouse_filter == Control.MOUSE_FILTER_IGNORE)
 
-	var button_list := menu.get_node_or_null("Center/ButtonList") as VBoxContainer
-	assert(button_list != null)
-	assert(button_list.get_child_count() == settings.buttons.size() + 2)
-	var codex_button := button_list.get_child(1) as TextureButton
-	var settings_button := button_list.get_child(2) as TextureButton
-	assert(codex_button != null and codex_button.name == "CodexButton",
-		"主菜单开始游戏下方应依次为「图鉴」「设置」")
-	assert(settings_button != null and settings_button.name == "SettingsButton",
-		"主菜单「开始游戏」之后应有「设置」按钮")
+	# ---- 结构：ButtonArea（配置矩形）→ Center → ButtonList ----
+	var area := menu.get_node_or_null("ButtonArea") as Control
+	assert(area != null, "缺少按钮区域 ButtonArea")
+	assert(area.position == area_rect.position and area.size == area_rect.size,
+		"ButtonArea 的位置与尺寸应取自配置（实际 %s / %s）" % [area.position, area.size])
+	var button_list := menu.get_node_or_null("ButtonArea/Center/ButtonList") as VBoxContainer
+	assert(button_list != null, "缺少按钮列")
+	assert(button_list.get_child_count() == 1,
+		"按钮列应只有「开始游戏」（实际 %d 个）" % button_list.get_child_count())
 
-	# 按钮列整体居中：横纵中心都贴合视口中心。
-	var list_center_x := button_list.global_position.x + button_list.size.x * 0.5
-	assert(absf(list_center_x - menu.size.x * 0.5) <= 2.0)
-	var list_center_y := button_list.global_position.y + button_list.size.y * 0.5
-	assert(absf(list_center_y - menu.size.y * 0.5) <= 2.0)
+	# ---- 其余入口已挪走：主界面不该再有 图鉴 / 设置 / 退出游戏 ----
+	assert(button_list.get_node_or_null("CodexButton") == null, "主界面不该再有「图鉴」")
+	assert(button_list.get_node_or_null("SettingsButton") == null, "主界面不该再有「设置」")
+	assert(button_list.get_node_or_null("QuitButton") == null, "主界面不该再有「退出游戏」")
 
-	# 逐项核对配置与场景：单贴图、尺寸、文案与文字样式必须来自配置。
-	# 悬停 / 按下改由 SmartButton 程序化表态，按钮不再持有 hover / pressed 贴图（单贴图按钮改造）。
-	var previous_bottom := -INF
-	for definition in settings.buttons:
-		var button := button_list.get_node_or_null(NodePath(definition.button_id)) as TextureButton
-		assert(button != null)
-		assert(button is SmartButton, "%s 应改成单贴图 SmartButton" % definition.button_id)
-		assert(button.texture_normal == settings.button_texture_normal,
-			"%s 的普通态贴图应仍是原 Normal" % definition.button_id)
-		assert(button.texture_hover == null and button.texture_pressed == null,
-			"%s 不该再设悬停 / 按下态贴图" % definition.button_id)
-		assert(button.size.is_equal_approx(settings.button_size))
-		assert(button.position.y > previous_bottom)
-		previous_bottom = button.position.y + button.size.y
+	# ---- 按钮本身：单贴图 SmartButton、铺满预留带、文字来自配置 ----
+	var start_button := button_list.get_node_or_null("StartButton") as TextureButton
+	assert(start_button != null, "缺少「开始游戏」按钮")
+	assert(start_button is SmartButton, "「开始游戏」应是单贴图 SmartButton")
+	assert(start_button.texture_normal == settings.button_texture_normal)
+	assert(start_button.texture_hover == null and start_button.texture_pressed == null,
+		"不该再设悬停 / 按下态贴图（由 SmartButton 程序化表态）")
+	assert(start_button.size.is_equal_approx(area_rect.size),
+		"单个按钮应铺满预留带（按钮 %s，预留带 %s）" % [start_button.size, area_rect.size])
+	assert(start_button.global_position.is_equal_approx(area_rect.position),
+		"按钮应正好落在预留带位置（实际 %s，期望 %s）" % [
+			start_button.global_position, area_rect.position])
 
-		var label := button.get_node_or_null("ButtonLabel") as Label
-		assert(label != null)
-		assert(label.text == definition.text)
-		assert(label.mouse_filter == Control.MOUSE_FILTER_IGNORE)
-		assert(label.get_theme_font_size("font_size") == settings.button_font_size)
-		assert(label.get_theme_color("font_color") == settings.button_text_color)
+	var label := start_button.get_node_or_null("ButtonLabel") as Label
+	assert(label != null)
+	assert(label.text == "开始游戏")
+	assert(label.mouse_filter == Control.MOUSE_FILTER_IGNORE)
+	assert(label.get_theme_font_size("font_size") == settings.button_font_size)
+	assert(label.get_theme_color("font_color") == settings.button_text_color)
 
-	# ---- SmartButton 行为：悬停放大、禁用不放大、pressed 仍可触发（单贴图按钮改造）----
+	# ---- SmartButton 行为：悬停放大、禁用不放大、pressed 仍可触发 ----
 	var probe := SmartButton.new()
 	probe.texture_normal = settings.button_texture_normal
 	probe.ignore_texture_size = true
@@ -103,9 +120,7 @@ func _run_test() -> void:
 	assert(press_count[0] == 1, "pressed 信号应仍能正常触发")
 	probe.queue_free()
 
-	# 「开始」必须跳到地图界面（局外流程的第二步）。
-	var start_button := button_list.get_node_or_null("StartButton") as TextureButton
-	assert(start_button != null)
+	# 「开始游戏」必须跳到地图界面（局外流程的第二步）。
 	start_button.pressed.emit()
 	await process_frame
 	await process_frame

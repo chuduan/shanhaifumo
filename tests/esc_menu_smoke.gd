@@ -66,9 +66,9 @@ func _run_test() -> void:
 	assert(MenuButtonDefinition.MenuAction.QUIT == 2)
 	assert(MenuButtonDefinition.MenuAction.CLOSE_MENU == 3)
 	assert(MenuButtonDefinition.MenuAction.CHANGE_SCENE == 4)
-	# 主界面自己的按钮不受影响
+	# 主界面自己的按钮不受影响（决策 #252：主界面只剩「开始游戏」）
+	assert(menu_settings.buttons.size() == 1, "主界面应只剩一个按钮")
 	assert(menu_settings.buttons[0].action == MenuButtonDefinition.MenuAction.START_GAME)
-	assert(menu_settings.buttons[1].action == MenuButtonDefinition.MenuAction.QUIT)
 
 	# ---- 注册成 autoload，才可能「任何场景下」都能开 ----
 	assert(ProjectSettings.get_setting("autoload/EscMenu") == "*" + ESC_MENU_SCENE,
@@ -163,6 +163,28 @@ func _run_test() -> void:
 	assert(current_scene != null, "应已切到主界面")
 	assert(current_scene.scene_file_path == MAIN_MENU_SCENE,
 		"「返回主菜单」应切到主界面，实际 %s" % current_scene.scene_file_path)
+
+	# ---- 已经在主界面时「返回主菜单」隐藏、面板按可见按钮收矮（决策 #252）----
+	var main_menu_button := _find_button(menu, "MainMenuButton")
+	assert(not menu._should_show(go_main_menu),
+		"已在主界面时不该显示「返回主菜单」")
+	assert(menu._should_show(resume), "「返回」在主界面仍应显示")
+	assert(menu._should_show(quit), "「退出游戏」在主界面仍应显示")
+	menu.open()
+	await process_frame
+	assert(not main_menu_button.visible, "打开菜单时「返回主菜单」应被隐藏")
+	var visible_button_count := 0
+	for child in button_list.get_children():
+		if child.visible:
+			visible_button_count += 1
+	assert(visible_button_count == 4,
+		"主界面上的 ESC 菜单应剩 4 个按钮（实际 %d）" % visible_button_count)
+	var required_4: float = menu.button_column_height() + settings.panel_content_padding * 2.0
+	var expected_4: float = clampf(required_4, settings.panel_size.y,
+		maxf(VIEWPORT.y * settings.panel_max_height_ratio, settings.panel_size.y))
+	assert(is_equal_approx(panel.size.y, expected_4),
+		"面板高度应按可见按钮重算（实际 %.1f，期望 %.1f）" % [panel.size.y, expected_4])
+	menu.close()
 
 	# ---- 暂停状态不是菜单按下的，菜单就不该顺手取消它 ----
 	paused = true
