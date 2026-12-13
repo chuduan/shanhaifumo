@@ -71,6 +71,54 @@
 - **角色的局内贴图只有一个来源**：`RoleDefinition.ingame_texture`。配置里的 `character_texture` 是**暂定值**——「角色选择界面的结果」传进局内后改用 `InGame.show_role(role)` 按所选角色取图。
 - **关卡与阶段的传递同样未接**：`background_texture` 现在固定指向第 0 关第 1 阶段的背景。
 
+## 敌人受击表现（只对小怪）
+
+需求来自「敌人受击表现程序设计」（2026-12-08）：不新增美术资源、不改战斗逻辑、纯程序化。**只有小怪**（关卡阶段 1、2）；
+精英（阶段 3）与领主（阶段 5）不做。门控在 `InGame._hit_feedback_enabled()`（`RunSession.current_stage_number() <= 2`）——
+「小怪 / 精英」是关卡阶段的信息，不是敌人属性，所以不写在敌人身上。
+
+实现：`scripts/enemy_hit_feedback.gd`（`class_name EnemyHitFeedback`）挂在每个 `Enemy%d` 下（节点名 `HitFeedback`），
+由 `InGame._create_enemy_nodes()` 创建、`Battle.enemy_hit_visual` 信号在命中时触发（`InGame._on_enemy_hit_visual()`；**不再**由伤害数字队列触发）；
+四种效果同时开始、各自衰减，总计 `0.32` 秒：
+
+| 效果 | 做法 | 默认时长 |
+|---|---|---|
+| 闪白 | `assets/shaders/enemy_hit_flash.gdshader` 把贴图 rgb 插值到纯色、**保留原 alpha**（透明区不会变白方块） | 峰值保持 40ms + 衰减 100ms |
+| 震动 | **只做水平**位移，往复 3 次 | 130ms |
+| 后仰 | 以脚底为轴旋转，方向**背离玩家** | 60ms 到峰值，240ms 回正 |
+| 压缩 | 以脚底为轴纵向受压（默认压到 94%） | 50ms 到最低点，120ms 回正 |
+
+- **受击停顿是「视觉停顿」**：闪白在峰值停留 40ms，**不修改 `Engine.time_scale`**，也不延迟伤害数字。
+- **只动视觉**：动画结束把 position / rotation / scale / 材质参数全部写回基准；每帧基准都从「脚底中心」重新计算（与 `StandingSprite.apply_layout()` 同一算法），连续命中不漂移。
+- **血条 / 名称 / 状态图标 / 意图框不动**：它们是敌人节点的子节点，做反向补偿（位移 + 反向旋转 + 反向缩放），屏幕上保持原位（有测试断言 `get_global_rect()` 不变）。
+- **格挡命中更轻**：冷白、55% 强度、不震动、后仰与压缩各减半。
+- 参数都在 `data/in_game_settings.tres` 的「敌人受击表现」组；逐怪可在 `EnemyBehavior` 的 `hit_shake_pixels` / `hit_recoil_degrees` / `hit_squash_amount` 覆盖（`-1` = 用全局）。
+- 测试：`tests/enemy_hit_feedback_smoke.gd`；决策见 [`../98_branch_decisions.md`](../98_branch_decisions.md)。
+
+## 灵炁命中特效（第一阶段，只对小怪）
+
+需求来自「小怪受击特效实施决策确认」（2026-12-13）。**只有小怪**，与上一节的闪白 / 震动共用同一个门控
+（`InGame._hit_feedback_enabled()`，阶段 1、2）；素材缺失时用程序化占位，不伪造美术完成。
+
+- **触发只走一个信号**：`Battle._damage_enemy()` 每次结算最多发一次 `enemy_hit_visual(index, amount, absorbed, health_loss, hit_index, hit_total)`。
+  毒 / 灼烧 / 流血 / 旱兆等由敌人回合或状态结算的伤害**不发**该信号；多段攻击在循环里带 `hit_index` / `hit_total`，不靠时间间隔猜连击。
+- **分档**（`InGame._hit_visual_tier()`，阈值 `InGameSettings.enemy_hit_heavy_damage_threshold` 默认 12）：
+  `hit_total > 1` → 连击；`amount >= 阈值` → 重击；完全被护盾吸收（`health_loss == 0` 且 `absorbed > 0`）→ 护盾吸收；其余 → 普通。
+- **层级**：`Battlefield` 内、`Enemies` 之后、HUD 之前新增 `EffectsBack` 与 `EffectsFront` 两个 `Node2D`。
+  敌人是 `Control`，特效是 `Node2D`，坐标经 `EffectsFront.get_global_transform().affine_inverse()` 转局部；命中点 = 敌人矩形
+  朝玩家一侧 `point_side_ratio` 宽、`point_height_ratio` 高的位置 + 抖动，方向由命中点指向玩家中心。
+- **元素**：灵炁流带（`Sprite2D` + `assets/shaders/hit_ribbon_flow.gdshader`，后景）、光丝（前景 additive）、
+  光尘（`CPUParticles2D` `one_shot`，后景）、光珠（前景 additive）、冲击波（前景 additive）。不使用 2D HDR 辉光，
+  亮度靠**预模糊素材 + `CanvasItemMaterial.BLEND_MODE_ADD`** 叠出来。
+- **一敌一控制器**：`EnemyHitFx` 每只敌人最多一个，命中时重启时间轴；同一敌人最多同时存在 `max_groups_per_enemy`（默认 2）组，
+  超出清最旧一组；粒子上限靠 `CPUParticles2D.amount` 与组数上限共同约束，不无限累积。
+- **清理**：敌人死亡（`_retire_hit_fx`，控制器播完自释放）、`set_enemy_states()` 重建、退出战斗、控制器离开场景树，
+  四条路径都会释放节点；控制器 `_exit_tree()` 兜底。
+- **只动视觉**：特效不写 `enemy_state`、不改站位 / 碰撞 / 血量 / 护盾 / 意图。
+- 参数：`data/enemy_hit_fx_settings.tres`（素材引用、颜色、四档 `EnemyHitFxTier`）；重击 / 连击幅度在 `InGameSettings`。
+- 预览：`scenes/EnemyHitFxPreview.tscn`，**只在 Debug 构建**可用（`OS.is_debug_build()`），按 1/2/3/4 播普通 / 重击 / 连击 / 护盾吸收，R 清空。
+- 测试：`tests/enemy_hit_visual_smoke.gd`（触发次数、分档、多段、清理、不改战斗数据）；视觉观感只能人工看，headless 不宣称已验证观感。
+
 ## 手牌与瞄准
 
 手牌是局内**唯一的出牌入口**（决策 #52）。规则细节（谁在什么阶段能被出、注入怎么算伤害）在

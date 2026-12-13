@@ -2078,3 +2078,28 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **影响：**`scripts/in_game.gd`（新增 `_refresh_passive_slot()` / `_ensure_passive_slot()` / 悬停三函数，删除 `_cache_badge` 与 `_refresh_cache_badge()`）、`scripts/battle.gd`（新增两个展示用函数）、`scripts/in_game_settings.gd` + `data/in_game_settings.tres`（新增 `passive_*` 一组，删除 `cache_badge_*`）；测试改 `tests/in_game_smoke.gd`；新增工具 `tools/passive_slot_preview.gd`（拉起真实战斗整屏截图，用来核对外观，注意必须 `show_role()` 再 `start_battle()`，否则卡面回落到兜底）。文档改 `05_ui_hud/battle.md`（表格「断网重连缓存」行 → 「被动卡」行）。
 - **验证：**冒烟 `in_game` 断言：槽位可见且按 `passive_slot_rect` 摆放、与中央战场不相交、缩略卡的角色 id 是 `wangyinshaonian`、状态行为 `0/3`、`passive_detail_text()` 含「缓存」；换回「电子包浆」卡组时槽位仍在而状态行隐藏。全量冒烟 **31/31 通过**。`tools/passive_slot_preview.gd` 出图核对：霓虹框 + 卡名 + 青色 `0/3` 均在正确位置（初版 0.33 缩放卡名只有 8px 读不清，据此调到 0.42）。
 - **顺带修掉的测试偶发：**`in_game` 那条「炁图标应采用配置的缩小尺寸」在两轮全量里偶发超时；加诊断后抓到实际值是 `(31.99998, 32.0)` —— `canvas_items` 拉伸下控件尺寸带浮点误差，而断言用的是精确 `==`。改成 `is_equal_approx` 后不再偶发（见 `docs/bug解决.md` BUG-20）。
+
+## 决策 #260 — 2026-12-08
+
+> 由分支 `feature/enemy-hit-fx` 合并（分支原编号 #1）。
+
+- **决策内容：** 小怪受击表现全部程序化实现（闪白 + 水平震动 + 后仰 + 压缩），只对小怪生效；受击停顿用「闪白峰值停留 40ms」的视觉停顿，**不改 `Engine.time_scale`**、不延迟伤害数字。
+- **理由：** 需求原文要求「不新增美术资源、不改战斗逻辑、保持性能」；小怪数量多，程序化表现替代逐帧动画最省资源。时间缩放会牵连计时器、动画与输入，风险大于收益。
+- **影响：** 新增 `scripts/enemy_hit_feedback.gd`、`assets/shaders/enemy_hit_flash.gdshader`、`tests/enemy_hit_feedback_smoke.gd`；`scripts/in_game.gd` 在 `_create_enemy_nodes()` 挂组件、`_spawn_combat_number()` 触发；参数进 `InGameSettings` 与 `data/in_game_settings.tres` 的「敌人受击表现」组；`EnemyBehavior` 新增三个可选覆盖字段（默认 `-1`）。文档改 `05_ui_hud/battle.md`、`11_assets.md`、`07_file_layout.md`。验证：`--import` 通过；`enemy_hit_feedback_smoke`、`in_game_smoke`、`enemy_health_bar_smoke`、`combat_indicators_smoke`、`enemy_art_smoke`、`enemy_combat_smoke`、`tutorial_flow_smoke`、`tutorial_smoke`、`encounter_integration_smoke`、`battle_smoke` 均输出 `test passed`。
+
+## 决策 #261 — 2026-12-08
+
+> 由分支 `feature/enemy-hit-fx` 合并（分支原编号 #2）。
+
+- **决策内容：** 「小怪 / 精英」用关卡阶段判定（`RunSession.current_stage_number() <= 2`），不在敌人资源上加标记。
+- **理由：** 同一只怪可能出现在小怪位也可能出现在精英位，阵营属于关卡配置（`LevelEncounterDefinition`）而不是敌人本体；给敌人加字段会让同一份 `.tres` 在不同关卡里语义不一致。
+- **影响：** 门控集中在 `InGame._hit_feedback_enabled()`；以后精英要开表现只改这一处判断，无需改任何敌人数据。
+
+## 决策 #262 — 2026-12-13
+
+> 由分支 `feature/enemy-hit-fx` 合并（分支原编号 #3）。
+
+- **决策内容：** 小怪受击新增「灵炁命中特效」第一阶段：统一的 `Battle.enemy_hit_visual` 信号 + 四档表现（普通 / 重击 / 连击 / 护盾吸收）+ `EffectsBack` / `EffectsFront` 两层特效节点 + 一敌一个 `EnemyHitFx` 控制器（最多同时 2 组）；正式素材已入库，后续只做替换不做管线重写。
+- **理由：** 需求原文（《小怪受击特效实施决策确认》2026-12-13）要求「先修复统一命中信号与重复触发问题，再搭建粒子系统」「一次 `_damage_enemy()` 只触发一次视觉信号，不允许 block 和 damage 各触发一次」「不使用 60–80ms 时间去重窗口」。旧的数字队列触发方式（决策 #260）会让闪白/震动跟伤害数字的 0.12s 错峰走，多段攻击与护盾吸收会重复触发或延迟，因此把触发源上移到伤害结算本身；`hit_index` / `hit_total` 从多段循环里直接传，不靠计时猜连击。
+- **影响：** `scripts/battle.gd`（新信号、`_damage_enemy` 增加 `hit_index` / `hit_total` / `card_hit` 参数、`_damage_enemy_direct` 与 `_damage_all_enemies*` 同步）；新增 `scripts/enemy_hit_fx.gd`、`enemy_hit_fx_settings.gd`、`enemy_hit_fx_tier.gd`、`enemy_hit_fx_preview.gd`、`scenes/EnemyHitFxPreview.tscn`、`assets/shaders/hit_ribbon_flow.gdshader`、`assets/textures/effects/hit/*`、`data/enemy_hit_fx_settings.tres`、`tests/enemy_hit_visual_smoke.gd`；`scripts/enemy_hit_feedback.gd` 的 `play_hit()` 改为接收档位（`normal` / `heavy` / `combo` / `block`）；`InGameSettings` 增加 `enemy_hit_heavy_damage_threshold`（12）与重击 / 连击倍率；`scripts/in_game.gd` 增加特效层、命中点换算、四档判定与死亡 / 重建 / 退出清理，并删除 `_spawn_combat_number()` 里的旧触发。文档改 `05_ui_hud/battle.md`（触发源改为信号、新增「灵炁命中特效」一节）、`11_assets.md`（`effects/hit/` 与 `hit_ribbon_flow.gdshader`）、`07_file_layout.md`。验证：`--import` 通过；`tools/run_smoke_tests.ps1` **29 项全部 PASS**（含新增 `enemy_hit_visual`）；离屏截图人工核对（重击档已从「遮住主体 + 中心过曝」调到「轮廓可辨、无死白」）。
+- **合并时补充的验证：** 并回 `main` 后与本地的被动卡槽（决策 #259）等改动一起跑全量，**33 项全部 PASS**；`--import` 重新导入了 `assets/textures/effects/hit/*` 全部贴图无报错。

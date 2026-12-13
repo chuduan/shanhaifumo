@@ -40,6 +40,14 @@ const TEXTURE_DIR := "res://assets/textures/enemies/"
 @export var intent_names: PackedStringArray = PackedStringArray()
 @export var conditional_intent_names: PackedStringArray = PackedStringArray()
 
+@export_group("受击表现（可选，-1 = 用界面全局配置）")
+## 逐怪覆盖受击动画参数：体型小、动作轻的怪可以调小，厚重的怪可以调大。
+## 默认 -1 表示不覆盖，统一用 `data/in_game_settings.tres` 里的全局值。
+## **只影响视觉**，与战斗数值无关（见 `scripts/enemy_hit_feedback.gd`）。
+@export var hit_shake_pixels: float = -1.0
+@export var hit_recoil_degrees: float = -1.0
+@export var hit_squash_amount: float = -1.0
+
 var _intent_cursor: int = 0
 var _current_intent: String = ""
 ## 本回合被眩晕：下一次意图强制为「眩晕」，该次行动跳过（只跳一次）。

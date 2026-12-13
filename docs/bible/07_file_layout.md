@@ -34,6 +34,11 @@ project/
 │   ├── enemy_behavior.gd
 │   ├── enemy_combat_action.gd
 │   ├── enemy_combat_definition.gd
+│   ├── enemy_hit_feedback.gd
+│   ├── enemy_hit_fx.gd
+│   ├── enemy_hit_fx_preview.gd
+│   ├── enemy_hit_fx_settings.gd
+│   ├── enemy_hit_fx_tier.gd
 │   ├── event_branch_definition.gd
 │   ├── event_definition.gd
 │   ├── event_option_definition.gd
@@ -85,7 +90,9 @@ project/
 │   └── role_select_settings.tres
 ├── assets/
 │   ├── shaders/
-│   │   └── circular_mask.gdshader
+│   │   ├── circular_mask.gdshader
+│   │   ├── enemy_hit_flash.gdshader
+│   │   └── hit_ribbon_flow.gdshader
 │   └── textures/
 │       ├── battle/
 │       │   ├── battle_ground_0.png … battle_ground_6.png
@@ -103,6 +110,9 @@ project/
 │       │   │   （通用占位剪影，不放进任何敌人目录）
 │       │   └── <敌人名>/texture.png 与 <变体键>.png
 │       │       （领主立绘：单形态 texture.png，多形态 three_tail / human / …）
+│       ├── effects/
+│       │   └── hit/
+│       │       （小怪受击灵炁：ribbon_01…03 / filament_* / dust_* / orb_* / shockwave_blue）
 │       ├── events/
 │       │   ├── common/
 │       │   └── lushu/
@@ -248,13 +258,13 @@ Godot 可能为脚本生成 `.uid` 文件，并会为每张贴图生成 `.png.im
 |---|---|
 | `scenes/` | 可复用或可运行的 `.tscn` 场景；当前启动场景为 `MainMenu.tscn`，局外流程第二至四步依次为 `MapScreen.tscn`、`RoleSelect.tscn`、`InGame.tscn`；`EscMenu.tscn` 是注册成 **Autoload** 的全局覆盖层（任何场景下都能开）；`Card.tscn` 是**可复用的卡面**；`EventPopup.tscn` 是局内复用的奇遇弹窗（见 [`15_event_ui.md`](15_event_ui.md)）。 |
 | `scripts/` | GDScript 行为脚本与资源类；脚本职责保持单一，场景实例通过明确引用挂载。`game_session.gd` 注册为 `/root/RunSession` Autoload，在局外场景间暂存所选地图、关卡、角色、遭遇进度与已完成奇遇阶段。 |
-| `assets/textures/` | 游戏内贴图（PNG），**按用途分子目录**：`mainmenu/` 主界面、`map/` 地图界面、`ui_hud/` 通用 UI、`events/common/` 奇遇共用 UI、`events/<event_id>/` 事件专属底图（`background.png`）、`battle/` 战斗场景地面、`cards/` 卡牌、`enemies/` 敌人、`levels/` 关卡内场景、`roles/` 角色、`state/` 状态与意图图标。由 `data/` 下的配置资源以 `Texture2D` 引用，**不在代码里生成**；逐个文件的用途、画布、颜色来源与引用者见 [`11_assets.md`](11_assets.md)。 |
-| `assets/shaders/` | 着色器（`.gdshader`）。当前只有 `circular_mask.gdshader`（把方形贴图裁成圆形，战斗场景的能量 / 秘技圆圈用）。逐项说明见 [`11_assets.md`](11_assets.md)。 |
+| `assets/textures/` | 游戏内贴图（PNG），**按用途分子目录**：`mainmenu/` 主界面、`map/` 地图界面、`ui_hud/` 通用 UI、`events/common/` 奇遇共用 UI、`events/<event_id>/` 事件专属底图（`background.png`）、`battle/` 战斗场景地面、`cards/` 卡牌、`enemies/` 敌人、`effects/hit/` 小怪受击灵炁特效、`levels/` 关卡内场景、`roles/` 角色、`state/` 状态与意图图标。由 `data/` 下的配置资源以 `Texture2D` 引用，**不在代码里生成**；逐个文件的用途、画布、颜色来源与引用者见 [`11_assets.md`](11_assets.md)。 |
+| `assets/shaders/` | 着色器（`.gdshader`）：`circular_mask.gdshader`（把方形贴图裁成圆形，战斗场景的能量 / 秘技圆圈用）、`enemy_hit_flash.gdshader`（小怪受击闪白，保留 alpha）、`hit_ribbon_flow.gdshader`（小怪受击灵炁流带流动扰动）。逐项说明见 [`11_assets.md`](11_assets.md)。 |
 | `audio/` | 后续新增的音乐与音效源资源；当前目录尚不存在。 |
 | `enemies/` | **敌人行为脚本目录**：一个敌人一个 `.gd`，**文件名即 `enemy_id`**。战斗可用敌人还必须有同名 `data/enemies/<enemy_id>.tres` 数值定义；基线在 [`../../scripts/enemy_behavior.gd`](../../scripts/enemy_behavior.gd)（行为引擎 + 基类 `EnemyBehavior`）。 |
 | `data/` | 集中存放可调数值、文案与外观配置资源；新增 `event_popup_settings.tres` 管理奇遇叠层外观（底图铺满、底部渐变、卡片四态、字号与尺寸），`data/events/<event_id>.tres` 保存事件叙事、整场共用底图（`background_texture`）、分支与选项；地图配置的 `LevelButtonDefinition.encounters` 与 `events` 分别保存战斗遭遇和非战斗奇遇阶段。 |
 | `docs/` | 文档根目录。`bible/` 是长期有效的设计约束、领域定义、数值基线与决策记录（模块清单见 [`_index.md`](_index.md)，奇遇 UI 规范见 [`15_event_ui.md`](15_event_ui.md)，资源文件清单见 [`11_assets.md`](11_assets.md)）；`prompt/` 存放协作流程提示；`setting/` 是**手写的设定草稿**，奇遇事件文档统一放在 `setting/events/`，作为需求输入而非权威定义；`setting/index.md` 是本目录入口，写明各文件的用途与**内容更新规范**（AI 不改写已有文字、新增条目先给草案并确认）；根目录的 `handoff.md` 是**给人看的协作者交接单**。 || `docs/bible/98_branch_decisions.md` | **分支决策日志**。在分支上改动时，决策记录**只写这里**；合并回 `main` 时由 main 分支的操作者把它并进 [`99_decisions.md`](99_decisions.md)。**两个文件都在 `bible/` 里、格式完全一致**，方便直接搬。编号规则：**清空后从 `#1` 重新开始，没清空就接着最新号往后排**（与 99 的最大号无关）。 |
-| `tests/` | 无窗口冒烟测试（`*_smoke.gd`）；以 `godot --headless --script res://tests/<name>.gd` 运行。当前 16 个测试覆盖主界面、地图界面与切换、角色选择、局内界面、敌人血条与状态 / 意图图标、角色秘技、敌人交付与战斗行为、遭遇推进、奇遇弹窗、ESC 菜单、牌堆、卡面及战斗模块。 |
+| `tests/` | 无窗口冒烟测试（`*_smoke.gd`）；以 `godot --headless --script res://tests/<name>.gd` 运行。当前 29 个测试覆盖主界面、地图界面与切换、角色选择、局内界面、敌人血条与状态 / 意图图标、小怪受击表现与灵炁特效、角色秘技、敌人交付与战斗行为、遭遇推进、奇遇弹窗、ESC 菜单、牌堆、卡面及战斗模块。 |
 | `tools/` | **只给开发期用的调试工具，不参与游戏运行、不被打包**。`hit_region_debug.gd`：把每个可交互控件的**命中区**描边画在屏幕上（绿=真命中区、品红=节点矩形、黄十字=引擎鼠标），用来核对「可点击区域」与「可见图形」是否一致；`list_enemies.gd`：列出 `enemies/` 里识别到的敌人并跑 4 个回合，供交付方自检；`card_preview.gd`：把三张示例卡面画在窗口里并截图；`scene_preview.gd`：把整个场景按 **1:1 设计分辨率**截图（默认截战斗场景），用来核对静态布局。以 `godot --path <工程> --headless --script res://tools/<name>.gd` 运行（两个截图工具要开窗口）；不需要时整个目录删掉即可，游戏不受影响。 |
 | `.vscode/` | VS Code 工作区配置，包括项目级 MCP 配置。 |
 | `.gitignore` | 忽略引擎生成物（`.godot/` 等）与**本机私有标识**（`.main_operator`）。**不要把 `.godot/` 提交进仓库**——它是各机器各自生成的导入/编辑器缓存；**`.main_operator` 同理，它是身份标识、不是工程内容**。 |

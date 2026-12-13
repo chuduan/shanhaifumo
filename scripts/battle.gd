@@ -47,6 +47,11 @@ signal xianshi_choice_required(cards: Array)
 signal play_choice_required(cards: Array)
 ## 每个伤害段/格挡段/回血都会发一次；interval/lifetime 为 0 时用设置默认值。
 signal combat_number(kind: String, target: String, index: int, amount: int, interval: float, lifetime: float)
+## 玩家攻击对某个敌人造成的一次完整结算（视觉层专用）。
+## 每次 `_damage_enemy()` / `_damage_enemy_direct()` 只发一次，绝不按 block/damage 拆成两次；
+## 持续伤害（流血、灼烧、旱兆等）不发。`amount` 是护盾扣除前的原始伤害，
+## `health_loss` 是实际掉血，`hit_index/hit_total` 由多段攻击循环传入，供连击档位判定。
+signal enemy_hit_visual(index: int, amount: int, absorbed: int, health_loss: int, hit_index: int, hit_total: int)
 ## 「进度」变化（造成 / 受到伤害累积、或攒够阈值换能量）时发出，界面据此刷新 HUD。
 signal progress_changed()
 signal combat_ended(victory: bool)
@@ -2450,7 +2455,7 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 				total_damage += amount
 				if _encounter_active:
 					for target_index in damage_targets:
-						_damage_enemy(target_index, amount, true)
+						_damage_enemy(target_index, amount, true, _hit + 1, hits)
 						_apply_run_burn(target_index)
 					if phase == Phase.FINISHED:
 						break
@@ -4035,11 +4040,12 @@ func _yinian_evolve() -> void:
 	_log('神魔进化：全卡组已更新。')
 
 
-func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) -> void:
+func _damage_enemy(index: int, amount: int, from_player_attack: bool = false,
+		hit_index: int = 1, hit_total: int = 1, card_hit: bool = false) -> void:
 	if from_player_attack and _yinian_final_form:
 		if not _yinian_final_god:
 			# 魔 100%：无视护盾，25% 吸血。
-			_damage_enemy_direct(index, amount)
+			_damage_enemy_direct(index, amount, hit_index, hit_total)
 			_reduce_pollution(maxi(floori(float(amount) * 0.25), 0))
 			return
 		var alive_count := 0
@@ -4063,6 +4069,10 @@ func _damage_enemy(index: int, amount: int, from_player_attack: bool = false) ->
 	if health_loss > 0:
 		_emit_combat_number("damage", "enemy", index, health_loss)
 	enemy.health -= health_loss
+	# 视觉层信号：每次结算只发一次（护盾与掉血合并），持续伤害不发。
+	if from_player_attack or card_hit:
+		if absorbed > 0 or health_loss > 0:
+			enemy_hit_visual.emit(index, amount, absorbed, health_loss, hit_index, hit_total)
 	_accumulate_enemy_heads(enemy, health_loss)
 	# 一念觉醒：玩家卡牌直接造成的实际生命损失；网瘾：命中带负面目标叠弹幕。
 	if from_player_attack and health_loss > 0:
@@ -4576,7 +4586,7 @@ func _check_zhuhuai_organs_cleared() -> void:
 func _damage_all_enemies(amount: int) -> void:
 	for index in enemy_states.size():
 		if enemy_states[index].is_alive():
-			_damage_enemy(index, amount)
+			_damage_enemy(index, amount, false, 1, 1, true)
 			if phase == Phase.FINISHED:
 				return
 
@@ -4590,13 +4600,14 @@ func _damage_all_enemies_percent(percent: int) -> void:
 		var amount := floori(float(enemy.current_max_health()) * float(percent) / 100.0)
 		if amount <= 0:
 			continue
-		_damage_enemy(index, amount)
+		_damage_enemy(index, amount, false, 1, 1, true)
 		if phase == Phase.FINISHED:
 			return
 
 
 ## 直接扣生命，**无视护盾**（巽·罡风）。
-func _damage_enemy_direct(index: int, amount: int) -> void:
+func _damage_enemy_direct(index: int, amount: int, hit_index: int = 1,
+		hit_total: int = 1) -> void:
 	var direct_target := enemy_state(index)
 	var direct_before := direct_target.health if direct_target != null else 0
 	var enemy := enemy_state(index)
@@ -4604,6 +4615,9 @@ func _damage_enemy_direct(index: int, amount: int) -> void:
 		return
 	var before_health := enemy.health
 	enemy.health = maxi(enemy.health - amount, 0)
+	var lost := before_health - enemy.health
+	if lost > 0:
+		enemy_hit_visual.emit(index, amount, 0, lost, hit_index, hit_total)
 	enemy_states_changed.emit()
 	_log("%s 直接失去 %d 点生命（生命 %d/%d）。" % [
 		enemy.behavior.get_display_name(), amount, enemy.health,

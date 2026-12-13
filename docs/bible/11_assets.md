@@ -23,6 +23,7 @@
 | `state/` | 战斗状态与敌人意图图标，**全部是 64×64 的 SVG「圆底 + 浅色图形」**（决策 #108 把最后的纯色占位也换掉了；决策 #118 补齐了无极相关状态）；换图只需改 `in_game_settings.tres` 里对应的 `Texture2D` | 状态：`labor.svg`、`weak.svg`、`shield.svg`、`stun.svg`、`bleed.svg`、`dantian.svg`、`damage_reduction.svg`、`myriad_qi_return_to_origin.svg`、`origin_flow_attack.svg`、`origin_flow_defense.svg`、`five_calamities.svg`、`energy_depletion.svg`、`strength.svg`、`agility.svg`、`temporary_strength.svg`、`temporary_agility.svg`、`powerless.svg`、`fragile.svg`、`shield_break.svg`、`stat_reduction.svg`、`thorns.svg`、`burn.svg`、`yin_yang_yang.svg`、`yin_yang_yin.svg`、`five_elements_metal.svg`、`five_elements_wood.svg`、`five_elements_water.svg`、`five_elements_fire.svg`、`five_elements_earth.svg`；意图：`intent_attack.svg`、`intent_defense.svg`、`intent_buff.svg`、`intent_debuff.svg`；眩晕意图复用 `stun.svg` |
 | `events/common/` | 奇遇弹窗通用素材 | 目录已预留，当前全部用代码样式框绘制 |
 | `events/<event_id>/` | 各奇遇的**整场共用全屏底图** `background.png`（一张，三个步骤共用） | 已接入 4 个：`lushu`（1920×1080）、`dangkang`、`xixiyu`、`chenghuang`。**仍缺 `longchi`（第 2 关）与 `qitu`（第 3 关）**——这两关走「宣纸兜底」渲染（决策 #254），不会再出现黑屏；把图放进同名目录即可自动生效，不用改配置。旧的步骤 / 结果插画位保留为回退，不再要求配齐 |
+| `effects/hit/` | 小怪受击**灵炁特效**素材（正式素材，用户 2026-12-13 提供）：流带、光丝、光尘、光珠、冲击波；统一压到最长边 512 后入库，运行时再按档缩放 | `ribbon_01/02/03.png`（流带）、`filament_gold_01.png` / `filament_blue_02.png`（光丝）、`dust_01/02.png`（光尘）、`orb_gold.png` / `orb_jade.png`（光珠）、`shockwave_blue.png`（冲击波）；引用在 `data/enemy_hit_fx_settings.tres`，全部 `Sprite2D` / `CPUParticles2D` + `BLEND_MODE_ADD`，**不做 2D HDR 辉光** |
 
 | 文件 | 用途 | 画布 | 颜色来源 | 引用者 / 节点 |
 |---|---|---|---|---|
@@ -158,6 +159,8 @@
 | 文件 | 用途 | 参数 | 引用者 |
 |---|---|---|---|
 | `circular_mask.gdshader` | 把**方形贴图裁成圆形**（四角透明、边缘羽化）。战斗场景的能量 / 秘技圆圈用它，因为角色图案是白底方图（见 [`05_ui_hud.md`](05_ui_hud.md) 的「战斗场景约定」） | 无对外参数；羽化范围写死在着色器里 | `InGame._icon_mask()` → `HUD/HandArea/EnergyButton`、`UltimateButton` 的 `material`（只在显示图案时套上） |
+| `enemy_hit_flash.gdshader` | 小怪受击**闪白**：把贴图 rgb 插值到纯色、**保留原 alpha**（透明区域不会变成白方块） | `flash_color`（默认白；格挡用冷白）、`flash_strength`（0–1，脚本驱动衰减） | `EnemyHitFeedback` → 敌人节点 `Enemy%d` 的 `material` |
+| `hit_ribbon_flow.gdshader` | 小怪受击**灵炁流带**：在贴图自身 alpha 上做小幅正弦 UV 扰动 + 采样偏移叠亮，制造流动感；不平铺、无接缝 | `tint`、`flow_speed`、`distort`、`brightness`、`phase` | `EnemyHitFx._ribbon_material()` → `EffectsBack` 里的流带 `Sprite2D` |
 
 **为什么用着色器而不是改图**：图案是角色自带的、每个角色都会不同（正式美术来了还是白底方图的可能性很高），
 裁一次图就要对每个角色重做一遍；着色器在运行时裁，**换任何角色的图案都自动生效，且不改动素材**。
