@@ -30,6 +30,8 @@ const SECONDARY_ENERGY_SLOT_ID := "SecondaryEnergyButton"
 const ULTIMATE_SLOT_ID := "UltimateButton"
 ## 右上角切换敌人血条显示的 `slot_id`。
 const ENEMY_HEALTH_BAR_SLOT_ID := "EnemyHealthBarButton"
+## 小怪受击灵炁特效配置（素材、配色、四档表现）。
+const HIT_FX_SETTINGS_PATH := "res://data/enemy_hit_fx_settings.tres"
 ## 一关完成或战败后返回地图界面。
 const MAP_SCENE := "res://scenes/MapScreen.tscn"
 ## 把方形图案裁成圆形的遮罩（见 `assets/shaders/circular_mask.gdshader`）。
@@ -42,6 +44,14 @@ const EVENT_POPUP_SCENE := "res://scenes/EventPopup.tscn"
 var _player: StandingSprite
 var _enemies: Control
 var _enemy_states: Array[BattleEnemyState] = []
+## 受击灵炁特效：后景层（流带/光尘）与前景层（光丝/光珠/冲击波），都在 Battlefield 内。
+var _hit_fx_back: Control
+var _hit_fx_front: Control
+var _hit_fx_settings: EnemyHitFxSettings
+## 每个敌人一个控制器：下标 -> EnemyHitFx。
+var _hit_fx: Dictionary = {}
+## 所有创建过的控制器（含已死亡、正在收尾的），退出/重建时统一释放。
+var _hit_fx_all: Array[EnemyHitFx] = []
 var _show_all_enemy_health_bars: bool = false
 var _badge: Control
 ## 状态图标悬停简介（圆角矩形，决策 #139）。
@@ -193,6 +203,11 @@ func _ready() -> void:
 	_setup_tutorial()
 	_setup_battle()
 	_build_hand_terms()
+
+
+## 退出战斗：受击特效必须当场清掉，不留孤儿粒子或未结束的计时器。
+func _exit_tree() -> void:
+	_dispose_hit_fx()
 
 
 ## 显示指定角色的局内形象：取该角色的 `ingame_texture`（见 14_roles.md）。
@@ -353,6 +368,8 @@ func set_enemy_states(states: Array[BattleEnemyState]) -> void:
 
 
 func _clear_enemy_nodes() -> void:
+	# 敌人节点重建前，先把挂在它们身上的特效清干净，避免留下孤儿粒子。
+	_dispose_hit_fx()
 	for child in _enemies.get_children():
 		_enemies.remove_child(child)
 		child.queue_free()
@@ -371,6 +388,16 @@ func _create_enemy_nodes(textures: Array[Texture2D]) -> void:
 		_create_enemy_health_bar(sprite)
 		_create_enemy_status_icons(sprite)
 		_create_enemy_intent_display(sprite)
+		_attach_hit_feedback(sprite)
+
+
+## 给敌人挂受击表现组件（只对小怪生效，门控见 `_hit_feedback_enabled()`）。
+## 组件是纯视觉的：不改数值、不改站位，动画结束会把变换全部写回基准。
+func _attach_hit_feedback(sprite: Control) -> void:
+	var feedback := EnemyHitFeedback.new()
+	feedback.name = "HitFeedback"
+	feedback.configure(in_game_settings)
+	sprite.add_child(feedback)
 
 
 ## 敌人状态变化：数量变了（召唤）就重建全部敌人节点，否则只刷新显示。
@@ -390,6 +417,8 @@ func _refresh_enemy_displays() -> void:
 			break
 		var enemy_state := _enemy_states[index]
 		var enemy := _enemies.get_child(index) as Control
+		if not enemy_state.is_alive() and not enemy_state.is_downed():
+			_retire_hit_fx(index)
 		_update_enemy_sprite_texture(enemy, enemy_state)
 		var interactable := enemy_state.is_alive()
 		enemy.visible = interactable or enemy_state.is_downed()
@@ -1395,6 +1424,9 @@ func _build_battlefield() -> void:
 	_player.add_child(player_status_icons)
 
 	_enemies = _create_group(battlefield, "Enemies")
+	# 受击灵炁特效：两层的绘制顺序 = 添加顺序，都夹在敌人之后、HUD 之前。
+	_hit_fx_back = _create_group(battlefield, "EffectsBack")
+	_hit_fx_front = _create_group(battlefield, "EffectsFront")
 
 
 func _build_hud() -> void:
@@ -2785,6 +2817,7 @@ func _setup_battle() -> void:
 	_battle.yinian_evolved.connect(_play_evolution_flash)
 	_battle.xianshi_choice_required.connect(_show_xianshi_choice)
 	_battle.combat_number.connect(_on_combat_number)
+	_battle.enemy_hit_visual.connect(_on_enemy_hit_visual)
 	_battle.play_choice_required.connect(_show_play_choice)
 	_battle.progress_changed.connect(_refresh_progress_label)
 	_battle.progress_changed.connect(_refresh_player_status_icons)
@@ -3960,6 +3993,138 @@ func _spawn_combat_number(kind: String, target: String, index: int, amount: int,
 	tween.tween_property(label, "position:y", label.position.y - rise, life)
 	tween.tween_property(label, "modulate:a", 0.0, life).set_delay(life * 0.45)
 	tween.chain().tween_callback(label.queue_free)
+
+
+## 小怪受击表现：闪白 / 震动 / 后仰 / 压缩。
+##
+## **只在小怪关触发**（阶段 1、2）；精英关（阶段 3）与领主关（阶段 5）不触发，
+## 这是需求里明确的本阶段范围。判定放在这里而不是敌人身上，是因为「精英还是小怪」
+## 是关卡阶段的信息，不是敌人自己的属性。
+func _hit_feedback_enabled() -> bool:
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if session == null:
+		return false
+	return session.current_stage_number() <= 2
+
+
+func _play_enemy_hit_feedback(index: int, tier: String) -> void:
+	if not _hit_feedback_enabled():
+		return
+	if index < 0 or index >= _enemies.get_child_count():
+		return
+	var enemy := _enemies.get_child(index) as Control
+	var feedback := enemy.get_node_or_null("HitFeedback") as EnemyHitFeedback
+	if feedback == null:
+		return
+	# 后仰方向：敌人在玩家右侧就朝右（远离玩家）倒，反之朝左。
+	var recoil_sign := 1.0
+	if _player != null:
+		var enemy_x := enemy.get_global_rect().get_center().x
+		var player_x := _player.get_global_rect().get_center().x
+		recoil_sign = 1.0 if enemy_x >= player_x else -1.0
+	var behavior: EnemyBehavior = null
+	if index < _enemy_states.size():
+		behavior = _enemy_states[index].behavior
+	feedback.play_hit(tier, recoil_sign, behavior)
+
+
+## 受击反馈 + 灵炁特效的统一入口：每次 `_damage_enemy()` 结算只进来一次。
+## 门控只在小怪关（阶段 1、2）；精英与领主保持原表现。
+func _on_enemy_hit_visual(index: int, amount: int, absorbed: int, health_loss: int,
+		hit_index: int, hit_total: int) -> void:
+	if not _hit_feedback_enabled():
+		return
+	if index < 0 or index >= _enemies.get_child_count():
+		return
+	var tier := _hit_visual_tier(amount, health_loss, absorbed, hit_total)
+	_play_enemy_hit_feedback(index, tier)
+	_play_enemy_hit_fx(index, tier, hit_index, hit_total)
+
+
+## 攻击分级（顺序固定，见需求文档）：完全被护盾吸收 → 护盾档；
+## 多段 → 连击档；单段原始伤害 ≥ 阈值 → 重击档；其余 → 普通档。
+func _hit_visual_tier(amount: int, health_loss: int, absorbed: int, hit_total: int) -> String:
+	if health_loss <= 0 and absorbed > 0:
+		return "block"
+	if hit_total > 1:
+		return "combo"
+	if amount >= in_game_settings.enemy_hit_heavy_damage_threshold:
+		return "heavy"
+	return "normal"
+
+
+func _hit_fx_settings_or_load() -> EnemyHitFxSettings:
+	if _hit_fx_settings == null:
+		_hit_fx_settings = load(HIT_FX_SETTINGS_PATH) as EnemyHitFxSettings
+		if _hit_fx_settings == null:
+			push_warning("受击灵炁特效配置缺失：%s" % HIT_FX_SETTINGS_PATH)
+	return _hit_fx_settings
+
+
+## 命中点：优先取敌人可见矩形「朝向玩家一侧、约 45% 高度」的位置，
+## 并加小幅随机抖动；接口保留真实命中坐标/方向参数，便于以后接弹道。
+func _hit_fx_point(enemy: Control, hit_index: int, hit_total: int) -> Vector2:
+	var settings := _hit_fx_settings
+	var rect := enemy.get_global_rect()
+	var toward := 1.0
+	if _player != null:
+		toward = signf(_player.get_global_rect().get_center().x - rect.get_center().x)
+	var global_point := Vector2(
+		rect.get_center().x + toward * rect.size.x * settings.point_side_ratio,
+		rect.position.y + rect.size.y * settings.point_height_ratio)
+	var jitter := settings.point_jitter
+	if hit_total > 1:
+		jitter *= 0.6
+	global_point.x += randf_range(-jitter, jitter)
+	global_point.y += randf_range(-jitter, jitter) * 0.6
+	global_point.y -= minf(float(hit_index - 1), 3.0) * 4.0
+	return _hit_fx_front.get_global_transform().affine_inverse() * global_point
+
+
+func _play_enemy_hit_fx(index: int, tier: String, hit_index: int, hit_total: int) -> void:
+	var settings := _hit_fx_settings_or_load()
+	if settings == null or not settings.enabled:
+		return
+	if _hit_fx_back == null or _hit_fx_front == null:
+		return
+	var enemy := _enemies.get_child(index) as Control
+	if enemy == null:
+		return
+	var controller := _hit_fx.get(index) as EnemyHitFx
+	if controller == null or not is_instance_valid(controller):
+		controller = EnemyHitFx.new()
+		controller.name = "HitFx%d" % index
+		add_child(controller)
+		controller.configure(settings, _hit_fx_back, _hit_fx_front)
+		_hit_fx[index] = controller
+		_hit_fx_all.append(controller)
+	var point := _hit_fx_point(enemy, hit_index, hit_total)
+	var direction := Vector2(-1.0, -0.35)
+	if _player != null:
+		direction = point - _hit_fx_front.get_global_transform().affine_inverse() \
+			* _player.get_global_rect().get_center()
+		direction.y -= absf(direction.y) * 0.6
+		direction = direction.normalized()
+	controller.play(point, direction, settings.tier(tier))
+
+
+## 敌人死亡：停新组，已发射的粒子自然播完。
+func _retire_hit_fx(index: int) -> void:
+	var controller := _hit_fx.get(index) as EnemyHitFx
+	if controller != null and is_instance_valid(controller):
+		controller.mark_dying()
+	_hit_fx.erase(index)
+
+
+## 立即清空全部特效（重建敌人 / 退出战斗）。
+## 除了映射里的控制器，还要处理「敌人已死亡、正在收尾」的那些（它们已不在映射里）。
+func _dispose_hit_fx() -> void:
+	for controller in _hit_fx_all:
+		if controller != null and is_instance_valid(controller):
+			controller.clear()
+			controller.queue_free()
+	_hit_fx_all.clear()
+	_hit_fx.clear()
 
 
 # ---------------------------------------------------------------- 新手教程

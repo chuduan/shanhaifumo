@@ -107,6 +107,36 @@ class_name InGameSettings
 @export var player_status_vertical_gap: float = 8.0
 @export var enemy_status_vertical_gap: float = 4.0
 
+@export_group("敌人受击表现（只对小怪生效）")
+## 闪白颜色与强度。用 shader `assets/shaders/enemy_hit_flash.gdshader` 做，
+## 只改 rgb、保留 alpha，所以透明区域不会变成白方块。
+@export var enemy_hit_flash_color: Color = Color("#FFFFFF")
+@export var enemy_hit_flash_strength: float = 1.0
+## 格挡命中用冷白色 + 更弱的强度，和掉血区分开。
+@export var enemy_hit_block_flash_color: Color = Color("#CFE6FF")
+@export var enemy_hit_block_flash_strength: float = 0.55
+## 命中停顿：闪白在满强度上停留多久（秒），这就是受击的"定格"。
+@export var enemy_hit_stop_seconds: float = 0.04
+## 闪白在停顿之后衰减到 0 的时长（秒）。
+@export var enemy_hit_flash_duration: float = 0.10
+## 左右震动：幅度（像素）、总时长、往复次数。
+@export var enemy_hit_shake_pixels: float = 6.0
+@export var enemy_hit_shake_duration: float = 0.13
+@export var enemy_hit_shake_cycles: float = 3.0
+## 后仰：峰值角度（度）、升到峰值的时长、回正的总时长。
+@export var enemy_hit_recoil_degrees: float = 2.5
+@export var enemy_hit_recoil_rise_seconds: float = 0.06
+@export var enemy_hit_recoil_duration: float = 0.24
+## 压缩：纵向压缩比例（0.06 = 压到 94%）、压到最低点的时长、回正的总时长。
+@export var enemy_hit_squash_amount: float = 0.06
+@export var enemy_hit_squash_rise_seconds: float = 0.05
+@export var enemy_hit_squash_duration: float = 0.12
+## 攻击分级阈值：单段且原始伤害 >= 它就算「重击」（默认 12，可调）。
+@export var enemy_hit_heavy_damage_threshold: int = 12
+## 重击/连击档对**即时反馈**幅度的倍率（重击更狠、连击更轻，避免多段刷屏）。
+@export var enemy_hit_heavy_multiplier: float = 1.5
+@export var enemy_hit_combo_multiplier: float = 0.65
+
 ## 伤害数字：默认存活时间（秒）；未单独设置时间的数字都用它。
 @export var combat_number_default_lifetime: float = 0.9
 ## 敌人多段伤害之间的默认间隔（秒）；每段可单独覆盖。

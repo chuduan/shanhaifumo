@@ -1,0 +1,89 @@
+[gd_resource type="Resource" script_class="EnemyHitFxSettings" load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy_hit_fx_settings.gd" id="1_settings"]
+[ext_resource type="Script" path="res://scripts/enemy_hit_fx_tier.gd" id="2_tier"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/hit/ribbon_01.png" id="3_ribbon1"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/hit/ribbon_02.png" id="4_ribbon2"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/hit/ribbon_03.png" id="5_ribbon3"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/hit/filament_gold_01.png" id="6_filament1"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/hit/filament_blue_02.png" id="7_filament2"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/hit/dust_01.png" id="8_dust1"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/hit/dust_02.png" id="9_dust2"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/hit/orb_gold.png" id="10_orb1"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/hit/orb_jade.png" id="11_orb2"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/hit/shockwave_blue.png" id="12_shockwave"]
+
+[sub_resource type="Resource" id="Resource_normal"]
+script = ExtResource("2_tier")
+ribbon_count = 2
+filament_count = 2
+dust_amount = 12
+orb_count = 2
+shockwave_count = 1
+scale = 0.9
+radius = 58.0
+speed = 1.0
+lifetime = 0.46
+shield_only = false
+
+[sub_resource type="Resource" id="Resource_heavy"]
+script = ExtResource("2_tier")
+ribbon_count = 1
+filament_count = 1
+dust_amount = 12
+orb_count = 1
+shockwave_count = 1
+scale = 0.95
+radius = 66.0
+speed = 1.25
+lifetime = 0.55
+shield_only = false
+
+[sub_resource type="Resource" id="Resource_combo"]
+script = ExtResource("2_tier")
+ribbon_count = 1
+filament_count = 1
+dust_amount = 10
+orb_count = 1
+shockwave_count = 0
+scale = 0.6
+radius = 38.0
+speed = 0.9
+lifetime = 0.32
+shield_only = false
+
+[sub_resource type="Resource" id="Resource_block"]
+script = ExtResource("2_tier")
+ribbon_count = 0
+filament_count = 0
+dust_amount = 6
+orb_count = 0
+shockwave_count = 1
+scale = 0.6
+radius = 40.0
+speed = 0.8
+lifetime = 0.3
+shield_only = true
+
+[resource]
+script = ExtResource("1_settings")
+enabled = true
+max_groups_per_enemy = 2
+point_height_ratio = 0.45
+point_side_ratio = 0.2
+point_jitter = 12.0
+ribbon_textures = Array[Texture2D]([ExtResource("3_ribbon1"), ExtResource("4_ribbon2"), ExtResource("5_ribbon3")])
+filament_textures = Array[Texture2D]([ExtResource("6_filament1"), ExtResource("7_filament2")])
+dust_textures = Array[Texture2D]([ExtResource("8_dust1"), ExtResource("9_dust2")])
+orb_textures = Array[Texture2D]([ExtResource("10_orb1"), ExtResource("11_orb2")])
+shockwave_texture = ExtResource("12_shockwave")
+ribbon_tint = Color(0.8, 1, 0.94, 1)
+filament_tint = Color(0.95, 0.9, 0.62, 1)
+dust_tint = Color(0.86, 1, 0.95, 1)
+orb_tint = Color(0.78, 0.96, 1, 1)
+shockwave_tint = Color(0.72, 0.92, 1, 1)
+block_tint = Color(0.82, 0.92, 1, 1)
+normal = SubResource("Resource_normal")
+heavy = SubResource("Resource_heavy")
+combo = SubResource("Resource_combo")
+block = SubResource("Resource_block")
