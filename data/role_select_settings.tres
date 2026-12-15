@@ -1,27 +1,17 @@
-[gd_resource type="Resource" script_class="RoleSelectSettings" load_steps=30 format=3]
+[gd_resource type="Resource" script_class="RoleSelectSettings" load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/role_select_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/role_definition.gd" id="2_role_definition"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/back_button_normal.png" id="3_back_normal"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/back_button_hover.png" id="4_back_hover"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/back_button_pressed.png" id="5_back_pressed"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/prev_button_normal.png" id="6_prev_normal"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/prev_button_hover.png" id="7_prev_hover"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/prev_button_pressed.png" id="8_prev_pressed"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/next_button_normal.png" id="9_next_normal"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/next_button_hover.png" id="10_next_hover"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/next_button_pressed.png" id="11_next_pressed"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/deck_edit_button_normal.png" id="12_deck_normal"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/deck_edit_button_hover.png" id="13_deck_hover"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/deck_edit_button_pressed.png" id="14_deck_pressed"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/description_panel.png" id="15_panel"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/role_slot_frame.png" id="16_slot_frame"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/pollution_icon.png" id="17_pollution_icon"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/ultimate_button.png" id="18_ultimate"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/role_poster_placeholder.png" id="19_poster_fallback"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/start_battle_button_normal.png" id="20_start_battle_normal"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/start_battle_button_hover.png" id="21_start_battle_hover"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/start_battle_button_pressed.png" id="22_start_battle_pressed"]
 [ext_resource type="Resource" path="res://data/roles/yunlan.tres" id="29_yunlan_role"]
 [ext_resource type="Resource" path="res://data/roles/wuji.tres" id="30_wuji_role"]
 [ext_resource type="Resource" path="res://data/roles/wangyinshaonian.tres" id="31_wangyinshaonian_role"]
@@ -30,20 +20,10 @@
 [resource]
 script = ExtResource("1_settings")
 back_texture_normal = ExtResource("3_back_normal")
-back_texture_hover = ExtResource("4_back_hover")
-back_texture_pressed = ExtResource("5_back_pressed")
 prev_texture_normal = ExtResource("6_prev_normal")
-prev_texture_hover = ExtResource("7_prev_hover")
-prev_texture_pressed = ExtResource("8_prev_pressed")
 next_texture_normal = ExtResource("9_next_normal")
-next_texture_hover = ExtResource("10_next_hover")
-next_texture_pressed = ExtResource("11_next_pressed")
 deck_edit_texture_normal = ExtResource("12_deck_normal")
-deck_edit_texture_hover = ExtResource("13_deck_hover")
-deck_edit_texture_pressed = ExtResource("14_deck_pressed")
 start_battle_texture_normal = ExtResource("20_start_battle_normal")
-start_battle_texture_hover = ExtResource("21_start_battle_hover")
-start_battle_texture_pressed = ExtResource("22_start_battle_pressed")
 description_panel_texture = ExtResource("15_panel")
 role_slot_frame_texture = ExtResource("16_slot_frame")
 pollution_icon_texture = ExtResource("17_pollution_icon")
@@ -59,9 +39,9 @@ prev_button_size = Vector2(180, 170)
 next_button_position = Vector2(1660, 785)
 next_button_size = Vector2(180, 170)
 deck_edit_button_position = Vector2(1660, 152)
-deck_edit_button_size = Vector2(180, 250)
-start_battle_button_position = Vector2(1660, 433)
-start_battle_button_size = Vector2(180, 250)
+deck_edit_button_size = Vector2(180, 269)
+start_battle_button_position = Vector2(1630, 445)
+start_battle_button_size = Vector2(240, 107)
 ultimate_button_offset = Vector2(475, 24)
 ultimate_button_size = Vector2(112, 112)
 ultimate_chooser_minimum_size = Vector2(220, 132)
@@ -94,9 +74,9 @@ slot_size = Vector2(300, 300)
 slot_positions = Array[Vector2]([Vector2(410, 740), Vector2(810, 740), Vector2(1210, 740)])
 slot_unselected_opacity = 0.5
 slot_silhouette_margin = 10.0
-deck_edit_label_text = "卡组编辑"
+deck_edit_label_text = ""
 ultimate_label_text = ""
-start_battle_label_text = "开始战斗"
+start_battle_label_text = ""
 button_label_font_size = 28
 button_label_color = Color(0.913725, 0.882353, 0.823529, 1)
 name_font_size = 44
@@ -122,7 +102,7 @@ deck_incomplete_tooltip_text = "请先在「卡组编辑」中选好 1 张被动
 start_battle_disabled_modulate = Color(0.5, 0.5, 0.5, 1)
 button_hint_font_size = 18
 button_hint_color = Color(0.929412, 0.85098, 0.658824, 1)
-button_hint_bottom_margin = 20.0
+button_hint_bottom_margin = -68.0
 button_hint_height = 64.0
 encounter_unconfigured_hint_text = "关卡阶段尚未配置"
 role_unconfigured_hint_text = "角色配置不完整"

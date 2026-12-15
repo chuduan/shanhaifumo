@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="ShanhaiLuSettings" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/shanhai_lu_settings.gd" id="1_settings"]
+[ext_resource type="Texture2D" path="res://assets/textures/shanhai_lu/book_background.png" id="2_background"]
+[ext_resource type="Texture2D" path="res://assets/textures/mainmenu/esc_menu_button.png" id="3_button"]
+[ext_resource type="PackedScene" path="res://scenes/Card.tscn" id="4_card_scene"]
+
+[resource]
+script = ExtResource("1_settings")
+background_texture = ExtResource("2_background")
+left_page_rect = Rect2(410, 262, 505, 590)
+right_page_rect = Rect2(1000, 262, 505, 590)
+title_body_gap = 12.0
+button_texture_normal = ExtResource("3_button")
+section_button_area = Rect2(30, 290, 280, 430)
+section_button_size = Vector2(280, 86)
+section_button_gap = 14.0
+paging_button_area = Rect2(560, 968, 800, 82)
+paging_button_size = Vector2(246, 76)
+paging_button_gap = 30.0
+button_font_size = 30
+button_text_color = Color(0.18, 0.16, 0.14, 1)
+button_disabled_text_color = Color(0.45, 0.42, 0.38, 1)
+ink_color = Color(0.17, 0.13, 0.1, 1)
+page_title_font_size = 46
+character_name_font_size = 36
+level_title_font_size = 30
+level_button_font_size = 28
+card_list_title_font_size = 26
+body_font_size = 24
+caption_font_size = 20
+character_grid_columns = 2
+character_cell_size = Vector2(230, 220)
+character_grid_gap = Vector2(18, 14)
+character_silhouette_size = Vector2(170, 170)
+character_grid_top_gap = 20.0
+character_profile_image_max_size = Vector2(420, 420)
+character_profile_image_top_gap = 16.0
+beast_grid_columns = 2
+beast_grid_rows = 2
+beast_cell_size = Vector2(240, 250)
+beast_grid_gap = Vector2(16, 14)
+beast_thumbnail_size = Vector2(220, 220)
+beast_grid_top_gap = 20.0
+beast_index_row_height = 58.0
+beast_index_gap = 8.0
+card_scene = ExtResource("4_card_scene")
+card_columns = 2
+card_rows = 2
+card_scale = 0.82
+dedupe_cards_by_name = true
+card_gap = 10.0
+card_row_gap = 10.0
+card_grid_top_gap = 8.0

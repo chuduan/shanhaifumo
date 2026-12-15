@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ShanhaiLuContent" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/shanhai_lu_content.gd" id="1_content"]
+
+[resource]
+script = ExtResource("1_content")
+preface_button_text = "序章"
+characters_button_text = "人物志"
+beasts_button_text = "妖兽志"
+epilogue_button_text = "后记"
+previous_page_text = "上一页"
+close_book_text = "合上书籍"
+next_page_text = "下一页"
+preface_title = "序"
+preface_text = ""
+epilogue_title = "后记"
+epilogue_text = ""
+characters_title = "人物志"
+card_list_title_format = "%s-卡牌一览"
+card_list_title = "卡牌一览"
+character_intro_texts = {}
+beasts_title = "妖兽志"
+beast_detail_texts = {}
