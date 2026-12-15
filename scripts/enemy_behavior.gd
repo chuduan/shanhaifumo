@@ -109,18 +109,44 @@ func art_texture_candidates() -> PackedStringArray:
 ## 敌人美术。没有任何候选存在时返回 null（并只警告一次）。
 func get_texture() -> Texture2D:
 	for path in art_texture_candidates():
-		if not ResourceLoader.exists(path):
-			continue
-		if _texture_cache.has(path):
-			return _texture_cache[path]
-		var texture := load(path) as Texture2D
+		var texture := _load_cached_texture(path)
 		if texture != null:
-			_texture_cache[path] = texture
 			return texture
 	if not _warned_missing_texture:
 		_warned_missing_texture = true
 		push_warning("敌人 %s 的美术没找到：%s" % [get_enemy_id(), art_texture_candidates()])
 	return null
+
+
+## **倒地立绘**候选路径：只有一条——`enemies/<敌人名>/<变体键>_fallen.png`。
+## 多阶段 BOSS 的某一阶段被打空血、进入「倒地 → 重生」时用这张图；
+## 没有倒地图时由 [`get_downed_texture()`] 回退到站立图，所以单阶段敌人
+## 与还没画倒地图的 BOSS 不需要任何配置。
+func downed_texture_candidates() -> PackedStringArray:
+	var variant := art_variant_key()
+	if variant.is_empty():
+		return PackedStringArray()
+	return PackedStringArray([TEXTURE_DIR + get_enemy_id() + "/" + variant + "_fallen.png"])
+
+
+## 倒地时该用的贴图：优先倒地图，没有就回退站立图（绝不返回 null 之外的占位）。
+func get_downed_texture() -> Texture2D:
+	for path in downed_texture_candidates():
+		var texture := _load_cached_texture(path)
+		if texture != null:
+			return texture
+	return get_texture()
+
+
+func _load_cached_texture(path: String) -> Texture2D:
+	if not ResourceLoader.exists(path):
+		return null
+	if _texture_cache.has(path):
+		return _texture_cache[path]
+	var texture := load(path) as Texture2D
+	if texture != null:
+		_texture_cache[path] = texture
+	return texture
 
 
 func get_combat_definition() -> EnemyCombatDefinition:

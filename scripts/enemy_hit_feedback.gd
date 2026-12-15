@@ -106,7 +106,10 @@ func play_hit(tier: String, recoil_sign: float, behavior: EnemyBehavior = null) 
 func reset() -> void:
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
-	_playing = false
+	# 没在播时不要调 `_restore()`：基准位置只在 `play_hit()` 里捕获，
+	# 提前归位会把立绘挪到 (0,0)（倒地换图时会走到这条路径）。
+	if not _playing:
+		return
 	_restore()
 
 
