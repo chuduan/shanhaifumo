@@ -114,7 +114,7 @@
 
   | 锚点 | 指向的部件 |
   |---|---|
-  | `pollution` / `pollution_value` | 左上污染值徽章 / 里面的「当前/上限」数字（数字没显示时自动回落到整块） |
+  | `pollution` / `pollution_value` | 左上污染值徽章（灵核）/ 里面的「当前/上限」数字（数字现在常显；锚点为空时回落到整块） |
   | `progress` | 中下的进度/觉醒文字（`ProgressLabel`） |
   | `piles` / `draw_pile` / `discard_pile` / `exhaust_pile` | 手牌区右侧的牌堆组 / 抽牌堆 / 弃牌堆 / 消耗牌堆 |
   | `hand` / `hand_card` | 整排手牌 / 手牌里的**第一张**卡（没牌时回落到整排） |

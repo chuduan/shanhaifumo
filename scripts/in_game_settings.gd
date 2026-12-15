@@ -250,24 +250,34 @@ class_name InGameSettings
 @export var aim_preview_color: Color = Color("#2F2B26")
 
 @export_group("玩家污染值（左上角）")
-## 污染值面板左上角坐标。面板含**角色剪影 + 污染值标识**，与人物分离（不贴在人物头顶）。
+## 污染值面板左上角坐标。面板含**角色剪影 + 灵核 + 污染值数字**，与人物分离（不贴在人物头顶）。
 @export var pollution_badge_position: Vector2 = Vector2(24, 24)
-## 面板的悬停判定区尺寸：鼠标落在它里面才显示具体数值。
-@export var pollution_badge_size: Vector2 = Vector2(108, 56)
-## 角色剪影（面板左侧）。留空时面板只有污染值标识。
+## 面板尺寸。灵核是常驻主视觉，所以比旧版（108×56）大一圈。
+@export var pollution_badge_size: Vector2 = Vector2(320, 112)
+## 灵核的可调参数（shader / 粒子 / 崩坏时长）。
+@export var pollution_orb_settings: PollutionOrbSettings
+## 灵核相对面板左上角的位置（96×96）。
+@export var pollution_orb_offset: Vector2 = Vector2(80, 8)
+## 角色头像（复用角色剪影贴图）。留空时面板只有灵核与数字。
 @export var pollution_silhouette_texture: Texture2D
-## 剪影的显示尺寸。
-@export var pollution_silhouette_size: Vector2 = Vector2(56, 56)
-## 污染值标识（复用角色选择界面的 `pollution_icon.png`）。
-@export var pollution_icon_texture: Texture2D
-## 标识相对面板左上角的偏移与尺寸。
-@export var pollution_icon_offset: Vector2 = Vector2(64, 6)
-@export var pollution_icon_size: Vector2 = Vector2(44, 44)
+## 头像的显示尺寸与位置（相对面板左上角）。
+@export var pollution_silhouette_offset: Vector2 = Vector2(8, 24)
+@export var pollution_silhouette_size: Vector2 = Vector2(64, 64)
+## 头像的叠色：默认原色。
+@export var pollution_silhouette_modulate: Color = Color(1, 1, 1, 1)
+## 「污染」说明字（用正文原字，不造新术语）。
+@export var pollution_caption_text: String = "污染"
+@export var pollution_caption_offset: Vector2 = Vector2(186, 22)
+@export var pollution_caption_font_size: int = 16
+@export var pollution_caption_color: Color = Color(0.36, 0.30, 0.24, 1)
 ## 战斗状态尚未启动时显示的污染值占位文案；启动后由 Battle 状态覆盖。
 @export var pollution_value_text: String = "100/100"
-@export var pollution_value_offset: Vector2 = Vector2(116, 12)
-@export var pollution_value_font_size: int = 24
+@export var pollution_value_offset: Vector2 = Vector2(186, 42)
+@export var pollution_value_font_size: int = 30
 @export var pollution_value_color: Color = Color("#2F2B26")
+## 数字的描边：浅色战斗背景上以深字为主，描边只做极轻的一层，避免糊成一团墨。
+@export var pollution_value_outline_color: Color = Color(0.96, 0.93, 0.86, 0.55)
+@export var pollution_value_outline_size: int = 1
 
 @export_group("玩家进度")
 ## 「进度」文字的位置与尺寸（设计空间绝对值）。进度是**角色属性**，不进状态图标体系：

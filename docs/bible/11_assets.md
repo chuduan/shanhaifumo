@@ -161,6 +161,7 @@
 | `circular_mask.gdshader` | 把**方形贴图裁成圆形**（四角透明、边缘羽化）。战斗场景的能量 / 秘技圆圈用它，因为角色图案是白底方图（见 [`05_ui_hud.md`](05_ui_hud.md) 的「战斗场景约定」） | 无对外参数；羽化范围写死在着色器里 | `InGame._icon_mask()` → `HUD/HandArea/EnergyButton`、`UltimateButton` 的 `material`（只在显示图案时套上） |
 | `enemy_hit_flash.gdshader` | 小怪受击**闪白**：把贴图 rgb 插值到纯色、**保留原 alpha**（透明区域不会变成白方块） | `flash_color`（默认白；格挡用冷白）、`flash_strength`（0–1，脚本驱动衰减） | `EnemyHitFeedback` → 敌人节点 `Enemy%d` 的 `material` |
 | `hit_ribbon_flow.gdshader` | 小怪受击**灵炁流带**：在贴图自身 alpha 上做小幅正弦 UV 扰动 + 采样偏移叠亮，制造流动感；不平铺、无接缝 | `tint`、`flow_speed`、`distort`、`brightness`、`phase` | `EnemyHitFx._ribbon_material()` → `EffectsBack` 里的流带 `Sprite2D` |
+| `pollution_orb.gdshader` | **污染值灵核**：全程序化的两仪灵珠（玉壳 / 灵炁流丝 / 污染侵蚀 / 裂纹 / 8 段金环 / 崩坏冲击波），不采样任何贴图，污染值连续驱动 | `corruption`、`seal_strength`、`crack_strength`、`collapse`、`flow_speed`、`halo_strength`、`orb_radius`、`seal_segments` + 9 个 `source_color`（`jade_deep` / `jade_mid` / `jade_light` / `jade_hi` / `core_color` / `cor_dark` / `cor_mid` / `cor_hot` / `seal_color`） | `PollutionOrb._build_visuals()` → `PollutionBadge/Orb` 的 `ColorRect.material` |
 
 **为什么用着色器而不是改图**：图案是角色自带的、每个角色都会不同（正式美术来了还是白底方图的可能性很高），
 裁一次图就要对每个角色重做一遍；着色器在运行时裁，**换任何角色的图案都自动生效，且不改动素材**。
@@ -175,7 +176,8 @@
 | `deck_editor_settings.tres` | `DeckEditorSettings` | 卡组编辑界面的卡牌资源池、面板 / 选中标记 / 滚动条贴图、布局 / 滚动 / 字体 / 按钮参数与文案、主动卡选择数量及填充卡 ID | [`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)、[`09_cards.md`](09_cards.md) |
 | `card_settings.tres` | `CardSettings` | **卡面**尺寸（220×320）、兜底卡面贴图、名称/描述两区的坐标与尺寸、名称与描述的字号与颜色、描述的**行距**与水平对齐 | [`05_ui_hud.md`](05_ui_hud.md)（「卡面约定」）、[`09_cards.md`](09_cards.md) |
 | `cards/*.tres` | `CardDefinition` | 云岚当前 12 张主动 / 被动卡牌的身份、描述与结构化效果；费用、类型与稀有度尚未定义 | [`09_cards.md`](09_cards.md) |
-| `in_game_settings.tres` | `InGameSettings` | **战斗场景**的全部布局：背景与地面贴图、玩家脚底中心与落位框、敌群区域 / 间距 / 纵深参数 / 默认数量、手牌区与占位卡槽、污染值面板、状态 / 意图图标定义与尺寸、**HUD 元素数组**（`HudSlotDefinition`：三态贴图、位置尺寸、文字、禁用观感），战斗结束文案与未配置阶段提示 | [`05_ui_hud.md`](05_ui_hud.md)（「战斗场景约定」） |
+| `in_game_settings.tres` | `InGameSettings` | **战斗场景**的全部布局：背景与地面贴图、玩家脚底中心与落位框、敌群区域 / 间距 / 纵深参数 / 默认数量、手牌区与占位卡槽、污染值面板与**灵核配置**、状态 / 意图图标定义与尺寸、**HUD 元素数组**（`HudSlotDefinition`：单态贴图、位置尺寸、文字、禁用观感），战斗结束文案与未配置阶段提示 | [`05_ui_hud.md`](05_ui_hud.md)（「战斗场景约定」） |
+| `pollution_orb_settings.tres` | `PollutionOrbSettings` | **污染灵核**的外观参数：显示尺寸 96、光晕强度、球半径、封印段数、污染平滑速度、崩坏时长、9 个颜色，以及四组粒子的贴图 / 数量 / 颜色 / 速度 / 尺寸 | [`05_ui_hud/battle.md`](05_ui_hud/battle.md)（「污染灵核」） |
 | `combat_rules.tres` | `CombatRules` | 玩家劳役触发虚弱的阈值与持续时间、虚弱期间的伤害倍率，以及鹿蜀力量 / 荆棘 / 灼烧效果的每层伤害参数 | [`03_rules.md`](03_rules.md) |
 | `events/lushu.tres` | `EventDefinition` 与分支 / 选项资源 | 鹿蜀叙事、分支与六项效果配置；运行时文案说明污染代价、力量持续至本关结束及其他下一战效果 | [`03_rules.md`](03_rules.md)、[`15_event_ui.md`](15_event_ui.md) |
 | `enemies/huaihuai.tres` | `EnemyCombatDefinition` | 猾褢生命值、开战施加的劳役，以及各意图对应的伤害 / 多段数 / 护盾 / 条件字段 | [`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) |

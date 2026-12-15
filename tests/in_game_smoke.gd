@@ -391,15 +391,17 @@ func _run_test() -> void:
 	assert(badge.global_position.x < VIEWPORT.x / 2.0, "污染值面板应在左侧")
 	var badge_rect := _rect_of(badge)
 	assert(not badge_rect.intersects(player_rect), "污染值面板应与人物分离")
+	assert(badge.size == settings.pollution_badge_size, "污染值面板尺寸与配置不符")
+	assert(badge.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"面板改成常显后不再需要悬浮，应该放行鼠标")
 	assert(badge.get_node_or_null("Silhouette") != null, "面板里应有角色剪影")
-	assert(badge.get_node_or_null("Icon") != null, "面板里应有污染值标识")
+	var orb := badge.get_node_or_null("Orb") as PollutionOrb
+	assert(orb != null, "面板里应有污染值灵核")
+	assert(orb.size == Vector2(settings.pollution_orb_settings.orb_size,
+		settings.pollution_orb_settings.orb_size), "灵核尺寸应与配置一致")
 	var value_label := badge.get_node_or_null("Value") as Label
 	assert(value_label != null, "面板里应有具体数值文案")
-	assert(not value_label.visible, "数值默认隐藏，悬浮才显示")
-	badge.mouse_entered.emit()
-	assert(value_label.visible, "悬浮应显示具体污染值")
-	badge.mouse_exited.emit()
-	assert(not value_label.visible, "移出应重新隐藏")
+	assert(value_label.visible, "数值应常显（教程让玩家看左上角的数字）")
 
 	# ---- HUD：按钮 / 牌堆 / 圆圈 ----
 	for definition in settings.hud_slots:

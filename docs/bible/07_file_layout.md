@@ -15,6 +15,7 @@ project/
 │   ├── InGame.tscn
 │   ├── MainMenu.tscn
 │   ├── MapScreen.tscn
+│   ├── PollutionOrb.tscn
 │   └── RoleSelect.tscn
 ├── scripts/
 │   ├── battle_enemy_state.gd
@@ -59,6 +60,8 @@ project/
 │   ├── map_settings.gd
 │   ├── menu_button_definition.gd
 │   ├── menu_settings.gd
+│   ├── pollution_orb.gd
+│   ├── pollution_orb_settings.gd
 │   ├── role_definition.gd
 │   ├── role_select.gd
 │   ├── role_select_settings.gd
@@ -87,12 +90,14 @@ project/
 │   ├── in_game_settings.tres
 │   ├── map_settings.tres
 │   ├── menu_settings.tres
+│   ├── pollution_orb_settings.tres
 │   └── role_select_settings.tres
 ├── assets/
 │   ├── shaders/
 │   │   ├── circular_mask.gdshader
 │   │   ├── enemy_hit_flash.gdshader
-│   │   └── hit_ribbon_flow.gdshader
+│   │   ├── hit_ribbon_flow.gdshader
+│   │   └── pollution_orb.gdshader
 │   └── textures/
 │       ├── battle/
 │       │   ├── battle_ground_0.png … battle_ground_6.png
@@ -259,7 +264,7 @@ Godot 可能为脚本生成 `.uid` 文件，并会为每张贴图生成 `.png.im
 | `scenes/` | 可复用或可运行的 `.tscn` 场景；当前启动场景为 `MainMenu.tscn`，局外流程第二至四步依次为 `MapScreen.tscn`、`RoleSelect.tscn`、`InGame.tscn`；`EscMenu.tscn` 是注册成 **Autoload** 的全局覆盖层（任何场景下都能开）；`Card.tscn` 是**可复用的卡面**；`EventPopup.tscn` 是局内复用的奇遇弹窗（见 [`15_event_ui.md`](15_event_ui.md)）。 |
 | `scripts/` | GDScript 行为脚本与资源类；脚本职责保持单一，场景实例通过明确引用挂载。`game_session.gd` 注册为 `/root/RunSession` Autoload，在局外场景间暂存所选地图、关卡、角色、遭遇进度与已完成奇遇阶段。 |
 | `assets/textures/` | 游戏内贴图（PNG），**按用途分子目录**：`mainmenu/` 主界面、`map/` 地图界面、`ui_hud/` 通用 UI、`events/common/` 奇遇共用 UI、`events/<event_id>/` 事件专属底图（`background.png`）、`battle/` 战斗场景地面、`cards/` 卡牌、`enemies/` 敌人、`effects/hit/` 小怪受击灵炁特效、`levels/` 关卡内场景、`roles/` 角色、`state/` 状态与意图图标。由 `data/` 下的配置资源以 `Texture2D` 引用，**不在代码里生成**；逐个文件的用途、画布、颜色来源与引用者见 [`11_assets.md`](11_assets.md)。 |
-| `assets/shaders/` | 着色器（`.gdshader`）：`circular_mask.gdshader`（把方形贴图裁成圆形，战斗场景的能量 / 秘技圆圈用）、`enemy_hit_flash.gdshader`（小怪受击闪白，保留 alpha）、`hit_ribbon_flow.gdshader`（小怪受击灵炁流带流动扰动）。逐项说明见 [`11_assets.md`](11_assets.md)。 |
+| `assets/shaders/` | 着色器（`.gdshader`）：`circular_mask.gdshader`（把方形贴图裁成圆形，战斗场景的能量 / 秘技圆圈用）、`enemy_hit_flash.gdshader`（小怪受击闪白，保留 alpha）、`hit_ribbon_flow.gdshader`（小怪受击灵炁流带流动扰动）、`pollution_orb.gdshader`（污染值灵核，全程序化）。逐项说明见 [`11_assets.md`](11_assets.md)。 |
 | `audio/` | 后续新增的音乐与音效源资源；当前目录尚不存在。 |
 | `enemies/` | **敌人行为脚本目录**：一个敌人一个 `.gd`，**文件名即 `enemy_id`**。战斗可用敌人还必须有同名 `data/enemies/<enemy_id>.tres` 数值定义；基线在 [`../../scripts/enemy_behavior.gd`](../../scripts/enemy_behavior.gd)（行为引擎 + 基类 `EnemyBehavior`）。 |
 | `data/` | 集中存放可调数值、文案与外观配置资源；新增 `event_popup_settings.tres` 管理奇遇叠层外观（底图铺满、底部渐变、卡片四态、字号与尺寸），`data/events/<event_id>.tres` 保存事件叙事、整场共用底图（`background_texture`）、分支与选项；地图配置的 `LevelButtonDefinition.encounters` 与 `events` 分别保存战斗遭遇和非战斗奇遇阶段。 |
