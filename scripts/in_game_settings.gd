@@ -101,9 +101,9 @@ class_name InGameSettings
 @export var enemy_texture: Texture2D
 ## 敌群可占的矩形：脚底线 = 它的底边，横向按数量等分。
 ## 它整块落在屏幕右半边，且**不把常驻 UI 放进中央战场**（400–1500 × 180–680）。
-@export var enemy_area_rect: Rect2 = Rect2(1250, 446, 580, 300)
+@export var enemy_area_rect: Rect2 = Rect2(1060, 446, 820, 300)
 ## 单个敌人的落位框最大尺寸（**前排**；后排按 `enemy_depth_scale` 缩小）。
-@export var enemy_max_size: Vector2 = Vector2(190, 330)
+@export var enemy_max_size: Vector2 = Vector2(220, 330)
 ## 相邻两个敌人之间的横向间距。数量多时列宽自动压缩，间距保持这个值。
 @export var enemy_spacing: float = 16.0
 ## 后排相对前排的缩小比例（1.0 = 不缩小）。
@@ -130,8 +130,10 @@ class_name InGameSettings
 @export_group("状态与意图图标")
 @export var status_icon_definitions: Array[CombatIndicatorDefinition] = []
 @export var intent_icon_definitions: Array[CombatIndicatorDefinition] = []
-@export var status_icon_size: Vector2 = Vector2(32, 32)
-@export var status_icon_gap: float = 8.0
+## 状态图标尺寸（玩家 / 敌人共用；源图 64×64 等比缩小显示）。
+@export var status_icon_size: Vector2 = Vector2(40, 40)
+## 状态图标间距（玩家竖列 / 敌人横排共用）。
+@export var status_icon_gap: float = 6.0
 ## 玩家状态图标**竖排**在角色左侧（决策 #108）：这是图标列与角色左沿的水平间距。
 @export var player_status_side_gap: float = 12.0
 ## 玩家状态图标列的顶端距角色顶部的垂直偏移；0 表示从角色顶部开始往下排。
@@ -181,7 +183,7 @@ class_name InGameSettings
 @export var combat_number_heal_color: Color = Color("#6BE58A")
 @export var intent_icon_size: Vector2 = Vector2(64, 64)
 @export var intent_vertical_gap: float = 8.0
-@export var status_count_font_size: int = 16
+@export var status_count_font_size: int = 18
 @export var intent_count_font_size: int = 22
 @export var indicator_count_color: Color = Color("#F7F1E8")
 @export var indicator_count_outline_color: Color = Color("#241C1A")
@@ -294,7 +296,7 @@ class_name InGameSettings
 ## 「√」确认按钮的贴图、位置与尺寸。位置默认放在「回合结束」按钮**正上方、水平居中**
 ## （决策 #109）：弃牌阶段回合结束按钮是灰的，确认动作就落在它上方那一块，玩家视线不用来回跑。
 @export var discard_confirm_texture: Texture2D
-@export var discard_confirm_rect: Rect2 = Rect2(1730, 724, 120, 120)
+@export var discard_confirm_rect: Rect2 = Rect2(1694, 684, 120, 120)
 @export var discard_confirm_hover_modulate: Color = Color(1.25, 1.25, 1.25, 1)
 @export var discard_confirm_pressed_modulate: Color = Color(0.75, 0.75, 0.75, 1)
 @export var discard_confirm_tooltip_text: String = "确认丢弃选中的卡牌"
@@ -312,7 +314,6 @@ class_name InGameSettings
 
 @export_group("战斗结果文案")
 @export var turn_end_label_template: String = "第 %d 回合结束"
-@export var victory_continue_text: String = "胜利 · 继续"
 @export var victory_return_text: String = "胜利 · 返回地图"
 @export var defeat_return_text: String = "失败 · 返回地图"
 @export var unconfigured_stage_text_template: String = "第 %d 阶段尚未配置"
@@ -347,6 +348,16 @@ class_name InGameSettings
 @export var hud_hint_bottom_margin: float = 6.0
 @export var hud_hint_height: float = 24.0
 @export var end_turn_disabled_hint_text: String = "后续阶段尚未配置"
+
+@export_group("卡牌查看弹层")
+## 局内点击右上角「卡组」按钮时，只读查看弹层标题的来源名（张数由弹层配置的模板拼上）。
+@export var deck_viewer_title: String = "卡组"
+## 点击抽牌堆按钮时查看弹层的标题。
+@export var draw_pile_viewer_title: String = "抽牌堆"
+## 点击弃牌堆按钮时查看弹层的标题。
+@export var discard_pile_viewer_title: String = "弃牌堆"
+## 点击消耗牌堆按钮时查看弹层的标题。
+@export var exhaust_pile_viewer_title: String = "消耗牌堆"
 
 
 ## 敌群在给定数量下的落位：每项 `{"foot": Vector2, "max_size": Vector2}`。
@@ -456,9 +467,7 @@ func find_hud_slot(slot_id: String) -> HudSlotDefinition:
 @export var energy_dot_filled_color: Color = Color(0.96, 0.82, 0.5, 0.95)
 @export var energy_dot_empty_color: Color = Color(0.3, 0.28, 0.24, 0.85)
 @export var energy_dot_size: float = 10.0
-## 圆点环半径相对按钮半径的比例。
-@export var energy_dot_radius_ratio: float = 0.44
-## 圆点距图标边缘的内缩（与 radius_ratio 二选一，代码优先用 inset）。
+## 圆点距图标边缘的内缩。
 @export var energy_dot_inset: float = 7.0
 ## 云岚能量数字：按钮右下角的位置与字号。
 @export var energy_caption_rect: Rect2 = Rect2(70, 96, 44, 26)
@@ -468,6 +477,5 @@ func find_hud_slot(slot_id: String) -> HudSlotDefinition:
 @export var energy_tip_border_color: Color = Color(0.72, 0.64, 0.5, 1)
 @export var energy_tip_corner_radius: int = 12
 @export var energy_tip_font_size: int = 20
-@export var energy_tip_padding: float = 10.0
 @export var energy_tip_offset: float = 6.0
 @export var energy_tip_text_color: Color = Color(0.94, 0.9, 0.82, 1)

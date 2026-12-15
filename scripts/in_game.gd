@@ -17,8 +17,6 @@ extends Control
 
 @export var in_game_settings: InGameSettings
 
-const PLAYER_NODE := "Battlefield/Player"
-const ENEMIES_NODE := "Battlefield/Enemies"
 const HUD_NODE := "HUD"
 ## 「回合结束」按钮的 `slot_id`（驱动阶段机）。
 const END_TURN_SLOT_ID := "EndTurnButton"
@@ -30,8 +28,20 @@ const SECONDARY_ENERGY_SLOT_ID := "SecondaryEnergyButton"
 const ULTIMATE_SLOT_ID := "UltimateButton"
 ## 右上角切换敌人血条显示的 `slot_id`。
 const ENEMY_HEALTH_BAR_SLOT_ID := "EnemyHealthBarButton"
+## 右上角「卡组」按钮（点击打开开局卡组查看弹层）。
+const DECK_SLOT_ID := "DeckButton"
+## 左下角抽牌堆按钮（点击打开抽牌堆查看弹层）。
+const DRAW_PILE_SLOT_ID := "DrawPile"
+## 左下角弃牌堆按钮（点击打开弃牌堆查看弹层）。
+const DISCARD_PILE_SLOT_ID := "DiscardPile"
+## 右下角消耗牌堆按钮（点击打开消耗牌堆查看弹层）。
+const EXHAUST_PILE_SLOT_ID := "ExhaustPile"
+## 只读卡牌查看弹层（卡组 / 三个牌堆共用）。
+const CARD_COLLECTION_VIEWER_SCENE := "res://scenes/CardCollectionViewer.tscn"
 ## 小怪受击灵炁特效配置（素材、配色、四档表现）。
 const HIT_FX_SETTINGS_PATH := "res://data/enemy_hit_fx_settings.tres"
+## 状态特效配置（状态 → 特效脚本绑定、缩放、回血一次性特效）。
+const STATUS_FX_SETTINGS_PATH := "res://data/status_fx_settings.tres"
 ## 一关完成或战败后返回地图界面。
 const MAP_SCENE := "res://scenes/MapScreen.tscn"
 ## 把方形图案裁成圆形的遮罩（见 `assets/shaders/circular_mask.gdshader`）。
@@ -54,6 +64,9 @@ var _hit_fx_settings: EnemyHitFxSettings
 var _hit_fx: Dictionary = {}
 ## 所有创建过的控制器（含已死亡、正在收尾的），退出/重建时统一释放。
 var _hit_fx_all: Array[EnemyHitFx] = []
+## 状态特效层（Battlefield 内、Enemies 之后、EffectsBack 之前）与控制器。
+var _status_fx_layer: Control
+var _status_fx: StatusFxController
 var _show_all_enemy_health_bars: bool = false
 var _badge: Control
 ## 状态图标悬停简介（圆角矩形，决策 #139）。
@@ -140,6 +153,8 @@ var _aimed_card_tween: Tween
 ## 战斗模块（逻辑与界面分离，见 `scripts/battle.gd`）。
 var _battle: Battle
 var _event_popup: EventPopup
+## 只读卡牌查看弹层（卡组 / 牌堆）；关闭后释放并清空引用（决策 #265）。
+var _card_viewer: CardCollectionViewer
 ## 战斗是否已经启动（没启动时界面保持纯布局状态）。
 var _battle_started: bool = false
 var _completed_stage_number: int = 0
@@ -219,6 +234,8 @@ func _ready() -> void:
 ## 退出战斗：受击特效必须当场清掉，不留孤儿粒子或未结束的计时器。
 func _exit_tree() -> void:
 	_dispose_hit_fx()
+	if _status_fx != null:
+		_status_fx.clear()
 
 
 ## 显示指定角色的局内形象：取该角色的 `ingame_texture`（见 14_roles.md）。
@@ -251,6 +268,8 @@ func start_battle(role: RoleDefinition,
 	if _battle == null:
 		return
 	_clear_extracted_energy_views()
+	if _status_fx != null:
+		_status_fx.clear()
 	_completed_stage_number = 0
 	# 同一局内进入下一阶段时场景不重建，背景与地面要跟着当前阶段换。
 	if _background != null:
@@ -1461,6 +1480,8 @@ func _build_battlefield() -> void:
 	_player.add_child(player_status_icons)
 
 	_enemies = _create_group(battlefield, "Enemies")
+	# 状态特效：在敌人之上、受击灵炁特效之下；只做视觉，不挂到敌人节点下。
+	_status_fx_layer = _create_group(battlefield, "StatusEffects")
 	# 受击灵炁特效：两层的绘制顺序 = 添加顺序，都夹在敌人之后、HUD 之前。
 	_hit_fx_back = _create_group(battlefield, "EffectsBack")
 	_hit_fx_front = _create_group(battlefield, "EffectsFront")
@@ -1496,6 +1517,7 @@ func _build_hud() -> void:
 	_connect_energy_button()
 	_connect_ultimate_button()
 	_connect_enemy_health_bar_button()
+	_connect_card_collection_viewer_buttons()
 
 
 ## 「进度」文字：挂在 HUD 层，位置与样式取自 `InGameSettings`。
@@ -1696,6 +1718,79 @@ func _connect_enemy_health_bar_button() -> void:
 func _on_enemy_health_bar_button_pressed(button: TextureButton) -> void:
 	_show_all_enemy_health_bars = button.button_pressed
 	_refresh_enemy_health_bar_visibility(get_global_mouse_position())
+
+
+## 「卡组」与三个牌堆：点击弹出只读查看弹层（决策 #265）。
+## 卡组看**开局卡组快照**；牌堆看点击那一刻该牌堆里的牌。
+func _connect_card_collection_viewer_buttons() -> void:
+	_connect_viewer_button(DECK_SLOT_ID, _open_opening_deck_viewer)
+	_connect_viewer_button(DRAW_PILE_SLOT_ID, _open_draw_pile_viewer)
+	_connect_viewer_button(DISCARD_PILE_SLOT_ID, _open_discard_pile_viewer)
+	_connect_viewer_button(EXHAUST_PILE_SLOT_ID, _open_exhaust_pile_viewer)
+
+
+func _connect_viewer_button(slot_id: String, callback: Callable) -> void:
+	var button := _hud_buttons.get(slot_id) as TextureButton
+	if button == null:
+		push_warning("战斗场景缺少卡牌查看按钮（slot_id = %s）。" % slot_id)
+		return
+	button.pressed.connect(callback)
+
+
+func _open_opening_deck_viewer() -> void:
+	if _battle == null:
+		return
+	_open_card_collection_viewer(in_game_settings.deck_viewer_title,
+		_battle.opening_deck_cards)
+
+
+func _open_draw_pile_viewer() -> void:
+	_open_pile_viewer(in_game_settings.draw_pile_viewer_title, "draw")
+
+
+func _open_discard_pile_viewer() -> void:
+	_open_pile_viewer(in_game_settings.discard_pile_viewer_title, "discard")
+
+
+func _open_exhaust_pile_viewer() -> void:
+	_open_pile_viewer(in_game_settings.exhaust_pile_viewer_title, "exhaust")
+
+
+func _open_pile_viewer(title: String, pile_id: String) -> void:
+	if _battle == null:
+		return
+	match pile_id:
+		"draw":
+			_open_card_collection_viewer(title, _battle.piles.draw_pile.get_cards())
+		"discard":
+			_open_card_collection_viewer(title, _battle.piles.discard_pile.get_cards())
+		"exhaust":
+			_open_card_collection_viewer(title, _battle.piles.exhaust_pile.get_cards())
+
+
+func _open_card_collection_viewer(title: String, cards: Array[CardDefinition]) -> void:
+	if _battle == null or _battle.phase == Battle.Phase.NOT_STARTED:
+		return
+	if _card_viewer != null and is_instance_valid(_card_viewer):
+		return
+	var packed_scene := load(CARD_COLLECTION_VIEWER_SCENE) as PackedScene
+	if packed_scene == null:
+		push_error("无法加载卡牌查看弹层场景：%s" % CARD_COLLECTION_VIEWER_SCENE)
+		return
+	var viewer := packed_scene.instantiate() as CardCollectionViewer
+	if viewer == null:
+		push_error("卡牌查看弹层场景根节点必须是 CardCollectionViewer：%s"
+			% CARD_COLLECTION_VIEWER_SCENE)
+		return
+	_card_viewer = viewer
+	viewer.closed.connect(_on_card_collection_viewer_closed)
+	add_child(viewer)
+	var role: RoleDefinition = _battle.role if _battle.role != null else _current_role
+	viewer.open(title, cards, role)
+
+
+func _on_card_collection_viewer_closed() -> void:
+	_card_viewer = null
 
 
 ## 「回合结束」是这一轮唯一接战斗逻辑的按钮（它要驱动阶段机，见 `Battle.end_turn()`）。
@@ -2986,6 +3081,13 @@ func _setup_battle() -> void:
 	_battle.progress_changed.connect(_refresh_progress_label)
 	_battle.progress_changed.connect(_refresh_player_status_icons)
 	_battle.combat_ended.connect(_on_combat_ended)
+	if _status_fx != null:
+		_status_fx.clear()
+	_status_fx = StatusFxController.new()
+	var status_fx_settings := load(STATUS_FX_SETTINGS_PATH) as StatusFxSettings
+	if status_fx_settings == null:
+		push_warning("状态特效配置缺失：%s" % STATUS_FX_SETTINGS_PATH)
+	_status_fx.configure(status_fx_settings, _status_fx_layer, _player, _enemies, _battle)
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	var role := in_game_settings.character_role
 	var enemy_ids := PackedStringArray()
@@ -3007,6 +3109,8 @@ func _setup_battle() -> void:
 
 
 func _on_combat_ended(victory: bool) -> void:
+	if _status_fx != null:
+		_status_fx.clear()
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	_completed_stage_number = 0
 	# 教程：这一场的提示随战斗结束收起，别跟着飘到下一场。
@@ -3318,6 +3422,8 @@ func _setup_aim_layer() -> void:
 
 ## 每帧刷新准星、吸附状态、伤害预览与炁图标轨道。
 func _process(delta: float) -> void:
+	if _status_fx != null:
+		_status_fx.tick(delta)
 	_refresh_enemy_health_bar_visibility(get_global_mouse_position())
 	_tick_zhulong_snowfall(delta)
 	_tick_energy_gesture(delta)
@@ -3672,6 +3778,8 @@ func _cancel_aim() -> void:
 
 ## 拿起卡牌后按鼠标：右键取消；左键释放（带目标的卡要先吸附到敌人，不带目标的卡直接释放）。
 func _input(event: InputEvent) -> void:
+	if _card_viewer != null and is_instance_valid(_card_viewer):
+		return
 	if _battle == null:
 		return
 	var key_event := event as InputEventKey
@@ -4109,6 +4217,8 @@ func _on_combat_number(kind: String, target: String, index: int, amount: int,
 		interval: float, lifetime: float) -> void:
 	if _battle == null:
 		return
+	if kind == "heal" and target == "player" and _status_fx != null:
+		_status_fx.play_heal()
 	var key := "%s:%d" % [target, index]
 	var now := Time.get_ticks_msec() / 1000.0
 	var gap := interval

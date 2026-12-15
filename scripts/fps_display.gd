@@ -3,7 +3,6 @@ extends CanvasLayer
 ## 帧数显示 + 画面设置的启动应用（决策 #228）。
 ## 常驻 autoload：读 `user://video_settings.cfg`，在指定角落显示 FPS。
 
-const POSITION_LABELS := ["无", "左上角", "右上角", "左下角", "右下角"]
 const FPS_CAP_OPTIONS := [30, 60, 120, 500, 0]
 
 var _label: Label

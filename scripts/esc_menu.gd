@@ -11,6 +11,8 @@ extends CanvasLayer
 ## 默认配置路径。Autoload 没有 Inspector 可挂资源，所以用 `.tscn` 挂载（场景里可覆盖），
 ## 万一没挂上就按这个路径兜底加载。
 const SETTINGS_PATH := "res://data/esc_menu_settings.tres"
+## 山海录覆盖层场景（决策 #269）。
+const SHANHAI_LU_SCENE := "res://scenes/ShanhaiLu.tscn"
 
 @export var esc_menu_settings: EscMenuSettings
 
@@ -25,6 +27,8 @@ var _paused_by_me: bool = false
 var _button_definitions: Dictionary = {}
 ## 设置弹窗（标题 + 右上角关闭）。
 var _settings_overlay: SettingsOverlay
+## 打开中的山海录书本覆盖层（决策 #269）；关闭后清空。
+var _shanhai_lu: ShanhaiLu
 
 
 func _ready() -> void:
@@ -69,7 +73,7 @@ func _should_show(definition: MenuButtonDefinition) -> bool:
 	return scene.scene_file_path != definition.target_scene_path
 
 
-## 按当前场景刷新按钮列的显隐；「图鉴」「设置」这类脚本内插入项没有配置项，永远显示。
+## 按当前场景刷新按钮列的显隐；「山海录」「设置」这类脚本内插入项没有配置项，永远显示。
 func _sync_button_visibility() -> void:
 	if _button_list == null:
 		return
@@ -145,8 +149,8 @@ func _build() -> void:
 		_button_list.add_child(button)
 		# 「设置」紧跟第一个按钮（返回）之后
 		if not inserted_settings:
-			# 图鉴排在设置上方。
-			_button_list.add_child(_create_text_button("图鉴", "CodexButton", _open_codex))
+			# 山海录排在设置上方。
+			_button_list.add_child(_create_text_button("山海录", "ShanhaiLuButton", _open_shanhai_lu))
 			_button_list.add_child(_create_text_button("设置", "SettingsButton", _open_settings))
 			inserted_settings = true
 	# 按钮列建好后才知道需要多高：面板按内容长高，避免按钮落到面板外。
@@ -266,22 +270,40 @@ func _open_settings() -> void:
 		add_child(_settings_overlay)
 	_settings_overlay.open()
 
-## 图鉴入口（决策 #238）：图鉴场景尚未实现，先保留入口并给出提示。
-func _open_codex() -> void:
-	const CODEX_SCENE_PATH := "res://scenes/Codex.tscn"
-	if ResourceLoader.exists(CODEX_SCENE_PATH):
-		get_tree().change_scene_to_file(CODEX_SCENE_PATH)
+## 山海录入口（决策 #269）：在当前场景上方以全屏覆盖层打开书本，保留当前场景与暂停状态；
+## 合上书籍时书本释放自己，这里负责关闭菜单并恢复暂停。
+func _open_shanhai_lu() -> void:
+	if _shanhai_lu != null and is_instance_valid(_shanhai_lu):
 		return
-	push_warning("图鉴尚未开放：%s 不存在。" % CODEX_SCENE_PATH)
-	_show_codex_hint()
+	if not ResourceLoader.exists(SHANHAI_LU_SCENE):
+		push_warning("山海录场景缺失：%s 不存在。" % SHANHAI_LU_SCENE)
+		_show_shanhai_lu_hint()
+		return
+	var scene := load(SHANHAI_LU_SCENE) as PackedScene
+	if scene == null:
+		push_warning("山海录场景无法加载：%s" % SHANHAI_LU_SCENE)
+		_show_shanhai_lu_hint()
+		return
+	var book := scene.instantiate() as ShanhaiLu
+	if book == null:
+		push_warning("山海录场景根节点不是 ShanhaiLu：%s" % SHANHAI_LU_SCENE)
+		return
+	_shanhai_lu = book
+	book.closed.connect(_on_shanhai_lu_closed)
+	add_child(book)
 
 
-func _show_codex_hint() -> void:
-	var layer := get_node_or_null("CodexHint")
+func _on_shanhai_lu_closed() -> void:
+	_shanhai_lu = null
+	close()
+
+
+func _show_shanhai_lu_hint() -> void:
+	var layer := get_node_or_null("ShanhaiLuHint")
 	if layer == null:
 		layer = Label.new()
-		layer.name = "CodexHint"
-		layer.text = "图鉴尚未开放"
+		layer.name = "ShanhaiLuHint"
+		layer.text = "山海录尚未开放"
 		layer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		layer.add_theme_font_size_override("font_size", 32)
 		layer.add_theme_color_override("font_color", Color(0.94, 0.9, 0.82, 1))

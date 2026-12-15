@@ -8,12 +8,8 @@ class_name MenuSettings
 @export var background_texture: Texture2D
 
 @export_group("按钮外观")
-## 按钮普通态贴图。
+## 按钮普通态贴图（单贴图 SmartButton，悬停 / 按下由组件程序化表态）。
 @export var button_texture_normal: Texture2D
-## 按钮悬停态贴图。
-@export var button_texture_hover: Texture2D
-## 按钮按下态贴图。
-@export var button_texture_pressed: Texture2D
 ## 按钮尺寸，单位：像素。
 @export var button_size: Vector2 = Vector2(400, 110)
 ## 按钮文字字号。

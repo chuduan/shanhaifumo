@@ -8,42 +8,23 @@ class_name RoleSelectSettings
 ## 位置一律指节点的左上角。全部数值都在这里，脚本里不写死。
 
 @export_group("按钮贴图：返回")
-## 返回按钮普通态贴图。
+## 返回按钮普通态贴图（单贴图 SmartButton）。
 @export var back_texture_normal: Texture2D
-## 返回按钮悬停态贴图。
-@export var back_texture_hover: Texture2D
-## 返回按钮按下态贴图。
-@export var back_texture_pressed: Texture2D
 
 @export_group("按钮贴图：切换角色")
-## 上一个角色按钮普通态贴图（左箭头）。
+## 上一个角色按钮普通态贴图（左箭头，单贴图 SmartButton）。
 @export var prev_texture_normal: Texture2D
-## 上一个角色按钮悬停态贴图。
-@export var prev_texture_hover: Texture2D
-## 上一个角色按钮按下态贴图。
-@export var prev_texture_pressed: Texture2D
-## 下一个角色按钮普通态贴图（右箭头）。
+## 下一个角色按钮普通态贴图（右箭头，单贴图 SmartButton）。
 @export var next_texture_normal: Texture2D
-## 下一个角色按钮悬停态贴图。
-@export var next_texture_hover: Texture2D
-## 下一个角色按钮按下态贴图。
-@export var next_texture_pressed: Texture2D
 
 @export_group("按钮贴图：卡组编辑")
-## 卡组编辑按钮普通态贴图。
+## 卡组编辑按钮普通态贴图（新美术，图上自带「卡组编辑」文字，画布 = 按钮尺寸；单贴图 SmartButton）。
 @export var deck_edit_texture_normal: Texture2D
-## 卡组编辑按钮悬停态贴图。
-@export var deck_edit_texture_hover: Texture2D
-## 卡组编辑按钮按下态贴图。
-@export var deck_edit_texture_pressed: Texture2D
 
 @export_group("按钮贴图：开始战斗")
-## 开始战斗按钮普通态贴图。这是局外流程「角色选择界面 → 局内界面」的确认入口。
+## 开始战斗按钮普通态贴图（新美术，图上自带「开始战斗」文字，画布 = 按钮尺寸；单贴图 SmartButton）。
+## 这是局外流程「角色选择界面 → 局内界面」的确认入口。
 @export var start_battle_texture_normal: Texture2D
-## 开始战斗按钮悬停态贴图。
-@export var start_battle_texture_hover: Texture2D
-## 开始战斗按钮按下态贴图。
-@export var start_battle_texture_pressed: Texture2D
 
 @export_group("面板与方框贴图")
 ## 角色描述面板底（统一贴图背景，内部文字可变）。
@@ -124,12 +105,12 @@ func ultimate_color(pressed: bool, hovered: bool) -> Color:
 @export var next_button_size: Vector2 = Vector2(180, 170)
 ## 卡组编辑按钮左上角坐标。
 @export var deck_edit_button_position: Vector2 = Vector2(1660, 152)
-## 卡组编辑按钮尺寸。
-@export var deck_edit_button_size: Vector2 = Vector2(180, 250)
-## 开始战斗按钮左上角坐标。占的就是原秘技按钮的位置，右边缘与卡组编辑对齐（都落在 x=1840）。
-@export var start_battle_button_position: Vector2 = Vector2(1660, 433)
-## 开始战斗按钮尺寸。长方形：与卡组编辑同尺寸，右侧一列按钮节奏统一。
-@export var start_battle_button_size: Vector2 = Vector2(180, 250)
+## 卡组编辑按钮尺寸（新美术 440×657 等比缩到 180×269）。
+@export var deck_edit_button_size: Vector2 = Vector2(180, 269)
+## 开始战斗按钮左上角坐标（在卡组编辑按钮下方）；水平中心与卡组编辑对齐（都落在 x=1750）。
+@export var start_battle_button_position: Vector2 = Vector2(1630, 445)
+## 开始战斗按钮尺寸（新美术 679×303 等比缩到 240×107，横向匾额）。
+@export var start_battle_button_size: Vector2 = Vector2(240, 107)
 ## 秘技按钮**相对描述面板左上角**的偏移（与 PollutionIcon 等同一口径）。
 ## 秘技缩小后移到面板的右上角，因此它是面板的子节点、坐标随面板走。
 @export var ultimate_button_offset: Vector2 = Vector2(475, 24)
@@ -152,14 +133,13 @@ func ultimate_color(pressed: bool, hovered: bool) -> Color:
 @export var slot_silhouette_margin: float = 10.0
 
 @export_group("文案")
-## 按钮上的文字，留空则不显示。
-@export var deck_edit_label_text: String = "卡组编辑"
+## 按钮上的文字，留空则不显示。卡组编辑 / 开始战斗的文字已画在新贴图内，这里留空。
+@export var deck_edit_label_text: String = ""
 ## 秘技按钮**按需求不带文字**（留空即不生成文字节点）；按钮上的图案由当前角色的
 ## `ultimate_texture` 提供（见 14_roles.md）。
 @export var ultimate_label_text: String = ""
-@export var start_battle_label_text: String = "开始战斗"
-## 按钮文字的字号与颜色。按钮底是墨色，文字必须是浅色——沿用描述面板的 text_color（深墨）
-## 会让文字与底色完全相同、**看不见**。
+@export var start_battle_label_text: String = ""
+## 按钮文字的字号与颜色（保留配置；当前三个按钮都不再叠加运行时文字）。
 @export var button_label_font_size: int = 28
 @export var button_label_color: Color = Color(0.913725, 0.882353, 0.823529, 1.0)
 ## 描述面板里各段文字的字号。
@@ -206,7 +186,8 @@ func ultimate_color(pressed: bool, hovered: bool) -> Color:
 ## 悬浮提示的小字：字号、颜色，以及它贴在按钮内部下缘时的留白与高度带（放不下会自动折行）。
 @export var button_hint_font_size: int = 18
 @export var button_hint_color: Color = Color(0.929412, 0.85098, 0.658824, 1.0)
-@export var button_hint_bottom_margin: float = 20.0
+## 提示带距按钮底边的留白；负值表示放在按钮**外部下方**（开始战斗按钮 107 高，64 高的提示带放到下方才不压字）。
+@export var button_hint_bottom_margin: float = -68.0
 @export var button_hint_height: float = 64.0
 ## 悬浮提示的文案：按钮为什么点不了，分情况给**具体**的一句（比 tooltip 更短）。
 @export var encounter_unconfigured_hint_text: String = "关卡阶段尚未配置"

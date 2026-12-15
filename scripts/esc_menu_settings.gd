@@ -27,18 +27,14 @@ class_name EscMenuSettings
 @export var panel_center_offset: Vector2 = Vector2.ZERO
 
 @export_group("按钮外观")
-## 按钮三态贴图。**沿用主界面的 `menu_button_*`**（同一组 PNG）。
+## 按钮普通态贴图：ESC 菜单专用的羊皮纸匾额（单贴图 SmartButton，悬停 / 按下由组件程序化表态）。
 @export var button_texture_normal: Texture2D
-## 按钮悬停态贴图。
-@export var button_texture_hover: Texture2D
-## 按钮按下态贴图。
-@export var button_texture_pressed: Texture2D
-## 按钮尺寸，单位：像素。
-@export var button_size: Vector2 = Vector2(400, 110)
+## 按钮尺寸，单位：像素（与 `esc_menu_button.png` 画布一致：400×124，5 个按钮列高放得进屏幕上限）。
+@export var button_size: Vector2 = Vector2(400, 124)
 ## 按钮文字字号。
 @export var button_font_size: int = 32
-## 按钮文字颜色。
-@export var button_text_color: Color = Color(0.929412, 0.901961, 0.839216, 1.0)
+## 按钮文字颜色：羊皮纸底是浅色，文字必须用深墨色（默认 `#2F2B26`）。
+@export var button_text_color: Color = Color(0.184314, 0.168627, 0.14902, 1.0)
 ## 按钮之间的垂直间距，单位：像素。
 @export var button_separation: int = 28
 

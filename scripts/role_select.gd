@@ -12,9 +12,7 @@ extends Control
 @export var role_select_settings: RoleSelectSettings
 
 ## 下方三个方框的下标含义，顺序与 slot_positions 一致。
-const SLOT_PREVIOUS := 0
 const SLOT_CURRENT := 1
-const SLOT_NEXT := 2
 const SLOT_COUNT := 3
 
 var _current_index: int = 0

@@ -15,10 +15,9 @@ class_name HudSlotDefinition
 ## 容器只负责组织层级，**坐标仍是设计空间 1920×1080 的绝对值**。
 @export var group: String = "HUDTopRight"
 
-@export_group("贴图（三态）")
+@export_group("贴图")
+## 元素普通态贴图；悬停 / 按下由 `SmartButton` 程序化表态。
 @export var texture_normal: Texture2D
-@export var texture_hover: Texture2D
-@export var texture_pressed: Texture2D
 
 @export_group("位置与尺寸")
 @export var position: Vector2 = Vector2.ZERO

@@ -35,8 +35,6 @@ const BUS_BY_KEY := {"master": "Master", "music": "Music", "sfx": "SFX"}
 
 ## 画面设置（决策 #228）
 const WINDOW_MODE_LABELS := ["窗口", "无边框窗口", "全屏"]
-## 0=窗口 1=无边框窗口 2=全屏（用自定义编号，避免引用 DisplayServer 常量生成运行期值）。
-const WINDOW_MODE_KINDS := [0, 1, 2]
 const RESOLUTION_PRESETS := [Vector2i(1280, 720), Vector2i(1600, 900),
 	Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160)]
 const FPS_CAP_OPTIONS := [30, 60, 120, 500, 0]

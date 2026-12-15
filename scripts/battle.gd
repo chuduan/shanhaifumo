@@ -350,6 +350,10 @@ var progress: int:
 
 ## 本场战斗装配的**被动卡**（来自卡组的 `passive_card`，不进入牌堆）。
 var passive_card: CardDefinition
+## **开局卡组快照**（决策 #265）：开战时带入的整套牌——被动卡（若有）置首，
+## 随后是 `DeckDefinition.expand()` 展开后的全部主动卡（同卡按张数重复，保持卡组条目顺序）。
+## 战斗中抽牌 / 弃牌 / 进化 / 神魔替换都不会改写它；供局内「卡组」查看弹层只读展示。
+var opening_deck_cards: Array[CardDefinition] = []
 ## 「煞炁五劫」的进度：已使用炁对 `calamities_qi_per_strike` 的余数（0 到 阈值-1）。
 var passive_qi_progress: int = 0
 ## 「炁体源流」本回合锁定的增伤 / 减伤值：**玩家回合开始、拿到本回合的炁之后计算一次**，
@@ -500,6 +504,11 @@ func start(new_role: RoleDefinition,
 	var deck: Array[CardDefinition] = []
 	if starting_deck != null:
 		deck = starting_deck.expand()
+	# 开局卡组快照（决策 #265）：被动卡置首，其余按张数展开；之后牌堆怎么流转都不改它。
+	opening_deck_cards.clear()
+	if passive_card != null:
+		opening_deck_cards.append(passive_card)
+	opening_deck_cards.append_array(deck)
 	piles.start_battle(deck, force_ordered_draw)
 	energy = role.starting_energy if role != null else 0
 	if starting_energy_override >= 0:

@@ -16,10 +16,16 @@ const SECTION_VIDEO := "video"
 const SECTION_PROGRESS := "progress"
 ## 新手教程是否已经看过：看过之后第 0 关不再播教程（决策见 99_decisions）。
 const KEY_TUTORIAL_SEEN := "tutorial_seen"
+## 山海录当前页码（左页的 0 基偶数索引，决策 #269）。
+const SECTION_SANHAI_LU := "shanhai_lu"
+const KEY_SANHAI_LU_PAGE := "current_page"
 
 ## 「教程已看过」的**内存覆盖**：`null` = 读存档；`true`/`false` = 只认这个值且不落盘。
 ## 仅供测试与调试使用，玩家侧的重置入口是 `reset_tutorial_seen()`。
 var _tutorial_seen_override: Variant = null
+
+## 山海录页码的**内存覆盖**：`null` = 读存档；其它值 = 只认这个值且不落盘（测试/调试用）。
+var _shanhai_lu_page_override: Variant = null
 
 
 func _ready() -> void:
@@ -98,6 +104,26 @@ func set_tutorial_seen(value: Variant) -> void:
 func reset_tutorial_seen() -> void:
 	_tutorial_seen_override = null
 	set_setting(SECTION_PROGRESS, KEY_TUTORIAL_SEEN, false)
+
+
+## 读取山海录上次停留的页码（左页 0 基索引）；没有记录时返回 default_value。
+func get_shanhai_lu_page(default_value: int = 0) -> int:
+	if _shanhai_lu_page_override != null:
+		return int(_shanhai_lu_page_override)
+	return int(get_setting(SECTION_SANHAI_LU, KEY_SANHAI_LU_PAGE, default_value))
+
+
+## 记录山海录当前页码；有内存覆盖时只改内存，不写真实 settings.cfg。
+func set_shanhai_lu_page(page: int) -> void:
+	if _shanhai_lu_page_override != null:
+		_shanhai_lu_page_override = page
+		return
+	set_setting(SECTION_SANHAI_LU, KEY_SANHAI_LU_PAGE, page)
+
+
+## 只在内存里改山海录页码覆盖（测试/调试用）；传 null 清除覆盖、回到读存档。
+func set_shanhai_lu_page_override(value: Variant) -> void:
+	_shanhai_lu_page_override = value
 
 
 ## 把旧的分散配置文件合并进 save/settings.cfg，然后删除旧文件。

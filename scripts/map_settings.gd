@@ -44,12 +44,8 @@ class_name MapSettings
 @export var fish_rotation_duration: float = 0.5
 
 @export_group("按钮外观")
-## 关卡按钮普通态贴图（正方形画布、圆形图形）。
+## 关卡按钮普通态贴图（正方形画布、圆形图形；单贴图 SmartButton）。
 @export var button_texture_normal: Texture2D
-## 关卡按钮悬停态贴图。
-@export var button_texture_hover: Texture2D
-## 关卡按钮按下态贴图。
-@export var button_texture_pressed: Texture2D
 ## 关卡按钮尺寸，单位：像素。画布是正方形，宽高必须相等，否则圆形会被拉成椭圆。
 @export var button_size: Vector2 = Vector2(128, 128)
 ## 关卡按钮上数字的字号。
