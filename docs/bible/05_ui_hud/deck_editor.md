@@ -26,6 +26,8 @@
 
 卡牌展示复用 [`card.md`](card.md) 的 `CardView`；每张卡的名称与描述取自其 `CardDefinition`，外框取当前角色配置。编辑页面只负责选择、滚动与保存，不在 `CardView` 中实现卡组状态。
 
+局内只读的卡牌查看弹层 `CardCollectionViewer`（决策 #265，见 [`battle.md`](battle.md)）复用本页的 `DeckEditorSettings`（面板、网格、滚动条、卡面与按钮样式），但不参与选择、计数与保存，只展示传入的卡牌列表并提供一个「关闭」按钮。
+
 **建卡顺序有个坑**（BUG-18）：`_create_card_button()` 是先把 `CardView` 挂到按钮上并调 `show_card()`，**最后**才把按钮挂进 `CardContent`——所以卡面的 `_ready()` 发生在 `show_card()` **之后**。`CardView` 现在会自己重放已画过的卡（见 [`card.md`](card.md) 的「卡面内容初始化」），因此这里不用改调用顺序；但以后给卡面加新的按角色字段时，必须同时写进 `_apply_card_state()` 的重放状态，否则只会在卡组编辑里失效、战斗里看不出来。
 
 ## 简化描述与「特殊名词」介绍（决策 #138 / #139）

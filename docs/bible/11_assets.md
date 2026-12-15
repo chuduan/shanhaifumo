@@ -12,39 +12,38 @@
 
 | 子目录 | 放什么 | 当前内容 |
 |---|---|---|
-| `mainmenu/` | 主界面贴图，以及**与 ESC 菜单共用**的按钮贴图 | `menu_background.png`、`menu_button_normal.png`、`menu_button_hover.png`、`menu_button_pressed.png`、`esc_menu_panel.png`（ESC 菜单面板） |
-| `map/` | 地图界面贴图（各张地图的背景、卷轴的**轴体与桌面**、阴阳鱼） | `mountain_map_background.png`、`sea_map_background.png`、`scroll_axle.png`、`scroll_desk.png`、`level_button_normal.png`、`level_button_hover.png`、`level_button_pressed.png`、`dark_fish_normal.png`、`dark_fish_hover.png`、`dark_fish_pressed.png`、`light_fish_normal.png`、`light_fish_hover.png`、`light_fish_pressed.png` |
-| `ui_hud/` | **通用 UI 贴图**：按钮、面板底、方框外框，以及**战斗场景 HUD** 的占位按钮 / 圆圈 / 牌堆图标 / **准星** | `back_button_normal/hover/pressed.png`、`prev_button_normal/hover/pressed.png`、`next_button_normal/hover/pressed.png`、`deck_edit_button_normal/hover/pressed.png`、`start_battle_button_normal/hover/pressed.png`、`description_panel.png`、`role_slot_frame.png`、`pollution_icon.png`；战斗 HUD：`hud_square_button_normal/hover/pressed.png`、`hud_circle_normal/hover/pressed.png`、`hud_pile_normal/hover/pressed.png`、`hud_end_turn_normal/hover/pressed.png`、`hand_slot_placeholder.png`、`crosshair_placeholder.png`、`crosshair_snap_placeholder.png`；卡组编辑：`deck_editor_panel.svg`、`deck_editor_selected.svg`、`deck_editor_scroll_track.svg`、`deck_editor_scroll_thumb_normal/hover/pressed.svg` |
+| `mainmenu/` | 主界面贴图、主界面按钮贴图，以及 ESC 菜单专用面板与按钮 | `menu_background.png`、`menu_button_normal.png`、`esc_menu_panel.png`（ESC 菜单面板）、`esc_menu_button.png`（ESC 菜单按钮，羊皮纸匾额，**主界面不共用**） |
+| `map/` | 地图界面贴图（各张地图的背景、卷轴的**轴体与桌面**、阴阳鱼） | `mountain_map_background.png`、`sea_map_background.png`、`scroll_axle.png`、`scroll_desk.png`、`level_button_normal.png`、`dark_fish_normal.png`、`dark_fish_hover.png`、`dark_fish_pressed.png`、`light_fish_normal.png`、`light_fish_hover.png`、`light_fish_pressed.png` |
+| `ui_hud/` | **通用 UI 贴图**：按钮、面板底、方框外框，以及**战斗场景 HUD** 的按钮 / 圆圈 / 牌堆图标 / **准星** | `back_button_normal.png`、`prev_button_normal.png`、`next_button_normal.png`、`deck_edit_button_normal.png`、`start_battle_button_normal.png`、`description_panel.png`、`role_slot_frame.png`、`pollution_icon.png`；战斗 HUD：`hud_square_button_normal.png`、`hud_settings_button.png`、`hud_circle_normal.png`、`hud_pile_normal.png`、`hud_end_turn_normal.png`、`hand_slot_placeholder.png`、`crosshair_placeholder.png`、`crosshair_snap_placeholder.png`；卡组编辑：`deck_editor_panel.svg`、`deck_editor_selected.svg`、`deck_editor_scroll_track.svg`、`deck_editor_scroll_thumb_normal/hover/pressed.svg` |
 | `battle/` | **战斗场景专用贴图**（不含 HUD，HUD 在 `ui_hud/`）：**每关一张地面带，领主可再放阶段 / 形态 / 场地变体**，编号与 `levels/` 的背景一致 | `battle_ground_0…battle_ground_6.png`（每关一张，含站立线）；领主变体：`battle_ground_0_5_three_tail/six_tail/nine_tail.png`（九尾狐三阶段）、`battle_ground_1_5_field1/2/3.png`（蜚三个绝境场地）、`battle_ground_2_5_human/tiger.png`（马腹两形态）、`battle_ground_4_5.png`（诸怀）；关卡 6 仍是占位 |
 | `cards/` | **卡牌贴图**，**平铺、按角色命名**：`<role_id>_cardframe_<状态>.png` 是该角色的卡面（云岚 `default`；无极 `yin` / `yang` / `neutral`），`default_cardframe_default.png` 是不属于任何角色的兜底卡面；**没有角色子目录、也没有卡插画**（决策 #111 / #112）。网瘾少年沿用早期短前缀 `wangyin_cardframe_default.png`（决策 #256） | `default_cardframe_default.png`、`yunlan_cardframe_default.png`、`wuji_cardframe_yin.png`、`wuji_cardframe_yang.png`、`wuji_cardframe_neutral.png`、`yinian_cardframe_default.png`、`wangyin_cardframe_default.png` |
 | `enemies/` | 敌人贴图，**一个敌人一个目录**：`<敌人名>/texture.png`；多形态 / 多阶段的敌人再放 `<敌人名>/<变体键>.png` | `enemy_placeholder.png`（**通用占位剪影**，不放进任何敌人目录，缺图时局内自动用它）。七位领主已接入 P0 静态立绘（见 [`17_enemy_art_progress.md`](17_enemy_art_progress.md)）；取图按「显式 `texture_path` → `<变体键>.png` → `texture.png`」解析，变体键由 `EnemyBehavior.art_variant_key()` 给出，所以接新美术**不用改 `data/enemies/*.tres`** |
 | `levels/` | 关卡内场景贴图：**每关一张通用背景，领主的阶段 / 形态 / 场地可再加变体** | `level0_background…level5_background.png`（六关正式美术）、`level6_background.png`（占位）；领主变体 `level0_5_three_tail_background.png`（九尾狐三阶段）、`level1_5_field1/2/3_background.png`（蜚）、`level2_5_human/tiger_background.png`（马腹）、`level4_5_background.png`（诸怀）；取图顺序为「关_阶段_变体 → 关_变体 → 关_阶段 → 关」 |
 | `roles/` | **角色贴图**：剪影、海报、秘技图案、**能量图标**、局内形象，以及角色还没有美术时的占位；命名以 `role_id` 为前缀 | 云岚：`yunlan_poster.png`（海报）、`yunlan_cut.png`（剪影）、`yunlan_ultimate.png`（秘技图案，角色选择界面 + 战斗场景秘技圆圈）、`yunlan_energy.png`（**能量图标**，战斗场景能量圆圈）、`yunlan_ingame.png`（局内形象）；无极：`wuji_cut.png`（剪影）、`wuji_ingame.png`（局内形象）、`wuji_energy.png`（整条阴阳鱼，保留作回退）、`wuji_energy_yang_half.png` / `wuji_energy_yin_half.png`（整鱼左半 / 右半，两个半鱼按钮拼图）、`wuji_energy_yin.png` / `wuji_energy_yang.png`（全画布分色图，已提取图标），秘技 / 海报待补；网瘾少年：`wangyin_cut.png`（剪影 1024²）、`wangyin_ingame.png`（局内形象 480×640）、`wangyin_energy.png`（**电量图标** 512²，挂在 `energy_texture`），海报仍用占位；占位：`ultimate_button.png`（秘技按钮圆形底衬）、`role_poster_placeholder.png`（海报兜底） |
-| `state/` | 战斗状态与敌人意图图标，**全部是 64×64 的 SVG「圆底 + 浅色图形」**（决策 #108 把最后的纯色占位也换掉了；决策 #118 补齐了无极相关状态）；换图只需改 `in_game_settings.tres` 里对应的 `Texture2D` | 状态：`labor.svg`、`weak.svg`、`shield.svg`、`stun.svg`、`bleed.svg`、`dantian.svg`、`damage_reduction.svg`、`myriad_qi_return_to_origin.svg`、`origin_flow_attack.svg`、`origin_flow_defense.svg`、`five_calamities.svg`、`energy_depletion.svg`、`strength.svg`、`agility.svg`、`temporary_strength.svg`、`temporary_agility.svg`、`powerless.svg`、`fragile.svg`、`shield_break.svg`、`stat_reduction.svg`、`thorns.svg`、`burn.svg`、`yin_yang_yang.svg`、`yin_yang_yin.svg`、`five_elements_metal.svg`、`five_elements_wood.svg`、`five_elements_water.svg`、`five_elements_fire.svg`、`five_elements_earth.svg`；意图：`intent_attack.svg`、`intent_defense.svg`、`intent_buff.svg`、`intent_debuff.svg`；眩晕意图复用 `stun.svg` |
+| `shanhai_lu/` | **山海录书本底图**（用户 2026-12-15 提供，原文件 `待加入\山海录.png`）：书桌 + 摊开书本 | `book_background.png`（1672×941，16:9；`STRETCH_SCALE` 铺满 1920×1080，左右书页内容矩形与按钮区域在 `data/shanhai_lu_settings.tres`；决策 #269） |
+| `state/` | 战斗状态与敌人意图图标。**状态图标现为 64×64 PNG（决策 #266）**：99 条状态目录图标为 PNG，另 7 张为无极的阴阳/五行分支；仍使用 SVG 的是 7 个意图图标与 `stun.svg`（2026-12-15 之前整组均为 SVG 圆底占位，见决策 #108 / #118 / #183）；换图只需改 `in_game_settings.tres` 里对应的 `Texture2D` | 状态 PNG：99 个目录图标 + 7 张分支图标（见「状态图标」一节）；意图：`intent_attack.svg`、`intent_defense.svg`、`intent_buff.svg`、`intent_debuff.svg`；眩晕意图复用 `stun.svg` |
 | `events/common/` | 奇遇弹窗通用素材 | 目录已预留，当前全部用代码样式框绘制 |
 | `events/<event_id>/` | 各奇遇的**整场共用全屏底图** `background.png`（一张，三个步骤共用） | 已接入 4 个：`lushu`（1920×1080）、`dangkang`、`xixiyu`、`chenghuang`。**仍缺 `longchi`（第 2 关）与 `qitu`（第 3 关）**——这两关走「宣纸兜底」渲染（决策 #254），不会再出现黑屏；把图放进同名目录即可自动生效，不用改配置。旧的步骤 / 结果插画位保留为回退，不再要求配齐 |
 | `effects/hit/` | 小怪受击**灵炁特效**素材（正式素材，用户 2026-12-13 提供）：流带、光丝、光尘、光珠、冲击波；统一压到最长边 512 后入库，运行时再按档缩放 | `ribbon_01/02/03.png`（流带）、`filament_gold_01.png` / `filament_blue_02.png`（光丝）、`dust_01/02.png`（光尘）、`orb_gold.png` / `orb_jade.png`（光珠）、`shockwave_blue.png`（冲击波）；引用在 `data/enemy_hit_fx_settings.tres`，全部 `Sprite2D` / `CPUParticles2D` + `BLEND_MODE_ADD`，**不做 2D HDR 辉光** |
+| `effects/status/` | **状态特效粒子贴图**（用户 2026-12-15 提供）：燃烧火星与柔光、感电火花（感电暂未接入，备用） | `ember.png`（细火星）、`glow_warm.png`（柔光火点）、`spark_electric.png`（感电备用）；由 `scripts/status_burn_fx.gd` / `status_shock_fx.gd` 的回退路径加载，绑定的状态脚本见 `data/status_fx_settings.tres`（决策 #267） |
 
 | 文件 | 用途 | 画布 | 颜色来源 | 引用者 / 节点 |
 |---|---|---|---|---|
 | `mainmenu/menu_background.png` | 主界面背景（**正式美术**，标题「山海伏魔录」与山水/龙都画在图里） | 1672×941（用户提供的成品，**不做修改**；宽高比 1.7768 ≈ 16:9，按 `STRETCH_SCALE` 铺满 1920×1080） | 用户提供的美术成品 | `MenuSettings.background_texture` → `MainMenu/Background` |
-| `mainmenu/menu_button_normal.png` | 按钮普通态 | 400×110 | 纯色 `#2F2B26`（画在图片内） | `MenuSettings.button_texture_normal` → 主界面每个按钮的 `texture_normal`；**ESC 菜单沿用同一张**（`EscMenuSettings.button_texture_normal`） |
-| `mainmenu/menu_button_hover.png` | 按钮悬停态 | 400×110 | 纯色 `#423C34`（画在图片内） | `MenuSettings.button_texture_hover` → 同上 |
-| `mainmenu/menu_button_pressed.png` | 按钮按下态 | 400×110 | 纯色 `#1C1916`（画在图片内） | `MenuSettings.button_texture_pressed` → 同上 |
+| `mainmenu/menu_button_normal.png` | 主界面按钮普通态 | 400×110 | 纯色 `#2F2B26`（画在图片内） | `MenuSettings.button_texture_normal` → 主界面每个按钮的 `texture_normal`；**ESC 菜单已改用 `esc_menu_button.png`，不再共用** |
 | `mainmenu/esc_menu_panel.png` | **ESC 菜单的面板底**（一张贴图，不占满屏幕） | 720×560 | 纯色 `#E9E1D2`（宣纸米白，画在图片内） | `EscMenuSettings.panel_texture` → `EscMenu/Panel` |
+| `mainmenu/esc_menu_button.png` | **ESC 菜单按钮**（羊皮纸 + 金/青装饰匾额；图上不带字，文字仍由 `ButtonLabel` 叠加并改用深墨 `#2F2B26`）；单贴图 SmartButton | 400×124 | 原图来自 `素材原件\待加入\01_esc菜单按钮.png`（887×276 透明底），等比缩放 | `EscMenuSettings.button_texture_normal` → `EscMenu` 全部按钮（返回游戏 / 山海录 / 设置 / 返回主菜单 / 退出游戏） |
 | `map/mountain_map_background.png` | 「山经」地图背景：一张长卷式山海全景（上为泑泽水渊、右为龙隐竹林、中为枯山荒谷、左为风岩石林、左下为青丘密林） | **1520×1080**（用户后来换的版本；原为 1920×1080） | 用户提供的美术成品，**不做任何修改**；按原始像素**居中**摆放（不缩放、不裁剪，两侧各留 200px 空白） | `MapDefinition.background_texture`（`map_id = "mountain"`）→ `MapScreen/Background` |
 | `map/sea_map_background.png` | 「海经」地图背景 | 1920×1080 | 纯色 `#E9E1D2`（**仍是占位**，等海经美术） | `MapDefinition.background_texture`（`map_id = "sea"`）→ `MapScreen/Background` |
 | `map/qingqiu_button.png` | **青丘密林的关卡按钮**（画卷式：左侧水墨山景 + 右侧「青丘密林 / 【南山经】」字样 + 金色箭头） | 1282×507 | 用户提供的美术成品，**背景是纸面（不是透明）**；显示时等比缩到 `448×177` | `LevelButtonDefinition.texture_normal`（`level_number = 0`）→ 山经地图的 `LevelButtons/Level1Button`（`hide_number = true`） |
 | `map/level_button_normal.png` | 关卡按钮普通态 | 160×160 | 纯色 `#2F2B26`（圆形，画在图片内） | `MapSettings.button_texture_normal` → 每个关卡按钮的 `texture_normal` |
-| `map/level_button_hover.png` | 关卡按钮悬停态 | 160×160 | 纯色 `#423C34`（圆形，画在图片内） | `MapSettings.button_texture_hover` → 每个关卡按钮的 `texture_hover` |
-| `map/level_button_pressed.png` | 关卡按钮按下态 | 160×160 | 纯色 `#1C1916`（圆形，画在图片内） | `MapSettings.button_texture_pressed` → 每个关卡按钮的 `texture_pressed` |
 | `map/scroll_axle.png` | 卷轴的**轴体**（亮色轴杆，含内侧 4px 描边）；左右两条卷轴共用，左侧水平镜像 | 200×1080 | 轴体 `#EFE4B0`、内侧描边 `#000000`（画在图片内） | `MapSettings.scroll_axle_texture` → `MapScreen/RightScroll/Axle`（左为 `LeftScroll/Axle`，`flip_h`） |
 | `map/scroll_desk.png` | 卷轴的**桌面**（深色纸面）；左右两条卷轴共用，左侧水平镜像 | 760×1080 | 桌面 `#6E6851`（画在图片内） | `MapSettings.scroll_desk_texture` → `MapScreen/RightScroll/Desk`（左为 `LeftScroll/Desk`，`flip_h`） |
 | `ui_hud/back_button_normal/hover/pressed.png` | 角色选择界面：返回按钮三态（左箭头） | 120×80 | 纯色 `#2F2B26` / `#423C34` / `#1C1916`（画在图片内） | `RoleSelectSettings.back_texture_*` → `RoleSelect/BackButton` |
 | `ui_hud/prev_button_normal/hover/pressed.png` | 角色选择界面：上一个角色三态（左箭头） | 180×170 | 同上 | `RoleSelectSettings.prev_texture_*` → `RoleSelect/PrevButton` |
 | `ui_hud/next_button_normal/hover/pressed.png` | 角色选择界面：下一个角色三态（右箭头） | 180×170 | 同上 | `RoleSelectSettings.next_texture_*` → `RoleSelect/NextButton` |
-| `ui_hud/deck_edit_button_normal/hover/pressed.png` | 角色选择界面：卡组编辑三态（圆角矩形） | 180×250 | 同上 | `RoleSelectSettings.deck_edit_texture_*` → `RoleSelect/DeckEditButton` |
-| `ui_hud/start_battle_button_normal/hover/pressed.png` | 角色选择界面：开始战斗三态（圆角矩形，与卡组编辑同形同尺寸） | 180×250 | 同上 | `RoleSelectSettings.start_battle_texture_*` → `RoleSelect/StartBattleButton` |
+| `ui_hud/deck_edit_button_normal.png` | 角色选择界面：卡组编辑按钮（新美术，**「卡组编辑」四字已烘焙在图内**；单贴图 SmartButton） | 180×269 | 原图来自 `素材原件\待加入\05_卡组编辑.png`（440×657），等比缩放 | `RoleSelectSettings.deck_edit_texture_normal` → `RoleSelect/DeckEditButton` |
+| `ui_hud/start_battle_button_normal.png` | 角色选择界面：开始战斗按钮（新美术，**「开始战斗」四字已烘焙在图内**；单贴图 SmartButton） | 240×107 | 原图来自 `素材原件\待加入\03_开始战斗按钮.png`（679×303），等比缩放 | `RoleSelectSettings.start_battle_texture_normal` → `RoleSelect/StartBattleButton` |
 | `ui_hud/description_panel.png` | 角色选择界面：角色描述面板底 | 611×484 | 宣纸 `#E9E1D2` 填充 + 墨色描边，单态 | `RoleSelectSettings.description_panel_texture` → `RoleSelect/DescriptionPanel` |
 | `ui_hud/role_slot_frame.png` | 角色选择界面：下方方框外框（**正方形**，与 `slot_size` 一致） | 300×300 | 仅墨色描边、内部透明，单态 | `RoleSelectSettings.role_slot_frame_texture` → `RoleSlots/Slot*/Frame` |
 | `ui_hud/pollution_icon.png` | 角色选择界面：**污染值图标**（模板上的小圆） | 76×76 | 仅墨色描边的**圆环**（外径 = 画布边长），单态 | `RoleSelectSettings.pollution_icon_texture` → `DescriptionPanel/PollutionIcon` |
@@ -80,19 +79,20 @@
 | `roles/yunlan_energy.png` | **云岚的能量图标**（螺旋）：战斗场景手牌区左下角的圆圈里显示它 | 100×100 | 白底 + 黑螺旋，**完全不透明**（显示时由 `assets/shaders/circular_mask.gdshader` 裁成圆） | `RoleDefinition.energy_texture` → `InGame/HUD/HandArea/EnergyButton` |
 | `battle/battle_ground{关卡号}_{阶段号}.png` | **战斗地面带**：远端边界线 + **站立线**（世界坐标 y=770，人物脚底就压在这条线上），一直铺到屏幕底部。**每个关卡阶段一张**，与阶段背景一一对应 | 1920×520 | 淡墨 `#C8BFB0`；站立线以下压深为 `#B3AA9B`（近处地面）；两条线为墨 `#2F2B26`（3px） | `InGameSettings.ground_texture` 是**缺图回退**；`InGame._stage_ground_texture()` 按当前关卡号 / 阶段号取 `battle_ground{关卡号}_{阶段号}.png` |
 | `enemies/enemy_placeholder.png` | **敌人占位剪影**（头 + 身，半透明墨色）。敌人美术尚未制作 | 240×360 | 墨 `#2F2B26`、alpha 210（画在图片内） | `InGameSettings.enemy_texture` → `Battlefield/Enemies/Enemy*`；按比例缩进落位框（**立绘类贴图，画布 ≠ 显示尺寸**，与下方「画布尺寸」约定里的例外一致） |
-| `ui_hud/hud_square_button_normal/hover/pressed.png` | 战斗 HUD 右上角方形按钮三态（卡组 / 设置共用） | 64×64 | 墨色圆角矩形：`#2F2B26` / `#423C34` / `#1C1916` | `hud_slots` 的 `DeckButton`、`SettingsButton` |
+| `ui_hud/hud_square_button_normal/hover/pressed.png` | 战斗 HUD 右上角方形按钮三态（卡组 / 敌人血条共用） | 64×64 | 墨色圆角矩形：`#2F2B26` / `#423C34` / `#1C1916` | `hud_slots` 的 `DeckButton`、`EnemyHealthBarButton` |
+| `ui_hud/hud_settings_button.png` | 战斗 HUD 右上角**设置按钮**（金色齿轮新美术；单贴图 SmartButton） | 64×64（原图 227×254 等比适配后左右透明留白） | 原图来自 `素材原件\待加入\04_设置按钮.png`，透明底 | `hud_slots` 的 `SettingsButton`（`texture_normal`，以及同指向的 hover/pressed 字段） |
 | `ui_hud/hud_circle_normal/hover/pressed.png` | 战斗 HUD 小圆圈**占位**三态（圆环，内部透明）。**只在角色没有图案时回落到它**——正常显示的是角色图案 | 84×84 | 墨色圆环、线宽 6，三态同上 | `hud_slots` 的 `EnergyButton`、`UltimateButton`（回落用） |
 | `ui_hud/hud_pile_normal/hover/pressed.png` | 牌堆小图标三态（抽牌 / 弃牌 / 消耗共用），卡背样式 | 72×100 | 墨色圆角矩形 + 宣纸色内框，三态同上 | `hud_slots` 的 `DrawPile`、`DiscardPile`、`ExhaustPile` |
-| `ui_hud/hud_end_turn_normal/hover/pressed.png` | 回合结束按钮三态 | 200×72 | 墨色圆角矩形三态 | `hud_slots` 的 `EndTurnButton` |
+| `ui_hud/hud_end_turn_normal.png` | 战斗 HUD 回合结束按钮（木板 + 金/青装饰匾额与流苏新美术，图上不带字，回合文字仍由 `Label` 叠加） | 288×112 | 原图来自 `素材原件\待加入\06_回合结束按钮.png`（507×198 透明底），等比缩放 | `hud_slots` 的 `EndTurnButton`（`texture_normal`，以及同指向的 hover/pressed 字段） |
 | `ui_hud/hand_slot_placeholder.png` | **手牌占位卡槽**（只在战斗未启动时出现；战斗中的手牌是真实卡面 `Card.tscn`） | 176×256 | 宣纸 `#E9E1D2` 底 + 墨 `#2F2B26` 描边 3px | `InGameSettings.hand_slot_texture` → `HUD/HandArea/Slot*` |
 | `ui_hud/crosshair_placeholder.png` | **准星占位图**（瞄准时**没吸到目标**，跟随鼠标） | 64×64 | 墨 `#2F2B26` 圆环 + 十字，中心留空 | `InGameSettings.crosshair_texture` → `AimLayer/Crosshair` |
 | `ui_hud/crosshair_snap_placeholder.png` | **准星占位图**（瞄准时**已吸附到目标**） | 64×64 | 宣纸色 `#E9E1D2` 圆环 + 墨色十字（与上一张刻意可区分） | `InGameSettings.crosshair_snap_texture` → `AimLayer/Crosshair` |
-| `ui_hud/deck_editor_panel.svg` | 卡组编辑界面的圆角面板底，不覆盖整个屏幕 | 1460×900 | 淡褐色填充 `#D8CBB0`、描边 `#88755C` | `DeckEditorSettings.panel_texture` → `DeckEditor/Panel` |
+| `ui_hud/deck_editor_panel.svg` | 卡组编辑界面的圆角面板底，不覆盖整个屏幕；局内只看不改的卡牌查看弹层 `CardCollectionViewer`（决策 #265）复用同一张贴图 | 1460×900 | 淡褐色填充 `#D8CBB0`、描边 `#88755C` | `DeckEditorSettings.panel_texture` → `DeckEditor/Panel`、`CardCollectionViewer/Panel` |
 | `ui_hud/deck_editor_selected.svg` | 勾选图标：卡组编辑里显示在已选卡牌右上角；战斗的弃牌阶段复用为手牌选中标记与右侧「√」确认按钮 | 48×48 | 深绿圆底、浅色勾线 | `DeckEditorSettings.selection_mark_texture` → `DeckEditor/Card*/SelectionMark`；`InGameSettings.discard_selected_mark_texture` → `HandCardN/DiscardMark`、`InGameSettings.discard_confirm_texture` → `DiscardLayer/ConfirmButton` |
-| `ui_hud/deck_editor_scroll_track.svg` | 卡组编辑界面的滚动条轨道 | 22×64 | 墨褐色圆角条 `#574B3F` | `DeckEditorSettings.scroll_track_texture` → `DeckEditor/ScrollTrack/TrackTexture` |
-| `ui_hud/deck_editor_scroll_thumb_normal.svg` | 卡组编辑滚动滑块普通态 | 22×64 | 宣纸褐色 `#E4D6BA`，褐色描边 | `DeckEditorSettings.scroll_thumb_normal_texture` → `DeckEditor/ScrollTrack/ScrollThumb` |
-| `ui_hud/deck_editor_scroll_thumb_hover.svg` | 卡组编辑滚动滑块悬停态 | 22×64 | 暖金色 `#F0CC7A`，褐色描边 | `DeckEditorSettings.scroll_thumb_hover_texture` → 同上 |
-| `ui_hud/deck_editor_scroll_thumb_pressed.svg` | 卡组编辑滚动滑块按下态 | 22×64 | 深褐色 `#BD8750`，深色描边 | `DeckEditorSettings.scroll_thumb_pressed_texture` → 同上 |
+| `ui_hud/deck_editor_scroll_track.svg` | 卡组编辑界面的滚动条轨道（局内卡牌查看弹层复用） | 22×64 | 墨褐色圆角条 `#574B3F` | `DeckEditorSettings.scroll_track_texture` → `DeckEditor/ScrollTrack/TrackTexture`、`CardCollectionViewer/ScrollTrack/TrackTexture` |
+| `ui_hud/deck_editor_scroll_thumb_normal.svg` | 卡组编辑滚动滑块普通态（局内卡牌查看弹层复用） | 22×64 | 宣纸褐色 `#E4D6BA`，褐色描边 | `DeckEditorSettings.scroll_thumb_normal_texture` → `DeckEditor/ScrollTrack/ScrollThumb`、`CardCollectionViewer/ScrollTrack/ScrollThumb` |
+| `ui_hud/deck_editor_scroll_thumb_hover.svg` | 卡组编辑滚动滑块悬停态（局内卡牌查看弹层复用） | 22×64 | 暖金色 `#F0CC7A`，褐色描边 | `DeckEditorSettings.scroll_thumb_hover_texture` → 同上 |
+| `ui_hud/deck_editor_scroll_thumb_pressed.svg` | 卡组编辑滚动滑块按下态（局内卡牌查看弹层复用） | 22×64 | 深褐色 `#BD8750`，深色描边 | `DeckEditorSettings.scroll_thumb_pressed_texture` → 同上 |
 | `state/labor.svg` | 劳役状态图标 | 64×64 | 暗红圆底 + 米色双环锁链 | `InGameSettings.status_icon_definitions` → `labor` |
 | `state/weak.svg` | 虚弱状态图标 | 64×64 | 暗紫圆底 + 浅色下箭头 | `InGameSettings.status_icon_definitions` → `weak` |
 | `state/shield.svg` | 护盾状态图标（玩家与敌人共用） | 64×64 | 青灰圆底 + 浅色盾牌与横条 | `InGameSettings.status_icon_definitions` → `shield` |
@@ -172,10 +172,14 @@
 | `menu_settings.tres` | `MenuSettings` | 主界面背景贴图、按钮三态贴图、按钮尺寸/字号/文字色/间距，以及按钮列表（`MenuButtonDefinition` 的 `button_id`、`text`、`action`、`target_scene_path`） | [`05_ui_hud.md`](05_ui_hud.md) |
 | `map_settings.tres` | `MapSettings` | 卷轴的**轴体 / 桌面两张贴图**与开合时长（尺寸由贴图推得）、阴阳鱼**三态贴图（6 张）**与拼合布局/开卷间距/旋转时长、关卡按钮三态贴图与尺寸/字号/颜色，以及**地图列表**（`MapDefinition`：`map_id`、`background_texture`、`entry_fish`、关卡按钮列表；每个 `LevelButtonDefinition.encounters` 配置阶段号与敌人 ID） | [`05_ui_hud.md`](05_ui_hud.md)、[`12_levels.md`](12_levels.md) |
 | `role_select_settings.tres` | `RoleSelectSettings` | 角色选择界面的全部贴图（四类三态按钮、描述面板底、方框外框、数字小圆、秘技底衬与海报兜底）、**秘技按钮的明暗参数**、全部布局坐标与尺寸、描述面板文字的字号/颜色/偏移，以及**角色列表**（`RoleDefinition`：`role_id` 与四段文案、海报/剪影/秘技图案） | [`05_ui_hud.md`](05_ui_hud.md)、[`14_roles.md`](14_roles.md) |
-| `deck_editor_settings.tres` | `DeckEditorSettings` | 卡组编辑界面的卡牌资源池、面板 / 选中标记 / 滚动条贴图、布局 / 滚动 / 字体 / 按钮参数与文案、主动卡选择数量及填充卡 ID | [`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)、[`09_cards.md`](09_cards.md) |
+| `deck_editor_settings.tres` | `DeckEditorSettings` | 卡组编辑界面的卡牌资源池、面板 / 选中标记 / 滚动条贴图、布局 / 滚动 / 字体 / 按钮参数与文案、主动卡选择数量及填充卡 ID；局内只读卡牌查看弹层 `CardCollectionViewer` 也引用它做版式与外观（决策 #265，新贴图无） | [`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)、[`09_cards.md`](09_cards.md)、[`05_ui_hud/battle.md`](05_ui_hud/battle.md) |
+| `card_collection_viewer_settings.tres` | `CardCollectionViewerSettings` | 局内只读卡牌查看弹层：引用 `DeckEditorSettings` 复用版式与外观，配置全屏压暗遮罩色、标题模板、空牌堆提示与关闭按钮文字（决策 #265） | [`05_ui_hud/battle.md`](05_ui_hud/battle.md) |
 | `card_settings.tres` | `CardSettings` | **卡面**尺寸（220×320）、兜底卡面贴图、名称/描述两区的坐标与尺寸、名称与描述的字号与颜色、描述的**行距**与水平对齐 | [`05_ui_hud.md`](05_ui_hud.md)（「卡面约定」）、[`09_cards.md`](09_cards.md) |
 | `cards/*.tres` | `CardDefinition` | 云岚当前 12 张主动 / 被动卡牌的身份、描述与结构化效果；费用、类型与稀有度尚未定义 | [`09_cards.md`](09_cards.md) |
 | `in_game_settings.tres` | `InGameSettings` | **战斗场景**的全部布局：背景与地面贴图、玩家脚底中心与落位框、敌群区域 / 间距 / 纵深参数 / 默认数量、手牌区与占位卡槽、污染值面板、状态 / 意图图标定义与尺寸、**HUD 元素数组**（`HudSlotDefinition`：三态贴图、位置尺寸、文字、禁用观感），战斗结束文案与未配置阶段提示 | [`05_ui_hud.md`](05_ui_hud.md)（「战斗场景约定」） |
+| `shanhai_lu_settings.tres` | `ShanhaiLuSettings` | 山海录界面布局与样式：书桌底图、左右书页内容矩形、章节 / 翻页按钮区域与字号颜色、人物 / 妖兽 / 卡牌网格参数（含卡面场景引用；卡牌 2×2 大卡、妖兽 2×2 大剪影、按卡名去重开关，决策 #269 / #270） | [`05_ui_hud/shanhai_lu.md`](05_ui_hud/shanhai_lu.md) |
+| `shanhai_lu_content.tres` | `ShanhaiLuContent` | 山海录可编辑文字：四章节与翻页按钮文案、序章「序」/ 后记标题与正文、人物 / 妖兽标题、`character_intro_texts` 与 `beast_detail_texts` 字典（决策 #269） | [`05_ui_hud/shanhai_lu.md`](05_ui_hud/shanhai_lu.md) |
+| `status_fx_settings.tres` | `StatusFxSettings` | 状态特效总开关、基准身高、缩放上下限、持续状态绑定（`StatusFxBinding`：`status_id` / `effect_script` / `anchor_mode` / `scale_multiplier` / `parameter_overrides`）、回血一次性特效脚本与时长（决策 #267） | [`05_ui_hud/battle.md`](05_ui_hud/battle.md) |
 | `combat_rules.tres` | `CombatRules` | 玩家劳役触发虚弱的阈值与持续时间、虚弱期间的伤害倍率，以及鹿蜀力量 / 荆棘 / 灼烧效果的每层伤害参数 | [`03_rules.md`](03_rules.md) |
 | `events/lushu.tres` | `EventDefinition` 与分支 / 选项资源 | 鹿蜀叙事、分支与六项效果配置；运行时文案说明污染代价、力量持续至本关结束及其他下一战效果 | [`03_rules.md`](03_rules.md)、[`15_event_ui.md`](15_event_ui.md) |
 | `enemies/huaihuai.tres` | `EnemyCombatDefinition` | 猾褢生命值、开战施加的劳役，以及各意图对应的伤害 / 多段数 / 护盾 / 条件字段 | [`03_rules.md`](03_rules.md)、[`10_enemy.md`](10_enemy.md) |
@@ -201,11 +205,15 @@
 5. 运行工程确认主界面背景与按钮三态显示正常（悬停、按下各试一次）。
 
 
-## 状态图标（决策 #183）
+## 状态图标（决策 #108 / #118 / #183 / #266）
 
-- `assets/textures/state/`：所有状态图标 SVG，统一 64×64、圆底 + 浅色图形；按正面 / 负面 / 特殊分底色。
-- 注册在 `data/in_game_settings.tres` 的 `status_icon_definitions`（当前 72 条），词条通过 `icon_id` 引用。
-- 新增状态时必须：加 SVG → 注册图标（带 `display_name` / `description`）→ 词条 `icon_id` 指向它 → 更新 `combat_indicators_smoke` 的数量断言。
+- **现状（2026-12-15 起，决策 #266；旧 SVG 清理见决策 #272）**：状态图标改为 **64×64 PNG**（透明底），注册在 `data/in_game_settings.tres` 的 `status_icon_definitions`（当前 108 条），词条通过 `icon_id` 引用。
+  - **99 张**对应 `data/status_catalog.tres` 的 99 条状态，文件名 `<icon_id>.png`；
+  - **7 张**为无极的阴阳/五行分支图标：`yin_yang_yin.png`、`yin_yang_yang.png`、`five_elements_metal/wood/water/fire/earth.png`；
+  - 仍保留旧 SVG 的只有 7 个敌人意图图标（`intent_attack` / `defense` / `buff` / `debuff` / `field` / `idle` / `summon`）与 `stun.svg`；其余 95 张旧状态 SVG 已在 2026-12-15 清理时删除（决策 #272）。
+- **画风**：大多数状态为自由构图的水墨徽记（枯笔、墨点、单一强调色）；**网瘾少年相关的 22 条状态**用现代二次元画风重做（`baojang`、`electronic_baojang`、`red_heat`、`banwei`、`break_defense`、`paralysis`、`confusion`、`taunt`、`silence`、`dodge`、`counter`、`unyielding`、`merit`、`hold`、`blade_shield`、`backlash`、`yanglongxia`、`shengdian`、`jiadu`、`zundu`、`xirang`、`dianzizhacai`）。
+- **源文件**：512×512 RGBA 源图与预览原先放在未入库的图像生成工作目录 `dsh-image-gen/status_samples/`；该目录已在 2026-12-15 清理时整体删除（决策 #272），工程内只保留 64×64 的游戏资产。
+- 新增状态时必须：加 PNG（64×64）→ 注册图标（带 `display_name` / `description`）→ 词条 `icon_id` 指向它 → 更新 `combat_indicators_smoke` 的数量断言。
 
 ## 敌人美术资源（决策 #204）
 

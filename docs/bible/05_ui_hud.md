@@ -21,7 +21,7 @@
   - 时长：`hover_duration = 0.10s`、`press_duration = 0.08s`；状态切换先 kill 旧 Tween 再起新的。
 - **状态规则**：优先级 禁用 > 按下 > 悬停 > 普通；禁用期间不响应 hover / pressed（`disabled` 没有变更信号，组件每帧比对一次），重新可用时按鼠标真实位置同步；按住移出再移入仍算按下（`_press_active` 与 `_hovered` 分开记）。
 - **信号不变**：仍是 `TextureButton`，`pressed` / `button_down` / `button_up` / `gui_input` 的连接方式与三态贴图时完全一致，业务代码不用改。
-- **配置字段保留**：`MenuSettings.button_texture_hover` / `button_texture_pressed`、`EscMenuSettings.button_texture_*`、`MapSettings.button_texture_*`、`HudSlotDefinition.texture_hover` / `texture_pressed` 等字段仍留在配置与类里，但**不再赋给按钮**——保留是为了回退方便，不是漏改。
+- **旧字段已清理（决策 #272）**：单贴图改造后不再使用的 `button_texture_hover` / `button_texture_pressed`、`texture_hover` / `texture_pressed` 等字段已从配置类与资源中删除，对应的旧 hover / pressed 贴图一并删除。
 - **角色图案按钮例外（局内能量 / 秘技）**：图案本身是单态贴图，悬停 / 按下明暗已由 `InGame._refresh_icon_modulate()` 用 `modulate` 负责（`hud_icon_hover_modulate` ≈ 1.7）；这类按钮把 `hover_brightness` / `pressed_brightness` 都设为 `1.0`，只保留缩放反馈，避免亮度叠加过亮。**无极拼图的半鱼按钮是另一个例外**：关掉缩放 / 按下位移、亮度改用 `energy_half_hover_brightness` / `energy_half_pressed_brightness`（见 [`05_ui_hud/battle.md`](05_ui_hud/battle.md) 的无极能量一节）。
 
 ### 保留特殊处理（不改成 `SmartButton`）

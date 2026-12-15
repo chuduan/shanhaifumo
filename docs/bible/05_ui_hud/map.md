@@ -19,7 +19,7 @@
 - **关卡按钮由配置驱动，且挂在每张地图上**：`map_settings.tres` 的 `maps[i].level_buttons` 数组，每个条目是一个 `LevelButtonDefinition`（含 `button_id`、`level_number`、`display_name`、`scripture_name`、`button_position`、`texture_normal`、`button_size`、`hide_number`、`target_scene_path`）。**增删条目即增删该地图的关卡按钮，不需要改脚本**；节点名取自 `button_id`。切换地图时整层关卡按钮一起换。
 - 项目内因此有两套相似但**故意独立**的按钮定义：主界面的 `MenuButtonDefinition` 由竖排容器布局、不含坐标；地图的 `LevelButtonDefinition` 额外带坐标。不要为省事把它们合并成一个类型。
 - `button_position` 是按钮的**圆心**坐标（原点为设计分辨率 1920×1080 的左上角）；节点 `position` 指左上角，脚本按半边尺寸换算。
-- **关卡按钮可以有自己的专属贴图**：`LevelButtonDefinition.texture_normal` 非空时用它、尺寸取 `button_size`（`ZERO` 表示用 `MapSettings.button_size`）；为空则回落到通用占位圆圈。关卡按钮是单贴图 `SmartButton`（悬停 / 按下由组件程序化表态，见 [`../05_ui_hud.md`](../05_ui_hud.md#按钮交互规范)），配置里的 `MapSettings.button_texture_hover` / `_pressed` 字段保留但不再赋给按钮。
+- **关卡按钮可以有自己的专属贴图**：`LevelButtonDefinition.texture_normal` 非空时用它、尺寸取 `button_size`（`ZERO` 表示用 `MapSettings.button_size`）；为空则回落到通用占位圆圈。关卡按钮是单贴图 `SmartButton`（悬停 / 按下由组件程序化表态，见 [`../05_ui_hud.md`](../05_ui_hud.md#按钮交互规范)）。
   - 专属贴图通常**已经画好关卡名**，这时把 `hide_number` 置真，不再生成数字 `Label`（否则会和贴图上的字叠在一起）。
   - 占位圆圈是**正方形画布 + 圆形图形**，`MapSettings.button_size` 必须等宽高，否则圆会被拉成椭圆；专属贴图则可以是任意长宽比（例如青丘密林的画卷 `1282×507` 显示为 `448×177`）。
 - 按钮上的数字由 `TextureButton` 的子节点 `ButtonLabel` 渲染（占位贴图是纯色圆块、本身不带字），字号与颜色来自配置；该 `Label` 必须 `MOUSE_FILTER_IGNORE`，否则会吃掉按钮的点击。

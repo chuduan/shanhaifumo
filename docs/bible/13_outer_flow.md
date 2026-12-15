@@ -19,7 +19,7 @@
 
 | 环节 | 玩家在这里做什么 | 交给下一步什么 | 所属 |
 |---|---|---|---|
-| 主界面 | 只有「开始游戏」一个入口：点了进入局外流程的第一步。**图鉴 / 设置 / 退出游戏都从 ESC 菜单进**（主界面不再有这些按钮，决策 #252） | ——（流程起点） | `MainMenu` / `main_menu.gd`；见 [`05_ui_hud/main_menu.md`](05_ui_hud/main_menu.md) |
+| 主界面 | 只有「开始游戏」一个入口：点了进入局外流程的第一步。**山海录 / 设置 / 退出游戏都从 ESC 菜单进**（主界面不再有这些按钮，决策 #252） | ——（流程起点） | `MainMenu` / `main_menu.gd`；见 [`05_ui_hud/main_menu.md`](05_ui_hud/main_menu.md) |
 | 地图界面 | 用阴阳鱼在多张地图之间切换（当前「山经」「海经」），再从当前地图的关卡中选定一个 | 选中的关卡 | `MapScreen` / `map_screen.gd`；见 [`05_ui_hud.md`](05_ui_hud.md) |
 | 角色选择界面 | 用下排两侧箭头在可选角色之间**循环**切换并选定角色；可进入卡组编辑，确认保存或取消后返回本界面；**编辑好卡组后**按「开始战斗」进入局内界面（未编辑完按钮不可点） | 所选角色与本次运行期卡组；地图界面已选的关卡由全局 `RunSession` 保留 | `RoleSelect` / `role_select.gd`；贴图与布局见 `data/role_select_settings.tres`，卡组编辑见 [`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)，角色规则见 [`14_roles.md`](14_roles.md) |
 | 局内界面 | 一关由 **5 个阶段**依次组成（两次普通敌人战斗、一次精英敌人战斗、一次奇遇、一次领主敌人战斗，见 [`12_levels.md`](12_levels.md)）；已配置遭遇按局内战斗流程推进；**奇遇在局内以非战斗弹窗呈现**（鹿蜀事件先选分支与效果，再显示结果，点击继续后进入下一阶段）；战斗阶段内按回合循环（玩家回合 5 阶段 + 敌人回合 3 阶段，见 [`01_core_loop.md`](01_core_loop.md)），奇遇是非战斗阶段 | ——（战败或胜利完成第 5 阶段后回到地图界面） | `InGame` / `in_game.gd`；局内战斗、敌人行动、胜负判定与遭遇推进已接通；具体关卡阶段配置见 `data/map_settings.tres`；弹窗规则见 [`15_event_ui.md`](15_event_ui.md)，事件设计见 [`../setting/events/lushu.md`](../setting/events/lushu.md) |

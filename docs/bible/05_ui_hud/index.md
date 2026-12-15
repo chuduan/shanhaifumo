@@ -10,6 +10,7 @@
 | 卡组编辑 | [`deck_editor.md`](deck_editor.md) | 卡牌池、被动 / 主动卡选择、滚动与确认 / 取消 |
 | 战斗场景 | [`battle.md`](battle.md) | HUD 布局、手牌、瞄准与炁交互 |
 | ESC 菜单 | [`esc_menu.md`](esc_menu.md) | 暂停、遮罩、面板与菜单按钮 |
+| 山海录 | [`shanhai_lu.md`](shanhai_lu.md) | 覆盖式书本、四章节分页、人物 / 卡牌 / 妖兽志、页码存档 |
 | 卡面组件 | [`card.md`](card.md) | 卡面层级、尺寸、贴图与交互边界 |
 | 奇遇弹窗 | [`../15_event_ui.md`](../15_event_ui.md) | 分支、效果、结果三步流程与插画资源位 |
 | 未实现事项 | [`status.md`](status.md) | 跨界面的占位与待接入口 |
@@ -95,11 +96,11 @@
 - 卡面描述中命中的特殊名词以**加粗**显示（`CardSettings.description_bold_terms`）。
 - 鼠标移出、或进入瞄准状态时立即清除提示。
 
-## 图鉴入口（决策 #238）
+## 山海录入口（决策 #238 / #269）
 
-- 主菜单与 ESC 菜单都在「设置」**上方**新增「图鉴」按钮（`CodexButton`），按钮外观与「设置」一致（同一底图 + SmartButton）。
-- 图鉴界面尚未实现：点击时若 `res://scenes/Codex.tscn` 存在则切场景，否则仅提示「图鉴尚未开放」。
-- 主菜单按钮顺序：开始游戏 → 图鉴 → 设置 → 退出；ESC 菜单：返回游戏 → 图鉴 → 设置 → 主菜单 → 退出游戏。
+- ESC 菜单在「设置」**上方**有「山海录」按钮（`ShanhaiLuButton`，原「图鉴」`CodexButton` 更名而来），按钮外观与「设置」一致（同一底图 + SmartButton）。主界面按决策 #252 只有「开始游戏」，不再放该按钮。
+- 点击后由 `EscMenu._open_shanhai_lu()` 把 `scenes/ShanhaiLu.tscn` 作为覆盖层打开，**不切换场景、不丢失局内战斗**；点「合上书籍」或按 Esc 关闭并恢复打开前状态。界面规则见 [`shanhai_lu.md`](shanhai_lu.md)。
+- ESC 菜单按钮顺序：返回游戏 → 山海录 → 设置 → 主菜单 → 退出游戏。
 
 ## 新手教程提示（决策 #241 / #243 / #245）
 

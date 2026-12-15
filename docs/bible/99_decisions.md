@@ -2103,3 +2103,111 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **理由：** 需求原文（《小怪受击特效实施决策确认》2026-12-13）要求「先修复统一命中信号与重复触发问题，再搭建粒子系统」「一次 `_damage_enemy()` 只触发一次视觉信号，不允许 block 和 damage 各触发一次」「不使用 60–80ms 时间去重窗口」。旧的数字队列触发方式（决策 #260）会让闪白/震动跟伤害数字的 0.12s 错峰走，多段攻击与护盾吸收会重复触发或延迟，因此把触发源上移到伤害结算本身；`hit_index` / `hit_total` 从多段循环里直接传，不靠计时猜连击。
 - **影响：** `scripts/battle.gd`（新信号、`_damage_enemy` 增加 `hit_index` / `hit_total` / `card_hit` 参数、`_damage_enemy_direct` 与 `_damage_all_enemies*` 同步）；新增 `scripts/enemy_hit_fx.gd`、`enemy_hit_fx_settings.gd`、`enemy_hit_fx_tier.gd`、`enemy_hit_fx_preview.gd`、`scenes/EnemyHitFxPreview.tscn`、`assets/shaders/hit_ribbon_flow.gdshader`、`assets/textures/effects/hit/*`、`data/enemy_hit_fx_settings.tres`、`tests/enemy_hit_visual_smoke.gd`；`scripts/enemy_hit_feedback.gd` 的 `play_hit()` 改为接收档位（`normal` / `heavy` / `combo` / `block`）；`InGameSettings` 增加 `enemy_hit_heavy_damage_threshold`（12）与重击 / 连击倍率；`scripts/in_game.gd` 增加特效层、命中点换算、四档判定与死亡 / 重建 / 退出清理，并删除 `_spawn_combat_number()` 里的旧触发。文档改 `05_ui_hud/battle.md`（触发源改为信号、新增「灵炁命中特效」一节）、`11_assets.md`（`effects/hit/` 与 `hit_ribbon_flow.gdshader`）、`07_file_layout.md`。验证：`--import` 通过；`tools/run_smoke_tests.ps1` **29 项全部 PASS**（含新增 `enemy_hit_visual`）；离屏截图人工核对（重击档已从「遮住主体 + 中心过曝」调到「轮廓可辨、无死白」）。
 - **合并时补充的验证：** 并回 `main` 后与本地的被动卡槽（决策 #259）等改动一起跑全量，**33 项全部 PASS**；`--import` 重新导入了 `assets/textures/effects/hit/*` 全部贴图无报错。
+
+## 决策 #263 — 2026-12-15
+
+- **决策内容：** 接入所有者放入 `素材原件\待加入\` 的 5 张按钮美术（全部为透明底原图，按「等比缩放到目标画布、画布 = 显示尺寸」处理）：
+  1. `01_esc菜单按钮.png` → 新增 `assets/textures/mainmenu/esc_menu_button.png`（400×124）；ESC 菜单全部按钮（返回 / 返回主菜单 / 退出游戏 / 图鉴 / 设置）改用此图；`button_size = 400×124`，`button_text_color` 改为深墨 `#2F2B26`（羊皮纸浅底）。**主界面仍用旧 `menu_button_*`，不改**。
+  2. `03_开始战斗按钮.png` → 覆盖 `ui_hud/start_battle_button_normal.png`（180×80）；图上已烘焙「开始战斗」文字，`start_battle_label_text` 置空、不再生成叠加 `ButtonLabel`；`start_battle_button_position = (1660, 445)`、`size = 180×80`，`texture_hover/pressed` 留空（单贴图 SmartButton）。
+  3. `05_卡组编辑.png` → 覆盖 `ui_hud/deck_edit_button_normal.png`（180×269）；图上已烘焙「卡组编辑」文字，`deck_edit_label_text` 置空；位置保持 `(1660,152)`，`size = 180×269`，`texture_hover/pressed` 留空。
+  4. `04_设置按钮.png` → 新增 `ui_hud/hud_settings_button.png`（64×64，等比缩至高 64 后居中透明留白）；`HudSlot_settings` 的 `texture_normal/hover/pressed` 同指向该图，位置 / 尺寸 / caption 不变。
+  5. `06_回合结束按钮.png` → 覆盖 `ui_hud/hud_end_turn_normal.png`（216×84）；`HudSlot_end_turn` 位置 `(1682, 850)`、尺寸 `216×84`、`label_rect = Rect2(18, 12, 180, 60)`、`label_font_size = 24`；中心 x=1790 与弃牌阶段确认按钮保持对齐。
+- **理由：** 所有者要求「将 `待加入\` 中放入的部分按钮图片加入游戏内」。处理原则：等比缩放不变形；图上已有文字的按钮去掉运行时叠加 Label 以免重字；ESC 文件名明确指向 ESC 菜单所以不动主菜单；HUD 设置按钮保持右上三个按钮 64×64 等尺寸不变（现有断言约束）。
+- **影响：** 新增/覆盖贴图 `assets/textures/mainmenu/esc_menu_button.png`、`assets/textures/ui_hud/hud_settings_button.png`、`assets/textures/ui_hud/deck_edit_button_normal.png`、`start_battle_button_normal.png`、`hud_end_turn_normal.png`；删除无引用的旧三态 `deck_edit_button_hover/pressed.png`、`start_battle_button_hover/pressed.png`、`hud_end_turn_hover/pressed.png`（含 `.import`，已搜索确认仅原 `.tres` 引用）；配置改 `data/role_select_settings.tres`、`data/esc_menu_settings.tres`、`data/in_game_settings.tres`，脚本默认值 / 注释改 `scripts/role_select_settings.gd`、`scripts/esc_menu_settings.gd`；`role_select_settings.tres` 的 `button_hint_bottom_margin` 改 `-68.0`，让灰按钮提示带落在 80 高的开始战斗按钮下方。测试改 `tests/role_select_smoke.gd`、`tests/esc_menu_smoke.gd`、`tests/in_game_smoke.gd`。文档改 `11_assets.md`、`07_file_layout.md`、`05_ui_hud/role_select.md`、`05_ui_hud/esc_menu.md`、`05_ui_hud/battle.md`。
+- **验证：** `--headless --import` 生成新贴图 `.ctex` 无报错；全量冒烟 **33/33 PASS**（期间修正两处：`esc_menu_smoke` 残留 `menu_settings` 引用、`discard_phase` 对回合结束按钮中心 x=1790 的对齐要求）；实际启动截图核对 RoleSelect（卡组编辑卡 / 开始战斗横幅）、ESC 菜单（羊皮纸按钮 / 深墨字 / 5 按钮全在面板内）、局内 HUD（右上齿轮 64×64、右下木板回合结束按钮文字居中）均显示正常、无拉伸。
+
+## 决策 #264 — 2026-12-15
+
+- **决策内容：** 所有者反馈「开始战斗和回合结束按钮太小了，放大一点」，两按钮按约 4/3 倍放大：
+  1. `StartBattleButton`：`start_battle_button_size = 240×107`、`position = (1630, 445)`（水平中心与卡组编辑对齐，均 x=1750；右边 1870 留 50px 边距）；`start_battle_button_normal.png` 从原件 `素材原件\待加入\03_开始战斗按钮.png`（679×303）重新等比缩放到 240×107，`button_hint_bottom_margin = -68.0` 不变（提示带挂在按钮外部下方）。
+  2. `HudSlot_end_turn`：`position = (1610, 820)`、`size = 288×112`、`label_rect = Rect2(24, 16, 240, 80)`、`label_font_size = 32`（文字颜色不变）；`hud_end_turn_normal.png` 从原件 `素材原件\待加入\06_回合结束按钮.png`（507×198）重新等比缩放到 288×112。
+  3. 联动：回合结束中心 x 由 1790 改 1754，`discard_confirm_rect` 改为 `Rect2(1694, 684, 120, 120)`，保持弃牌确认按钮与回合结束水平居中对齐、在其正上方 16px、不压手牌区。
+- **理由：** 两按钮在 1920×1080 下显得偏小；按约 4/3 倍放大且从原始素材重采样（而不是放大 180×80 / 216×84 小图）以免模糊；所有位置/尺寸按周边空位与既有断言重新计算：开始战斗顶边 445 保持、下方离切换按钮仍有余量；回合结束右边 1898、底边 932（消耗牌堆短标签顶边 938 之上），左边 1610 不压秘技圆圈（右缘 1568）也不越出手牌区约束。
+- **影响：** 贴图 `assets/textures/ui_hud/start_battle_button_normal.png`、`hud_end_turn_normal.png`；配置 `data/role_select_settings.tres`、`data/in_game_settings.tres`；脚本默认值 / 注释 `scripts/role_select_settings.gd`、`scripts/in_game_settings.gd`；文档 `docs/bible/11_assets.md`、`05_ui_hud/role_select.md`、`05_ui_hud/battle.md`。测试断言均由配置推导，无需改测试。其它按钮（卡组编辑、ESC、主菜单、设置齿轮）不动。
+- **验证：** `--headless --import` 无报错；`run_smoke_tests.ps1 -Only role_select,in_game,discard_phase` 三项全部 PASS（`test passed`）；临时预览脚本（用完已删）分别截 RoleSelect 与局内 HUD：开始战斗匾额明显放大、与卡组编辑居中对齐；「第 1 回合结束」放大后文字居中、与秘技圆圈及消耗牌堆均不相撞。
+
+## 决策 #265 — 2026-12-15
+
+- **决策内容：** 局内 HUD 的「卡组」按钮与三个牌堆（`DrawPile` / `DiscardPile` / `ExhaustPile`）接上点击查看：
+  1. 新增只读卡牌查看弹层 `CardCollectionViewer`（`scenes/CardCollectionViewer.tscn`、`scripts/card_collection_viewer.gd`、`scripts/card_collection_viewer_settings.gd`、`data/card_collection_viewer_settings.tres`）。版式、贴图、卡面与滚动条复用 `data/deck_editor_settings.tres`（面板 `panel_rect`、`CardViewport`/`CardContent`、6 列网格、`Card.tscn`、滚动条贴图）；标题在 `selection_label_rect` 位置，关闭按钮放在 `cancel_button_rect` 位置。界面**只有卡牌展示**：没有选择标记、计数文案与确定 / 取消，只有一个「关闭」按钮。
+  2. 「卡组」展示 `Battle.opening_deck_cards` 开局卡组快照：开战时 `passive_card` 置首 + `starting_deck.expand()` 的主动卡（同卡按张数重复，保持卡组条目顺序）；战斗中的抽牌 / 弃牌 / 进化不改写它。三个牌堆展示**点击那一刻**各自 `get_cards()` 的当前牌。
+  3. 空牌堆也弹出：标题按 `title_template` 显示「…（0 张）」，视口中央显示 `EmptyHint`（`empty_text`）。标题来源名由 `InGameSettings.deck_viewer_title` / `draw_pile_viewer_title` / `discard_pile_viewer_title` / `exhaust_pile_viewer_title` 提供。
+  4. 交互：`Backdrop` 全屏压暗并 `mouse_filter = STOP` 挡住下层 HUD；点「关闭」按钮、点面板外空白遮罩、按 Esc（`ui_cancel`）都能关闭，关闭不暂停战斗（不碰 `get_tree().paused`）；查看器在 `_input` 内先处理 Esc 并 `set_input_as_handled()`，不会同时打开 `EscMenu`；弹层打开时 `InGame._input` 直接返回，屏蔽局内输入。弹层按需 `add_child` 到 `InGame` 最后、关闭即 `queue_free`，空闲时不在子节点列表里。战斗未开始（`phase == NOT_STARTED`）时不弹；已打开时忽略重复点击。
+- **理由：** 所有者反馈「现在局内卡组牌堆打不开，我要点击后弹出类似卡组编辑页面的界面，里面内容只有对应卡牌的展示」。确认的偏好：卡组弹窗**仅显示开局卡组**（不含战斗中变化）、遮罩挡操作且关闭按钮 / 空白处 / Esc 都能关、不暂停、空牌堆照样弹出显示「0 张」和空提示。复用卡组编辑设置与 `CardView` 以保证观感一致、避免重复维护数值；快照放在 `Battle` 而不是界面侧，让测试与展示有唯一数据源。
+- **影响：** `scripts/battle.gd`（新增公共字段 `opening_deck_cards`）；新增脚本与场景 `scripts/card_collection_viewer.gd`、`scripts/card_collection_viewer_settings.gd`、`scenes/CardCollectionViewer.tscn`、`data/card_collection_viewer_settings.tres`；`scripts/in_game.gd`（`DECK_SLOT_ID` 等常量、`_card_viewer`、`_connect_card_collection_viewer_buttons`、`_open_card_collection_viewer`、`_input` 屏蔽）、`scripts/in_game_settings.gd`、`data/in_game_settings.tres`（四个标题文案）；新增测试 `tests/card_collection_viewer_smoke.gd`，更新 `tests/in_game_smoke.gd` 的按钮连接断言（`DeckButton` / 三个牌堆现在各连 1 条）。无新贴图、无新美术。文档：`05_ui_hud/battle.md`（新增「卡组 / 牌堆查看弹层」章节、HUD 表格与「仍未完成」）、`09_cards.md` 牌堆界面呈现、`05_ui_hud/deck_editor.md`、`05_ui_hud/status.md`、`07_file_layout.md`、`08_naming.md`、`11_assets.md`、`Priority_Backlog.md`（`CARD-5` 标完成）。
+- **验证：** `--headless --import` 无报错；因改了 `battle.gd` 公共字段，跑完整测试集 **34/34 PASS**（`test passed`，含新增 `card_collection_viewer`）；临时预览脚本（用完已删）截局内弹层三张图核对：卡组弹层「卡组（11 张）」展示被动卡 + 10 张主动卡、抽牌堆弹层「抽牌堆（6 张）」展示当前 6 张、空弃牌堆弹层「弃牌堆（0 张）」中央显示「这里没有卡牌」，关闭按钮与压暗遮罩均正常。
+
+
+## 决策 #266 — 2026-12-15
+
+- **决策内容：**状态图标全面换成新美术并接入游戏：
+  1. 99 条状态（`data/status_catalog.tres` 的 99 个 icon_id）图标由原 SVG 圆底占位换为 **64×64 PNG 透明底水墨徽记**；其中**网瘾少年相关的 22 条状态**（`baojang`、`electronic_baojang`、`red_heat`、`banwei`、`break_defense`、`paralysis`、`confusion`、`taunt`、`silence`、`dodge`、`counter`、`unyielding`、`merit`、`hold`、`blade_shield`、`backlash`、`yanglongxia`、`shengdian`、`jiadu`、`zundu`、`xirang`、`dianzizhacai`）改用**现代二次元画风**（Q版赛璐璐、霓虹高饱和配色）。
+  2. 另补 7 张无极分支图标（`yin_yang_yin` / `yin_yang_yang`、`five_elements_metal` / `five_elements_wood` / `five_elements_water` / `five_elements_fire` / `five_elements_earth`），使 HUD 实际显示的阴阳 / 五行分支图标也换新（仍为水墨风）。
+  3. `assets/textures/state/` 新增 106 张 PNG（99 + 7），`data/in_game_settings.tres` 的 `status_icon_definitions` 中对应定义改指向新 PNG，并清理不再被引用的旧 state SVG `ext_resource`；旧 SVG 文件保留在磁盘，未删除。
+- **理由：**所有者要求「将网瘾少年相关状态用现代二次元画风重做 + 将所有这些贴图接入游戏内」。网瘾少年相关 22 条状态按 `docs/bible/02_entities.md`「网瘾少年新增」清单确认。
+- **影响：** `assets/textures/state/*.png`（新增 106 张 + `.import`）、`data/in_game_settings.tres`（`status_icon_definitions` 的 `icon_texture` 与 `load_steps`）、`docs/bible/11_assets.md`（`state/` 行、状态图标章）。源文件与总览在 `dsh-image-gen/status_samples/`（`icons/`、`icons_extra/`、`preview_all_99.png`、`preview_anime_22.png`、`preview_extra_7.png`、`preview_all_64.png`）。
+- **验证：** `--headless --path . --import` 无报错；全量冒烟 **34/34 PASS**（含 `status_catalog`、`combat_indicators`、`in_game`、`wangyin_cards` 等）；`combat_indicators_smoke` 的 64×64 贴图尺寸断言通过。临时脚本均已删除。
+
+
+## 决策 #267 — 2026-12-15
+
+- **决策内容：**接入「待加入\特效」中的状态特效：
+  1. 接入 5 个持续状态：`poison` → 中毒、`bleed` → 流血、`burn` → 灼烧、`weak` → 虚弱、`attribute_buff` → 属性增幅；状态存在期间常驻循环、状态消失即收起，作用于玩家与所有存活敌人（不做小怪门控）。
+  2. 接入一次性回血特效：`combat_number("heal","player",...)` 时在玩家脚底播放，重复触发复用同一节点，按 `heal_duration` 释放；敌人回血暂无该信号，本期不显示。
+  3. **感电暂不接入**：工程没有「感电」状态，`status_shock_fx.gd` 与 `spark_electric.png` 作为备用保留，不进入状态映射。
+  4. 特效层 `Battlefield/StatusEffects` 位于 `Enemies` 之后、`EffectsBack` 之前；`StatusFxController`（`InGame` 持有、`_process` 每帧 `tick()`）按 `StandingSprite.foot_center` 与 `size.y / reference_body_height` 定位/缩放，节点不挂在 `StandingSprite` 下，避免敌人受击反馈带动。
+  5. 流血缺少 `wound.png`：不补画，脚本在贴图缺失时不加载，配置以 `parameter_overrides = {"show_wound": false}` 关闭伤口贴图。
+- **理由：**所有者要求评估并接入 `D:\Program Files (x86)\godot\山海伏魔录_素材原件\待加入\特效`；确认口径为：玩家 + 所有敌人、状态存在期间常驻循环、感电暂不接入、其余照常接入。
+- **影响：**新增 `scripts/status_poison_fx.gd` / `status_bleed_fx.gd` / `status_burn_fx.gd` / `status_weak_fx.gd` / `status_buff_fx.gd` / `status_heal_fx.gd` / `status_shock_fx.gd`（备用）、`scripts/status_fx_binding.gd` / `status_fx_settings.gd` / `status_fx_controller.gd`、`data/status_fx_settings.tres`；新增 `assets/textures/effects/status/ember.png` / `glow_warm.png` / `spark_electric.png`；`scripts/in_game.gd`（`STATUS_FX_SETTINGS_PATH`、`_status_fx_layer`、`_status_fx`、`StatusEffects` 层、`_setup_battle` 配置、`_process` tick、`_on_combat_number` 回血触发、`_on_combat_ended` / `_exit_tree` 清理）；新增 `tests/status_fx_smoke.gd`。文档：`05_ui_hud/battle.md`、`11_assets.md`、`07_file_layout.md`、`08_naming.md`。
+- **验证：**`--headless --import` 无报错；新增 `status_fx` 通过；因改 `InGame` 结构与战斗场景节点，跑完整测试集 **35/35 PASS**（`test passed`）；临时预览脚本（已删除）截 `status_fx_preview.png` / `status_fx_preview_heal.png` 核对：玩家中毒/灼烧/属性增幅、敌人流血/灼烧/虚弱与玩家回血特效位置、缩放正常，位于 HUD 之下。
+
+
+## 决策 #268 — 2026-12-15
+
+- **决策内容：**局内状态图标略微放大：`InGameSettings.status_icon_size` 32×32 → 40×40、`status_icon_gap` 8 → 6、`status_count_font_size` 16 → 18；玩家状态列与敌人血条下方状态栏共用；意图图标与布局锚点不变。
+- **理由：**所有者要求「局内略微放大状态图标」，在不改布局结构与交互的前提下提高可读性。
+- **影响：**`scripts/in_game_settings.gd`（默认值/注释）、`data/in_game_settings.tres`（`status_icon_size` / `status_icon_gap` / `status_count_font_size`）、`tests/combat_indicators_smoke.gd` 与 `tests/enemy_health_bar_smoke.gd`（补充图标尺寸 / 角标字号断言）、`docs/bible/05_ui_hud/battle.md`（玩家状态图标条目）。
+- **验证：**`--headless --import` 无报错；受影响 5 项通过，完整测试集 **35/35 PASS**；临时预览脚本（已删除）截 `status_icons_preview.png` 核对：玩家 9 个状态图标 `40×40` / 间距 6 / 角标字号 18，列底 y=729（未触及 `HUD/PassiveSlot` 的 y=776），敌人状态栏同步放大。
+
+
+## 决策 #269 — 2026-12-15
+
+- **决策内容：**把 ESC 菜单的「图鉴」更名为「山海录」并实现书本界面：
+  1. 入口按钮 `ShanhaiLuButton`（文案「山海录」，仍在「设置」上方）；点击后把 `scenes/ShanhaiLu.tscn` 作为 `EscMenu` 的覆盖层打开，不切换当前场景（局内战斗不丢失），保持暂停；点「合上书籍」/ Esc 关闭后恢复原界面与暂停。
+  2. 跨页书本：`current_page` 为左页 0 基偶数索引，翻页 ±2，首末页按钮禁用；左页四章节按钮直接跳到章节起始页，当前已在该页时禁用变灰。章节与各角色 / 关卡 / 生物页都从左页开始，必要时自动补空页。
+  3. 内容：序章左页标题「序」+ 可空正文；人物志左页标题 + 2×2 四角色剪影（云岚 / 无极 / 网瘾少年 / 一念）+ 名字，点击跳人物页（左页人名 + 局内贴图，右页介绍现空）；角色页下一页为卡牌一览，包含 `data/cards` 中该角色全部卡牌（含被动卡），按 3×3＝9 张/页自动分页。妖兽志左页标题 + 六关目录（南山-青丘密林 … 钟山极境），每关左页为关卡标题 + 全部生物（遭遇敌人去重保序 + 奇遇生物）缩略图网格，点生物跳仅显示名字标题的详情页；奇遇缺图（蠪蚳 / 鵸鵌）用 `enemy_placeholder.png`。后记左页标题「后记」+ 可空正文。所有正文 / 标题 / 按钮文案集中在 `data/shanhai_lu_content.tres`，人物 / 卡牌 / 关卡 / 敌人 / 奇遇自动取自现有数据资源，增删这些资源即自动增删书页。
+  4. 页码存 `user://save/settings.cfg` 的 `[shanhai_lu] current_page`（`SaveManager.get_shanhai_lu_page()` / `set_shanhai_lu_page()`，测试可设 `set_shanhai_lu_page_override()` 不写真实存档）；读取时规范化为偶数并钳制到有效范围。
+- **理由：**所有者要求「图鉴更名山海录，点击进入书本界面」，并明确左侧四章节按钮、下侧上一页 / 合上书籍 / 下一页、+2 翻页、当前页变灰、四章节左页对齐（可前留空一页）、人物志四剪影与卡牌一览、妖兽志六关与生物网格、页码保存、内容方便编辑 / 增删；确认采用覆盖式打开、卡牌自动分多页、妖兽志目录页 + 每关一页、沿用现有素材且缺图用占位。
+- **影响：**新增 `scripts/shanhai_lu.gd` / `shanhai_lu_catalog.gd` / `shanhai_lu_settings.gd` / `shanhai_lu_content.gd`、`scenes/ShanhaiLu.tscn`、`data/shanhai_lu_settings.tres` / `shanhai_lu_content.tres`、`assets/textures/shanhai_lu/book_background.png`（由 `待加入\山海录.png` 复制）；改 `scripts/esc_menu.gd`（山海录按钮、覆盖层打开 / 关闭）、`scripts/save_manager.gd`（山海录页码与测试覆盖）；新增 `tests/shanhai_lu_smoke.gd`，更新 `tests/esc_menu_smoke.gd` / `tests/main_menu_smoke.gd`。文档：新增 `05_ui_hud/shanhai_lu.md`，更新 `05_ui_hud/index.md`、`05_ui_hud/main_menu.md`、`13_outer_flow.md`、`07_file_layout.md`、`08_naming.md`、`11_assets.md`、`_index.md`。
+- **验证：**`--headless --import` 无报错；`shanhai_lu`、`esc_menu`、`main_menu` 单项通过；完整测试集 **36/36 PASS**；临时预览脚本（已删除）截 `shanhai_lu_preface.png` / `shanhai_lu_characters.png` / `shanhai_lu_profile.png` / `shanhai_lu_cards.png` / `shanhai_lu_beasts.png` / `shanhai_lu_level.png` / `shanhai_lu_entity.png` 共 7 张核对：序章「序」、人物志四剪影田字格、人物页、卡牌网格多页、妖兽目录六关、首关五生物、鹿蜀详情页与禁用按钮置灰均正常，按钮不压书页。
+
+
+## 决策 #270 — 2026-12-15
+
+- **决策内容：**山海录排版 / 去重与战斗多敌人立绘放大：
+  1. 战斗敌群区域 `(1250, 446) 580×300` → `(1060, 446) 820×300`，单敌落位框上限 `190×330` → `220×330`（`InGameSettings` 默认值与 `data/in_game_settings.tres` 同步）。多敌人仍按列宽等比缩小：占位贴图 2–3 个可到上限 `220×330`，4 个约 `193×290`（原约 `133×199`），5 个约 `151×226`（原约 `103×154`）；不重叠、不越界、脚底与纵深规则不变。
+  2. 山海录卡牌一览由 3×3 / 0.52 改为 **2×2 / 0.82**（每页 4 张，卡面约 `180×262`）；标题改为「具体角色-卡牌一览」，由 `ShanhaiLuContent.card_list_title_format`（默认 `%s-卡牌一览`）按角色 `display_name` 拼接，模板留空时回退 `card_list_title`。
+  3. 山海录按卡名去重（`ShanhaiLuSettings.dedupe_cards_by_name`，默认开）：同角色 `display_name` 相同的卡只显示一张，优先保留被卡组（`data/decks/`）、卡组编辑器卡池（`data/deck_editor_settings.tres`）或其它卡（神魔进化引用）引用的那张，否则保留排序靠前的；**不修改、不删除 `data/cards` 任何文件**。去重后各角色显示数量：云岚 12 / 无极 10 / 一念 32 / 网瘾少年 34（合计 88，原 134）。
+  4. 妖兽关卡页改为 **2×2**（每页 4 个，格子 `240×250`，缩略图上限 `220×220`）；本关生物超过 4 个自动续页（续页重复关卡标题，页面数据带 `page_index` / `total_pages`）。新增 `ShanhaiLuSettings.beast_grid_rows` 与 `beasts_per_page()`。
+- **理由：**所有者要求「部分敌人大小太小了，放大点」「图鉴内卡牌太小了，放大点」「删除重复卡牌」「卡牌一览改为具体角色-卡牌一览」「图鉴内敌人剪影太小，放大到一页 2*2」；确认第 1 条指**战斗场景里的多敌人立绘**、重复卡**只在山海录里按卡名去重**（不删数据文件）、卡牌采用 2×2 每页 4 张（约 180×262）。
+- **影响：**`scripts/in_game_settings.gd`、`data/in_game_settings.tres`（敌群区域 / 落位框上限）；`scripts/shanhai_lu_settings.gd`、`data/shanhai_lu_settings.tres`（卡牌 2×2 + 0.82、妖兽 2×2 + 220 缩略图、`beast_grid_rows`、`dedupe_cards_by_name`）；`scripts/shanhai_lu_content.gd`、`data/shanhai_lu_content.tres`（`card_list_title_format`、`card_list_title_for()`）；`scripts/shanhai_lu_catalog.gd`（按卡名去重 + 引用优先、标题、妖兽分页）；`tests/shanhai_lu_smoke.gd`。文档：`05_ui_hud/shanhai_lu.md`、`05_ui_hud/battle.md`、`11_assets.md`（shanhai_lu_settings 行）。
+- **验证：**`--headless --import` 无报错；`shanhai_lu` / `in_game` 冒烟通过；完整测试集 **36/36 PASS**；临时预览脚本（已删除）截 `review_cards_yunlan.png` / `review_cards_yunlan_last.png` / `review_beasts_level1_p1.png` / `review_beasts_level1_p2.png` / `review_battle_4.png` / `review_battle_5.png` 目视核对：卡牌 2×2 放大且标题为「云岚-卡牌一览」、妖兽 2×2 放大且鹿蜀续页、战斗 4 / 5 个敌人立绘放大且不重叠不越界。
+
+
+## 决策 #271 — 2026-12-15（分支 `feature/jiuweihu-fallen-art` 原 #1，合并时改号）
+
+- **决策内容：**九尾狐三尾 / 六尾阶段被打空进入「倒地」时，立绘立刻换成同阶段倒地图 `<变体键>_fallen.png`；重生进下一阶段时换回该阶段站立图。九尾最终阶段不画倒地，死亡维持隐藏消失。
+- **理由：**阶段血量归零后敌人仍留在场上等下一回合重生，站立图与「倒地」状态图标矛盾；用户要求「当前阶段血量归零、进入倒地状态时，同一时机切换立绘，并取消正在播放的受击闪白、震动」，且「九尾最终阶段死亡：暂时保持现状」。倒地图缺失时必须静默回退站立图，避免其他 Boss 被这次改动牵连。
+- **影响：**`scripts/enemy_behavior.gd` 新增 `downed_texture_candidates()` / `get_downed_texture()`（并把贴图加载抽成 `_load_cached_texture()`）；`scripts/in_game.gd` 的 `_update_enemy_sprite_texture()` 按 `is_downed()` 选图，并在换倒地图前 `EnemyHitFeedback.reset()`；`scripts/enemy_hit_feedback.gd` 的 `reset()` 在未播放时不再归位（否则会把立绘挪到原点）；新增 `assets/textures/enemies/jiuweihu/{three_tail,six_tail}_fallen.png` 与 `tests/jiuweihu_fallen_art_smoke.gd`；文档更新 `17_enemy_art_progress.md`。不改任何 `data/enemies/*.tres` 与倒地/重生机制。验证：`jiuweihu_fallen_art`、`enemy_art`、`enemy_combat`、`in_game`、`enemy_hit_feedback`、`enemy_hit_visual`、`battle`、`encounter_integration` 全 PASS；离屏截图核对三尾倒地、六尾倒地、重生六尾三张画面。
+
+
+## 决策 #272 — 2026-12-15
+
+- **决策内容：**对工作区做整体清理（不改玩法与数值）：
+  1. **临时文件**：删除整目录 `dsh-image-gen/`（未入库的图像生成工作目录，86 MB，含 512px 状态图标源图与中间生成图）、被忽略的 `.tmp-npm-cache/` 与 `.superpowers/`，以及孤立的 `tests/_tmp_yinian_check.gd.uid`、`tools/_tmp_shots.gd.uid`。
+  2. **无用贴图**：删除 95 张已被 PNG 取代的旧状态 SVG（`assets/textures/state/*.svg`，保留 7 个 `intent_*.svg` 与 `stun.svg`）；删除无引用的 `map/hai_jing_map.png`、`map/level_button_sheet.png`（各约 2.6–2.8 MB）与 16 张 SmartButton 改造后遗留的 hover/pressed 贴图（mainmenu 2、map 2、role_select 6、HUD 6），连同 `.import` 一并删除。
+  3. **冗余代码 / 死字段**：删除各 settings 与 `.tres` 中已不再读取的旧字段与赋值（`button_texture_hover/pressed`、`texture_hover/pressed`、`victory_continue_text`、`muted_ink_color`、`energy_dot_radius_ratio`、`energy_tip_padding`、`bolt_frac_min/max/jag`、`panel_margin`、`image_placeholder_color`、`placeholder_text`、`heading_font_size`、`option_texture_*`、`continue_texture_*`），移除对应未用 `ext_resource` 并重算 `load_steps`；把 7 个状态特效脚本重复的 `effect_scale` / `auto_fit` / `ref_body_height` / `fit_size()` 抽为公共基类 `scripts/status_fx_node.gd`（`StatusFxNode`）；删除 6 个未用常量（`PLAYER_NODE` / `ENEMIES_NODE` / `SLOT_PREVIOUS` / `SLOT_NEXT` / `POSITION_LABELS` / `WINDOW_MODE_KINDS`）。
+  4. **测试与文档**：更新受影响的测试断言（单贴图按钮只校验普通态贴图与尺寸）与 Bible 文档（`11_assets.md`、`07_file_layout.md`、`08_naming.md`、`05_ui_hud.md`、`battle.md`、`main_menu.md`、`map.md`、`role_select.md`、`_index.md`、`shanhai_lu.md`）；`readme.md` 在推送时按推送时刻更新。
+- **理由：**所有者要求「在工作区内做一个整体审查，删除临时文件，冗余代码，无用贴图等，审查完毕后再push到main分支」；确认 `dsh-image-gen/` 整目录删除。
+- **影响：**见上；无脚本玩法逻辑改动（仅删除死代码、抽公共基类、调整测试断言与文档）。`dsh-image-gen/status_samples` 源图删除后 `11_assets.md` 的源文件说明已更新。
+- **验证：**`--headless --import` 无报错；完整冒烟 **37/37 PASS**；静态扫描确认无残留引用。
