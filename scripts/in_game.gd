@@ -442,14 +442,20 @@ func _refresh_enemy_displays() -> void:
 	_refresh_battle_scene_art()
 
 
-## 领主换阶段 / 换形态后换立绘；贴图没变就不动，免得每次刷新都重排布局。
+## 领主换阶段 / 换形态 / 倒地后换立绘；贴图没变就不动，免得每次刷新都重排布局。
 func _update_enemy_sprite_texture(enemy: Control, enemy_state: BattleEnemyState) -> void:
 	var sprite := enemy as StandingSprite
 	if sprite == null:
 		return
-	var texture := enemy_state.behavior.get_texture()
+	var texture := enemy_state.behavior.get_downed_texture() \
+		if enemy_state.is_downed() else enemy_state.behavior.get_texture()
 	if texture == null or sprite.texture == texture:
 		return
+	# 倒地瞬间先收掉还在播的受击闪白 / 震动，别让倒地立绘接着抖。
+	if enemy_state.is_downed():
+		var feedback := enemy.get_node_or_null("HitFeedback") as EnemyHitFeedback
+		if feedback != null:
+			feedback.reset()
 	sprite.set_sprite(texture)
 
 

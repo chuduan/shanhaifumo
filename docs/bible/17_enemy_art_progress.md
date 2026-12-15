@@ -60,3 +60,12 @@
 - 蜚的三个绝境场地只换**场景图**（见 `11_assets.md` 的 `levels/`），立绘共用 `texture.png`。
 
 立绘统一为 512 长边的 RGBA 透明图，由 1536×1536 不透明美术抠背景后缩得；`zhuhuai_ear` / `zhuhuai_eye` / `zhuhuai_horn` 三个器官仍无贴图。
+
+### 倒地立绘（多阶段 Boss）
+
+阶段血量归零、进入「倒地 → 重生」时，改用同一目录下的 `<变体键>_fallen.png`（512×512 RGBA 透明 PNG，四角必须透明）：
+
+- 目前只接了九尾狐的两张：`jiuweihu/three_tail_fallen.png`（三尾）、`jiuweihu/six_tail_fallen.png`（六尾）；
+- 九尾是最终阶段，死亡后直接隐藏消失，**没有** `nine_tail_fallen.png`；
+- 文件不存在时 `EnemyBehavior.get_downed_texture()` 自动回退到该阶段的站立图，所以单形态敌人与未画倒地图的 Boss 不需要任何配置；
+- 换图不改 `data/enemies/*.tres`，显示尺寸仍按站立图的 `max_size` 规则等比缩放，脚底线与横向中心不动。

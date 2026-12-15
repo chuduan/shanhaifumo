@@ -41,6 +41,12 @@
 
 - **尚未决定的事项**不要写成决策，放在对应模块的「待定 / 待确认」小节，或本文件下方的「待确认」。
 
+## 决策 #1 — 2026-12-15
+
+- **决策内容：**九尾狐三尾 / 六尾阶段被打空进入「倒地」时，立绘立刻换成同阶段倒地图 `<变体键>_fallen.png`；重生进下一阶段时换回该阶段站立图。九尾最终阶段不画倒地，死亡维持隐藏消失。
+- **理由：**阶段血量归零后敌人仍留在场上等下一回合重生，站立图与「倒地」状态图标矛盾；用户要求「当前阶段血量归零、进入倒地状态时，同一时机切换立绘，并取消正在播放的受击闪白、震动」，且「九尾最终阶段死亡：暂时保持现状」。倒地图缺失时必须静默回退站立图，避免其他 Boss 被这次改动牵连。
+- **影响：**`scripts/enemy_behavior.gd` 新增 `downed_texture_candidates()` / `get_downed_texture()`（并把贴图加载抽成 `_load_cached_texture()`）；`scripts/in_game.gd` 的 `_update_enemy_sprite_texture()` 按 `is_downed()` 选图，并在换倒地图前 `EnemyHitFeedback.reset()`；`scripts/enemy_hit_feedback.gd` 的 `reset()` 在未播放时不再归位（否则会把立绘挪到原点）；新增 `assets/textures/enemies/jiuweihu/{three_tail,six_tail}_fallen.png` 与 `tests/jiuweihu_fallen_art_smoke.gd`；文档更新 `17_enemy_art_progress.md`。不改任何 `data/enemies/*.tres` 与倒地/重生机制。验证：`jiuweihu_fallen_art`、`enemy_art`、`enemy_combat`、`in_game`、`enemy_hit_feedback`、`enemy_hit_visual`、`battle`、`encounter_integration` 全 PASS；离屏截图核对三尾倒地、六尾倒地、重生六尾三张画面。
+
 ## 合并记录
 
 每次把本文件并进 `99_decisions.md` 之后，在下面追加一行，便于追溯哪批条目是从哪个分支来的。
