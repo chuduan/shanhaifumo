@@ -27,7 +27,7 @@ func _run_test() -> void:
 	assert(settings.panel_patch_margin > 0, "九宫格边距应大于 0")
 	assert(settings.panel_patch_margin * 2 < settings.panel_size.y,
 		"九宫格边距应小于面板高度的一半")
-	# 实际按钮 = 配置按钮 + 「图鉴」「设置」两个插入项，面板要放得下它们
+	# 实际按钮 = 配置按钮 + 「山海录」「设置」两个插入项，面板要放得下它们
 	var menu_button_count := settings.buttons.size() + 2
 	var column_height := menu_button_count * settings.button_size.y \
 		+ (menu_button_count - 1) * settings.button_separation
@@ -38,17 +38,18 @@ func _run_test() -> void:
 	# ---- 遮罩：半透明，能把当前场景压暗 ----
 	assert(settings.dim_color.a > 0.0 and settings.dim_color.a < 1.0, "遮罩应是半透明")
 
-	# ---- 按钮**沿用主界面的 menu_button**：贴图与外观参数都取自同一套 ----
-	assert(settings.button_texture_normal == load(BUTTON_ASSET_DIR + "menu_button_normal.png"),
-		"菜单按钮应沿用主界面的贴图")
-	assert(settings.button_texture_hover == load(BUTTON_ASSET_DIR + "menu_button_hover.png"))
-	assert(settings.button_texture_pressed == load(BUTTON_ASSET_DIR + "menu_button_pressed.png"))
 	var menu_settings := load(MENU_SETTINGS) as MenuSettings
-	assert(menu_settings != null)
-	assert(settings.button_size == menu_settings.button_size)
-	assert(settings.button_font_size == menu_settings.button_font_size)
-	assert(settings.button_text_color == menu_settings.button_text_color)
-	assert(settings.button_separation == menu_settings.button_separation)
+	assert(menu_settings != null, "应能加载主界面设置（用于核对主界面按钮未被改动）")
+	# ---- 按钮：ESC 菜单专用羊皮纸匾额（单贴图 SmartButton；浅底要用深墨字）----
+	var esc_button_texture: Texture2D = load(BUTTON_ASSET_DIR + "esc_menu_button.png")
+	assert(esc_button_texture != null, "缺少 ESC 菜单按钮贴图 esc_menu_button.png")
+	assert(settings.button_texture_normal == esc_button_texture,
+		"ESC 菜单按钮应使用自己的羊皮纸按钮贴图")
+	assert(settings.button_texture_normal.get_size() == settings.button_size,
+		"ESC 按钮贴图画布应与 button_size 一致（实际 %s / %s）" % [
+			str(settings.button_texture_normal.get_size()), str(settings.button_size)])
+	assert(settings.button_text_color.v < 0.5,
+		"羊皮纸按钮底较浅，按钮文字必须是深色（实际 %s）" % str(settings.button_text_color))
 
 	# ---- 三个按钮：返回（继续游戏）/ 返回主菜单 / 退出游戏 ----
 	assert(settings.buttons.size() == 3, "菜单目前应有三个按钮")
@@ -105,9 +106,12 @@ func _run_test() -> void:
 	assert(column_top >= 0.0, "按钮列顶部不应超出面板")
 	assert(column_top + button_list.size.y <= panel.size.y + 0.5, "按钮列底部不应超出面板")
 	# 顺序：返回（配置按钮 0）→ 设置（插在之后）→ 其余配置按钮
-	var codex_button := button_list.get_child(1) as TextureButton
-	assert(codex_button != null and codex_button.name == "CodexButton",
-		"「图鉴」应在「设置」上方")
+	var shanhai_lu_button := button_list.get_child(1) as TextureButton
+	assert(shanhai_lu_button != null and shanhai_lu_button.name == "ShanhaiLuButton",
+		"「山海录」应在「设置」上方")
+	var shanhai_lu_label := shanhai_lu_button.get_node_or_null("ButtonLabel") as Label
+	assert(shanhai_lu_label != null and shanhai_lu_label.text == "山海录",
+		"山海录按钮文字应为「山海录」")
 	var settings_button := button_list.get_child(2) as TextureButton
 	assert(settings_button != null and settings_button.name == "SettingsButton",
 		"「设置」应紧跟「返回」之后")

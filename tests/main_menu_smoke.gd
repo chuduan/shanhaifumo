@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## 主界面冒烟测试（决策 #252）：新背景、**只有一个「开始游戏」**、按钮落在背景预留带内，
-## 「图鉴 / 设置 / 退出游戏」已从主界面移出（改由 ESC 菜单提供）。
+## 「山海录 / 设置 / 退出游戏」已从主界面移出（改由 ESC 菜单提供）。
 ## 运行：godot --headless --script res://tests/main_menu_smoke.gd
 
 
@@ -69,8 +69,8 @@ func _run_test() -> void:
 	assert(button_list.get_child_count() == 1,
 		"按钮列应只有「开始游戏」（实际 %d 个）" % button_list.get_child_count())
 
-	# ---- 其余入口已挪走：主界面不该再有 图鉴 / 设置 / 退出游戏 ----
-	assert(button_list.get_node_or_null("CodexButton") == null, "主界面不该再有「图鉴」")
+	# ---- 其余入口已挪走：主界面不该再有 山海录 / 设置 / 退出游戏 ----
+	assert(button_list.get_node_or_null("ShanhaiLuButton") == null, "主界面不该再有「山海录」")
 	assert(button_list.get_node_or_null("SettingsButton") == null, "主界面不该再有「设置」")
 	assert(button_list.get_node_or_null("QuitButton") == null, "主界面不该再有「退出游戏」")
 

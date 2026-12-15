@@ -76,7 +76,9 @@ func _run_test() -> void:
 		and name_label.position.is_equal_approx(name_local)
 		and intent.position.is_equal_approx(intent_local),
 		"倒地不应重排血条 / 名字 / 意图的相对位置")
-	assert(sprite.size.x == 190.0, "倒地立绘的显示宽度应与站立图一致（190）")
+	assert(sprite.size.x == standing_size.x,
+		"倒地立绘的显示宽度应与站立图一致（站立 %.1f，倒地 %.1f）"
+		% [standing_size.x, sprite.size.x])
 
 	# ---- 重生进入六尾阶段：换回六尾站立图 ----------------------------------
 	battle._revive_next_stage(enemy_state)
@@ -173,8 +175,8 @@ func _assert_layout_kept(sprite: StandingSprite, foot_y: float, center_x: float,
 		% [label, sprite.position.y + sprite.size.y, foot_y])
 	assert(is_equal_approx(sprite.position.x + sprite.size.x * 0.5, center_x),
 		"%s换图后横向中心应保持不动" % label)
-	assert(sprite.size.x <= 190.0 + 0.5 and sprite.size.y <= 330.0 + 0.5,
-		"%s换图后应仍在敌人最大尺寸内" % label)
+	assert(sprite.size.x <= sprite.max_size.x + 0.5 and sprite.size.y <= sprite.max_size.y + 0.5,
+		"%s换图后应仍在敌人最大尺寸内（%s / %s）" % [label, str(sprite.size), str(sprite.max_size)])
 
 
 func _texture_path(texture: Texture2D) -> String:

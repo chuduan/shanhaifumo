@@ -158,8 +158,6 @@ func _run_test() -> void:
 		assert(definition != null)
 		hud_ids.append(definition.slot_id)
 		assert(definition.texture_normal != null, "%s 缺少普通态贴图" % definition.slot_id)
-		assert(definition.texture_hover != null, "%s 缺少悬停态贴图" % definition.slot_id)
-		assert(definition.texture_pressed != null, "%s 缺少按下态贴图" % definition.slot_id)
 		assert(definition.size.x > 0.0 and definition.size.y > 0.0)
 		var slot_rect := Rect2(definition.position, definition.size)
 		assert(not slot_rect.intersects(CENTER_FIELD),
@@ -188,6 +186,9 @@ func _run_test() -> void:
 	assert(Rect2(health_bar_slot.position, health_bar_slot.size).end.x
 		<= VIEWPORT.x - MIN_MARGIN, "血条按钮应留出屏幕右边距")
 	assert(health_bar_slot.caption_text == "血条", "血条按钮应有明确标签")
+	assert(gear.texture_normal != null
+		and gear.texture_normal.resource_path.ends_with("hud_settings_button.png"),
+		"设置按钮应使用新的齿轮图标贴图（实际 %s）" % str(gear.texture_normal.resource_path if gear.texture_normal != null else null))
 
 	# 牌堆：抽牌 / 弃牌在**左下角**、消耗牌堆在**右下角**，三个都贴屏幕底部
 	var draw_pile := settings.find_hud_slot("DrawPile")
@@ -219,6 +220,9 @@ func _run_test() -> void:
 	assert(exhaust_rect.end.x <= VIEWPORT.x, "消耗牌堆不该越出屏幕")
 	# 不能和同一角的回合结束按钮 / 秘技圆圈相撞
 	var end_turn := settings.find_hud_slot("EndTurnButton")
+	assert(end_turn.texture_normal != null
+		and end_turn.texture_normal.resource_path.ends_with("hud_end_turn_normal.png"),
+		"回合结束按钮应使用新的木板按钮贴图")
 	var end_turn_rect := Rect2(end_turn.position, end_turn.size)
 	assert(not exhaust_rect.intersects(end_turn_rect), "消耗牌堆不该压住回合结束按钮")
 	var ultimate_for_pile := settings.find_hud_slot("UltimateButton")
@@ -424,8 +428,8 @@ func _run_test() -> void:
 					"%s 没有角色图案时应回落到占位圆圈" % definition.slot_id)
 		assert(not _rect_of(button).intersects(CENTER_FIELD),
 			"%s 落在了中央战场" % definition.slot_id)
-		# 「只做布局」：除了设置按钮复用 ESC 菜单、能量 / 秘技接明暗表态，
-		# 其余按钮都没有接任何逻辑
+		# 除了设置按钮复用 ESC 菜单、能量 / 秘技接明暗表态、「回合结束」驱动阶段机、
+		# 「卡组」与三个牌堆打开只读查看弹层（决策 #265），其余按钮都没有接任何逻辑
 		var handlers := button.pressed.get_connections()
 		if definition.opens_esc_menu:
 			assert(handlers.size() == 1, "%s 应只连着 ESC 菜单" % definition.slot_id)
@@ -442,6 +446,9 @@ func _run_test() -> void:
 		elif definition.slot_id == "EnemyHealthBarButton":
 			assert(handlers.size() == 1, "血条按钮应连接显示切换")
 			assert(button.toggle_mode, "血条按钮应能保持开关状态")
+		elif definition.slot_id in ["DeckButton", "DrawPile", "DiscardPile", "ExhaustPile"]:
+			assert(handlers.size() == 1,
+				"%s 应连接卡牌查看弹层（决策 #265）" % definition.slot_id)
 		else:
 			assert(handlers.is_empty(),
 				"%s 还不该接任何战斗逻辑（占位阶段）" % definition.slot_id)

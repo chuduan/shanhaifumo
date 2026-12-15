@@ -68,6 +68,8 @@ func _run_test() -> void:
 		"敌人悬停时应显示其状态图标")
 	var shield_icon := status_icons.get_child(0) as Control
 	assert(shield_icon.tooltip_text.is_empty(), "状态图标不再使用系统 tooltip")
+	assert(shield_icon.size.is_equal_approx(settings.status_icon_size),
+		"敌人状态图标应按 status_icon_size 排布（实际 %s）" % str(shield_icon.size))
 	assert(shield_icon.mouse_filter == Control.MOUSE_FILTER_PASS,
 		"状态图标应接收悬停以显示状态提示")
 	var enemy_rect: Rect2 = screen.call("_enemy_rect", first_enemy)

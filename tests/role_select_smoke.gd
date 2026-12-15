@@ -87,26 +87,23 @@ func _run_test() -> void:
 		assert(role.poster_texture != null and role.silhouette_texture != null,
 			"角色 %s 应配齐海报与剪影" % role.role_id)
 
-	# ---- 三态按钮贴图：三张都要接上，且同组尺寸一致 ----
-	var state_groups := {
-		"back": [settings.back_texture_normal, settings.back_texture_hover,
-			settings.back_texture_pressed, settings.back_button_size],
-		"prev": [settings.prev_texture_normal, settings.prev_texture_hover,
-			settings.prev_texture_pressed, settings.prev_button_size],
-		"next": [settings.next_texture_normal, settings.next_texture_hover,
-			settings.next_texture_pressed, settings.next_button_size],
-		"deck_edit": [settings.deck_edit_texture_normal, settings.deck_edit_texture_hover,
-			settings.deck_edit_texture_pressed, settings.deck_edit_button_size],
-		"start_battle": [settings.start_battle_texture_normal, settings.start_battle_texture_hover,
-			settings.start_battle_texture_pressed, settings.start_battle_button_size],
+	# ---- 单贴图按钮：返回 / 切换角色 / 卡组编辑 / 开始战斗只配普通态贴图，画布与显示尺寸一致 ----
+	var single_groups := {
+		"back": [settings.back_texture_normal, settings.back_button_size],
+		"prev": [settings.prev_texture_normal, settings.prev_button_size],
+		"next": [settings.next_texture_normal, settings.next_button_size],
+		"deck_edit": [settings.deck_edit_texture_normal, settings.deck_edit_button_size],
+		"start_battle": [settings.start_battle_texture_normal, settings.start_battle_button_size],
 	}
-	for name in state_groups:
-		var entry: Array = state_groups[name]
-		for texture in [entry[0], entry[1], entry[2]]:
-			assert(texture != null, "%s 缺少三态贴图" % name)
-			# 画布尺寸必须与显示尺寸一致，否则会被拉伸变形。
-			assert(texture.get_size() == entry[3], "%s 贴图画布与配置尺寸不符" % name)
-		assert(entry[0] != entry[1] and entry[1] != entry[2], "%s 三态贴图重复" % name)
+	for name in single_groups:
+		var entry: Array = single_groups[name]
+		var normal: Texture2D = entry[0]
+		var button_size: Vector2 = entry[1]
+		assert(normal != null, "%s 缺少普通态贴图" % name)
+		# 画布尺寸必须与显示尺寸一致，否则会被拉伸变形。
+		assert(normal.get_size() == button_size,
+			"%s 贴图画布应与按钮尺寸一致（实际 %s，期望 %s）" % [
+				name, str(normal.get_size()), str(button_size)])
 
 	# ---- 单态贴图 ----
 	assert(settings.description_panel_texture != null)
@@ -165,14 +162,9 @@ func _run_test() -> void:
 	assert(settings.intro_offset.y >= settings.ultimate_button_offset.y
 		+ settings.ultimate_button_size.y)
 
-	# ---- 按钮文字：底色是墨色，文字必须是浅色，否则与底色同色、完全看不见 ----
-	assert(settings.button_label_color != settings.text_color,
-		"按钮文字色不能与描述面板的深色文字色相同：按钮底是墨色，那样文字看不见")
-	assert(settings.button_label_color.v > settings.text_color.v)
-	assert(settings.button_label_font_size > 0)
-	# 卡组编辑与开始战斗必须有文字；秘技按钮按需求**不带文字**
-	assert(not settings.deck_edit_label_text.is_empty())
-	assert(not settings.start_battle_label_text.is_empty())
+	# ---- 卡组编辑 / 开始战斗的新美术自带文字，秘技本来就不带文字：都不再生成 Label ----
+	assert(settings.deck_edit_label_text.is_empty(), "卡组编辑文字已烘焙在贴图内，配置应留空")
+	assert(settings.start_battle_label_text.is_empty(), "开始战斗文字已烘焙在贴图内，配置应留空")
 	assert(settings.ultimate_label_text.is_empty(), "秘技按钮不应带文字")
 
 	# ---- 场景 ----
@@ -328,17 +320,12 @@ func _run_test() -> void:
 		assert(plain.texture_click_mask == null,
 			"%s 是图标按钮，应保留透明边距作点击余量" % plain.name)
 
-	assert(deck.get_node_or_null("ButtonLabel").text == settings.deck_edit_label_text)
-	assert(start_battle.get_node_or_null("ButtonLabel").text == settings.start_battle_label_text)
-	# 秘技按钮按需求**不带文字**：配置留空，因此连文字节点都不该生成
-	assert(settings.ultimate_label_text.is_empty())
+	# 卡组编辑 / 开始战斗的文字已烘焙在贴图内，秘技不带文字：都不应再生成叠加 Label
+	assert(deck.get_node_or_null("ButtonLabel") == null,
+		"卡组编辑的新贴图自带文字，不应再叠加 ButtonLabel")
+	assert(start_battle.get_node_or_null("ButtonLabel") == null,
+		"开始战斗的新贴图自带文字，不应再叠加 ButtonLabel")
 	assert(ultimate.get_node_or_null("ButtonLabel") == null, "秘技按钮不应再有文字")
-	# 有文字的按钮必须用浅色 + 配置字号（用深色会与墨色底同色、看不见）
-	for labeled in [deck, start_battle]:
-		var button_label := labeled.get_node_or_null("ButtonLabel") as Label
-		assert(button_label.get_theme_color("font_color") == settings.button_label_color,
-			"%s 的文字色不对：按钮底是墨色，文字必须用浅色" % labeled.name)
-		assert(button_label.get_theme_font_size("font_size") == settings.button_label_font_size)
 
 	# ---- 起始状态：第 0 个角色、左右方框淡化、内容为空 ----
 	assert(screen.get_current_index() == 0)

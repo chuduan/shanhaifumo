@@ -107,6 +107,10 @@ func _run_test() -> void:
 	assert(labor_icon.tooltip_text.is_empty(), "状态图标不再使用系统 tooltip")
 	assert(_hover_status_name(screen, labor_icon) == "劳役")
 	assert(labor_icon.get_node("Count").text == "1", "玩家状态层数显示在图标上")
+	assert(labor_icon.size.is_equal_approx(settings.status_icon_size),
+		"状态图标应按 status_icon_size 排布（实际 %s）" % str(labor_icon.size))
+	assert((labor_icon.get_node("Count") as Label).get_theme_font_size("font_size")
+		== settings.status_count_font_size, "状态角标字号应来自 status_count_font_size")
 	# 玩家状态图标**竖排在角色左侧、从上到下**（决策 #108）
 	assert(player_status_icons.position.x < 0.0,
 		"状态图标列应在角色左侧（实际 x=%.1f）" % player_status_icons.position.x)
