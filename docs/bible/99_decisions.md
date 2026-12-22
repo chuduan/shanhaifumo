@@ -2211,3 +2211,13 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **理由：**所有者要求「在工作区内做一个整体审查，删除临时文件，冗余代码，无用贴图等，审查完毕后再push到main分支」；确认 `dsh-image-gen/` 整目录删除。
 - **影响：**见上；无脚本玩法逻辑改动（仅删除死代码、抽公共基类、调整测试断言与文档）。`dsh-image-gen/status_samples` 源图删除后 `11_assets.md` 的源文件说明已更新。
 - **验证：**`--headless --import` 无报错；完整冒烟 **37/37 PASS**；静态扫描确认无残留引用。
+
+
+## 决策 #273 — 2026-12-22
+
+- **决策内容：**按所有者提供的新素材更新云岚能量图标与各角色简介：
+  1. **云岚能量图标**：`assets/textures/roles/yunlan_energy.png` 换成 `素材原件\待加入\云岚能量图标-新.png`（1536×1536，白底紫金旋涡，原样使用、不做裁剪/去底，显示时仍由 `assets/shaders/circular_mask.gdshader` 裁成圆）。
+  2. **角色简介**：以 `素材原件\待加入\角色简介.docx` 为准更新 `data/roles/*.tres`，原文照抄——云岚简介「竹林古观的炁道传人」→「古观的炁道传人」；一念 `tagline_text`「斩妄度生」→「斩妄渡生」、简介「他于龙隐竹林禅院修行」→「他于禅院修行」；无极三段文本与文档一致，未改。`intro_text` 云岚（炁功师｜隐观天骄）、一念（武僧｜禅院天骄）不变。
+- **理由：**所有者要求「这是新的云岚能量图标和各角色简介，请用它们替换原来的」；新简介是所有者给的原文，逐字替换，不润色。
+- **影响：**`assets/textures/roles/yunlan_energy.png`（`.import` 重新导入）；`data/roles/yunlan.tres`、`data/roles/yinian.tres`；`tests/role_select_smoke.gd`（新增云岚 / 无极 / 一念三段简介断言，以及云岚能量图标为 1536×1536 的断言）；文档 [`11_assets.md`](11_assets.md)（删掉云岚能量图标那条过时的重复行，并把现行条目改为新图信息）。`docs/setting/roles.md` 的人写文字未改动。
+- **验证：**`--headless --import` 无报错；按映射跑 `role_select` / `battle` / `in_game` / `deck_editor` 冒烟 **4/4 PASS**（其余 33 项未运行）。

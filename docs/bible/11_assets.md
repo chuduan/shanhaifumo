@@ -51,7 +51,7 @@
 | `roles/yunlan_poster.png` | 云岚：整屏海报（选中云岚时的背景） | 1920×1080 | 纯色 `#E9E1D2`（**内容与 `role_poster_placeholder.png` 逐字节相同**，正式美术待替换） | `RoleDefinition.poster_texture`（`role_id = "yunlan"`）→ `RoleSelect/Background` |
 | `roles/yunlan_cut.png` | 云岚：剪影（胸像立绘，用在下方方框里） | 1024×1024 | **保留原背景**（光晕与云纹一并保留，用户要求直接用原图，见决策 #104） | `RoleDefinition.silhouette_texture` → `RoleSlots/Slot*/Silhouette` |
 | `roles/yunlan_ultimate.png` | 云岚：秘技图案（螺旋） | 100×100 | 白底 + 黑螺旋，**完全不透明** | `UltimateDefinition.ultimate_texture` → 当前角色选择的 `DescriptionPanel/UltimateButton` 图案（掩码按按钮尺寸重新取样，见 [`05_ui_hud.md`](05_ui_hud.md)） |
-| `roles/yunlan_energy.png` | 云岚：另一个螺旋图案，猜测是「能量灌注」的能力图标 | 100×100 | 同上 | **尚无引用者**：界面里还没有能力图标这个元素（见 [`14_roles.md`](14_roles.md) 待定） |
+
 | `roles/yunlan_ingame.png` | 云岚：**局内形象**（全身立绘），显示在局内界面屏幕左侧 | 420×640 | **透明底**（已去掉棋盘格假透明与右下角生成水印） | `RoleDefinition.ingame_texture` → 局内 `InGame/Character`（`InGameSettings.character_texture` 是暂定值，见 [`05_ui_hud/battle.md`](05_ui_hud/battle.md)） |
 | `roles/wuji_cut.png` | 无极：剪影（胸像立绘，用在下方方框里） | 1024×1024 | **保留原背景**（光环与八卦纹一并保留，见决策 #104） | `RoleDefinition.silhouette_texture`（`role_id = "wuji"`）→ `RoleSlots/Slot*/Silhouette` |
 | `roles/wuji_ingame.png` | 无极：**局内形象**（全身立绘），显示在局内界面屏幕左侧 | 420×640 | **透明底**（已抠掉白底） | `RoleDefinition.ingame_texture` → 局内 `InGame/Character` |
@@ -76,7 +76,7 @@
 | `events/lushu/effect_selection.png` | 鹿蜀效果选择页插画（**回退位**） | 待美术提供 | 水墨调性 | 回退：`EventDefinition.effect_selection_texture` |
 | `events/lushu/release_result.png` | 鹿蜀「放走灵兽」结果插画（**回退位**） | 待美术提供 | 水墨调性 | 回退：放走分支 `EventBranchDefinition.result_texture` |
 | `events/lushu/consume_result.png` | 鹿蜀「吃掉灵兽」结果插画（**回退位**） | 待美术提供 | 水墨调性 | 回退：吃掉分支 `EventBranchDefinition.result_texture` |
-| `roles/yunlan_energy.png` | **云岚的能量图标**（螺旋）：战斗场景手牌区左下角的圆圈里显示它 | 100×100 | 白底 + 黑螺旋，**完全不透明**（显示时由 `assets/shaders/circular_mask.gdshader` 裁成圆） | `RoleDefinition.energy_texture` → `InGame/HUD/HandArea/EnergyButton` |
+| `roles/yunlan_energy.png` | **云岚的能量图标**（紫金旋涡）：战斗场景手牌区左下角的圆圈里显示它 | 1536×1536 | 用户提供的美术成品（`素材原件\待加入\云岚能量图标-新.png`），白底、**完全不透明**，原样使用（显示时由 `assets/shaders/circular_mask.gdshader` 裁成圆） | `RoleDefinition.energy_texture` → `InGame/HUD/HandArea/EnergyButton` |
 | `battle/battle_ground{关卡号}_{阶段号}.png` | **战斗地面带**：远端边界线 + **站立线**（世界坐标 y=770，人物脚底就压在这条线上），一直铺到屏幕底部。**每个关卡阶段一张**，与阶段背景一一对应 | 1920×520 | 淡墨 `#C8BFB0`；站立线以下压深为 `#B3AA9B`（近处地面）；两条线为墨 `#2F2B26`（3px） | `InGameSettings.ground_texture` 是**缺图回退**；`InGame._stage_ground_texture()` 按当前关卡号 / 阶段号取 `battle_ground{关卡号}_{阶段号}.png` |
 | `enemies/enemy_placeholder.png` | **敌人占位剪影**（头 + 身，半透明墨色）。敌人美术尚未制作 | 240×360 | 墨 `#2F2B26`、alpha 210（画在图片内） | `InGameSettings.enemy_texture` → `Battlefield/Enemies/Enemy*`；按比例缩进落位框（**立绘类贴图，画布 ≠ 显示尺寸**，与下方「画布尺寸」约定里的例外一致） |
 | `ui_hud/hud_square_button_normal/hover/pressed.png` | 战斗 HUD 右上角方形按钮三态（卡组 / 敌人血条共用） | 64×64 | 墨色圆角矩形：`#2F2B26` / `#423C34` / `#1C1916` | `hud_slots` 的 `DeckButton`、`EnemyHealthBarButton` |
