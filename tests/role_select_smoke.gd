@@ -36,8 +36,13 @@ func _run_test() -> void:
 	assert(yunlan_ultimate.ultimate_temporary_energy_multiplier == 1)
 	# 抽牌数是**角色属性**：云岚 4，占位角色未设置（0）
 	assert(yunlan.draw_count == 4, "云岚的抽牌数应是 4")
-	assert(not yunlan.intro_text.is_empty())
+	assert(yunlan.intro_text == "炁功师｜隐观天骄")
+	assert(yunlan.tagline_text == "“炁纳己身，自合天地”")
+	assert(yunlan.description_text == "古观的炁道传人，不依仗符箓兵器，唯修自身周天炁机。观天地流转之象，练吐纳归元之法，引外炁入丹田，循经脉周行不息，身即是炉，息即是道，随心引炁攻守，与天地灵息同频共振。")
 	assert(not yunlan.ability_text.is_empty())
+	assert(yunlan.energy_texture != null, "云岚缺少能量图标")
+	assert(yunlan.energy_texture.get_size() == Vector2(1536, 1536),
+		"云岚的能量图标应是新图（1536×1536），实际 %s" % yunlan.energy_texture.get_size())
 	assert(yunlan.poster_texture != null, "云岚缺少海报")
 	assert(yunlan.silhouette_texture != null, "云岚缺少剪影")
 	assert(yunlan_ultimate.ultimate_texture != null, "云岚缺少秘技图案")
@@ -63,6 +68,8 @@ func _run_test() -> void:
 		"无极的能量不随回合回复（靠进度换）")
 	assert(wuji.max_cards_per_turn == 3, "无极每回合最多打出 3 张牌")
 	assert(wuji.intro_text == "符道师｜符宗天骄")
+	assert(wuji.tagline_text == "“八卦分阴阳，五行定符章”")
+	assert(wuji.description_text == "身为符宗天骄，他的符道根植八卦、阴阳、五行之理。以阴阳分判炁机消长，八卦推演万象变化，五行流转调和生克，将天地本源道理刻入符纸纹络之间。一纸符箓便是一套小天地法则，可引五行之力、布阴阳卦阵，借卦象之变拘御灵息，是符宗里精通易理符文的传人。")
 	assert(wuji.silhouette_texture != null, "无极缺少剪影")
 	assert(wuji.ingame_texture != null, "无极缺少局内形象贴图")
 	# 秘技效果已配置，但无极图案、海报与部分能量美术仍回落到占位。
@@ -81,6 +88,10 @@ func _run_test() -> void:
 	# 其余 2 个仍是占位：文案与贴图全空
 	assert(settings.roles[2].role_id == "wangyinshaonian")
 	assert(settings.roles[3].role_id == "yinian")
+	var yinian := settings.roles[3]
+	assert(yinian.intro_text == "武僧｜禅院天骄")
+	assert(yinian.tagline_text == "“一念神魔，斩妄渡生”")
+	assert(yinian.description_text == "他于禅院修行，同修佛法与罗刹法门。佛法修慈悲定力，守本心澄明，持禅念以渡迷途；罗刹法承杀伐道果，燃嗔怒之力，斩世间顽妄。佛性安住灵台，罗刹藏于骨血，一念之间，慈悲与凶煞共生，他不执单一善恶，以佛心驾驭罗刹之力，诛恶而存善，在两种相悖的修行里寻自己的禅道。")
 	for index in range(2, settings.roles.size()):
 		var role := settings.roles[index]
 		assert(not role.is_placeholder(), "角色 %s 应是可玩角色" % role.role_id)
