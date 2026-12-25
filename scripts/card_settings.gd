@@ -26,10 +26,12 @@ class_name CardSettings
 ## 名称区（卡面内坐标）。文字在其中横向与纵向都居中；默认框收进外框内沿，不压顶。
 @export var title_rect: Rect2 = Rect2(16, 10, 210, 38)
 ## 按角色覆盖标题框：网瘾卡左上角有耗电圆圈、标题需要让位；无极卡框顶部有日月 / 太极装饰，
-## 标题收进内框，避免压住顶部雕饰（决策 #288）。
+## 一念三态卡框顶部中央有“禅 / 佛 / 魔”徽记，标题下移避开（决策 #291）；云岚插画标题收进内框。
 @export var role_title_rects: Dictionary[String, Rect2] = {
 	"wangyinshaonian": Rect2(37, 79, 167, 34),
 	"wuji": Rect2(44, 20, 154, 34),
+	"yinian": Rect2(44, 32, 154, 34),
+	"yunlan": Rect2(44, 20, 154, 34),
 }
 ## 标题过长时允许缩到的最小字号。
 @export var title_min_font_size: int = 14
@@ -42,10 +44,13 @@ class_name CardSettings
 ## 描述区（卡面内坐标）。文字自动换行、从顶部开始排；默认框留出外框内边距。
 @export var description_rect: Rect2 = Rect2(18, 52, 206, 282)
 ## 按角色覆盖描述区：网瘾卡顶部被耗电徽章与手柄图案占住，文字区整体下移；
-## 无极三态卡框有侧边云纹与底部菱形，描述收进内框安全区（决策 #288）。
+## 无极三态卡框有侧边云纹与底部菱形，描述收进内框安全区（决策 #288）；
+## 一念三态与云岚卡框同样按装饰内框留出安全区，不缩小字号（决策 #291）。
 @export var role_description_rects: Dictionary[String, Rect2] = {
 	"wangyinshaonian": Rect2(37, 118, 167, 195),
 	"wuji": Rect2(24, 54, 194, 266),
+	"yinian": Rect2(31, 68, 180, 250),
+	"yunlan": Rect2(24, 54, 194, 266),
 }
 ## 按角色覆盖描述字号（深色底、字号小的时候看不清，网瘾卡放大到 18）。
 @export var role_description_font_sizes: Dictionary[String, int] = {
@@ -61,10 +66,14 @@ class_name CardSettings
 ## 按角色覆盖文字描边色（名称与描述共用）。
 @export var role_text_outline_colors: Dictionary[String, Color] = {
 	"wangyinshaonian": Color(0.043137, 0.039216, 0.094118, 1),
+	"yinian": Color(0.960784, 0.929412, 0.858824, 0.9),
 }
 ## 按角色覆盖文字描边宽度（像素）；缺省用 text_outline_size。
-## 只围绕字形，不是整块底色；无极卡框字压在浅色云纹上时用细浅描边防遮挡、保可读（决策 #287）。
-@export var role_text_outline_sizes: Dictionary[String, int] = {}
+## 只围绕字形，不是整块底色；无极卡框字压在浅色云纹上、一念魔化卡框压在深紫火焰上时
+## 用细浅描边防遮挡、保可读（决策 #287 / #291）。
+@export var role_text_outline_sizes: Dictionary[String, int] = {
+	"yinian": 3,
+}
 ## 描述字号。
 @export var description_font_size: int = 18
 ## 描述的行距（像素）。负数收紧行距，正数拉开；RichTextLabel 的 `line_separation`。

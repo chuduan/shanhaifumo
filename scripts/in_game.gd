@@ -2330,13 +2330,21 @@ func _build_placeholder_slots(count: int) -> void:
 		_hand_area.add_child(slot)
 
 
-## 卡面此刻应显示的**卡框状态**（决策 #287）：战斗内跟随 `Battle.card_display_mode()`
-## （阴 / 阳 / 阴阳同时提取 → 阴框 / 阳框 / 太极框），没有战斗或没有当前路时回落卡牌固有阴阳。
+## 卡面此刻应显示的**卡框状态**（决策 #287 / #291）：战斗内若角色有当前形态卡框
+## （如已达形态阈值的 `god` / `demon`），优先使用它；否则跟随 `Battle.card_display_mode()`
+## （阴 / 阳 / 阴阳同时提取 → 阴框 / 阳框 / 太极框），没有战斗或没有当前路时回落固有阴阳。
 ## 只读显示状态；不改 `polarity`、注入或出牌结算。
 func _frame_state_for_definition(definition: CardDefinition,
 		display_mode: String = "") -> String:
 	if definition == null:
 		return "neutral"
+	# 形态卡框：战斗内达到形态阈值后整套卡牌优先切到当前形态（一念 = god / demon）。
+	# 没有对应形态卡框的角色回落到下面的卡牌状态逻辑（决策 #291）。
+	if _battle != null and _current_role != null:
+		var form_id := _battle.current_form_id()
+		if form_id != "" and form_id != "default" \
+				and _current_role.card_frame_textures.has(form_id):
+			return form_id
 	var mode := display_mode
 	if mode.is_empty() and _battle != null:
 		mode = _battle.card_display_mode(definition)

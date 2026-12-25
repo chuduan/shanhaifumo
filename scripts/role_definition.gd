@@ -116,7 +116,8 @@ class_name RoleDefinition
 ##
 ## 固有状态由卡的 `CardDefinition.frame_state()` 给出（`yin` / `yang` / `neutral`）；
 ## 战斗内当前路另由 `InGame` 用 `frame_state_for_mode()` 映射后再查表（决策 #287）；
-## `default` 是这个角色所有卡都能回落的那一套。贴图放
+## 角色形态（如一念觉醒 50% 后的 `god` / `demon`）也作为状态键，由 `InGame` 在战斗内
+## 优先按当前形态取框（决策 #291），局外仍用 `default`；`default` 是这个角色所有卡都能回落的那一套。贴图放
 ## `assets/textures/cards/<role_id>_cardframe_<状态>.png`，尺寸必须等于 `CardSettings.card_size`。
 ## 空字典时由卡面回落到兜底卡面 `CardSettings.default_frame_texture`。
 @export var card_frame_textures: Dictionary[String, Texture2D] = {}
