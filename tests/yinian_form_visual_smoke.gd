@@ -2,7 +2,7 @@ extends SceneTree
 
 ## 一念三态外观与能量2 轨道冒烟测试。
 ## 覆盖：三态数据、49/50/100 形态判定、真实 InGame 在 50% 时的立绘 / 能量主图 /
-## 三个能量2 轨道 / 神魔标签切换、悬停暂停、普通态与换角色时清理。
+## 三个能量2 轨道 / 神魔标签 / 卡框切换、悬停暂停、普通态与换角色时清理。
 ## 运行：godot --headless --script res://tests/yinian_form_visual_smoke.gd
 
 const IN_GAME_SCENE := "res://scenes/InGame.tscn"
@@ -16,6 +16,11 @@ const ORBIT_GOD := "res://assets/textures/roles/yinian_energy_god_orbit.png"
 const ORBIT_DEMON := "res://assets/textures/roles/yinian_energy_demon_orbit.png"
 const INGAME_GOD := "res://assets/textures/roles/yinian_ingame_god.png"
 const INGAME_DEMON := "res://assets/textures/roles/yinian_ingame_demon.png"
+const YINIAN_FRAME_DEFAULT := "res://assets/textures/cards/yinian_cardframe_default.png"
+const YINIAN_FRAME_GOD := "res://assets/textures/cards/yinian_cardframe_god.png"
+const YINIAN_FRAME_DEMON := "res://assets/textures/cards/yinian_cardframe_demon.png"
+const YUNLAN_FRAME_DEFAULT := "res://assets/textures/cards/yunlan_cardframe_default.png"
+const SAMPLE_CARD := "res://data/cards/yinian_jinzhongzhao.tres"
 
 
 func _initialize() -> void:
@@ -141,6 +146,20 @@ func _run_test() -> void:
 	assert(yinian.energy_orbit_texture_for_form("default") == null,
 		"普通态不应有环绕能量2")
 	assert(yinian.energy_orbit_count == 3, "每个神 / 魔形态应环绕 3 个能量2")
+	assert(yinian.card_frame_texture_for("default") == load(YINIAN_FRAME_DEFAULT),
+		"一念普通态应接到新的默认卡框")
+	assert(yinian.card_frame_texture_for("god") == load(YINIAN_FRAME_GOD),
+		"一念神化卡框应接入")
+	assert(yinian.card_frame_texture_for("demon") == load(YINIAN_FRAME_DEMON),
+		"一念魔化卡框应接入")
+	assert(yunlan.card_frame_texture_for("default") == load(YUNLAN_FRAME_DEFAULT),
+		"云岚应接到新的默认卡框")
+	for resource_path in [YINIAN_FRAME_DEFAULT, YINIAN_FRAME_GOD,
+			YINIAN_FRAME_DEMON, YUNLAN_FRAME_DEFAULT]:
+		var frame_texture := load(resource_path) as Texture2D
+		assert(frame_texture != null, "卡框应存在：%s" % resource_path)
+		assert(frame_texture.get_size() == Vector2(242, 372),
+			"卡框应为 242×372：%s" % resource_path)
 
 	for resource_path in [ROLE_ENERGY, ENERGY_GOD, ENERGY_DEMON, ORBIT_GOD, ORBIT_DEMON]:
 		var texture := load(resource_path) as Texture2D
@@ -186,11 +205,15 @@ func _run_test() -> void:
 	var passive_god := load(PASSIVE_GOD) as CardDefinition
 	var passive_demon := load(PASSIVE_DEMON) as CardDefinition
 	assert(passive_god != null and passive_demon != null)
+	var sample_card := load(SAMPLE_CARD) as CardDefinition
+	assert(sample_card != null, "应有用于卡框检查的一念卡牌")
 
 	# ---- 神化：普通态 -> 45% -> 50% ----
 	var screen := await _open_screen(session, yinian, passive_god)
 	var battle := screen.call("battle") as Battle
 	assert(battle.current_form_id() == "default", "开局应为普通形态")
+	assert(screen.call("_frame_for_definition", sample_card) == load(YINIAN_FRAME_DEFAULT),
+		"普通形态应显示一念默认卡框")
 	assert(battle.yinian_route() == "god", "法天象地应选为神路线")
 	var player := screen.get_node_or_null("Battlefield/Player") as StandingSprite
 	var button := _energy_button(screen)
@@ -222,10 +245,14 @@ func _run_test() -> void:
 	battle._yinian_add(90)
 	screen.call("_refresh_battle_hud")
 	assert(battle.current_form_id() == "default", "45% 时仍应是普通形态")
+	assert(screen.call("_frame_for_definition", sample_card) == load(YINIAN_FRAME_DEFAULT),
+		"45% 时仍应使用默认卡框")
 	assert(player.texture == yinian.ingame_texture, "45% 时仍用普通立绘")
 	battle._yinian_add(10)
 	await process_frame
 	assert(battle.current_form_id() == "god", "50% 应进入神化形态")
+	assert(screen.call("_frame_for_definition", sample_card) == load(YINIAN_FRAME_GOD),
+		"神化应切到 god 卡框")
 	assert(player.texture == load(INGAME_GOD), "神化应换神化立绘")
 	assert(button.texture_normal == load(ENERGY_GOD), "神化应换能量主图")
 	assert(_has_status(player, "shenhua"), "50% 后应显示神化标签")
@@ -255,6 +282,8 @@ func _run_test() -> void:
 	battle._yinian_add(100)
 	await process_frame
 	assert(battle.current_form_id() == "demon", "魔路线 50% 应进入魔化形态")
+	assert(screen.call("_frame_for_definition", sample_card) == load(YINIAN_FRAME_DEMON),
+		"魔化应切到 demon 卡框")
 	assert(player.texture == load(INGAME_DEMON), "魔化应换魔化立绘")
 	assert(button.texture_normal == load(ENERGY_DEMON), "魔化应换能量主图")
 	assert(_has_status(player, "mohua") and not _has_status(player, "shenhua"),
