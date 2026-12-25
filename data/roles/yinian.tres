@@ -27,6 +27,8 @@
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_energy_god_orbit.png" id="energy_god_orbit"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_energy_demon_orbit.png" id="energy_demon_orbit"]
 [ext_resource type="Texture2D" path="res://assets/textures/cards/yinian_cardframe_default.png" id="card_frame"]
+[ext_resource type="Texture2D" path="res://assets/textures/cards/yinian_cardframe_god.png" id="card_frame_god"]
+[ext_resource type="Texture2D" path="res://assets/textures/cards/yinian_cardframe_demon.png" id="card_frame_demon"]
 
 [ext_resource type="Script" path="res://scripts/ultimate_definition.gd" id="ult_script"]
 [ext_resource type="Resource" path="res://data/ultimates/yinian_luocha.tres" id="ult_luocha"]
@@ -50,7 +52,7 @@ ingame_form_textures = { "god": ExtResource("ingame_god"), "demon": ExtResource(
 energy_form_textures = { "god": ExtResource("energy_god"), "demon": ExtResource("energy_demon") }
 energy_orbit_form_textures = { "god": ExtResource("energy_god_orbit"), "demon": ExtResource("energy_demon_orbit") }
 energy_orbit_count = 3
-card_frame_textures = { "default": ExtResource("card_frame") }
+card_frame_textures = { "default": ExtResource("card_frame"), "god": ExtResource("card_frame_god"), "demon": ExtResource("card_frame_demon") }
 display_name = "一念"
 intro_text = "武僧｜禅院天骄"
 tagline_text = "“一念神魔，斩妄渡生”"

@@ -26,22 +26,28 @@ role_battery_cost_colors = {
 text_outline_size = 3
 role_text_outline_colors = {
 "wangyinshaonian": Color(0.043137, 0.039216, 0.094118, 1),
-"wuji": Color(0.960784, 0.929412, 0.858824, 0.9)
+"wuji": Color(0.960784, 0.929412, 0.858824, 0.9),
+"yinian": Color(0.960784, 0.929412, 0.858824, 0.9)
 }
 role_text_outline_sizes = {
-"wuji": 2
+"wuji": 2,
+"yinian": 3
 }
 title_rect = Rect2(16, 10, 210, 38)
 role_title_rects = {
 "wangyinshaonian": Rect2(37, 79, 167, 34),
-"wuji": Rect2(44, 20, 154, 34)
+"wuji": Rect2(44, 20, 154, 34),
+"yinian": Rect2(44, 32, 154, 34),
+"yunlan": Rect2(44, 20, 154, 34)
 }
 title_font_size = 24
 title_color = Color(0.184314, 0.168627, 0.14902, 1)
 description_rect = Rect2(18, 52, 206, 282)
 role_description_rects = {
 "wangyinshaonian": Rect2(37, 118, 167, 195),
-"wuji": Rect2(24, 54, 194, 266)
+"wuji": Rect2(24, 54, 194, 266),
+"yinian": Rect2(31, 68, 180, 250),
+"yunlan": Rect2(24, 54, 194, 266)
 }
 role_description_font_sizes = {
 "wangyinshaonian": 18
