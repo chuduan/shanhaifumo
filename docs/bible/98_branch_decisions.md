@@ -41,6 +41,12 @@
 
 - **尚未决定的事项**不要写成决策，放在对应模块的「待定 / 待确认」小节，或本文件下方的「待确认」。
 
+## 决策 #1 — 2026-12-25
+
+- **决策内容：**为全部 32 个敌人接入待机动态：在共享战斗单位 shader 的顶点阶段实现呼吸 / 漂浮 / 轻微摆动，按 6 个档位（humanoid / float / serpent / heavy / bird / beast）配置并给每个敌人显式指定档位；待机与受击闪白共用材质，互不覆盖。
+- **理由：**用户要求“帮我给所有怪物都做一个动态吧”，并强调“只做A，先随便做几个看看效果，ui不动”；现有敌人只是静态立绘，且受击闪白会替换材质，若不共用材质会冲掉待机参数。
+- **影响：**修改 `assets/shaders/enemy_hit_flash.gdshader`、`scripts/standing_sprite.gd`、`scripts/enemy_behavior.gd`、`scripts/enemy_hit_feedback.gd`、`scripts/in_game.gd`、`enemies/*.gd`；新增 `data/idle_motion_settings.tres`、`scripts/idle_motion_profile.gd`、`scripts/idle_motion_settings.gd`、`tests/idle_motion_smoke.gd`、`tests/all_enemies_idle_smoke.gd` 及 `tools/idle_motion_preview.gd`、`tools/idle_motion_movie.gd`、`tools/all_enemies_idle_preview.gd`。仅视觉，不改战斗数值与 UI 节点；循环 4.8 秒、首尾帧一致。验证：`--import` 后运行全量冒烟测试 52/52 PASS。
+
 ## 合并记录
 
 每次把本文件并进 `99_decisions.md` 之后，在下面追加一行，便于追溯哪批条目是从哪个分支来的。

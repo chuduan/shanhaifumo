@@ -8,6 +8,7 @@ const PECK_INTENT := "peck"
 
 
 func _init() -> void:
+	idle_profile = "bird"
 	texture_path = "res://assets/textures/enemies/fuxi/texture.png"
 	display_name = "凫徯"
 	intent_names = PackedStringArray([

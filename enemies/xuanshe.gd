@@ -6,5 +6,6 @@ extends EnemyBehavior
 func _init() -> void:
 	texture_path = "res://assets/textures/enemies/xuanshe/texture.png"
 	display_name = "玄蛇"
+	idle_profile = "serpent"
 	intent_names = PackedStringArray([
 		"scale_dive", "black_water_bite", "coil_bind", "deer_mouth_bite"])

@@ -19,6 +19,7 @@ var _art_stage: int = 0
 
 
 func _init() -> void:
+	idle_profile = "float"
 	display_name = "九尾狐"
 	intent_names = PackedStringArray(STAGE_INTENTS[0])
 

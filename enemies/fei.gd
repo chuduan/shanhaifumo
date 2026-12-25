@@ -5,6 +5,7 @@ extends EnemyBehavior
 ## 每回合 1 层的场地状态也由 Battle 在敌人回合开始时统一施加，行为脚本只负责意图循环。
 
 func _init() -> void:
+	idle_profile = "heavy"
 	display_name = "蜚"
 	intent_names = ["white_head_charge", "eye_shift", "drought_stomp", "snake_tail_coil"]
 

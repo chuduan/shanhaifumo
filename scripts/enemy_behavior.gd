@@ -48,6 +48,13 @@ const TEXTURE_DIR := "res://assets/textures/enemies/"
 @export var hit_recoil_degrees: float = -1.0
 @export var hit_squash_amount: float = -1.0
 
+@export_group("待机动态（可选）")
+## 待机动态档位名，取值见 `data/idle_motion_settings.tres` 的 `profiles`。
+## 默认 `"humanoid"`（轻微呼吸）；四足兽用 `"beast"`、飞行类可用 `"bird"` / `"float"`、
+## 蛇形用 `"serpent"`、厚重领主用 `"heavy"`。**只影响视觉**，与战斗数值无关
+## （见 scripts/standing_sprite.gd）。所有敌人都有自己的待机动态，按体型/形态选档。
+@export var idle_profile: String = "humanoid"
+
 var _intent_cursor: int = 0
 var _current_intent: String = ""
 ## 本回合被眩晕：下一次意图强制为「眩晕」，该次行动跳过（只跳一次）。

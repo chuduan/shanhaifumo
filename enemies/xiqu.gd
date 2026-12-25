@@ -7,6 +7,7 @@ const ARMOR_REGROUP_INTENT := "armor_regroup"
 
 
 func _init() -> void:
+	idle_profile = "heavy"
 	texture_path = "res://assets/textures/enemies/xiqu/texture.png"
 	display_name = "犀渠"
 	intent_names = PackedStringArray([

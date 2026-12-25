@@ -9,6 +9,7 @@ const AGILITY_CAP := 6
 
 
 func _init() -> void:
+	idle_profile = "bird"
 	display_name = "钦䲹"
 	intent_names = ["war_order", "osprey_sweep", "war_omen", "osprey_guard"]
 

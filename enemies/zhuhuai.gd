@@ -5,6 +5,7 @@ extends EnemyBehavior
 ## 解除后眩晕一回合，眩晕期间保持意图、游标不推进。
 
 func _init() -> void:
+	idle_profile = "heavy"
 	display_name = "诸怀"
 	intent_names = ["bull_ram", "goose_call", "bull_stomp"]
 

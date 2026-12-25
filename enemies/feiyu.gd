@@ -8,6 +8,7 @@ extends EnemyBehavior
 func _init() -> void:
 	texture_path = "res://assets/textures/enemies/feiyu/texture.png"
 	display_name = "飞鱼"
+	idle_profile = "float"
 	intent_names = ["fin_surge", "boar_charge", "dive_beneath", "red_pattern_discharge"]
 
 

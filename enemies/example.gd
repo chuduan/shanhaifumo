@@ -8,6 +8,7 @@ extends EnemyBehavior
 
 
 func _init() -> void:
+	idle_profile = "humanoid"
 	display_name = "示例山魈"
 	# 意图的循环序列：只写种类，不写数值（数值进 data/，见不变量 2）
 	intent_names = PackedStringArray(["attack", "attack", "defend"])
