@@ -11,6 +11,7 @@ var _dormant: bool = false
 
 
 func _init() -> void:
+	idle_profile = "bird"
 	display_name = "橐蜚"
 	intent_names = ["owl_shadow", "human_face_cry", "one_foot_crush", DORMANCY_INTENT]
 

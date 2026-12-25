@@ -25,6 +25,7 @@ var last_environment_transition: String = ""
 
 func _init() -> void:
 	display_name = "烛龙"
+	idle_profile = "float"
 	intent_names = PackedStringArray([
 		SUMMER_BREATH_INTENT,
 		NIGHT_EYES_INTENT,

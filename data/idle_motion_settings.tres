@@ -1,0 +1,76 @@
+[gd_resource type="Resource" script_class="IdleMotionSettings" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/idle_motion_settings.gd" id="1_settings"]
+[ext_resource type="Script" path="res://scripts/idle_motion_profile.gd" id="2_profile"]
+
+[sub_resource type="Resource" id="Profile_humanoid"]
+script = ExtResource("2_profile")
+loop_period = 4.8
+bob_cycles = 1
+breath_cycles = 2
+sway_cycles = 1
+bob_amplitude = 2.2
+breath_amount = 0.018
+sway_amount = 0.0
+
+[sub_resource type="Resource" id="Profile_float"]
+script = ExtResource("2_profile")
+loop_period = 4.8
+bob_cycles = 1
+breath_cycles = 2
+sway_cycles = 1
+bob_amplitude = 11.0
+breath_amount = 0.016
+sway_amount = 2.6
+
+[sub_resource type="Resource" id="Profile_serpent"]
+script = ExtResource("2_profile")
+loop_period = 4.8
+bob_cycles = 1
+breath_cycles = 2
+sway_cycles = 1
+bob_amplitude = 3.4
+breath_amount = 0.022
+sway_amount = 12.0
+
+[sub_resource type="Resource" id="Profile_heavy"]
+script = ExtResource("2_profile")
+loop_period = 4.8
+bob_cycles = 1
+breath_cycles = 2
+sway_cycles = 1
+bob_amplitude = 1.6
+breath_amount = 0.012
+sway_amount = 0.0
+
+[sub_resource type="Resource" id="Profile_bird"]
+script = ExtResource("2_profile")
+loop_period = 4.8
+bob_cycles = 2
+breath_cycles = 2
+sway_cycles = 1
+bob_amplitude = 8.0
+breath_amount = 0.015
+sway_amount = 4.5
+
+[sub_resource type="Resource" id="Profile_beast"]
+script = ExtResource("2_profile")
+loop_period = 4.8
+bob_cycles = 1
+breath_cycles = 2
+sway_cycles = 1
+bob_amplitude = 1.8
+breath_amount = 0.024
+sway_amount = 1.8
+
+[resource]
+script = ExtResource("1_settings")
+enabled = true
+profiles = {
+"beast": SubResource("Profile_beast"),
+"bird": SubResource("Profile_bird"),
+"float": SubResource("Profile_float"),
+"heavy": SubResource("Profile_heavy"),
+"humanoid": SubResource("Profile_humanoid"),
+"serpent": SubResource("Profile_serpent")
+}

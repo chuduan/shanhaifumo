@@ -12,6 +12,7 @@ var _in_player_turn: bool = false
 
 
 func _init() -> void:
+	idle_profile = "heavy"
 	display_name = "犨"
 	intent_names = ["baby_cry_bait", "bull_charge", "gray_body_stomp", "crouch_breathe"]
 

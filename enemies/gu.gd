@@ -5,4 +5,5 @@ extends EnemyBehavior
 
 func _init() -> void:
 	display_name = "鼓"
+	idle_profile = "heavy"
 	intent_names = ["dragon_ram", "drought_breath", "dragon_scale", "human_face_press"]

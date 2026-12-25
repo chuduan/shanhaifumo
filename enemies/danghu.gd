@@ -5,6 +5,7 @@ extends EnemyBehavior
 ## 行为脚本本身只负责意图循环。
 
 func _init() -> void:
+	idle_profile = "bird"
 	texture_path = "res://assets/textures/enemies/danghu/texture.png"
 	display_name = "当扈"
 	intent_names = ["pheasant_peck", "beard_dazzle", "low_swoop_attack", "beard_lift"]

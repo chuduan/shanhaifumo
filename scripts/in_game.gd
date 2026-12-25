@@ -479,6 +479,12 @@ func _create_enemy_nodes(textures: Array[Texture2D]) -> void:
 		sprite.max_size = slot["max_size"]
 		_enemies.add_child(sprite)
 		sprite.set_sprite(textures[index])
+		var idle_profile := "humanoid"
+		if index < _enemy_states.size() and _enemy_states[index].behavior != null:
+			var profile_name := _enemy_states[index].behavior.idle_profile
+			if not profile_name.is_empty():
+				idle_profile = profile_name
+		sprite.setup_idle(idle_profile)
 		_create_enemy_health_bar(sprite)
 		_create_enemy_status_icons(sprite)
 		_create_enemy_intent_display(sprite)

@@ -4,6 +4,7 @@ extends EnemyBehavior
 
 
 func _init() -> void:
+	idle_profile = "beast"
 	texture_path = "res://assets/textures/enemies/zheng/texture.png"
 	display_name = "狰"
 	intent_names = PackedStringArray([

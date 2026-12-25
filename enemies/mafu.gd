@@ -19,6 +19,7 @@ var _omen_value: int = 2
 
 
 func _init() -> void:
+	idle_profile = "humanoid"
 	display_name = "马腹"
 	intent_names = PackedStringArray(FORM_INTENTS[FORM_HUMAN])
 

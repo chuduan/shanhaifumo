@@ -121,14 +121,21 @@ func is_playing() -> bool:
 
 func _ensure_material(sprite: Control, flash_color: Color) -> void:
 	if _material == null:
-		var shader := load(SHADER_PATH) as Shader
-		if shader == null:
-			push_warning("受击闪白 shader 缺失：%s" % SHADER_PATH)
-			return
-		_material = ShaderMaterial.new()
-		_material.shader = shader
-		_previous_material = sprite.material
-		sprite.material = _material
+		# StandingSprite 会提前挂好同一个 shader（待机动态与闪白共用），直接复用，
+		# 这样受击不会把待机参数冲掉。
+		var existing := sprite.material as ShaderMaterial
+		if existing != null and existing.shader != null \
+				and existing.shader.resource_path == SHADER_PATH:
+			_material = existing
+		else:
+			var shader := load(SHADER_PATH) as Shader
+			if shader == null:
+				push_warning("受击闪白 shader 缺失：%s" % SHADER_PATH)
+				return
+			_material = ShaderMaterial.new()
+			_material.shader = shader
+			_previous_material = sprite.material
+			sprite.material = _material
 	_material.set_shader_parameter("flash_color", flash_color)
 	_material.set_shader_parameter("flash_strength", 0.0)
 

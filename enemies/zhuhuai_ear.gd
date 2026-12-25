@@ -8,6 +8,7 @@ var _cycle_index: int = 0
 
 
 func _init() -> void:
+	idle_profile = "heavy"
 	display_name = "彘耳"
 	intent_names = ["hog_ear_listen"]
 
