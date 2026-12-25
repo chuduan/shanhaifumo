@@ -67,26 +67,73 @@ func select_role(role: RoleDefinition) -> void:
 	selected_role = role
 
 
-## 按角色保存选中的秘技；拒绝角色配置中不存在的 ID。
+## 按角色保存选中的秘技；拒绝未解锁、跨路线或角色配置中不存在的 ID。
 func select_ultimate(role: RoleDefinition, ultimate_id: String) -> bool:
-	if role == null or role.role_id.is_empty() or role.ultimate_for(ultimate_id) == null:
+	if role == null or role.role_id.is_empty():
+		return false
+	var ultimate := role.ultimate_for(ultimate_id)
+	if ultimate == null or not can_select_ultimate(role):
+		return false
+	if not ultimate.matches_route(_route_for_role(role)):
 		return false
 	_selected_ultimates_by_role[role.role_id] = ultimate_id
 	return true
 
 
-## 读取角色已选秘技；没有保存选择时默认取列表第一项。
+## 读取角色已选秘技；没有保存选择或选择已不适用于当前路线时，默认取当前路线第一项。
 func selected_ultimate_for(role: RoleDefinition) -> UltimateDefinition:
 	if role == null or role.ultimates.is_empty():
 		return null
 	var ultimate_id := str(_selected_ultimates_by_role.get(role.role_id, ""))
 	var selected := role.ultimate_for(ultimate_id) if not ultimate_id.is_empty() else null
-	if selected != null:
+	if selected != null and selected.matches_route(_route_for_role(role)):
 		return selected
+	var choices := ultimate_choices_for(role)
+	return choices[0] if not choices.is_empty() else null
+
+
+## 当前生效卡组允许的秘技列表（按角色 `ultimates` 顺序）。
+func ultimate_choices_for(role: RoleDefinition) -> Array[UltimateDefinition]:
+	var choices: Array[UltimateDefinition] = []
+	if role == null:
+		return choices
+	var route := _route_for_role(role)
 	for ultimate in role.ultimates:
-		if ultimate != null:
-			return ultimate
-	return null
+		if ultimate != null and ultimate.matches_route(route):
+			choices.append(ultimate)
+	return choices
+
+
+## 角色有路线限制的秘技时，必须先明确选好被动卡：卡组编辑确认，或教程固定卡组自带被动卡。
+func can_select_ultimate(role: RoleDefinition) -> bool:
+	if role == null:
+		return false
+	if not _has_route_restricted_ultimates(role):
+		return true
+	if selected_passive_card(role) != null:
+		return true
+	if tutorial_mode:
+		var settings := tutorial_settings()
+		var tutorial_deck := settings.deck_for_role(role.role_id) if settings != null else null
+		return tutorial_deck != null and tutorial_deck.passive_card != null
+	return false
+
+
+func _has_route_restricted_ultimates(role: RoleDefinition) -> bool:
+	for ultimate in role.ultimates:
+		if ultimate != null and not ultimate.route_id.is_empty():
+			return true
+	return false
+
+
+## 当前生效卡组被动卡决定路线（教程关以教程卡组为准）。
+func _route_for_role(role: RoleDefinition) -> String:
+	if role == null:
+		return ""
+	var deck := deck_for_role(role)
+	if deck == null or deck.passive_card == null:
+		return ""
+	return deck.passive_card.route_id
 
 
 ## 记录无极打出的卦卡形态；阴阳同注形态同时记录阴、阳。
@@ -105,6 +152,66 @@ func record_wuji_secret_technique_form(role_id: String, card_id: String,
 		_:
 			return
 	_wuji_secret_technique_forms[card_id] = form_mask
+
+
+## 本关内已完成阴、阳两种形态的卦象数；每个卦算 1 个解封单位。
+func wuji_secret_technique_completed_count() -> int:
+	var completed := 0
+	for card_id in WUJI_TRIGRAM_CARD_IDS:
+		if int(_wuji_secret_technique_forms.get(card_id, 0)) == 3:
+			completed += 1
+	return completed
+
+
+## 尚未完成阴阳两形态的卦名；用于「还需打出乾、巽、离卦」的悬浮提示。
+func wuji_secret_technique_missing_names() -> Array[String]:
+	var names: Array[String] = []
+	for card_id in WUJI_TRIGRAM_CARD_IDS:
+		if int(_wuji_secret_technique_forms.get(card_id, 0)) == 3:
+			continue
+		var card := load("res://data/cards/%s.tres" % card_id) as CardDefinition
+		names.append(card.display_name if card != null else card_id)
+	return names
+
+
+## 已记录的阴 / 阳形态总数（0–16）：每卦的阴、阳各算 1 个。
+func wuji_secret_technique_used_form_count() -> int:
+	var used := 0
+	for card_id in WUJI_TRIGRAM_CARD_IDS:
+		var form_mask := int(_wuji_secret_technique_forms.get(card_id, 0))
+		if (form_mask & 1) != 0:
+			used += 1
+		if (form_mask & 2) != 0:
+			used += 1
+	return used
+
+
+## 尚未记录的形态，形如「乾（缺阳）」「坤（缺阴、阳）」；供解锁提示区分已用形态。
+func wuji_secret_technique_missing_form_labels() -> Array[String]:
+	var labels: Array[String] = []
+	for card_id in WUJI_TRIGRAM_CARD_IDS:
+		var form_mask := int(_wuji_secret_technique_forms.get(card_id, 0))
+		if form_mask == 3:
+			continue
+		var missing: Array[String] = []
+		if (form_mask & 1) == 0:
+			missing.append("阴")
+		if (form_mask & 2) == 0:
+			missing.append("阳")
+		var card := load("res://data/cards/%s.tres" % card_id) as CardDefinition
+		var display: String = card.display_name if card != null else card_id
+		labels.append("%s（缺%s）" % [display, "、".join(PackedStringArray(missing))])
+	return labels
+
+
+## 本关的八卦解封进度快照（供秘技计数与测试共用）。
+func wuji_secret_technique_progress() -> Dictionary:
+	var missing := wuji_secret_technique_missing_names()
+	return {
+		"completed": wuji_secret_technique_completed_count(),
+		"required": WUJI_TRIGRAM_CARD_IDS.size(),
+		"missing_names": missing,
+	}
 
 
 ## 八卦的阴、阳形态都用过后，八卦归道解封。
@@ -136,11 +243,16 @@ func selected_deck_index(role: RoleDefinition) -> int:
 	return int(_selected_deck_index.get(role.role_id, 0))
 
 
-## 一念：选择路线被动卡。
+## 记录路线被动卡；只有卡组编辑确认或测试/教程的正确路径才写入。
+## 路线变化后删除该角色已选的不兼容秘技，使下次读取回退到新路线默认项。
 func select_passive_card(role: RoleDefinition, card: CardDefinition) -> void:
-	if role == null or card == null:
+	if role == null or card == null or not card.is_passive or card.role_id != role.role_id:
 		return
 	_selected_passive_card[role.role_id] = card
+	var selected_id := str(_selected_ultimates_by_role.get(role.role_id, ""))
+	var selected := role.ultimate_for(selected_id) if not selected_id.is_empty() else null
+	if selected != null and not selected.matches_route(card.route_id):
+		_selected_ultimates_by_role.erase(role.role_id)
 
 
 func selected_passive_card(role: RoleDefinition) -> CardDefinition:
@@ -332,7 +444,11 @@ func starting_event_strength_for_current_encounter() -> int:
 	return 0
 
 
-func starting_energy_for_current_encounter(default_starting_energy: int) -> int:
+func starting_energy_for_current_encounter(default_starting_energy: int,
+		role: RoleDefinition = null) -> int:
+	var current_role := role if role != null else selected_role
+	if current_role != null and not current_role.uses_energy:
+		return 0
 	if encounter_index == 0:
 		return default_starting_energy
 	return carried_energy + COMBAT_RULES.energy_per_encounter

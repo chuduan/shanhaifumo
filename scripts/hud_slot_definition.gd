@@ -34,6 +34,9 @@ class_name HudSlotDefinition
 @export var caption_rect: Rect2 = Rect2(0, 0, 0, 0)
 @export var caption_font_size: int = 18
 @export var caption_color: Color = Color("#2F2B26")
+## 计数 / 短标签的描边；为 0 时不加描边（旧配置保持原样）。
+@export var caption_outline_color: Color = Color(0, 0, 0, 0)
+@export var caption_outline_size: int = 0
 
 @export_group("状态")
 ## 占位阶段用来表示"还不能用"（例如秘技未满足条件）：变暗且不吃点击。

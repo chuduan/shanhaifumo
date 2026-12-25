@@ -43,6 +43,10 @@ class_name RoleSelectSettings
 @export var ultimate_normal_modulate: Color = Color.WHITE
 @export var ultimate_hover_modulate: Color = Color(1.7, 1.7, 1.7, 1.0)
 @export var ultimate_pressed_modulate: Color = Color(0.6, 0.6, 0.6, 1.0)
+## 秘技因为「尚未确认路线被动卡」而禁用时的着色。
+@export var ultimate_disabled_modulate: Color = Color(0.5, 0.5, 0.5, 1.0)
+## 尚未确认路线被动卡时秘技按钮的提示。
+@export var ultimate_passive_required_tooltip_text: String = "请先在卡组编辑中选择并确定被动卡"
 ## 秘技按钮的圆形底衬贴图（角色没有秘技图案时也能看见按钮）。
 @export var ultimate_backdrop_texture: Texture2D
 
@@ -118,8 +122,16 @@ func ultimate_color(pressed: bool, hovered: bool) -> Color:
 @export var ultimate_button_size: Vector2 = Vector2(112, 112)
 ## 角色描述面板左上角坐标。
 @export var description_panel_position: Vector2 = Vector2(989, 145)
-## 角色描述面板尺寸。
+## 角色描述面板的基础尺寸；文字较多时高度会自动增加。
 @export var description_panel_size: Vector2 = Vector2(611, 484)
+## 简介 / 题记 / 描述 / 能力四段文字之间的垂直间距。
+@export var description_text_gap: float = 8.0
+## 最后一段文字底部到面板底边的留白。
+@export var description_panel_bottom_padding: float = 24.0
+## 简介框底边与下方角色方框顶边的最小间隔；空间不足时优先向上扩展。
+@export var description_panel_slot_gap: float = 12.0
+## 简介框向上扩展时允许到达的最小 y 坐标，避免盖住顶部按钮。
+@export var description_panel_min_top: float = 16.0
 
 @export_group("布局：下方角色方框")
 ## 每个角色方框的尺寸（三个相同）。

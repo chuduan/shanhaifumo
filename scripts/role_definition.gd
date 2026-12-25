@@ -27,6 +27,10 @@ class_name RoleDefinition
 ## **能量的叫法**（云岚 = 「炁」）。留空表示该角色的能量还没有定（见 14_roles.md、03_rules.md）。
 @export var energy_name: String = ""
 
+## 该角色是否使用能量。false = 无能量池（一念以觉醒值表现）：不能提取、开局不给能量，
+## HUD 的能量圆钮只作觉醒与形态显示。
+@export var uses_energy: bool = true
+
 ## 能量**进度**的叫法（云岚 = 「进度」）。留空表示还没有定。
 @export var progress_name: String = ""
 
@@ -95,9 +99,23 @@ class_name RoleDefinition
 ## 留空时局内角色区域为空；局内目前仍先用配置里的暂定贴图（见 InGameSettings.character_texture）。
 @export var ingame_texture: Texture2D
 
+## 觉醒值达到多少才进入路线形态（`god` / `demon`）；0 = 不按觉醒门控。
+## 只影响局内立绘、能量图标与神魔标签，不改变觉醒数值或路线规则。
+@export var form_awakening_percent: int = 0
+## 形态 id → **局内立绘**；缺省回落到 `ingame_texture`。
+## 键使用 `default` / `god` / `demon`（当前只有一念配置了非 default 形态）。
+@export var ingame_form_textures: Dictionary[String, Texture2D] = {}
+## 形态 id → **能量主图标**；缺省回落到 `energy_texture`。
+@export var energy_form_textures: Dictionary[String, Texture2D] = {}
+## 形态 id → **环绕能量主图标的卫星图标**；只有非 default 形态才需要。
+@export var energy_orbit_form_textures: Dictionary[String, Texture2D] = {}
+## 每帧围绕能量主图标均匀排布的卫星图标数量；0 = 不显示轨道。
+@export var energy_orbit_count: int = 0
+
 ## 角色的**卡面**（见 05_ui_hud.md 的「卡面约定」）：**卡面状态 → 贴图**。
 ##
-## 状态由卡自己的阴阳决定（`CardDefinition.frame_state()`）：`yin` / `yang` / `neutral`；
+## 固有状态由卡的 `CardDefinition.frame_state()` 给出（`yin` / `yang` / `neutral`）；
+## 战斗内当前路另由 `InGame` 用 `frame_state_for_mode()` 映射后再查表（决策 #287）；
 ## `default` 是这个角色所有卡都能回落的那一套。贴图放
 ## `assets/textures/cards/<role_id>_cardframe_<状态>.png`，尺寸必须等于 `CardSettings.card_size`。
 ## 空字典时由卡面回落到兜底卡面 `CardSettings.default_frame_texture`。
@@ -129,6 +147,9 @@ func is_placeholder() -> bool:
 		and energy_texture == null \
 		and deck == null \
 		and ingame_texture == null and card_frame_textures.is_empty() \
+		and form_awakening_percent == 0 and ingame_form_textures.is_empty() \
+		and energy_form_textures.is_empty() and energy_orbit_form_textures.is_empty() \
+		and energy_orbit_count == 0 \
 		and not skip_discard_phase
 
 
@@ -139,6 +160,33 @@ func card_frame_texture_for(state: String) -> Texture2D:
 		return card_frame_textures[state]
 	if card_frame_textures.has("default"):
 		return card_frame_textures["default"]
+	return null
+
+
+## 是否有任何三态外观配置；InGame 用它避免让其它角色走形态分支。
+func has_form_visuals() -> bool:
+	return not ingame_form_textures.is_empty() or not energy_form_textures.is_empty() \
+		or not energy_orbit_form_textures.is_empty() or energy_orbit_count > 0
+
+
+## 某个形态的局内立绘；没有该形态时回落到普通 `ingame_texture`。
+func ingame_texture_for_form(form_id: String) -> Texture2D:
+	if ingame_form_textures.has(form_id):
+		return ingame_form_textures[form_id]
+	return ingame_texture
+
+
+## 某个形态的能量主图标；没有该形态时回落到普通 `energy_texture`。
+func energy_texture_for_form(form_id: String) -> Texture2D:
+	if energy_form_textures.has(form_id):
+		return energy_form_textures[form_id]
+	return energy_texture
+
+
+## 某个形态的能量2（轨道卫星图）；没有就返回 null，不回落到普通能量图标。
+func energy_orbit_texture_for_form(form_id: String) -> Texture2D:
+	if energy_orbit_form_textures.has(form_id):
+		return energy_orbit_form_textures[form_id]
 	return null
 
 

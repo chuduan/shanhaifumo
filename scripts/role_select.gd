@@ -399,6 +399,7 @@ func _add_button_label(button: TextureButton, text: String) -> void:
 func _refresh() -> void:
 	_close_ultimate_chooser()
 	var role := get_current_role()
+	var session := get_node_or_null("/root/RunSession") as GameSession
 	_background.texture = role_select_settings.poster_fallback_texture
 	if role != null and role.poster_texture != null:
 		_background.texture = role.poster_texture
@@ -406,9 +407,12 @@ func _refresh() -> void:
 	_update_slots()
 	_update_description(role)
 	_refresh_deck_selector(role)
+	if _ultimate_button != null:
+		_ultimate_button.disabled = session != null and role != null \
+			and not session.can_select_ultimate(role)
+		_update_ultimate_modulate()
 	_update_ultimate_texture(role)
 	_rebuild_ultimate_choices(role)
-	var session := get_node_or_null("/root/RunSession") as GameSession
 	# 教程关：这一关用**教程专用卡组**，不要求也不允许再进卡组编辑（见 12_levels.md）。
 	var tutorial := session != null and session.tutorial_mode
 	if _deck_edit_button != null:
@@ -481,6 +485,57 @@ func _update_description(role: RoleDefinition) -> void:
 		_tagline_label.text = role.tagline_text if role != null else ""
 	if _description_label != null:
 		_description_label.text = role.description_text if role != null else ""
+	_layout_description_text()
+
+
+## 描述面板的自适应布局：四段长文案按固定字号从 intro_offset.y 起依次向下排，
+## 高度按实际折行结果计算；最后把面板本身向下（必要时向上）扩大到刚好容纳全部文字。
+## 不缩小字号：文字多少只影响面板高度，不影响可读性。
+func _layout_description_text() -> void:
+	if _description_panel == null or role_select_settings == null:
+		return
+	var settings := role_select_settings
+	var width := settings.description_text_wrap_width
+	var entries: Array = [
+		[_intro_label, settings.intro_offset],
+		[_tagline_label, settings.tagline_offset],
+		[_description_label, settings.description_offset],
+		[_ability_label, settings.ability_offset],
+	]
+	var cursor_y := settings.intro_offset.y
+	var content_bottom := cursor_y
+	for entry in entries:
+		var label := entry[0] as Label
+		var offset := entry[1] as Vector2
+		if label == null:
+			continue
+		if label.text.strip_edges().is_empty():
+			label.visible = false
+			continue
+		label.visible = true
+		label.position.x = offset.x
+		label.size = Vector2(width, 0.0)
+		var height := label.get_minimum_size().y
+		if height <= 0.0:
+			height = label.get_combined_minimum_size().y
+		label.size = Vector2(width, height)
+		label.position.y = cursor_y
+		content_bottom = label.position.y + height
+		cursor_y = content_bottom + settings.description_text_gap
+	var required_height := content_bottom + settings.description_panel_bottom_padding
+	var base_size := settings.description_panel_size
+	var panel_height := maxf(base_size.y, required_height)
+	var panel_position := settings.description_panel_position
+	var slot_top := INF
+	for slot_position in settings.slot_positions:
+		slot_top = minf(slot_top, slot_position.y)
+	if is_inf(slot_top):
+		slot_top = 1080.0
+	var max_bottom := slot_top - settings.description_panel_slot_gap
+	if panel_position.y + panel_height > max_bottom:
+		panel_position.y = maxf(settings.description_panel_min_top, max_bottom - panel_height)
+	_description_panel.position = panel_position
+	_description_panel.size = Vector2(base_size.x, panel_height)
 
 
 func _update_ultimate_texture(role: RoleDefinition) -> void:
@@ -489,7 +544,10 @@ func _update_ultimate_texture(role: RoleDefinition) -> void:
 	if ultimate != null and ultimate.ultimate_texture != null:
 		texture = ultimate.ultimate_texture
 	_ultimate_button.texture_normal = texture
-	_ultimate_button.tooltip_text = _ultimate_tooltip(role)
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	var locked := session != null and role != null and not session.can_select_ultimate(role)
+	_ultimate_button.tooltip_text = role_select_settings.ultimate_passive_required_tooltip_text \
+		if locked else _ultimate_tooltip(role)
 	# 秘技是「圆画在正方形里」，不跟掩码的话四角空白处也会响应（见 ClickMask）。
 	# 图案随角色变化，所以掩码也要跟着重建；角色的图案画布未必等于按钮尺寸，
 	# 因此把掩码缩放到按钮尺寸，让命中区与按钮矩形严格对应。
@@ -519,10 +577,16 @@ func _rebuild_ultimate_choices(role: RoleDefinition) -> void:
 	for child in _ultimate_icon_grid.get_children():
 		_ultimate_icon_grid.remove_child(child)
 		child.queue_free()
-	if role == null or role.ultimates.is_empty():
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	var choices: Array[UltimateDefinition] = []
+	if role != null:
+		choices = role.ultimates
+	if session != null and role != null:
+		choices = session.ultimate_choices_for(role)
+	if role == null or choices.is_empty():
 		return
 	var selected := _selected_ultimate(role)
-	var count := role.ultimates.size()
+	var count := choices.size()
 	var columns := maxi(1, mini(role_select_settings.ultimate_chooser_columns, count))
 	var rows := ceili(float(count) / columns)
 	var padding := role_select_settings.ultimate_chooser_padding
@@ -533,7 +597,7 @@ func _rebuild_ultimate_choices(role: RoleDefinition) -> void:
 	_ultimate_icon_grid.add_theme_constant_override("v_separation", int(gap))
 	_ultimate_chooser_panel.custom_minimum_size = role_select_settings.ultimate_chooser_minimum_size
 	_ultimate_icon_grid.position = padding
-	for ultimate in role.ultimates:
+	for ultimate in choices:
 		var icon := TextureButton.new()
 		icon.name = "UltimateIcon_%s" % ultimate.ultimate_id
 		icon.set_meta("ultimate_id", ultimate.ultimate_id)
@@ -609,6 +673,9 @@ func _close_ultimate_chooser() -> void:
 func _update_ultimate_modulate() -> void:
 	if _ultimate_button == null:
 		return
+	if _ultimate_button.disabled:
+		_ultimate_button.modulate = role_select_settings.ultimate_disabled_modulate
+		return
 	_ultimate_button.modulate = role_select_settings.ultimate_color(
 		_ultimate_button.is_pressed(), _ultimate_button.is_hovered())
 
@@ -638,6 +705,9 @@ func _on_deck_edit_pressed() -> void:
 func _on_ultimate_pressed() -> void:
 	var role := get_current_role()
 	if role == null or role.ultimates.is_empty():
+		return
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if session != null and not session.can_select_ultimate(role):
 		return
 	_rebuild_ultimate_choices(role)
 	_ultimate_chooser_panel.show()

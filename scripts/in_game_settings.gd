@@ -59,9 +59,10 @@ class_name InGameSettings
 ## 抽牌堆（y=964）之间的空档里，和抽/弃牌堆同一列——语义上就是「你的牌」。
 ## 这是**常驻 UI**，矩形不得与中央战场（400–1500 × 180–680）相交。
 @export var passive_slot_rect: Rect2 = Rect2(20, 776, 92, 134)
-## 缩略卡的缩放：卡面 220×320 乘它正好等于槽位（0.42 → 92×134）。
-## 不要再往小调：卡名字号 = `CardSettings.title_font_size × 本值`，低于 0.4 就读不清了。
-@export_range(0.1, 1.0, 0.01) var passive_card_scale: float = 0.42
+## 缩略卡的缩放：卡面 242×372 乘它正好落在 92×134 槽位内（0.36 → 约 87×134）。
+## 不要再往小调：卡名字号 = `CardSettings.title_font_size × 本值`，再小就很难读；
+## 这里随卡面放大同步重算，卡面在槽位内水平居中（决策 #288）。
+@export_range(0.1, 1.0, 0.01) var passive_card_scale: float = 0.36
 ## 缩略卡下方的短状态行（层数 / 进度）；文本为空时这一行隐藏。
 @export var passive_state_rect: Rect2 = Rect2(16, 914, 100, 28)
 ## 状态行字号。
@@ -73,7 +74,8 @@ class_name InGameSettings
 ## 状态行描边颜色。
 @export var passive_state_outline_color: Color = Color(0, 0, 0, 0.7)
 ## 悬停时弹出的 1:1 卡面位置与尺寸（设计空间绝对坐标；底边 956，不压抽牌堆）。
-@export var passive_detail_rect: Rect2 = Rect2(104, 636, 220, 320)
+## 卡面基准放大到 242×372 后上移 52px，底边仍保持 956（决策 #288）。
+@export var passive_detail_rect: Rect2 = Rect2(104, 584, 242, 372)
 ## 悬停提示框的标题（框里只放当前数值，卡面本身已经写了效果描述）。
 @export var passive_detail_tip_title: String = "当前状态"
 
@@ -131,9 +133,14 @@ class_name InGameSettings
 @export var status_icon_definitions: Array[CombatIndicatorDefinition] = []
 @export var intent_icon_definitions: Array[CombatIndicatorDefinition] = []
 ## 状态图标尺寸（玩家 / 敌人共用；源图 64×64 等比缩小显示）。
-@export var status_icon_size: Vector2 = Vector2(40, 40)
+@export var status_icon_size: Vector2 = Vector2(48, 48)
 ## 状态图标间距（玩家竖列 / 敌人横排共用）。
 @export var status_icon_gap: float = 6.0
+## 状态图标背后的圆角底衬，用于把图标从复杂战斗背景里托出来。
+@export var status_icon_backdrop_color: Color = Color(0.102, 0.078, 0.063, 0.78)
+@export var status_icon_backdrop_border_color: Color = Color(0.851, 0.71, 0.416, 0.65)
+@export var status_icon_backdrop_border_width: int = 2
+@export var status_icon_backdrop_corner_radius: int = 10
 ## 玩家状态图标**竖排**在角色左侧（决策 #108）：这是图标列与角色左沿的水平间距。
 @export var player_status_side_gap: float = 12.0
 ## 玩家状态图标列的顶端距角色顶部的垂直偏移；0 表示从角色顶部开始往下排。
@@ -183,30 +190,31 @@ class_name InGameSettings
 @export var combat_number_heal_color: Color = Color("#6BE58A")
 @export var intent_icon_size: Vector2 = Vector2(64, 64)
 @export var intent_vertical_gap: float = 8.0
-@export var status_count_font_size: int = 18
+@export var status_count_font_size: int = 20
 @export var intent_count_font_size: int = 22
-@export var indicator_count_color: Color = Color("#F7F1E8")
-@export var indicator_count_outline_color: Color = Color("#241C1A")
-@export var indicator_count_outline_size: int = 2
+@export var indicator_count_color: Color = Color("#FFD966")
+@export var indicator_count_outline_color: Color = Color("#0B0806")
+@export var indicator_count_outline_size: int = 3
 
 @export_group("手牌区（屏幕底部中央）")
 ## 手牌区矩形。手牌槽在它内部**横向居中**、底边留 `hand_slot_bottom_margin`。
 @export var hand_area_rect: Rect2 = Rect2(350, 770, 1220, 310)
 ## 占位卡槽的贴图（**只在战斗未启动时出现**；战斗中的手牌是真实卡面 `Card.tscn`，见 05_ui_hud.md）。
 @export var hand_slot_texture: Texture2D
-## 单个手牌槽的尺寸。
-@export var hand_slot_size: Vector2 = Vector2(176, 256)
+## 单个手牌槽的尺寸（卡面 242×372 的 0.8 倍）。
+@export var hand_slot_size: Vector2 = Vector2(193.6, 297.6)
 ## 相邻手牌槽的间距。手牌多到放不下时（超出 `hand_area_rect`）自动收紧，不会越界。
 @export var hand_slot_gap: float = 24.0
 
 ## 手牌区**左右各留出**的宽度（决策 #123）：这段空间不放手牌，留给左下角的能量圆圈
 ## 与右下角的秘技圆圈，避免手牌多时把它们盖住。手牌最终排在中间这段可用宽度里。
 @export var hand_area_side_reserve: float = 140.0
-## 手牌槽底边距手牌区底边的像素。
-@export var hand_slot_bottom_margin: float = 16.0
+## 手牌槽底边距手牌区底边的像素。卡面放大到 297.6 高后取 12，
+## 槽位顶 770.4 仍落在手牌区顶 770 之内（决策 #288）。
+@export var hand_slot_bottom_margin: float = 12.0
 ## 占位手牌的张数（战斗没启动时显示几张占位卡槽；启动后跟实际手牌张数走）。
 @export var hand_slot_count: int = 5
-## 手牌里**卡面**的缩放：卡面本身 220×320，缩到这个比例正好是 `hand_slot_size`（176×256）。
+## 手牌里**卡面**的缩放：卡面本身 242×372，缩到这个比例正好是 `hand_slot_size`（193.6×297.6）。
 @export var hand_card_scale: float = 0.8
 ## 鼠标悬浮时卡牌**上浮**多少像素。
 @export var hand_hover_lift: float = 28.0
@@ -307,7 +315,7 @@ class_name InGameSettings
 ## 选中的手牌会**半透明地横向排列在屏幕中心**，点击这里的卡牌取消选中。
 ## 排列区域、卡牌尺寸与间距；卡牌横向居中、垂直居中于该区域。
 @export var discard_selected_card_rect: Rect2 = Rect2(240, 300, 1440, 320)
-@export var discard_selected_card_size: Vector2 = Vector2(176, 256)
+@export var discard_selected_card_size: Vector2 = Vector2(193.6, 297.6)
 @export var discard_selected_card_gap: float = 24.0
 ## 屏幕中心这些半透明卡牌的不透明度（0 为全透明，1 为不透明）。
 @export_range(0.05, 1.0, 0.05) var discard_selected_card_opacity: float = 0.5
@@ -334,6 +342,9 @@ class_name InGameSettings
 @export_group("HUD 状态外观")
 ## 占位/不可用状态的变暗程度（`HudSlotDefinition.dimmed` 为真时使用）。
 @export var disabled_modulate: Color = Color(1, 1, 1, 0.45)
+## 角色图案按钮（能量 / 秘技）禁用时只盖在**图标区域**上的遮罩色；
+## 这样按钮下方的计数文字不被压暗，仍保持高对比。
+@export var icon_disabled_overlay_color: Color = Color(0.04, 0.03, 0.02, 0.45)
 ## 显示**角色图案**的 HUD 元素（能量 / 秘技）在悬停时的明暗。角色图案是单态贴图，
 ## 状态反馈靠 `modulate` 明暗而不是三态（与角色选择界面的秘技按钮同一套做法）。
 @export var hud_icon_hover_modulate: Color = Color(1.7, 1.7, 1.7, 1)
@@ -393,6 +404,8 @@ func enemy_layout(count: int) -> Array[Dictionary]:
 ## 在 `hand_area_rect` **去掉左右 `hand_area_side_reserve` 之后的中间段**里横向居中、
 ## 底边距区域底边 `hand_slot_bottom_margin`。
 ## 放不下时先收紧间距（可以变成负值 = 叠牌），保证不会盖住两侧的能量 / 秘技圆圈。
+## 242×372 × 0.8 的手牌槽带小数尺寸；**不再对每个槽位单独取整**，否则整排的中心偏移
+## 会让左右留白不一致（决策 #288）。
 func hand_slot_positions(count: int) -> Array[Vector2]:
 	var positions: Array[Vector2] = []
 	if count <= 0:
@@ -408,13 +421,14 @@ func hand_slot_positions(count: int) -> Array[Vector2]:
 	var left := usable_left + (usable_width - total) / 2.0
 	var bottom := hand_area_rect.position.y + hand_area_rect.size.y - hand_slot_bottom_margin
 	for index in count:
-		positions.append((Vector2(left + (hand_slot_size.x + gap) * float(index),
-			bottom - hand_slot_size.y)).round())
+		positions.append(Vector2(left + (hand_slot_size.x + gap) * float(index),
+			bottom - hand_slot_size.y))
 	return positions
 
 
 ## 屏幕中心那排**半透明选中卡**的左上角坐标：横向居中于 `discard_selected_card_rect`、
-## 垂直居中于该区域；放不下时先收紧间距（最小 0）。
+## 垂直居中于该区域；放不下时先收紧间距（最小 0）。与手牌一样不对单张坐标取整，
+## 保证 193.6×297.6 的中心卡仍正好落在选区中心（决策 #288）。
 func discard_selected_card_positions(count: int) -> Array[Vector2]:
 	var positions: Array[Vector2] = []
 	if count <= 0:
@@ -429,8 +443,8 @@ func discard_selected_card_positions(count: int) -> Array[Vector2]:
 	var top := discard_selected_card_rect.position.y \
 		+ (discard_selected_card_rect.size.y - discard_selected_card_size.y) / 2.0
 	for index in count:
-		positions.append((Vector2(left + (discard_selected_card_size.x + gap) * float(index),
-			top)).round())
+		positions.append(Vector2(left + (discard_selected_card_size.x + gap) * float(index),
+			top))
 	return positions
 
 
@@ -455,6 +469,17 @@ func find_hud_slot(slot_id: String) -> HudSlotDefinition:
 @export_group("无极能量旋转")
 ## 无极的整条阴阳鱼每秒旋转的角度（度）。鼠标悬停时暂停。
 @export var energy_spin_degrees_per_second: float = 6.0
+
+@export_group("角色形态能量轨道")
+## 一念神/魔形态：能量2 绕能量1 旋转的卫星图标边长。
+@export var energy_form_orbit_icon_size: Vector2 = Vector2(32, 32)
+## 卫星图标中心到能量按钮中心的半径（设计空间像素）。
+## 必须大于能量主图半径，否则卫星会压在主球体上。
+@export var energy_form_orbit_radius: float = 60.0
+## 卫星每秒绕中心旋转的角度（度）；鼠标悬停在能量按钮上时暂停。
+@export var energy_form_orbit_degrees_per_second: float = 24.0
+## 带能量轨道的角色（一念）把觉醒百分比放到按钮下方，避让三颗卫星。
+@export var energy_form_caption_rect: Rect2 = Rect2(0, 140, 118, 32)
 
 @export_group("能量圆点与悬浮提示")
 ## 5+5 能量圆点：亮色 = 有、暗色 = 无。

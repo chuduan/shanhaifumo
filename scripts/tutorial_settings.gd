@@ -31,6 +31,50 @@ class_name TutorialSettings
 ## 复活后保留的污染值（0 = 完全清空，按文档「清空污染值并复活」）。
 @export var revive_pollution: int = 0
 
+@export_group("提示层视觉")
+## 浅宣纸、深墨、细墨线；朱砂只用于标题与按下反馈，暗金用于高亮。
+@export var paper_color := Color(0.93, 0.89, 0.79, 0.98)
+@export var ink_color := Color(0.15, 0.12, 0.09, 1.0)
+@export var muted_ink_color := Color(0.35, 0.30, 0.23, 1.0)
+@export var accent_color := Color(0.48, 0.16, 0.10, 1.0)
+@export var border_color := Color(0.27, 0.22, 0.15, 0.82)
+@export var dim_color := Color(0.10, 0.08, 0.06, 0.46)
+@export var highlight_color := Color(0.43, 0.31, 0.14, 1.0)
+@export var highlight_width: float = 2.0
+@export var hole_margin: float = 8.0
+@export var panel_border_width: int = 1
+@export var panel_corner_radius: int = 4
+@export var title_font_size: int = 25
+@export var body_font_size: int = 28
+@export var counter_font_size: int = 20
+@export var hint_font_size: int = 20
+@export var button_font_size: int = 24
+@export var content_margin: int = 24
+@export var content_separation: int = 10
+@export var bubble_min_width: float = 560.0
+@export var bubble_max_width: float = 980.0
+@export var bubble_gap: float = 20.0
+@export var screen_margin: float = 24.0
+@export var button_size := Vector2(160, 52)
+@export var next_button_text: String = "下一步"
+@export var continue_button_text: String = "继续"
+@export var condition_hint_text: String = "完成这个动作后可继续"
+@export var condition_done_hint_text: String = "动作已完成，点「下一步」继续。"
+
+@export_subgroup("死亡弹窗")
+@export var death_panel_size := Vector2(680, 280)
+@export var death_dim_color := Color(0.10, 0.08, 0.06, 0.46)
+@export var death_paper_color := Color(0.93, 0.89, 0.79, 0.99)
+@export var death_ink_color := Color(0.15, 0.12, 0.09, 1.0)
+@export var death_border_color := Color(0.27, 0.22, 0.15, 0.82)
+@export var death_accent_color := Color(0.48, 0.16, 0.10, 1.0)
+@export var death_panel_border_width: int = 1
+@export var death_panel_corner_radius: int = 4
+@export var death_content_margin: int = 28
+@export var death_content_separation: int = 18
+@export var death_text_font_size: int = 32
+@export var death_button_size := Vector2(176, 52)
+
 ## 四个角色共用的提示，先于角色专属提示播放。
 @export var common_steps: Array[TutorialStep] = []
 

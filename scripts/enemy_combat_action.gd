@@ -33,6 +33,8 @@ var intent_type: int = IntentType.ATTACK
 @export var additional_intent_types: PackedInt32Array = PackedInt32Array()
 @export var intent_value: int = 0
 @export var damage_per_hit: int = 0
+## 伤害标签：支持 fire（火焰）、mind（精神）、dream（梦境），供状态判定伤害类型。
+@export var damage_tags: PackedStringArray = PackedStringArray()
 @export var hit_count: int = 1
 @export var labor_gain: int = 0
 @export var weak_turns: int = 0

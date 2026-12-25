@@ -21,7 +21,7 @@ var _description: RichTextLabel
 ## 当前这张卡属于哪个角色；按角色取底色与文字色时用（空卡 / 未设置时为空）。
 var _role_id: String = ""
 ## 最近一次 `show_card()` 的入参。**调用方可能在节点入树之前就画卡**
-## （卡组编辑就是这么调的），那时 `_ready()` 还没跑；这三样记下来给 `_ready()` 重放，
+## （卡组编辑就是这么调的），那时 `_ready()` 还没跑；这些状态记下来给 `_ready()` 重放，
 ## 否则 `apply_layout()` 会把按角色的坐标与字色按全局默认值盖回去（BUG-18）。
 var _card: CardDefinition
 var _frame_texture_override: Texture2D
@@ -89,6 +89,17 @@ func set_description(text: String) -> void:
 	_set_description_text(text)
 
 
+## 只换外框贴图（手牌在提取 / 退还后按当前阴阳路刷新，见决策 #287）。
+## 传入 null 表示回落到 CardSettings.default_frame_texture；与 show_card() 一样保留已记状态。
+func set_frame_texture(texture: Texture2D) -> void:
+	if card_settings == null:
+		return
+	if _frame == null:
+		_build()
+	_frame_texture_override = texture
+	_frame.texture = texture if texture != null else card_settings.default_frame_texture
+
+
 ## 按配置摆放四个部分。卡面尺寸与各区的坐标、尺寸都来自 `CardSettings`。
 func apply_layout() -> void:
 	if card_settings == null or _frame == null:
@@ -118,8 +129,8 @@ func apply_layout() -> void:
 	_description.horizontal_alignment = card_settings.description_alignment
 
 
-## 五层自下而上：内部底色 → 外框 → 五行大字 → 名称 → 描述（耗电数字最后加，压在最上）。
-## 后加的在上面，所以顺序不能改；底色必须在 `Frame` **之前**建。
+## 五层自下而上：内部底色 → 外框 → 五行大字 → 名称 → 描述
+## （耗电数字最后加，压在最上）。后加的在上面，所以顺序不能改；底色必须在 `Frame` **之前**建。
 func _build() -> void:
 	_background = Panel.new()
 	_background.name = "Background"
@@ -210,9 +221,9 @@ func set_battery_cost(cost: int) -> void:
 	_battery_cost_label.visible = true
 
 
-## 按角色套用卡面外观：内部底色、标题 / 描述 / 耗电数字颜色、描述区。
-## **没有配 `role_card_background_colors` 的角色不加底色层**，文字色沿用全局字段——
-## 所以云岚 / 无极 / 一念的卡面与改动前完全一致。
+## 按角色套用卡面外观：内部底色、标题 / 描述 / 耗电数字颜色、描述区与文字描边。
+## **没有配 `role_card_background_colors` 的角色不加底色层**，文字色沿用全局字段；
+## 描边色与宽度都按角色查表，没有配描边色的角色描边为 0（无极的浅色细描边见决策 #287）。
 func _apply_role_look() -> void:
 	if card_settings == null or _background == null:
 		return
@@ -261,6 +272,8 @@ func _apply_role_look() -> void:
 	var outline_color := Color.TRANSPARENT
 	if card_settings.role_text_outline_colors.has(_role_id):
 		outline_size = maxi(card_settings.text_outline_size, 0)
+		if card_settings.role_text_outline_sizes.has(_role_id):
+			outline_size = maxi(int(card_settings.role_text_outline_sizes[_role_id]), 0)
 		outline_color = card_settings.role_text_outline_colors[_role_id]
 	for label in [_title, _description]:
 		(label as Control).add_theme_constant_override("outline_size", outline_size)

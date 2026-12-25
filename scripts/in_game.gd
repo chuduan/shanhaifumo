@@ -50,6 +50,12 @@ const CIRCULAR_MASK_SHADER := "res://assets/shaders/circular_mask.gdshader"
 const GROUND_FEATHER_SHADER := "res://assets/shaders/ground_feather.gdshader"
 ## 卡面场景（提前放到手牌里的那张卡）。
 const CARD_SCENE := "res://scenes/Card.tscn"
+## 选卡覆盖层配置（现世本我 / 来生预取 / 往生溯回共用）。
+const CARD_CHOICE_SETTINGS: CardChoiceSettings = preload("res://data/card_choice_settings.tres")
+## 局内卡牌飞行 / 角色平移参数。
+const CARD_MOTION_SETTINGS_PATH := "res://data/card_motion_settings.tres"
+## 开发者控制台的观感与文案。
+const DEV_CONSOLE_SETTINGS_PATH := "res://data/dev_console_settings.tres"
 ## 非战斗奇遇弹窗。
 const EVENT_POPUP_SCENE := "res://scenes/EventPopup.tscn"
 
@@ -67,6 +73,12 @@ var _hit_fx_all: Array[EnemyHitFx] = []
 ## 状态特效层（Battlefield 内、Enemies 之后、EffectsBack 之前）与控制器。
 var _status_fx_layer: Control
 var _status_fx: StatusFxController
+## 卡牌打出后的屏幕中央书法特效层（独立于战场，不阻塞输入）。
+var _card_play_fx: CardPlayFx
+## 秘技释放全屏特写层（与卡牌打出特写共用 CardPlayFx，但使用独立配置和层）。
+var _ultimate_play_fx: CardPlayFx
+## 当前选卡覆盖层（现世本我 / 来生预取 / 往生溯回共用；没有选卡时为 null）。
+var _card_choice_overlay: CardChoiceOverlay
 var _show_all_enemy_health_bars: bool = false
 var _badge: Control
 ## 状态图标悬停简介（圆角矩形，决策 #139）。
@@ -86,6 +98,13 @@ var _energy_tip: PanelContainer
 var _energy_tip_label: Label
 var _energy_tip_hooked: bool = false
 var _energy_spin_ready: bool = false
+## 当前已应用的三态外观（`role_id:form_id`）；只有变化时才换图和重建轨道。
+var _role_form_key: String = ""
+## 一念神 / 魔形态：能量2 环绕能量主图标的装饰层（鼠标忽略，不参与手势）。
+var _energy_form_orbit_layer: Control
+var _energy_form_orbit_views: Array[TextureRect] = []
+var _energy_form_orbit_angle: float = 0.0
+var _energy_form_orbit_paused: bool = false
 ## 无极把阴 / 阳两半拼成整鱼时，两个半按钮的 SmartButton 反馈参数备份（切回不分半角色时恢复）。
 var _energy_half_feedback_backup: Dictionary = {}
 ## 手牌名词提示：悬停 0.3 秒后显示（一个名词一个圆角矩形）。
@@ -98,6 +117,10 @@ var _hand_term_card: CardDefinition
 var _hand_term_anchor: Control
 ## 开发者控制台（` / ~ 开关）。
 var _dev_console: Control
+var _dev_console_settings: DevConsoleSettings
+var _dev_console_summary: Label
+var _dev_console_log: Label
+var _battle_log_lines: Array[String] = []
 var _status_tip: PanelContainer
 var _status_tip_name: Label
 var _status_tip_desc: Label
@@ -150,6 +173,19 @@ var _returning_aimed_card: bool = false
 var _hovered_card_view: CardView
 ## 选中卡牌与手牌间的移动补间。
 var _aimed_card_tween: Tween
+## 卡牌飞行层与参数；真实手牌在抽牌飞行结束前隐藏。
+var _card_motion_settings: CardMotionSettings
+var _card_flight_layer: CardFlightLayer
+## 抽牌飞行中的卡牌 id → 尚未落位的张数；每次手牌刷新据此重新隐藏真实卡面。
+var _pending_draw_ids: Dictionary = {}
+## 下一次手牌移除时优先使用的源矩形：card id → 矩形队列（弃牌阶段 / 选卡覆盖层）。
+var _pending_discard_sources: Dictionary = {}
+## 取消瞄准时卡牌已经在飞回手牌，下一次新增手牌不再产生抽牌飞行。
+var _suppress_added_flight_card_id: String = ""
+## 角色左右平移补间与基准位置。
+var _player_motion_tween: Tween
+var _player_motion_rest: Vector2 = Vector2.ZERO
+var _player_motion_rest_valid: bool = false
 ## 战斗模块（逻辑与界面分离，见 `scripts/battle.gd`）。
 var _battle: Battle
 var _event_popup: EventPopup
@@ -216,6 +252,9 @@ func _ready() -> void:
 	if in_game_settings == null:
 		push_error("InGame requires an InGameSettings resource.")
 		return
+	_card_motion_settings = load(CARD_MOTION_SETTINGS_PATH) as CardMotionSettings
+	if _card_motion_settings == null:
+		push_warning("局内动画配置缺失：%s，已关闭飞行与角色平移。" % CARD_MOTION_SETTINGS_PATH)
 	_build_background()
 	_build_ground()
 	_build_battlefield()
@@ -224,6 +263,8 @@ func _ready() -> void:
 	_show_default_enemies()
 	_setup_aim_layer()
 	_setup_discard_layer()
+	_setup_card_play_fx()
+	_setup_card_flight_layer()
 	# 教程必须在 `_setup_battle()` **之前**就绪：后者会立刻开打，
 # 而固定牌序与死亡拦截都要在 `start()` 之前设置。
 	_setup_tutorial()
@@ -236,6 +277,13 @@ func _exit_tree() -> void:
 	_dispose_hit_fx()
 	if _status_fx != null:
 		_status_fx.clear()
+	if _card_play_fx != null:
+		_card_play_fx.clear()
+	if _ultimate_play_fx != null:
+		_ultimate_play_fx.clear()
+	_clear_card_motion()
+	_stop_player_motion(true)
+	_close_card_choice()
 
 
 ## 显示指定角色的局内形象：取该角色的 `ingame_texture`（见 14_roles.md）。
@@ -246,9 +294,16 @@ func show_role(role: RoleDefinition) -> void:
 	if _player == null:
 		return
 	_current_role = role
+	_stop_player_motion(true)
 	_player.set_sprite(role.ingame_texture if role != null else null)
+	_reset_player_rest_position()
 	_refresh_badge_silhouette(role)
 	_apply_role_icons(role)
+	# 角色替换后重新解析形态：神 / 魔态要在 show_role 当下就显示，而不是等下一次 HUD 刷新。
+	_role_form_key = ""
+	_refresh_role_form_visuals()
+	# 换角色时清掉上一角色留下的神 / 魔标签。
+	_refresh_player_status_icons()
 	_refresh_hand_area()
 
 
@@ -270,6 +325,15 @@ func start_battle(role: RoleDefinition,
 	_clear_extracted_energy_views()
 	if _status_fx != null:
 		_status_fx.clear()
+	if _card_play_fx != null:
+		_card_play_fx.clear()
+	if _ultimate_play_fx != null:
+		_ultimate_play_fx.clear()
+	_clear_card_motion()
+	_stop_player_motion(true)
+	_battle_log_lines.clear()
+	_reset_hand_views_for_battle_start()
+	_close_card_choice()
 	_completed_stage_number = 0
 	# 同一局内进入下一阶段时场景不重建，背景与地面要跟着当前阶段换。
 	if _background != null:
@@ -284,7 +348,7 @@ func start_battle(role: RoleDefinition,
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	if session != null and session.has_current_encounter():
 		starting_energy_override = session.starting_energy_for_current_encounter(
-			role.starting_energy if role != null else 0)
+			role.starting_energy if role != null else 0, role)
 		# 污染值与炁一样跨战斗保留（决策 #97）
 		starting_pollution_override = session.starting_pollution_for_current_encounter()
 		starting_event_strength_override = \
@@ -851,11 +915,12 @@ func _refresh_player_status_icons() -> void:
 	if status_icons == null:
 		return
 	var active: Array[Dictionary] = []
-	# 一念：用「神化 / 魔化」标记本局路线（纯展示，无数值效果）。
+	# 一念：50% 觉醒后才显示「神化 / 魔化」标签（纯展示，无数值效果）。
+	# 普通态（<50%）不显示，避免与普通立绘 / 普通能量图不一致。
 	if _current_role != null and _current_role.role_id == "yinian":
-		var route := _battle.yinian_route()
-		if not route.is_empty():
-			active.append({"id": "shenhua" if route == "god" else "mohua", "count": 1})
+		var form_id := _battle.current_form_id()
+		if form_id == "god" or form_id == "demon":
+			active.append({"id": "shenhua" if form_id == "god" else "mohua", "count": 1})
 	if _battle.player_labor > 0:
 		active.append({"id": "labor", "count": _battle.player_labor})
 	if _battle.player_weak_turns > 0:
@@ -1168,6 +1233,21 @@ func _create_indicator_icon(definition: CombatIndicatorDefinition, count: int,
 	else:
 		indicator.mouse_entered.connect(_show_catalog_status_tip.bind(status_id, indicator))
 	indicator.mouse_exited.connect(_hide_status_tip)
+	# 圆角深色底衬把图标从复杂战斗背景中托出来；它不接收鼠标，悬停仍落在 indicator 上。
+	var backdrop := Panel.new()
+	backdrop.name = "Backdrop"
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	backdrop.position = Vector2.ZERO
+	backdrop.size = icon_size
+	var backdrop_style := StyleBoxFlat.new()
+	backdrop_style.bg_color = in_game_settings.status_icon_backdrop_color
+	backdrop_style.border_color = in_game_settings.status_icon_backdrop_border_color
+	backdrop_style.set_border_width_all(
+		maxi(in_game_settings.status_icon_backdrop_border_width, 0))
+	backdrop_style.set_corner_radius_all(
+		maxi(in_game_settings.status_icon_backdrop_corner_radius, 0))
+	backdrop.add_theme_stylebox_override("panel", backdrop_style)
+	indicator.add_child(backdrop)
 	var icon := _create_indicator_texture("Icon", icon_size)
 	icon.texture = definition.icon_texture
 	indicator.add_child(icon)
@@ -1474,6 +1554,7 @@ func _build_battlefield() -> void:
 	_player.max_size = in_game_settings.character_max_size
 	battlefield.add_child(_player)
 	_player.set_sprite(in_game_settings.character_texture)
+	_reset_player_rest_position()
 	var player_status_icons := Control.new()
 	player_status_icons.name = "StatusIcons"
 	player_status_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1606,6 +1687,9 @@ func _ensure_passive_slot() -> void:
 		card.scale = Vector2.ONE * in_game_settings.passive_card_scale
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_passive_slot.add_child(card)
+		# 基准卡面变高后按高度贴满槽位，宽度会略窄；水平居中，避免缩略图贴左。
+		card.position = Vector2(
+			maxf((_passive_slot.size.x - card.size.x * card.scale.x) / 2.0, 0.0), 0.0)
 		_passive_card = card
 
 	# 悬停热区铺满槽位：卡面自己不吃鼠标，交互统一由这一层按钮收。
@@ -1786,7 +1870,7 @@ func _open_card_collection_viewer(title: String, cards: Array[CardDefinition]) -
 	viewer.closed.connect(_on_card_collection_viewer_closed)
 	add_child(viewer)
 	var role: RoleDefinition = _battle.role if _battle.role != null else _current_role
-	viewer.open(title, cards, role)
+	viewer.open(title, cards, role, Callable(self, "_frame_state_for_definition"))
 
 
 func _on_card_collection_viewer_closed() -> void:
@@ -1893,6 +1977,7 @@ func _refresh_hand_area() -> void:
 		return
 	if _battle != null and _battle.aimed_card() == null and _aimed_card_view != null:
 		_remove_aimed_card_view()
+	var old_snapshots := _snapshot_hand_entries()
 	for child in _hand_area.get_children():
 		if child.name.begins_with("Slot") or child.name.begins_with("HandCard"):
 			_hand_area.remove_child(child)
@@ -1907,6 +1992,7 @@ func _refresh_hand_area() -> void:
 	if aimed_card_index >= 0 and aimed_card_index < cards.size():
 		count -= 1
 	if count <= 0:
+		_animate_hand_transition(old_snapshots)
 		return
 	var positions := in_game_settings.hand_slot_positions(count)
 	var scene := load(CARD_SCENE) as PackedScene
@@ -1925,13 +2011,13 @@ func _refresh_hand_area() -> void:
 			continue
 		card.name = "HandCard%d" % display_index
 		card.z_index = 0
-		# 卡面 220×320，缩到 hand_slot_size（176×256）正好放进手牌区
+		# 卡面 242×372，缩到 hand_slot_size（193.6×297.6）正好放进手牌区
 		card.scale = Vector2.ONE * in_game_settings.hand_card_scale
 		card.position = positions[display_index]
 		_hand_area.add_child(card)
 		var definition: CardDefinition = cards[card_index]
 		var display_mode := _battle.card_display_mode(definition) if _battle != null else "default"
-		card.show_card(definition, _frame_for_definition(definition),
+		card.show_card(definition, _frame_for_definition(definition, display_mode),
 			definition.description_for_mode(display_mode))
 		var battery_cost_value = definition.get("battery_cost") if definition != null else null
 		if _battle != null and battery_cost_value != null:
@@ -1952,6 +2038,281 @@ func _refresh_hand_area() -> void:
 		card.mouse_exited.connect(_on_hand_card_hover.bind(entry, false))
 		card.gui_input.connect(_on_hand_card_input.bind(entry))
 		display_index += 1
+	_animate_hand_transition(old_snapshots)
+
+
+## 新一局开始前清空旧手牌视图：旧牌与旧瞄准卡不能和新一局的同名牌匹配，
+## 否则相同 card_id 会被当成“留在原位”，新局抽牌将没有入场飞行。
+func _reset_hand_views_for_battle_start() -> void:
+	_returning_aimed_card = false
+	_hovered_card_view = null
+	if _aimed_card_view != null and is_instance_valid(_aimed_card_view):
+		_remove_aimed_card_view()
+	if _aimed_card_tween != null and _aimed_card_tween.is_running():
+		_aimed_card_tween.kill()
+	_aimed_card_tween = null
+	_hand_cards.clear()
+	if _hand_area == null:
+		return
+	for child in _hand_area.get_children():
+		if child.name.begins_with("Slot") or child.name.begins_with("HandCard"):
+			_hand_area.remove_child(child)
+			child.queue_free()
+
+
+## 仅保存手牌快照（卡 id、定义、全局矩形、是否仍在抽牌飞行），不持有旧节点。
+func _snapshot_hand_entries() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for entry in _hand_cards:
+		var node := entry.get("node") as CardView
+		var definition := entry.get("card") as CardDefinition
+		if definition == null or node == null or not is_instance_valid(node) \
+				or node == _aimed_card_view:
+			continue
+		result.append({
+			"card_id": definition.card_id,
+			"definition": definition,
+			"rect": node.get_global_rect(),
+			"pending": node.has_meta("card_flight_pending"),
+			"matched": false,
+		})
+	return result
+
+
+## 手牌刷新后的新旧对比：保留牌重排、新牌抽入、移除牌弃掉。
+func _animate_hand_transition(old_snapshots: Array[Dictionary]) -> void:
+	if not _battle_started or _battle == null or _hand_area == null:
+		return
+	var old_pool := old_snapshots.duplicate()
+	var added: Array[Dictionary] = []
+	for entry in _hand_cards:
+		var definition := entry.get("card") as CardDefinition
+		var node := entry.get("node") as CardView
+		if definition == null or node == null or not is_instance_valid(node):
+			continue
+		var match_index := -1
+		for index in old_pool.size():
+			if bool(old_pool[index].get("matched", false)):
+				continue
+			if str(old_pool[index].get("card_id", "")) == definition.card_id:
+				match_index = index
+				break
+		if match_index >= 0:
+			old_pool[match_index]["matched"] = true
+			var old_rect: Rect2 = old_pool[match_index].get("rect", Rect2())
+			_animate_hand_reflow(node, old_rect)
+		else:
+			added.append({"definition": definition, "node": node})
+	# 瞄准中的牌只是离开了手牌画面、规则上仍在手里；不把它当成被弃掉。
+	if _battle.aimed_card() == null:
+		for old in old_pool:
+			if bool(old.get("matched", false)):
+				continue
+			var definition := old.get("definition") as CardDefinition
+			if definition == null:
+				continue
+			if bool(old.get("pending", false)):
+				continue
+			var card_id := str(old.get("card_id", ""))
+			var queued := _pop_pending_discard_source(card_id)
+			var source: Rect2 = queued if queued.has_area() else (old.get("rect") as Rect2)
+			_launch_discard_flight(definition, source)
+	_pending_discard_sources.clear()
+	var draw_index := 0
+	for item in added:
+		var definition := item.get("definition") as CardDefinition
+		var node := item.get("node") as CardView
+		if definition == null or node == null:
+			continue
+		if not _suppress_added_flight_card_id.is_empty() \
+				and _suppress_added_flight_card_id == definition.card_id:
+			_suppress_added_flight_card_id = ""
+			continue
+		_launch_draw_flight(definition, node, float(draw_index) * _draw_stagger())
+		draw_index += 1
+	_suppress_added_flight_card_id = ""
+	_sync_pending_draw_visibility()
+
+
+func _draw_stagger() -> float:
+	return _card_motion_settings.draw_stagger if _card_motion_settings != null else 0.0
+
+
+func _card_motion_enabled() -> bool:
+	return _card_flight_layer != null and _card_motion_settings != null \
+		and _card_motion_settings.enabled
+
+
+func _animate_hand_reflow(node: CardView, old_rect: Rect2) -> void:
+	if node == null or not is_instance_valid(node) or not _card_motion_enabled() \
+			or not old_rect.has_area() or _card_motion_settings.hand_reflow_duration <= 0.0:
+		return
+	var home_position := node.position
+	var home_scale := node.scale
+	var inverse := _hand_area.get_global_transform().affine_inverse()
+	var old_position := inverse * old_rect.position
+	var hand_scale := _hand_area.get_global_transform().get_scale()
+	var old_size := Vector2(
+		old_rect.size.x / maxf(absf(hand_scale.x), 0.0001),
+		old_rect.size.y / maxf(absf(hand_scale.y), 0.0001))
+	var base_size := node.size
+	if base_size.x <= 0.0 or base_size.y <= 0.0:
+		return
+	var old_scale := Vector2(old_size.x / base_size.x, old_size.y / base_size.y)
+	if old_position.is_equal_approx(home_position) and old_scale.is_equal_approx(home_scale):
+		return
+	node.position = old_position
+	node.scale = old_scale
+	var tween := node.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(node, "position", home_position,
+		_card_motion_settings.hand_reflow_duration) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(node, "scale", home_scale,
+		_card_motion_settings.hand_reflow_duration) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.set_parallel(false)
+	tween.finished.connect(_on_hand_reflow_finished.bind(node, tween))
+	node.set_meta("reflow_tween", tween)
+
+
+func _on_hand_reflow_finished(node: CardView, tween: Tween) -> void:
+	if node != null and is_instance_valid(node) and node.has_meta("reflow_tween") \
+			and node.get_meta("reflow_tween") == tween:
+		node.remove_meta("reflow_tween")
+
+
+func _pile_global_rect(slot_id: String) -> Rect2:
+	var button := _hud_buttons.get(slot_id) as Control
+	if button == null or not is_instance_valid(button):
+		return Rect2()
+	return button.get_global_rect()
+
+
+func _make_flight_card_view(definition: CardDefinition) -> CardView:
+	if definition == null:
+		return null
+	var scene := load(CARD_SCENE) as PackedScene
+	if scene == null:
+		return null
+	var view := scene.instantiate() as CardView
+	if view == null:
+		return null
+	view.name = "FlightCard"
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mode_name := _battle.card_display_mode(definition) if _battle != null else "default"
+	view.show_card(definition, _frame_for_definition(definition, mode_name),
+		definition.description_for_mode(mode_name))
+	var battery_cost_value = definition.get("battery_cost")
+	if _battle != null and battery_cost_value != null:
+		view.set_battery_cost(_battle.preview_battery_cost(definition))
+	return view
+
+
+func _launch_draw_flight(definition: CardDefinition, node: CardView, delay: float) -> void:
+	if definition == null or node == null or not is_instance_valid(node):
+		return
+	if not _card_motion_enabled():
+		return
+	var ghost := _make_flight_card_view(definition)
+	if ghost == null:
+		return
+	_pending_draw_ids[definition.card_id] = int(_pending_draw_ids.get(definition.card_id, 0)) + 1
+	var source := _pile_global_rect(DRAW_PILE_SLOT_ID)
+	_card_flight_layer.launch(ghost, source, node.get_global_rect(),
+		_card_motion_settings.draw_duration, delay, _on_draw_flight_finished,
+		definition.card_id)
+
+
+func _launch_discard_flight(definition: CardDefinition, source: Rect2) -> void:
+	if definition == null or not source.has_area() or not _card_motion_enabled():
+		return
+	var ghost := _make_flight_card_view(definition)
+	if ghost == null:
+		return
+	_card_flight_layer.launch(ghost, source, _pile_global_rect(DISCARD_PILE_SLOT_ID),
+		_card_motion_settings.discard_duration, 0.0, Callable(), "")
+
+
+func _on_draw_flight_finished(card_id: String) -> void:
+	if _pending_draw_ids.is_empty():
+		return
+	var left := int(_pending_draw_ids.get(card_id, 0)) - 1
+	if left > 0:
+		_pending_draw_ids[card_id] = left
+	else:
+		_pending_draw_ids.erase(card_id)
+	_sync_pending_draw_visibility()
+
+
+## 抽牌飞行期间：按卡 id 让真实手牌保持隐藏；飞行结束后显示同样张数。
+## 卡面相同（同 card id）时无需追踪具体那次抽到的是哪一张。
+func _sync_pending_draw_visibility() -> void:
+	for card_id in _pending_draw_ids.keys():
+		var target_count := int(_pending_draw_ids[card_id])
+		if target_count <= 0:
+			_pending_draw_ids.erase(card_id)
+			continue
+		var hidden: Array[CardView] = []
+		var visible: Array[CardView] = []
+		for entry in _hand_cards:
+			var definition := entry.get("card") as CardDefinition
+			var node := entry.get("node") as CardView
+			if definition == null or node == null or not is_instance_valid(node):
+				continue
+			if definition.card_id != str(card_id):
+				continue
+			if node.has_meta("card_flight_pending") and not node.visible:
+				hidden.append(node)
+			elif node.visible:
+				visible.append(node)
+		if hidden.size() > target_count:
+			for index in hidden.size() - target_count:
+				_set_card_flight_pending(hidden[index], false)
+		elif hidden.size() < target_count:
+			for index in mini(target_count - hidden.size(), visible.size()):
+				_set_card_flight_pending(visible[index], true)
+	# 最后一次飞行完成后该卡 id 已从 counts 里删除；此时要把仍隐藏的同 id 真实牌放出来。
+	for entry in _hand_cards:
+		var definition := entry.get("card") as CardDefinition
+		var node := entry.get("node") as CardView
+		if definition == null or node == null or not is_instance_valid(node):
+			continue
+		if node.has_meta("card_flight_pending") and not node.visible \
+				and not _pending_draw_ids.has(definition.card_id):
+			_set_card_flight_pending(node, false)
+
+
+func _set_card_flight_pending(node: CardView, pending: bool) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	node.visible = not pending
+	if pending:
+		node.set_meta("card_flight_pending", true)
+	elif node.has_meta("card_flight_pending"):
+		node.remove_meta("card_flight_pending")
+
+
+func _push_pending_discard_source(definition: CardDefinition, rect: Rect2) -> void:
+	if definition == null or not rect.has_area():
+		return
+	var queue: Array = _pending_discard_sources.get(definition.card_id, [])
+	queue.append(rect)
+	_pending_discard_sources[definition.card_id] = queue
+
+
+func _pop_pending_discard_source(card_id: String) -> Rect2:
+	if card_id.is_empty():
+		return Rect2()
+	var queue: Array = _pending_discard_sources.get(card_id, [])
+	if queue.is_empty():
+		return Rect2()
+	var rect: Rect2 = queue.pop_front()
+	if queue.is_empty():
+		_pending_discard_sources.erase(card_id)
+	else:
+		_pending_discard_sources[card_id] = queue
+	return rect
 
 
 ## 战斗没启动时的占位卡槽。
@@ -1969,10 +2330,28 @@ func _build_placeholder_slots(count: int) -> void:
 		_hand_area.add_child(slot)
 
 
-## 卡面贴图：按当前角色 + 这张卡的卡面状态取（见 [`14_roles.md`]）。角色没配时返回 null，由卡面回落到兜底卡面。
-func _frame_for_definition(definition: CardDefinition) -> Texture2D:
+## 卡面此刻应显示的**卡框状态**（决策 #287）：战斗内跟随 `Battle.card_display_mode()`
+## （阴 / 阳 / 阴阳同时提取 → 阴框 / 阳框 / 太极框），没有战斗或没有当前路时回落卡牌固有阴阳。
+## 只读显示状态；不改 `polarity`、注入或出牌结算。
+func _frame_state_for_definition(definition: CardDefinition,
+		display_mode: String = "") -> String:
+	if definition == null:
+		return "neutral"
+	var mode := display_mode
+	if mode.is_empty() and _battle != null:
+		mode = _battle.card_display_mode(definition)
+	if mode.is_empty():
+		return definition.frame_state()
+	return definition.frame_state_for_mode(mode)
+
+
+## 卡面贴图：按当前角色 + 这张卡的**当前卡框状态**取（见 [`14_roles.md`] 与决策 #287）。
+## 角色没配时返回 null，由卡面回落到兜底卡面；局外（没有战斗）按卡牌的固有阴阳显示。
+func _frame_for_definition(definition: CardDefinition,
+		display_mode: String = "") -> Texture2D:
 	if _current_role != null:
-		return _current_role.card_frame_texture_for(definition.frame_state())
+		return _current_role.card_frame_texture_for(
+			_frame_state_for_definition(definition, display_mode))
 	return null
 
 
@@ -2087,110 +2466,337 @@ func _create_hand_term_panel(term: String, description: String) -> PanelContaine
 	return panel
 
 
-## 开发者控制台：` / ~ 开关；含标题、关闭按钮与「秒杀敌人」。
+## 开发者控制台：` / ~ 开关；含标题、关闭按钮与「秒杀敌人」「解锁秘技」。
 func _toggle_dev_console() -> void:
 	if _dev_console == null:
 		_build_dev_console()
 	_dev_console.visible = not _dev_console.visible
 	if _dev_console.visible:
 		_dev_console.move_to_front()
+		_refresh_dev_console()
 
 
 func _build_dev_console() -> void:
+	if _dev_console_settings == null:
+		_dev_console_settings = load(DEV_CONSOLE_SETTINGS_PATH) as DevConsoleSettings
+	if _dev_console_settings == null:
+		_dev_console_settings = DevConsoleSettings.new()
+	var settings := _dev_console_settings
 	_dev_console = Control.new()
 	_dev_console.name = "DevConsole"
 	_dev_console.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dev_console.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dev_console.process_mode = Node.PROCESS_MODE_ALWAYS
+	_dev_console.z_index = 80
+	# 新建 Control 默认可见；先隐藏，第一次按 ~ 才会打开。
+	_dev_console.visible = false
 	add_child(_dev_console)
 
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.35)
+	dim.name = "ConsoleDim"
+	dim.color = settings.dim_color
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dev_console.add_child(dim)
 
+	var center := CenterContainer.new()
+	center.name = "ConsoleCenter"
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dev_console.add_child(center)
+
 	var window := PanelContainer.new()
 	window.name = "ConsoleWindow"
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.12, 0.12, 0.14, 0.98)
-	style.set_corner_radius_all(8)
-	style.border_width_left = 1
-	style.border_width_top = 1
-	style.border_width_right = 1
-	style.border_width_bottom = 1
-	style.border_color = Color(0.42, 0.45, 0.5, 1)
-	window.add_theme_stylebox_override("panel", style)
-	var screen := Vector2(get_viewport().get_visible_rect().size)
-	var window_size := Vector2(560, 320)
-	window.position = ((screen - window_size) / 2.0).floor()
-	window.custom_minimum_size = window_size
-	_dev_console.add_child(window)
+	window.custom_minimum_size = settings.window_size
+	window.size = settings.window_size
+	window.add_theme_stylebox_override("panel", _console_panel_style(
+		settings.window_bg_color, settings.window_border_color,
+		settings.window_border_width, settings.window_corner_radius))
+	center.add_child(window)
 
-	# 标题栏：左标题、右叉号
-	var title_bar := PanelContainer.new()
+	var margin := MarginContainer.new()
+	margin.name = "ConsoleMargin"
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, settings.content_margin)
+	window.add_child(margin)
+
+	var root := VBoxContainer.new()
+	root.name = "ConsoleRoot"
+	root.add_theme_constant_override("separation", settings.section_gap)
+	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	margin.add_child(root)
+
+	var title_bar := HBoxContainer.new()
 	title_bar.name = "TitleBar"
-	var bar_style := StyleBoxFlat.new()
-	bar_style.bg_color = Color(0.2, 0.21, 0.24, 1)
-	bar_style.set_corner_radius_all(8)
-	bar_style.content_margin_left = 12.0
-	bar_style.content_margin_right = 8.0
-	bar_style.content_margin_top = 6.0
-	bar_style.content_margin_bottom = 6.0
-	title_bar.add_theme_stylebox_override("panel", bar_style)
-	title_bar.custom_minimum_size = Vector2(0, 44)
-	window.add_child(title_bar)
+	title_bar.custom_minimum_size = Vector2(0, 72)
+	title_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	root.add_child(title_bar)
 
-	var bar_row := HBoxContainer.new()
-	bar_row.name = "BarRow"
-	title_bar.add_child(bar_row)
+	var titles := VBoxContainer.new()
+	titles.name = "TitleBlock"
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titles.add_theme_constant_override("separation", 0)
+	title_bar.add_child(titles)
+
+	var kicker := Label.new()
+	kicker.name = "Kicker"
+	kicker.text = settings.kicker_text
+	kicker.add_theme_font_size_override("font_size", settings.kicker_font_size)
+	kicker.add_theme_color_override("font_color", settings.accent_color)
+	kicker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	titles.add_child(kicker)
 
 	var title := Label.new()
-	title.text = "控制台"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 22)
-	title.add_theme_color_override("font_color", Color(0.9, 0.93, 0.98, 1))
-	bar_row.add_child(title)
+	title.name = "Title"
+	title.text = settings.title_text
+	title.add_theme_font_size_override("font_size", settings.title_font_size)
+	title.add_theme_color_override("font_color", settings.title_color)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	titles.add_child(title)
 
-	var close_button := Button.new()
-	close_button.name = "ConsoleClose"
-	close_button.text = "×"
-	close_button.custom_minimum_size = Vector2(32, 32)
-	close_button.add_theme_font_size_override("font_size", 22)
+	var subtitle := Label.new()
+	subtitle.name = "Subtitle"
+	subtitle.text = settings.subtitle_text
+	subtitle.add_theme_font_size_override("font_size", settings.subtitle_font_size)
+	subtitle.add_theme_color_override("font_color", settings.muted_color)
+	subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	titles.add_child(subtitle)
+
+	var close_button := _make_console_text_button(
+		"ConsoleClose", settings.close_text, settings.close_button_texture,
+		settings.close_button_size, settings.close_font_size,
+		settings.command_text_color)
+	close_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_button.pressed.connect(func() -> void: _dev_console.visible = false)
-	bar_row.add_child(close_button)
+	title_bar.add_child(close_button)
 
-	# 内容区：按钮按设置按钮样式
-	var content := VBoxContainer.new()
+	var divider := ColorRect.new()
+	divider.name = "Divider"
+	divider.color = Color(settings.accent_color.r, settings.accent_color.g,
+		settings.accent_color.b, 0.38)
+	divider.custom_minimum_size = Vector2(0, 1)
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(divider)
+
+	var content := HBoxContainer.new()
 	content.name = "ConsoleContent"
-	content.alignment = BoxContainer.ALIGNMENT_CENTER
-	content.add_theme_constant_override("separation", 16)
-	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	content.offset_top = 60
-	content.offset_bottom = -24
-	content.offset_left = 24
-	content.offset_right = -24
-	window.add_child(content)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", settings.section_gap)
+	root.add_child(content)
 
-	var kill_button := SmartButton.new()
-	kill_button.name = "KillAllEnemiesButton"
-	kill_button.texture_normal = preload("res://assets/textures/mainmenu/menu_button_normal.png")
-	kill_button.ignore_texture_size = true
-	kill_button.stretch_mode = TextureButton.STRETCH_SCALE
-	kill_button.custom_minimum_size = Vector2(300, 84)
-	kill_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var command_panel := PanelContainer.new()
+	command_panel.name = "CommandPanel"
+	command_panel.custom_minimum_size = Vector2(280, 0)
+	command_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	command_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	command_panel.size_flags_stretch_ratio = 0.78
+	command_panel.add_theme_stylebox_override("panel", _console_panel_style(
+		settings.inner_bg_color, settings.inner_border_color, 1,
+		settings.inner_corner_radius))
+	content.add_child(command_panel)
+
+	var command_margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		command_margin.add_theme_constant_override("margin_" + side,
+			maxi(settings.content_margin / 2, 8))
+	command_panel.add_child(command_margin)
+
+	var command_box := VBoxContainer.new()
+	command_box.name = "CommandBox"
+	command_box.add_theme_constant_override("separation", settings.section_gap)
+	command_margin.add_child(command_box)
+
+	var command_heading := Label.new()
+	command_heading.name = "CommandHeading"
+	command_heading.text = settings.command_section_text
+	command_heading.add_theme_font_size_override("font_size", settings.section_font_size)
+	command_heading.add_theme_color_override("font_color", settings.accent_color)
+	command_heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	command_box.add_child(command_heading)
+
+	var kill_button := _make_console_text_button(
+		"KillAllEnemiesButton", settings.command_title, settings.command_button_texture,
+		settings.command_button_size, settings.command_font_size,
+		settings.command_text_color)
 	kill_button.pressed.connect(_dev_kill_all_enemies)
-	var kill_label := Label.new()
-	kill_label.name = "ButtonLabel"
-	kill_label.text = "秒杀敌人"
-	kill_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	kill_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	kill_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	kill_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	kill_label.add_theme_font_size_override("font_size", 28)
-	kill_label.add_theme_color_override("font_color", Color(0.929412, 0.901961, 0.839216, 1))
-	kill_button.add_child(kill_label)
-	content.add_child(kill_button)
+	command_box.add_child(kill_button)
+
+	var command_description := Label.new()
+	command_description.name = "CommandDescription"
+	command_description.text = settings.command_description
+	command_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	command_description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	command_description.add_theme_font_size_override("font_size", settings.body_font_size)
+	command_description.add_theme_color_override("font_color", settings.text_color)
+	command_description.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	command_box.add_child(command_description)
+
+	var unlock_button := _make_console_text_button(
+		"UnlockUltimateButton", settings.unlock_command_title,
+		settings.command_button_texture, settings.command_button_size,
+		settings.command_font_size, settings.command_text_color)
+	unlock_button.pressed.connect(_dev_unlock_selected_ultimate)
+	command_box.add_child(unlock_button)
+
+	var unlock_description := Label.new()
+	unlock_description.name = "UnlockCommandDescription"
+	unlock_description.text = settings.unlock_command_description
+	unlock_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	unlock_description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	unlock_description.add_theme_font_size_override("font_size",
+		settings.body_font_size)
+	unlock_description.add_theme_color_override("font_color", settings.text_color)
+	unlock_description.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	command_box.add_child(unlock_description)
+
+	var info_panel := PanelContainer.new()
+	info_panel.name = "InfoPanel"
+	info_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	info_panel.size_flags_stretch_ratio = 1.15
+	info_panel.add_theme_stylebox_override("panel", _console_panel_style(
+		settings.inner_bg_color, settings.inner_border_color, 1,
+		settings.inner_corner_radius))
+	content.add_child(info_panel)
+
+	var info_margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		info_margin.add_theme_constant_override("margin_" + side,
+			maxi(settings.content_margin / 2, 8))
+	info_panel.add_child(info_margin)
+
+	var info_box := VBoxContainer.new()
+	info_box.name = "InfoBox"
+	info_box.add_theme_constant_override("separation", 10)
+	info_margin.add_child(info_box)
+
+	var info_heading := Label.new()
+	info_heading.name = "InfoHeading"
+	info_heading.text = settings.info_section_text
+	info_heading.add_theme_font_size_override("font_size", settings.section_font_size)
+	info_heading.add_theme_color_override("font_color", settings.accent_color)
+	info_heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_box.add_child(info_heading)
+
+	_dev_console_summary = Label.new()
+	_dev_console_summary.name = "BattleSummary"
+	_dev_console_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dev_console_summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dev_console_summary.add_theme_font_size_override("font_size", settings.body_font_size)
+	_dev_console_summary.add_theme_color_override("font_color", settings.text_color)
+	_dev_console_summary.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_box.add_child(_dev_console_summary)
+
+	var log_heading := Label.new()
+	log_heading.name = "LogHeading"
+	log_heading.text = settings.log_section_text
+	log_heading.add_theme_font_size_override("font_size", settings.section_font_size)
+	log_heading.add_theme_color_override("font_color", settings.accent_color)
+	log_heading.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_box.add_child(log_heading)
+
+	_dev_console_log = Label.new()
+	_dev_console_log.name = "BattleLog"
+	_dev_console_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_dev_console_log.clip_text = true
+	_dev_console_log.max_lines_visible = settings.max_log_lines
+	_dev_console_log.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dev_console_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_dev_console_log.add_theme_font_size_override("font_size", settings.log_font_size)
+	_dev_console_log.add_theme_color_override("font_color", settings.muted_color)
+	_dev_console_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_box.add_child(_dev_console_log)
+
+	var footer := Label.new()
+	footer.name = "ConsoleHint"
+	footer.text = settings.hint_text
+	footer.add_theme_font_size_override("font_size", settings.subtitle_font_size)
+	footer.add_theme_color_override("font_color", settings.muted_color)
+	footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(footer)
+	_refresh_dev_console()
+
+
+func _console_panel_style(bg: Color, border: Color, border_width: int,
+		radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = bg
+	style.border_color = border
+	style.set_border_width_all(border_width)
+	style.set_corner_radius_all(radius)
+	return style
+
+
+func _make_console_text_button(button_name: String, text: String, texture: Texture2D,
+		min_size: Vector2, font_size: int, color: Color) -> SmartButton:
+	var button := SmartButton.new()
+	button.name = button_name
+	button.texture_normal = texture
+	button.ignore_texture_size = true
+	button.stretch_mode = TextureButton.STRETCH_SCALE
+	button.custom_minimum_size = min_size
+	button.size = min_size
+	var label := Label.new()
+	label.name = "ButtonLabel"
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	button.add_child(label)
+	return button
+
+
+## 刷新控制台的战斗摘要与日志；只在打开时读取当前状态。
+func _refresh_dev_console() -> void:
+	if _dev_console_summary == null or _dev_console_log == null:
+		return
+	var settings := _dev_console_settings
+	if settings == null:
+		return
+	if _battle == null:
+		_dev_console_summary.text = settings.empty_battle_text
+		_dev_console_log.text = "\n".join(PackedStringArray(_battle_log_lines))
+		return
+	var alive := 0
+	for enemy in _battle.enemy_states:
+		if enemy != null and enemy.is_alive():
+			alive += 1
+	var lines: Array[String] = [
+		settings.round_format % _battle.round_number,
+		settings.enemy_format % [alive, _battle.enemy_states.size()],
+	]
+	if _current_role != null and not _current_role.uses_energy:
+		lines.append(settings.awakening_format % _battle.awaken_percent())
+	else:
+		var energy_name := _current_role.energy_name if _current_role != null \
+			and not _current_role.energy_name.is_empty() else "能量"
+		lines.append(settings.energy_format % [energy_name, _battle.energy])
+	lines.append(settings.pollution_format % [_battle.pollution, _battle.pollution_max])
+	_dev_console_summary.text = "\n".join(PackedStringArray(lines))
+	var max_lines := maxi(settings.max_log_lines, 1)
+	var start := maxi(_battle_log_lines.size() - max_lines, 0)
+	_dev_console_log.text = "\n".join(PackedStringArray(_battle_log_lines.slice(start)))
+
+
+func _on_battle_logged(message: String) -> void:
+	_battle_log_lines.append(message)
+	if _battle_log_lines.size() > 80:
+		_battle_log_lines.pop_front()
+	if _dev_console != null and _dev_console.visible:
+		_refresh_dev_console()
+
+
+func _dev_unlock_selected_ultimate() -> void:
+	if _battle == null:
+		return
+	var unlocked := _battle.dev_unlock_selected_ultimate()
+	_refresh_dev_console()
+	if unlocked:
+		print("开发者控制台：已解锁当前秘技。")
 
 
 func _dev_kill_all_enemies() -> void:
@@ -2200,6 +2806,7 @@ func _dev_kill_all_enemies() -> void:
 		if _battle.enemy_state(index) != null and _battle.enemy_state(index).is_alive():
 			_battle._damage_enemy(index, 999, true)
 	_refresh_enemy_displays()
+	_refresh_dev_console()
 	print("开发者控制台：对所有敌人造成 999 伤害。")
 
 func _on_hand_card_hover(entry: Dictionary, hovered: bool) -> void:
@@ -2441,6 +3048,8 @@ func _refresh_battle_hud() -> void:
 	_refresh_hand_area()
 	if _battle == null:
 		return
+	# 觉醒跨过神 / 魔门槛时，立绘、能量主图、三个能量2 轨道与神魔标签一起换。
+	_refresh_role_form_visuals()
 	# 教程：本回合已经打出过牌，就满足「出牌」类提示的等待条件。
 	if _battle.cards_played_this_turn > 0:
 		_mark_tutorial_condition(TutorialStep.Condition.CARD_PLAYED)
@@ -2455,7 +3064,7 @@ func _refresh_battle_hud() -> void:
 		# 无极不显示数字：改用绕图标一圈的 5+5 圆点（决策 #154）
 		_set_slot_caption(ENERGY_SLOT_ID, "")
 	else:
-		if _battle.role != null and _battle.role.role_id == "yinian":
+		if _battle.role != null and not _battle.role.uses_energy:
 			_set_slot_caption(ENERGY_SLOT_ID, "%d%%" % _battle.awaken_percent())
 		else:
 			_set_slot_caption(ENERGY_SLOT_ID, str(_battle.energy))
@@ -2471,10 +3080,13 @@ func _refresh_battle_hud() -> void:
 	if ultimate_button != null:
 		ultimate_button.disabled = not _battle.can_use_ultimate()
 		_refresh_icon_modulate(ultimate_button)
+	_refresh_ultimate_counter()
 	if _battle.phase != Battle.Phase.FINISHED:
 		_set_slot_label(END_TURN_SLOT_ID,
 			in_game_settings.turn_end_label_template % _battle.round_number)
 		_set_end_turn_button_state(false)
+	if _dev_console != null and _dev_console.visible:
+		_refresh_dev_console()
 
 
 ## 第二种能量圆圈只在角色**有两种能量**时出现（无极的阳，排在阴左边）；云岚只有炁，它一直隐藏。
@@ -2492,6 +3104,9 @@ func _refresh_secondary_energy_visibility() -> void:
 func _update_energy_button_tooltip() -> void:
 	var energy_button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
 	if energy_button == null or _battle == null:
+		return
+	if _battle.role != null and not _battle.role.uses_energy:
+		energy_button.tooltip_text = "觉醒程度：%d%%" % _battle.awaken_percent()
 		return
 	var energy_name := _current_role.energy_name if _current_role != null \
 		and not _current_role.energy_name.is_empty() else "能量"
@@ -2546,6 +3161,21 @@ func _create_hud_button(definition: HudSlotDefinition) -> TextureButton:
 		# 所以这里只保留缩放反馈，亮度全部交给 modulate。
 		button.hover_brightness = 1.0
 		button.pressed_brightness = 1.0
+		# 禁用时不再整体压暗（那会把按钮下方的计数文字一起压暗）：
+		# 只给图标区域盖一层遮罩，计数文字保持高对比。
+		button.disabled_saturation = 1.0
+		button.disabled_alpha = 1.0
+		var disabled_mask := TextureRect.new()
+		disabled_mask.name = "DisabledMask"
+		disabled_mask.texture = definition.texture_normal
+		disabled_mask.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		disabled_mask.stretch_mode = TextureRect.STRETCH_SCALE
+		disabled_mask.modulate = in_game_settings.icon_disabled_overlay_color
+		disabled_mask.position = Vector2.ZERO
+		disabled_mask.size = definition.size
+		disabled_mask.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		disabled_mask.visible = false
+		button.add_child(disabled_mask)
 		# 角色图案是单态贴图：悬停 / 按下的反馈靠明暗变化（与角色选择界面的秘技按钮同一套）
 		if not definition.dimmed:
 			_hover_tint_buttons.append(button)
@@ -2557,8 +3187,14 @@ func _create_hud_button(definition: HudSlotDefinition) -> TextureButton:
 		button.add_child(_create_label("Label", definition.label_text, definition.label_rect,
 			definition.label_font_size, definition.label_color))
 	if not definition.caption_text.is_empty():
-		button.add_child(_create_label("Caption", definition.caption_text,
-			definition.caption_rect, definition.caption_font_size, definition.caption_color))
+		var caption := _create_label("Caption", definition.caption_text,
+			definition.caption_rect, definition.caption_font_size, definition.caption_color)
+		if definition.caption_outline_size > 0:
+			caption.add_theme_color_override(
+				"font_outline_color", definition.caption_outline_color)
+			caption.add_theme_constant_override(
+				"outline_size", definition.caption_outline_size)
+		button.add_child(caption)
 	if definition.slot_id == END_TURN_SLOT_ID:
 		# 后续阶段没配置时它是灰的：悬浮时在文字下方说明原因。
 		ButtonHint.attach(button, in_game_settings.hud_hint_font_size,
@@ -2621,12 +3257,66 @@ func _ultimate_tooltip(role: RoleDefinition) -> String:
 	var ultimate := _selected_ultimate(role)
 	if ultimate == null:
 		return ""
+	if _battle != null and _current_role != null and role == _current_role:
+		return _ultimate_dynamic_tooltip(ultimate)
 	var description := ultimate.ultimate_name
 	if not ultimate.ultimate_description.is_empty():
 		description += "\n" + ultimate.ultimate_description
 	if not ultimate.unlock_description.is_empty():
 		description += "\n解封条件：" + ultimate.unlock_description
 	return description
+
+
+## 局内秘技计数 + 悬浮：条件进度来自 Battle；按钮只负责文本。
+func _refresh_ultimate_counter() -> void:
+	if _battle == null or _current_role == null:
+		return
+	var ultimate := _selected_ultimate(_current_role)
+	if ultimate == null:
+		return
+	var caption := "就绪"
+	var rows := _battle.ultimate_condition_rows(ultimate)
+	for row in rows:
+		if not bool(row.get("met", false)):
+			caption = "%d/%d" % [int(row.get("current", 0)), int(row.get("required", 1))]
+			break
+	var cooldown := _battle.ultimate_cooldown_state(ultimate)
+	if caption == "就绪" and bool(cooldown.get("active", false)):
+		caption = "%d/%d" % [int(cooldown.get("elapsed", 0)), int(cooldown.get("required", 1))]
+	_set_slot_caption(ULTIMATE_SLOT_ID, caption)
+	var button := _hud_buttons.get(ULTIMATE_SLOT_ID) as TextureButton
+	if button != null:
+		button.tooltip_text = _ultimate_dynamic_tooltip(ultimate)
+
+
+func _ultimate_dynamic_tooltip(ultimate: UltimateDefinition) -> String:
+	var lines: Array[String] = [ultimate.ultimate_name]
+	if not ultimate.ultimate_description.is_empty():
+		lines.append(ultimate.ultimate_description)
+	if not ultimate.unlock_description.is_empty():
+		lines.append("解封条件：" + ultimate.unlock_description)
+	var rows := _battle.ultimate_condition_rows(ultimate)
+	if not rows.is_empty():
+		lines.append("释放条件：")
+		for row in rows:
+			var line := "· %s %d/%d" % [
+				str(row.get("label", "")), int(row.get("current", 0)), int(row.get("required", 1))]
+			var detail := str(row.get("detail", ""))
+			if not detail.is_empty():
+				line += "（%s）" % detail
+			lines.append(line)
+	var cooldown := _battle.ultimate_cooldown_state(ultimate)
+	if bool(cooldown.get("active", false)):
+		lines.append("冷却：还需等待 %d 回合（%d/%d）" % [
+			int(cooldown.get("remaining", 0)), int(cooldown.get("elapsed", 0)),
+			int(cooldown.get("required", 1))])
+	# 冷却型秘技即使没有解封条件，也把当前可释放状态写出来。
+	if rows.is_empty() and not bool(cooldown.get("active", false)):
+		lines.append("冷却：已就绪")
+	var hint := _battle.ultimate_availability_hint(ultimate)
+	if not hint.is_empty():
+		lines.append("当前不可用：" + hint)
+	return "\n".join(lines)
 
 
 func _selected_ultimate(role: RoleDefinition) -> UltimateDefinition:
@@ -2666,6 +3356,133 @@ func _energy_kind_icon(role: RoleDefinition,
 			return null
 
 
+## 三态外观：按 `Battle.current_form_id()` 切换立绘、能量主图和能量2轨道。
+## 用缓存键避免每帧重建；普通态与无形态配置的角色直接清空轨道。
+func _refresh_role_form_visuals() -> void:
+	if _current_role == null or _battle == null or not _current_role.has_form_visuals():
+		_role_form_key = ""
+		_clear_energy_form_orbit()
+		return
+	var form_id := _battle.current_form_id()
+	var key := "%s:%s" % [_current_role.role_id, form_id]
+	if key == _role_form_key:
+		return
+	_role_form_key = key
+	var ingame_texture := _current_role.ingame_texture_for_form(form_id)
+	if _player != null and _player.texture != ingame_texture:
+		_stop_player_motion(true)
+		_player.set_sprite(ingame_texture)
+		_reset_player_rest_position()
+	_apply_energy_form_visual(form_id)
+	# 50% 门槛达到后，神魔标签与立绘、能量图同步出现。
+	_refresh_player_status_icons()
+
+
+## 把能量主图切到当前形态，并按角色配置重建三个能量2 轨道。
+func _apply_energy_form_visual(form_id: String) -> void:
+	if _current_role == null:
+		return
+	if _current_role.energy_form_textures.is_empty() \
+			and _current_role.energy_orbit_form_textures.is_empty():
+		return
+	var button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
+	if button == null:
+		return
+	var texture := _current_role.energy_texture_for_form(form_id)
+	if texture != null and button.texture_normal != texture:
+		button.texture_normal = texture
+		_refresh_icon_modulate(button)
+	_clear_energy_form_orbit()
+	if form_id == "default":
+		return
+	var orbit_texture := _current_role.energy_orbit_texture_for_form(form_id)
+	var orbit_count := _current_role.energy_orbit_count
+	if orbit_texture == null or orbit_count <= 0:
+		return
+	var layer := Control.new()
+	layer.name = "EnergyFormOrbit"
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.use_parent_material = false
+	layer.size = button.size
+	button.add_child(layer)
+	# 放在按钮子节点最底层：位于主图标之上、计数文字之下，不挡觉醒百分比。
+	button.move_child(layer, 0)
+	_energy_form_orbit_layer = layer
+	_energy_form_orbit_views.clear()
+	for index in orbit_count:
+		var icon := TextureRect.new()
+		icon.name = "EnergyFormOrbitIcon%d" % index
+		icon.texture = orbit_texture
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.size = in_game_settings.energy_form_orbit_icon_size
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.use_parent_material = false
+		layer.add_child(icon)
+		_energy_form_orbit_views.append(icon)
+	_energy_form_orbit_angle = 0.0
+	_energy_form_orbit_paused = false
+	# 只在真正有轨道时接悬停暂停，普通角色不增加 EnergyButton 的连接数。
+	if not button.mouse_entered.is_connected(_on_energy_form_orbit_enter):
+		button.mouse_entered.connect(_on_energy_form_orbit_enter)
+	if not button.mouse_exited.is_connected(_on_energy_form_orbit_exit):
+		button.mouse_exited.connect(_on_energy_form_orbit_exit)
+	_update_energy_form_orbit_positions()
+
+
+## 清除轨道层并释放其子节点；普通态、换角色和重开时都会走这里。
+func _clear_energy_form_orbit() -> void:
+	_energy_form_orbit_views.clear()
+	if _energy_form_orbit_layer != null and is_instance_valid(_energy_form_orbit_layer):
+		_energy_form_orbit_layer.free()
+	_energy_form_orbit_layer = null
+	_energy_form_orbit_angle = 0.0
+	_energy_form_orbit_paused = false
+	var button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
+	if button != null:
+		if button.mouse_entered.is_connected(_on_energy_form_orbit_enter):
+			button.mouse_entered.disconnect(_on_energy_form_orbit_enter)
+		if button.mouse_exited.is_connected(_on_energy_form_orbit_exit):
+			button.mouse_exited.disconnect(_on_energy_form_orbit_exit)
+
+
+## 把能量2 均匀排在按钮中心周围；图标自身保持竖直，只改变位置。
+func _update_energy_form_orbit_positions() -> void:
+	if _energy_form_orbit_layer == null or _energy_form_orbit_views.is_empty():
+		return
+	var center := _energy_form_orbit_layer.size / 2.0
+	var icon_count := _energy_form_orbit_views.size()
+	var radius := in_game_settings.energy_form_orbit_radius
+	for index in icon_count:
+		var icon := _energy_form_orbit_views[index]
+		if icon == null:
+			continue
+		var angle := _energy_form_orbit_angle + TAU * float(index) / float(icon_count) \
+			- PI / 2.0
+		icon.position = (center + Vector2(cos(angle), sin(angle)) * radius
+			- icon.size / 2.0).round()
+
+
+func _tick_energy_form_orbit(delta: float) -> void:
+	if _energy_form_orbit_layer == null or _energy_form_orbit_views.is_empty():
+		return
+	if _energy_form_orbit_paused or _battle == null:
+		return
+	_energy_form_orbit_angle = fposmod(
+		_energy_form_orbit_angle
+		+ delta * deg_to_rad(in_game_settings.energy_form_orbit_degrees_per_second),
+		TAU)
+	_update_energy_form_orbit_positions()
+
+
+func _on_energy_form_orbit_enter() -> void:
+	_energy_form_orbit_paused = true
+
+
+func _on_energy_form_orbit_exit() -> void:
+	_energy_form_orbit_paused = false
+
+
 ## 无极：能量按钮显示整条阴阳鱼并缓慢旋转；其它角色恢复常规矩形与反馈参数（决策 #151）。
 func _apply_energy_spin_layout(role: RoleDefinition) -> void:
 	_energy_spin_angle = 0.0
@@ -2689,10 +3506,14 @@ func _apply_energy_spin_layout(role: RoleDefinition) -> void:
 			caption.text = ""
 			caption.visible = false
 		else:
-			# 云岚：数字位置 / 字号全部读配置（Rect2 允许落在按钮矩形外）
+			# 云岚：数字位置 / 字号全部读配置（Rect2 允许落在按钮矩形外）。
+			# 一念有能量2 轨道，角标移到按钮正下方，避让绕圈的卫星。
 			caption.visible = true
-			caption.position = in_game_settings.energy_caption_rect.position
-			caption.size = in_game_settings.energy_caption_rect.size
+			var caption_rect := in_game_settings.energy_caption_rect
+			if role != null and role.has_form_visuals():
+				caption_rect = in_game_settings.energy_form_caption_rect
+			caption.position = caption_rect.position
+			caption.size = caption_rect.size
 			caption.add_theme_font_size_override(
 				"font_size", in_game_settings.energy_caption_font_size)
 			caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2700,20 +3521,35 @@ func _apply_energy_spin_layout(role: RoleDefinition) -> void:
 	if secondary_button != null:
 		_restore_energy_button_feedback(secondary_button)
 	if not _energy_spin_ready:
+		# 其它角色不清圆点层会把无极的 5+5 留在按钮上；形态轨道也依赖这里保持干净。
+		_clear_energy_dots()
 		return
 	# 旋转的整鱼要按中心转：pivot 取控件中心，并退出角色图案的 modulate 明暗，避免与亮度叠两遍。
 	energy_button.pivot_offset = energy_button.size / 2.0
 	_hover_tint_buttons.erase(energy_button)
 	_refresh_icon_modulate(energy_button)
-	_build_energy_dots(energy_button)
+	_build_energy_dots(energy_button, role)
 	_hook_energy_tip()
 	if not energy_button.mouse_entered.is_connected(_on_energy_spin_hover):
 		energy_button.mouse_entered.connect(_on_energy_spin_hover.bind(true))
 		energy_button.mouse_exited.connect(_on_energy_spin_hover.bind(false))
 
 
-## 5+5 能量圆点：沿圆边均匀排 10 个，前 5 个阳、后 5 个阴；随按钮旋转（作为按钮子节点）。
-func _build_energy_dots(button: TextureButton) -> void:
+## 两池圆点的数量：依次为 [阳, 阴]，取角色的 energy_max / secondary_energy_max（缺省 5）。
+func _energy_dot_counts(role: RoleDefinition) -> Array[int]:
+	var yang_count := 5
+	var yin_count := 5
+	if role != null:
+		if role.secondary_energy_max > 0:
+			yang_count = role.secondary_energy_max
+		if role.energy_max > 0:
+			yin_count = role.energy_max
+	var counts: Array[int] = [yang_count, yin_count]
+	return counts
+
+
+## 能量圆点：沿圆边按两池上限均匀排布，前段阳、后段阴；随按钮旋转（作为按钮子节点）。
+func _build_energy_dots(button: TextureButton, role: RoleDefinition) -> void:
 	_clear_energy_dots()
 	var layer := Control.new()
 	layer.name = "EnergyDots"
@@ -2723,15 +3559,17 @@ func _build_energy_dots(button: TextureButton) -> void:
 	var dot_size := in_game_settings.energy_dot_size
 	var radius: float = button.size.x / 2.0 - in_game_settings.energy_dot_inset - dot_size / 2.0
 	var center := button.size / 2.0
+	var counts := _energy_dot_counts(role)
 	for side in 2:
-		for index in 5:
+		var dot_count := maxi(int(counts[side]), 1)
+		for index in dot_count:
 			var dot := Panel.new()
 			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			dot.size = Vector2(dot_size, dot_size)
 			var style := StyleBoxFlat.new()
 			style.set_corner_radius_all(int(dot_size / 2.0))
 			dot.add_theme_stylebox_override("panel", style)
-			var ratio := float(index) / 4.0
+			var ratio := 0.5 if dot_count <= 1 else float(index) / float(dot_count - 1)
 			var center_degrees := in_game_settings.energy_dot_yang_center_degrees if side == 0 \
 				else in_game_settings.energy_dot_yin_center_degrees
 			center_degrees += in_game_settings.energy_dot_rotation_degrees
@@ -2753,16 +3591,18 @@ func _clear_energy_dots() -> void:
 		layer.queue_free()
 
 
-## 圆点亮 / 暗表示当前的阳、阴点数（上限 5）。
+## 圆点亮 / 暗表示当前的阳、阴点数；每侧数量按角色两池上限确定。
 func _refresh_energy_dots() -> void:
 	if _energy_dots.is_empty() or _battle == null:
 		return
+	var counts := _energy_dot_counts(_battle.role)
+	var yang_count := maxi(int(counts[0]), 1)
 	for index in _energy_dots.size():
 		var filled := false
-		if index < 5:
+		if index < yang_count:
 			filled = index < _battle.secondary_energy
 		else:
-			filled = index - 5 < _battle.energy
+			filled = index - yang_count < _battle.energy
 		var style := _energy_dots[index].get_theme_stylebox("panel") as StyleBoxFlat
 		if style != null:
 			style.bg_color = in_game_settings.energy_dot_filled_color if filled \
@@ -2815,7 +3655,7 @@ func _build_energy_tip() -> void:
 func _refresh_energy_tip_text() -> void:
 	if _energy_tip_label == null or _battle == null:
 		return
-	if _battle.role != null and _battle.role.role_id == "yinian":
+	if _battle.role != null and not _battle.role.uses_energy:
 		_energy_tip_label.text = "觉醒程度 %d%%" % _battle.awaken_percent()
 		return
 	if _energy_pair_mode:
@@ -2866,6 +3706,7 @@ func _tick_energy_spin(delta: float) -> void:
 
 ## 点击落在阴阳鱼的哪一块：红 = 阳（kind 1）、深色 = 阴（kind 0）。
 ## 先把点击点相对按钮中心反向旋转回正，再换算到贴图像素采样颜色。
+## 返回值：0 / 1 = 阴 / 阳，-1 = 点在透明区域（本次点击应被忽略）。
 func _energy_pair_kind_at(local_position: Vector2) -> int:
 	var button := _hud_buttons.get(ENERGY_SLOT_ID) as TextureButton
 	if button == null or button.texture_normal == null:
@@ -2884,11 +3725,41 @@ func _energy_pair_kind_at(local_position: Vector2) -> int:
 		clampi(int(ratio.y * image_size.y), 0, int(image_size.y) - 1))
 	var color := _energy_spin_image.get_pixelv(pixel)
 	if color.a < 0.1:
-		return 0
+		return -1
+	var kind := _energy_pair_kind_for_color(color)
+	if kind >= 0:
+		return kind
+	# 白色 / 金色中性区域：由近到远环形采样，找最近的红 / 暗区域并取多数。
+	var max_radius := maxi(int(image_size.x), int(image_size.y))
+	var radius := 8
+	while radius < max_radius:
+		var votes := [0, 0]
+		for direction in 16:
+			var angle := TAU * float(direction) / 16.0
+			var sample_pixel := Vector2i(
+				clampi(pixel.x + int(round(cos(angle) * radius)), 0, int(image_size.x) - 1),
+				clampi(pixel.y + int(round(sin(angle) * radius)), 0, int(image_size.y) - 1))
+			var sample_kind := _energy_pair_kind_for_color(
+				_energy_spin_image.get_pixelv(sample_pixel))
+			if sample_kind == 0 or sample_kind == 1:
+				votes[sample_kind] += 1
+		if votes[0] + votes[1] > 0:
+			return 1 if votes[1] > votes[0] else 0
+		radius *= 2
+	# 兜底：贴图左半归阳、右半归阴（与当前美术的红左 / 青右分布一致）。
+	return 1 if ratio.x < 0.5 else 0
+
+
+## 把单个像素归成「阳 / 阴 / 中性 / 透明」，供点击分区与环形采样共用。
+func _energy_pair_kind_for_color(color: Color) -> int:
+	if color.a < 0.1:
+		return -1
 	var red_gap := color.r - maxf(color.g, color.b)
 	if red_gap > 0.08:
 		return 1
-	return 0
+	if maxf(color.r, maxf(color.g, color.b)) < 0.55:
+		return 0
+	return -2
 
 
 ## 无极：把阴 / 阳两个按钮并排拼回**一条完整的阴阳鱼**。
@@ -3036,10 +3907,15 @@ func _icon_mask() -> ShaderMaterial:
 ## `modulate` 只表示「禁用」与弃牌阶段的压暗。
 func _refresh_icon_modulate(button: TextureButton) -> void:
 	var shade := Color.WHITE
-	if button.disabled:
-		# 贴图没有禁用态，只能整体压淡；禁用时也不再按悬停 / 按下表态。
+	var disabled_mask := button.get_node_or_null("DisabledMask") as TextureRect
+	if disabled_mask != null:
+		# 角色图案按钮只压暗图标区域，下方的计数文字保持高对比。
+		disabled_mask.texture = button.texture_normal
+		disabled_mask.visible = button.disabled
+	if button.disabled and disabled_mask == null:
+		# 其它没有图标遮罩的按钮仍按原来的整体压淡处理。
 		shade = in_game_settings.disabled_modulate
-	elif _hover_tint_buttons.has(button):
+	elif not button.disabled and _hover_tint_buttons.has(button):
 		match button.get_draw_mode():
 			BaseButton.DRAW_HOVER:
 				shade = in_game_settings.hud_icon_hover_modulate
@@ -3077,9 +3953,12 @@ func _setup_battle() -> void:
 	_battle.xianshi_choice_required.connect(_show_xianshi_choice)
 	_battle.combat_number.connect(_on_combat_number)
 	_battle.enemy_hit_visual.connect(_on_enemy_hit_visual)
+	_battle.card_resolved.connect(_on_card_resolved)
+	_battle.logged.connect(_on_battle_logged)
 	_battle.play_choice_required.connect(_show_play_choice)
 	_battle.progress_changed.connect(_refresh_progress_label)
 	_battle.progress_changed.connect(_refresh_player_status_icons)
+	_battle.ultimate_progress_changed.connect(_refresh_ultimate_counter)
 	_battle.combat_ended.connect(_on_combat_ended)
 	if _status_fx != null:
 		_status_fx.clear()
@@ -3111,6 +3990,13 @@ func _setup_battle() -> void:
 func _on_combat_ended(victory: bool) -> void:
 	if _status_fx != null:
 		_status_fx.clear()
+	if _card_play_fx != null:
+		_card_play_fx.clear()
+	if _ultimate_play_fx != null:
+		_ultimate_play_fx.clear()
+	_clear_card_motion()
+	_stop_player_motion(true)
+	_close_card_choice()
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	_completed_stage_number = 0
 	# 教程：这一场的提示随战斗结束收起，别跟着飘到下一场。
@@ -3359,7 +4245,9 @@ func _refresh_discard_selected_cards() -> void:
 		card.name = "SelectedCard%d" % order
 		_discard_selected_layer.add_child(card)
 		var definition := hand[indices[order]]
-		card.show_card(definition, _frame_for_definition(definition))
+		var display_mode := _battle.card_display_mode(definition) if _battle != null else "default"
+		card.show_card(definition, _frame_for_definition(definition, display_mode),
+			definition.description_for_mode(display_mode))
 		# 卡面在 `_ready()` 里按配置落位，缩到 `discard_selected_card_size`
 		card.scale = Vector2(
 			card_size.x / card.size.x if card.size.x > 0.0 else 1.0,
@@ -3384,6 +4272,13 @@ func _on_discard_confirm_pressed() -> void:
 	if _battle == null or not _battle.is_discard_selectable():
 		return
 	var indices := _discard_selected_indices.duplicate()
+	# 手牌刷新发生在 confirm_discard 内部：先从屏幕中心选中的卡面捕获起飞位置。
+	var hand := _battle.piles.hand.get_cards()
+	for selected in _discard_selected_cards:
+		var card_index := int(selected.get("index", -1))
+		var node := selected.get("node") as CardView
+		if card_index >= 0 and card_index < hand.size() and node != null:
+			_push_pending_discard_source(hand[card_index], node.get_global_rect())
 	_discard_selected_indices.clear()
 	_battle.confirm_discard(indices)
 	_refresh_battle_hud()
@@ -3428,6 +4323,7 @@ func _process(delta: float) -> void:
 	_tick_zhulong_snowfall(delta)
 	_tick_energy_gesture(delta)
 	_tick_energy_spin(delta)
+	_tick_energy_form_orbit(delta)
 	if _battle == null:
 		return
 	# 看门狗：瞄准卡住超过配置秒数就强制取消，避免界面停在「举着一张牌」、点击全被吞掉。
@@ -3749,26 +4645,14 @@ func _cancel_aim() -> void:
 		_refresh_battle_hud()
 		return
 	if _battle.aimed_card() != null:
+		_suppress_added_flight_card_id = _battle.aimed_card().card_id
 		_battle.cancel_aim()
 		_hovered_card_view = null
 		_return_aimed_card_to_hand()
 		_animate_extracted_energy_views_to_orbit()
 	else:
-		# 未瞄准时右键：
-		# - 带「阴阳无极」且两池都有提取时，**同时各退 1 个阴和 1 个阳**（决策 #157）
-		# - 否则把已提取的那一池全部退回
-		var returned := false
-		var has_both := _battle.extracted_points_of_kind(0) > 0 \
-			and _battle.extracted_points_of_kind(1) > 0
-		if has_both and _battle.has_passive_card(Battle.PASSIVE_YINYANG_WUJI):
-			returned = _battle.cancel_extraction(0) or returned
-			returned = _battle.cancel_extraction(1) or returned
-		else:
-			while _battle.cancel_extraction(0):
-				returned = true
-			while _battle.cancel_extraction(1):
-				returned = true
-		if not returned:
+		# 未瞄准时右键（空白处）：把两池已提取的能量一次性全部退回。
+		if _battle.cancel_all_extractions() <= 0:
 			return
 		_sync_extracted_energy_views()
 		_refresh_energy_gesture_hud()
@@ -3778,7 +4662,18 @@ func _cancel_aim() -> void:
 
 ## 拿起卡牌后按鼠标：右键取消；左键释放（带目标的卡要先吸附到敌人，不带目标的卡直接释放）。
 func _input(event: InputEvent) -> void:
+	if _dev_console != null and _dev_console.visible:
+		var console_key := event as InputEventKey
+		if console_key != null and console_key.pressed and not console_key.echo \
+				and (console_key.keycode == KEY_QUOTELEFT or console_key.keycode == KEY_ASCIITILDE \
+					or console_key.physical_keycode == KEY_QUOTELEFT \
+					or console_key.physical_keycode == KEY_ASCIITILDE):
+			_toggle_dev_console()
+			get_viewport().set_input_as_handled()
+		return
 	if _card_viewer != null and is_instance_valid(_card_viewer):
+		return
+	if _card_choice_overlay != null and is_instance_valid(_card_choice_overlay):
 		return
 	if _battle == null:
 		return
@@ -3794,7 +4689,15 @@ func _input(event: InputEvent) -> void:
 	if button == null or not button.pressed:
 		return
 	if button.button_index == MOUSE_BUTTON_RIGHT:
-		# 有已提取的能量时，右键优先退款（即使鼠标停在能量按钮上）
+		# 瞄准中：右键只取消瞄准，已提取的炁保留（不退款）。
+		if _battle.aimed_card() != null or _battle.has_choice_aim():
+			_cancel_aim()
+			get_viewport().set_input_as_handled()
+			return
+		# 指针在能量圆圈上：交给按钮自己的手势，只退该池（单击 1 点 / 双击全部）。
+		if _pointer_on_energy_button():
+			return
+		# 空白处：一次性退回全部已提取能量（阴 / 阳两池都退）。
 		if _battle.extracted_points() > 0:
 			_cancel_aim()
 			get_viewport().set_input_as_handled()
@@ -3810,11 +4713,6 @@ func _input(event: InputEvent) -> void:
 						get_viewport().set_input_as_handled()
 						return
 					break
-		if _pointer_on_energy_button():
-			return
-		if _battle.aimed_card() != null or _battle.extracted_points() > 0:
-			_cancel_aim()
-			get_viewport().set_input_as_handled()
 	elif button.button_index == MOUSE_BUTTON_LEFT:
 		if _battle.aimed_card() == null:
 			return
@@ -3883,7 +4781,12 @@ func _on_energy_button_input(event: InputEvent, kind: int = 0) -> void:
 		return
 	if _battle == null:
 		return
+	if _battle.role != null and not _battle.role.uses_energy:
+		return
 	if button.pressed:
+		# 阴阳鱼上点到透明角：这次按下无效，不消耗也不提取；松开仍会结束旧手势。
+		if kind < 0:
+			return
 		if button.double_click:
 			# 双击：直接全部（第一次点击已经做过 1 点，这里补齐剩下的）
 			_energy_gesture_button = 0
@@ -3922,17 +4825,20 @@ func _begin_energy_gesture(mouse_button: int, kind: int) -> void:
 
 
 ## 松开：短按就补一次"单击"的操作；已经进入连续状态的就不再补（免得松手多走一步）。
-func _finish_energy_gesture(mouse_button: int, kind: int) -> void:
-	if _energy_gesture_button != mouse_button or _energy_gesture_kind != kind:
+## 操作始终沿用按下时记录的池，鼠标跨过阴阳分界不会把整次点击吞掉。
+func _finish_energy_gesture(mouse_button: int, _kind: int) -> void:
+	if _energy_gesture_button != mouse_button:
 		return
+	var gesture_kind := _energy_gesture_kind
 	var was_repeating := _energy_gesture_repeating
 	_energy_gesture_button = 0
 	_energy_gesture_repeating = false
 	_energy_gesture_held_ms = 0.0
 	_energy_gesture_repeat_accum_ms = 0.0
+	_energy_gesture_kind = 0
 	if was_repeating:
 		return
-	_run_energy_gesture(mouse_button, false, kind)
+	_run_energy_gesture(mouse_button, false, gesture_kind)
 
 
 ## 执行一次操作。`all` 为真时把当前可操作的炁**全部**提取 / 放回。
@@ -3961,7 +4867,8 @@ func _refresh_energy_gesture_hud() -> void:
 	_refresh_hand_descriptions()
 
 
-## 提取 / 退还能量后，手牌描述按**当前要打出的那一路**刷新（阴 / 阳 / 阴阳，见决策 #137）。
+## 提取 / 退还能量后，手牌描述与卡框按**当前要打出的那一路**一起刷新
+## （阴 / 阳 / 阴阳，见决策 #137 / #287）。
 func _refresh_hand_descriptions() -> void:
 	if _battle == null:
 		return
@@ -3970,9 +4877,13 @@ func _refresh_hand_descriptions() -> void:
 		var definition := entry.get("card") as CardDefinition
 		if node == null or definition == null:
 			continue
-		node.set_description(
-			definition.description_for_mode(_battle.card_display_mode(definition)))
-	_set_slot_caption(ENERGY_SLOT_ID, str(_battle.energy))
+		var display_mode := _battle.card_display_mode(definition)
+		node.set_description(definition.description_for_mode(display_mode))
+		node.set_frame_texture(_frame_for_definition(definition, display_mode))
+	if _battle.role != null and not _battle.role.uses_energy:
+		_set_slot_caption(ENERGY_SLOT_ID, "%d%%" % _battle.awaken_percent())
+	else:
+		_set_slot_caption(ENERGY_SLOT_ID, str(_battle.energy))
 	_set_slot_caption(SECONDARY_ENERGY_SLOT_ID, str(_battle.secondary_energy))
 	_update_energy_button_tooltip()
 
@@ -4002,8 +4913,127 @@ func _tick_energy_gesture(delta: float) -> void:
 
 func _on_ultimate_pressed() -> void:
 	if _battle != null and _battle.activate_ultimate():
+		var ultimate := _battle.current_ultimate()
+		if _ultimate_play_fx != null and ultimate != null and ultimate.ultimate_art != null:
+			_ultimate_play_fx.play_texture(ultimate.ultimate_art)
 		_mark_tutorial_condition(TutorialStep.Condition.ULTIMATE)
 		_refresh_battle_hud()
+
+
+## 一张牌完成结算 → 播放对应书法名特效；没有映射的卡不产生任何节点。
+func _on_card_resolved(card: CardDefinition) -> void:
+	if card == null:
+		return
+	if _card_play_fx != null:
+		var mode := _battle.last_resolved_cast_mode() if _battle != null else ""
+		_card_play_fx.play(card.fx_name_for_mode(mode))
+	# 打出的牌从瞄准 / 选卡卡面飞向弃牌堆；隐藏原卡面，避免和幽灵同时出现。
+	if _card_motion_enabled() and _aimed_card_view != null \
+			and is_instance_valid(_aimed_card_view):
+		var ghost := _make_flight_card_view(card)
+		if ghost != null:
+			_card_flight_layer.launch(ghost, _aimed_card_view.get_global_rect(),
+				_pile_global_rect(DISCARD_PILE_SLOT_ID),
+				_card_motion_settings.discard_duration, 0.0, Callable(), "")
+			_aimed_card_view.visible = false
+	_play_player_motion("play")
+
+
+## 卡牌打出后的屏幕中央书法特效层：在 HUD 之上、教程/ESC 菜单之下，不占输入。
+func _setup_card_play_fx() -> void:
+	_card_play_fx = CardPlayFx.new()
+	_card_play_fx.name = "CardPlayFxLayer"
+	add_child(_card_play_fx)
+	var ultimate_settings := load("res://data/ultimate_play_fx_settings.tres") as CardPlayFxSettings
+	if ultimate_settings == null:
+		push_error("秘技全屏特写缺少配置：res://data/ultimate_play_fx_settings.tres")
+		return
+	_ultimate_play_fx = CardPlayFx.new()
+	_ultimate_play_fx.name = "UltimatePlayFxLayer"
+	_ultimate_play_fx.settings = ultimate_settings
+	add_child(_ultimate_play_fx)
+	_ultimate_play_fx.z_index = 65
+
+
+## 卡牌跨区域飞行层：在 HUD 之上、瞄准 / 选卡 / 字体特效之下。
+func _setup_card_flight_layer() -> void:
+	_card_flight_layer = CardFlightLayer.new()
+	_card_flight_layer.name = "CardFlightLayer"
+	add_child(_card_flight_layer)
+
+
+## 清空飞行与待显示状态；已经落位的真实手牌恢复可见，避免战斗结束后留下隐藏卡。
+func _clear_card_motion() -> void:
+	if _card_flight_layer != null:
+		_card_flight_layer.clear()
+	_pending_draw_ids.clear()
+	_pending_discard_sources.clear()
+	_suppress_added_flight_card_id = ""
+	for entry in _hand_cards:
+		var node := entry.get("node") as CardView
+		if node != null and is_instance_valid(node):
+			node.visible = true
+			if node.has_meta("card_flight_pending"):
+				node.remove_meta("card_flight_pending")
+
+
+func _reset_player_rest_position() -> void:
+	if _player == null:
+		return
+	_player_motion_rest = _player.position
+	_player_motion_rest_valid = true
+
+
+func _stop_player_motion(restore: bool = true) -> void:
+	if _player_motion_tween != null and _player_motion_tween.is_valid():
+		_player_motion_tween.kill()
+	_player_motion_tween = null
+	if restore and _player != null and _player_motion_rest_valid:
+		_player.position = _player_motion_rest
+
+
+## 简单左右平移：受击与出牌共用；开始前回到基准位置，结束后一定回位。
+func _play_player_motion(kind: String) -> void:
+	if _player == null or _card_motion_settings == null or not _card_motion_settings.enabled:
+		return
+	if not _player_motion_rest_valid:
+		_reset_player_rest_position()
+	_stop_player_motion(true)
+	var amplitude := _card_motion_settings.player_hit_amplitude \
+		if kind == "hit" else _card_motion_settings.player_play_amplitude
+	var offsets: Array = [-amplitude, amplitude * 0.7, -amplitude * 0.4, 0.0] \
+		if kind == "hit" else [amplitude * 0.8, -amplitude * 0.55, 0.0]
+	var total := maxf(_card_motion_settings.player_motion_duration, 0.02)
+	var step_time := total / float(maxi(offsets.size(), 1))
+	var tween := _player.create_tween()
+	for offset in offsets:
+		tween.tween_property(_player, "position:x", _player_motion_rest.x + offset, step_time) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.finished.connect(_on_player_motion_finished)
+	_player_motion_tween = tween
+
+
+func _on_player_motion_finished() -> void:
+	_player_motion_tween = null
+	if _player != null and _player_motion_rest_valid:
+		_player.position = _player_motion_rest
+
+
+## 供动画测试与 UI 测试等待：卡牌飞行完成、抽牌待显示清零、角色平移结束。
+func is_motion_idle() -> bool:
+	var flights_idle := _card_flight_layer == null or _card_flight_layer.is_idle()
+	var player_idle := _player_motion_tween == null \
+		or not _player_motion_tween.is_running()
+	if not flights_idle or not _pending_draw_ids.is_empty() or not player_idle:
+		return false
+	for entry in _hand_cards:
+		var node := entry.get("node") as CardView
+		if node == null or not is_instance_valid(node) or not node.has_meta("reflow_tween"):
+			continue
+		var tween := node.get_meta("reflow_tween") as Tween
+		if tween != null and tween.is_valid() and tween.is_running():
+			return false
+	return true
 
 
 ## 组织用的整屏容器：自身忽略鼠标，不影响子控件的点击。
@@ -4075,138 +5105,79 @@ func _refresh_hand_battery_costs() -> void:
 		if definition.get("battery_cost") != null:
 			node.set_battery_cost(_battle.preview_battery_cost(definition))
 
-## 现世本我：抽 2 选 1 弃。简单选择面板。
+# ---------- 选卡覆盖层（现世本我 / 来生预取 / 往生溯回） ----------
+
+## 现世本我：抽 2 选 1 弃。与三选一共用同一覆盖层，点击确认才结算。
 func _show_xianshi_choice(cards: Array) -> void:
-	var layer := Control.new()
-	layer.name = "XianshiChoice"
-	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(layer)
+	_open_card_choice(cards, CARD_CHOICE_SETTINGS.xianshi_title,
+		_on_xianshi_choice_confirmed)
 
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.45)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(dim)
 
-	var panel := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.16, 0.15, 0.13, 0.98)
-	style.set_corner_radius_all(14)
-	panel.add_theme_stylebox_override("panel", style)
-	panel.position = Vector2(620, 380)
-	panel.custom_minimum_size = Vector2(680, 320)
-	layer.add_child(panel)
-
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 18)
-	panel.add_child(box)
-	var title := Label.new()
-	title.text = "现世本我：选择一张弃掉"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 26)
-	box.add_child(title)
-
-	for i in cards.size():
-		var card: CardDefinition = cards[i]
-		var button := Button.new()
-		button.text = card.display_name if card != null else "（空）"
-		button.add_theme_font_size_override("font_size", 22)
-		button.custom_minimum_size = Vector2(0, 64)
-		button.pressed.connect(func() -> void:
-			_battle.resolve_xianshi(i)
-			layer.queue_free())
-		box.add_child(button)
-
-# ---------- 三选一打出（来生预取 / 往生溯回） ----------
-
-var _play_choice_layer: Control
-
-## 屏幕中心三张并列卡牌，其余画面变暗；左键选择，右键取消瞄准后回到这里。
+## 三选一打出（来生预取 / 往生溯回）：确认后进入原有瞄准 / 打出流程；
+## 右键取消瞄准时 Battle 会重新发 play_choice_required，因此会回到这套选卡界面。
 func _show_play_choice(cards: Array) -> void:
-	if _play_choice_layer != null:
-		_play_choice_layer.queue_free()
-		_play_choice_layer = null
+	_open_card_choice(cards, CARD_CHOICE_SETTINGS.play_choice_title,
+		_on_play_choice_confirmed)
+
+
+## 打开前先关闭旧覆盖层，避免两层选卡叠在一起挡住确认按钮。
+func _open_card_choice(cards: Array, title_text: String, on_confirmed: Callable) -> void:
+	_close_card_choice()
 	if cards.is_empty():
 		return
-	var layer := Control.new()
-	layer.name = "PlayChoice"
-	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	layer.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(layer)
-	_play_choice_layer = layer
+	var frame_textures: Array = []
+	var description_texts: Array = []
+	for card in cards:
+		var texture: Texture2D = null
+		var description := ""
+		var definition := card as CardDefinition
+		if definition != null:
+			texture = _frame_for_definition(definition)
+			var mode_name := _battle.card_display_mode(definition) if _battle != null else "default"
+			description = definition.description_for_mode(mode_name)
+		frame_textures.append(texture)
+		description_texts.append(description)
 
-	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.68)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	layer.add_child(dim)
-
-	var title := Label.new()
-	title.text = "选择一张牌打出"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 40)
-	title.add_theme_color_override("font_color", Color.WHITE)
-	title.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	title.offset_top = 120
-	title.offset_bottom = 190
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(title)
-
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 48)
-	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	row.grow_vertical = Control.GROW_DIRECTION_BOTH
-	layer.add_child(row)
-
-	for i in cards.size():
-		var card := cards[i] as CardDefinition
-		if card == null:
-			continue
-		var holder := Control.new()
-		holder.custom_minimum_size = Vector2(220, 320)
-		holder.pivot_offset = Vector2(110, 160)
-		row.add_child(holder)
-
-		var view := (load(CARD_SCENE) as PackedScene).instantiate() as CardView
-		if view != null:
-			view.position = Vector2.ZERO
-			holder.add_child(view)
-			var short_description := card.description_short
-			if short_description.is_empty():
-				short_description = card.description
-			var frame_texture: Texture2D = null
-			if _battle != null and _battle.role != null:
-				frame_texture = _battle.role.card_frame_texture_for(card.frame_state())
-			view.show_card(card, frame_texture, short_description)
-
-		var hit := Button.new()
-		hit.flat = true
-		hit.focus_mode = Control.FOCUS_NONE
-		hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		hit.pressed.connect(_on_play_choice_selected.bind(i))
-		hit.mouse_entered.connect(_play_choice_hover.bind(holder, true))
-		hit.mouse_exited.connect(_play_choice_hover.bind(holder, false))
-		holder.add_child(hit)
+	var overlay := CardChoiceOverlay.new()
+	overlay.name = "CardChoiceLayer"
+	overlay.settings = CARD_CHOICE_SETTINGS
+	overlay.confirmed.connect(on_confirmed)
+	add_child(overlay)
+	overlay.open(cards, title_text, frame_textures, description_texts)
+	_card_choice_overlay = overlay
 
 
-func _play_choice_hover(holder: Control, hovered: bool) -> void:
-	if holder == null or not is_instance_valid(holder):
+## 立即让旧覆盖层失去可见性与输入，再排队释放；新层可以立刻使用同一个名字。
+func _close_card_choice() -> void:
+	if _card_choice_overlay != null and is_instance_valid(_card_choice_overlay):
+		_card_choice_overlay.visible = false
+		_card_choice_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_card_choice_overlay.name = "CardChoiceLayerClosing%d" \
+			% _card_choice_overlay.get_instance_id()
+		_card_choice_overlay.queue_free()
+	_card_choice_overlay = null
+
+
+func _on_xianshi_choice_confirmed(index: int) -> void:
+	if _battle == null:
+		_close_card_choice()
 		return
-	var tween := create_tween()
-	tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(holder, "scale", Vector2(1.06, 1.06) if hovered else Vector2.ONE, 0.08)
-
-
-func _on_play_choice_selected(index: int) -> void:
-	if _play_choice_layer != null:
-		_play_choice_layer.queue_free()
-		_play_choice_layer = null
-	if _battle == null or not _battle.resolve_play_choice(index):
-		return
+	if _card_choice_overlay != null and is_instance_valid(_card_choice_overlay):
+		_push_pending_discard_source(_card_choice_overlay.card_definition(index),
+			_card_choice_overlay.card_global_rect(index))
+	_battle.resolve_xianshi(index)
+	_close_card_choice()
 	_refresh_battle_hud()
+
+
+func _on_play_choice_confirmed(index: int) -> void:
+	if _battle == null:
+		_close_card_choice()
+		return
+	var resolved := _battle.resolve_play_choice(index)
+	_close_card_choice()
+	if resolved:
+		_refresh_battle_hud()
 
 # ---------- 伤害/格挡/回血数字 ----------
 
@@ -4217,6 +5188,8 @@ func _on_combat_number(kind: String, target: String, index: int, amount: int,
 		interval: float, lifetime: float) -> void:
 	if _battle == null:
 		return
+	if target == "player" and kind == "damage":
+		_play_player_motion("hit")
 	if kind == "heal" and target == "player" and _status_fx != null:
 		_status_fx.play_heal()
 	var key := "%s:%d" % [target, index]

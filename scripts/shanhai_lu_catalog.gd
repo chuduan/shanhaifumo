@@ -51,10 +51,23 @@ func build(settings: ShanhaiLuSettings, content: ShanhaiLuContent) -> void:
 	var dedupe_cards := settings.dedupe_cards_by_name if settings != null else false
 	var referenced_cards := _referenced_card_paths(all_cards)
 
-	# 序章：左页「序」，右页留空。
+	# 序章：首页左页放「序」标题与第一段；正文超出一页时按页高自动续页。
 	section_pages["preface"] = pages.size()
-	_append_title(content.preface_title if content != null else "", content.preface_text if content != null else "")
-	pages.append({"kind": "blank"})
+	var preface_title := content.preface_title if content != null else ""
+	var preface_text := content.preface_text if content != null else ""
+	var preface_chunks := _paginate_preface_body(preface_text, settings)
+	if preface_chunks.is_empty():
+		_append_title(preface_title, preface_text)
+	else:
+		for page_index in preface_chunks.size():
+			if page_index == 0:
+				pages.append({
+					"kind": "title",
+					"title": preface_title,
+					"body": preface_chunks[page_index],
+				})
+			else:
+				pages.append({"kind": "body", "body": preface_chunks[page_index]})
 
 	# 人物志：左页标题 + 2×2 剪影田字格，右页留空。
 	_ensure_left_page()
@@ -129,13 +142,26 @@ func build(settings: ShanhaiLuSettings, content: ShanhaiLuContent) -> void:
 			_ensure_left_page()
 			var key := String(entity["key"])
 			entity_pages[key] = pages.size()
-			pages.append({
-				"kind": "beast_detail",
-				"title": String(entity["display_name"]),
-				"entity": entity,
-				"body": content.beast_detail(key) if content != null else "",
-			})
-			pages.append({"kind": "blank"})
+			var beast_title := String(entity["display_name"])
+			var body_chunks := _paginate_beast_body(
+				content.beast_detail(key) if content != null else "", settings)
+			if body_chunks.is_empty():
+				pages.append({
+					"kind": "beast_detail",
+					"title": beast_title,
+					"entity": entity,
+					"body": "",
+				})
+				continue
+			for page_index in body_chunks.size():
+				pages.append({
+					"kind": "beast_detail",
+					"title": beast_title if page_index == 0 else "%s（续）" % beast_title,
+					"entity": entity,
+					"body": body_chunks[page_index],
+					"page_index": page_index,
+					"total_pages": body_chunks.size(),
+				})
 
 	# 后记：左页「后记」，右页留空。
 	_ensure_left_page()
@@ -371,3 +397,130 @@ func _first_enemy_texture_in_dir(enemy_id: String) -> String:
 		return ""
 	names.sort()
 	return "%s/%s" % [dir_path, names[0]]
+
+
+# ------------------------------------------------------------------ 生物详情分页
+
+## 与 `ShanhaiLu._render_beast_detail()` 的标题高度计算一致：标题字高 + 18。
+const BEAST_DETAIL_TITLE_EXTRA := 18.0
+## 量高后的安全余量，避免折行取整误差把最后一行裁掉。
+const BEAST_DETAIL_HEIGHT_SAFETY := 10.0
+
+
+## 把一段正文按「块」（空行分隔的【原文】【注释】【译文】）装进若干页；
+## 正文为空时返回空数组（页面只显示标题）。
+func _paginate_beast_body(body: String, settings: ShanhaiLuSettings,
+		available_override: float = -1.0) -> Array[String]:
+	var result: Array[String] = []
+	var trimmed := body.strip_edges()
+	if trimmed.is_empty():
+		return result
+	if settings == null:
+		result.append(trimmed)
+		return result
+	var available := _beast_detail_body_height(settings)
+	if available_override > 0.0:
+		available = available_override
+	var current := ""
+	for raw_block in trimmed.split("\n\n", true):
+		var block := String(raw_block).strip_edges()
+		if block.is_empty():
+			continue
+		var candidate := block if current.is_empty() else "%s\n\n%s" % [current, block]
+		if _beast_text_height(candidate, settings) <= available:
+			current = candidate
+			continue
+		if not current.is_empty():
+			result.append(current)
+			current = ""
+		if _beast_text_height(block, settings) <= available:
+			current = block
+			continue
+		var pieces := _split_oversized_beast_block(block, settings, available)
+		for index in pieces.size():
+			if index == pieces.size() - 1:
+				current = pieces[index]
+			else:
+				result.append(pieces[index])
+	if not current.is_empty():
+		result.append(current)
+	if result.is_empty():
+		result.append(trimmed)
+	return result
+
+
+## 序章按**标题页**的可用正文高度分页：首页有「序」标题，续页用更宽的正文区，
+## 因此统一按较小的标题页高度切分，保证第一页与后续页都不会溢出。
+func _paginate_preface_body(body: String, settings: ShanhaiLuSettings) -> Array[String]:
+	var trimmed := body.strip_edges()
+	if trimmed.is_empty():
+		return []
+	if settings == null:
+		return [trimmed]
+	return _paginate_beast_body(trimmed, settings, _preface_body_height(settings))
+
+
+func _preface_body_height(settings: ShanhaiLuSettings) -> float:
+	var page_rect := settings.left_page_rect
+	if settings.right_page_rect.size.x < page_rect.size.x:
+		page_rect = settings.right_page_rect
+	var title_h := float(settings.page_title_font_size) + 22.0
+	var body_y := title_h + settings.title_body_gap
+	return maxf(page_rect.size.y - body_y - BEAST_DETAIL_HEIGHT_SAFETY, 1.0)
+
+
+## 可用正文高度：页面高度 −（标题高度 + 标题正文间距）− 安全余量。
+func _beast_detail_body_height(settings: ShanhaiLuSettings) -> float:
+	var page_rect := settings.left_page_rect
+	if settings.right_page_rect.size.x < page_rect.size.x:
+		page_rect = settings.right_page_rect
+	var title_h := float(settings.character_name_font_size) + BEAST_DETAIL_TITLE_EXTRA
+	var body_y := title_h + settings.title_body_gap
+	return maxf(page_rect.size.y - body_y - BEAST_DETAIL_HEIGHT_SAFETY, 1.0)
+
+
+## 量折行后的高度：用与详情正文相同的字体 / 字号 / 页宽，按折行数 × 行高返回
+## （与详情页正文 Label 的 line_spacing = 0 一致；离树 Label 不会换行，不能用来量）。
+func _beast_text_height(text: String, settings: ShanhaiLuSettings) -> float:
+	var font := ThemeDB.fallback_font
+	var font_size := settings.body_font_size
+	var line_height := font.get_height(font_size) if font != null else 0.0
+	if line_height <= 0.0:
+		return 0.0
+	var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT,
+		_beast_body_width(settings), font_size)
+	var lines := maxi(ceili(measured.y / line_height), 1)
+	return float(lines) * line_height
+
+
+func _beast_body_width(settings: ShanhaiLuSettings) -> float:
+	return minf(settings.left_page_rect.size.x, settings.right_page_rect.size.x)
+
+
+## 单个块超过一页时，按能放下的最长前缀切分，尽量切在句末标点上。
+func _split_oversized_beast_block(block: String, settings: ShanhaiLuSettings,
+		available: float) -> Array[String]:
+	var pieces: Array[String] = []
+	var rest := block
+	while not rest.is_empty():
+		if _beast_text_height(rest, settings) <= available:
+			pieces.append(rest)
+			break
+		var low := 1
+		var high := rest.length()
+		var best := 1
+		while low <= high:
+			var mid := int((low + high) / 2.0)
+			if _beast_text_height(rest.left(mid), settings) <= available:
+				best = mid
+				low = mid + 1
+			else:
+				high = mid - 1
+		var cut := best
+		for index in range(best, maxi(int(best / 2.0), 1) - 1, -1):
+			if index > 0 and "。！？；".contains(rest[index - 1]):
+				cut = index
+				break
+		pieces.append(rest.left(cut).strip_edges())
+		rest = rest.substr(cut).strip_edges()
+	return pieces

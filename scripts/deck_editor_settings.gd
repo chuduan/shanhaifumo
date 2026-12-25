@@ -36,11 +36,13 @@ class_name DeckEditorSettings
 @export var selection_label_rect: Rect2 = Rect2(32, 20, 1300, 38)
 @export var confirm_button_rect: Rect2 = Rect2(1620, 750, 220, 100)
 @export var cancel_button_rect: Rect2 = Rect2(1620, 870, 220, 100)
-@export var card_display_size: Vector2 = Vector2(176, 256)
-@export var card_scale: float = 0.8
+## 单卡显示尺寸：卡面 242×372，1.0 倍铺满（5 列总宽 1282 ≤ 1300 视口）。
+@export var card_display_size: Vector2 = Vector2(242, 372)
+@export var card_scale: float = 1.0
 @export var selection_mark_size: Vector2 = Vector2(36, 36)
 @export var selection_mark_inset: Vector2 = Vector2(4, 4)
-@export var card_columns: int = 6
+## 每行列数；从 6 减到 5，换单卡明显放大（决策 #288）。
+@export var card_columns: int = 5
 @export var card_gap: float = 18.0
 @export var card_row_gap: float = 18.0
 @export var section_header_height: float = 36.0

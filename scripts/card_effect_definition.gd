@@ -77,15 +77,27 @@ enum Kind {
 	DAMAGE_IF_TARGET_NEGATIVE,
 	## 总电量低于 20 时获得 amount，否则 amount2。
 	GAIN_ENERGY_IF_LOW,
-	## 罗刹焚世劫：按释放瞬间生命快照逐敌计算伤害与灼烧。
+	## 罗刹焚世炎：按释放瞬间生命快照逐敌计算伤害与灼烧。
 	RAKSHA_BURN,
-	## 九世轮回身：9 回合防御累积。
+	## 九转轮回身：9 回合防御累积。
 	NINE_LIVES_DEFENSE,
 	## 按本张牌上一次实际伤害的百分比叠状态（最低 1 层）。
 	APPLY_STATUS_BY_LAST_DAMAGE,
 	## 按目标已有状态层数的百分比叠状态（最低 1 层）。
 	APPLY_STATUS_BY_TARGET_STATUS,
+	## 按当前生命值百分比获得跨回合保留护盾。
+	GAIN_SHIELD_PERCENT_CURRENT_HEALTH,
 	## 回复最大污染值百分比对应的污染值。
+	## 净世无量劫：对全体存活敌人追加 `max(当前梵音层数, amount)` 层梵音。
+	AMPLIFY_ENEMY_FANIN,
+	## 阴阳倒转：反转所有已提取能量的阴 / 阳类型，不消耗提取点。
+	SWAP_EXTRACTED_ENERGY,
+	## 云流绝炁：按各存活敌人的最大生命值百分比施加状态，层数向下取整且至少 1。
+	APPLY_ENEMY_STATUS_PERCENT_MAX_HEALTH_ALL,
+	## 断网重连·全服掉线：把 `amount`（低电时 `amount2`）总伤害均摊给全体存活敌人。
+	DAMAGE_ALL_ENEMIES_SPLIT_TOTAL,
+	## 给目标追加状态层数，总值封顶在 `amount2`；回合数走 `duration_turns`。
+	APPLY_ENEMY_STATUS_CAPPED,
 }
 
 

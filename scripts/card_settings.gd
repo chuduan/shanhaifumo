@@ -12,7 +12,10 @@ class_name CardSettings
 
 @export_group("卡面尺寸")
 ## 卡面尺寸。**每个角色的外框贴图必须正好是这个尺寸**（画布尺寸 = 显示尺寸，见 05_ui_hud.md）。
-@export var card_size: Vector2 = Vector2(220, 320)
+## 242×372：宽度取 5 列可放下的 242，高度在 1.1 倍基础上再加 20px，
+## 给最长 `description_short`（266px）留出安全区；不走缩小字号的路（决策 #288）。
+## 注意：外框贴图必须与这里同尺寸，见 `tools/process_role_form_assets.py` 的 `CARD_SIZE`。
+@export var card_size: Vector2 = Vector2(242, 372)
 
 @export_group("外框")
 ## 共用兜底外框：角色没有自己的外框（`RoleDefinition.card_frame_texture` 为空）时用它。
@@ -20,11 +23,13 @@ class_name CardSettings
 @export var default_frame_texture: Texture2D
 
 @export_group("名称")
-## 名称区（卡面内坐标）。文字在其中横向与纵向都居中。
-@export var title_rect: Rect2 = Rect2(4, 0, 212, 34)
-## 按角色覆盖标题框（网瘾卡左上角有耗电圆圈，标题需要让位）。
+## 名称区（卡面内坐标）。文字在其中横向与纵向都居中；默认框收进外框内沿，不压顶。
+@export var title_rect: Rect2 = Rect2(16, 10, 210, 38)
+## 按角色覆盖标题框：网瘾卡左上角有耗电圆圈、标题需要让位；无极卡框顶部有日月 / 太极装饰，
+## 标题收进内框，避免压住顶部雕饰（决策 #288）。
 @export var role_title_rects: Dictionary[String, Rect2] = {
-	"wangyinshaonian": Rect2(34, 68, 152, 28),
+	"wangyinshaonian": Rect2(37, 79, 167, 34),
+	"wuji": Rect2(44, 20, 154, 34),
 }
 ## 标题过长时允许缩到的最小字号。
 @export var title_min_font_size: int = 14
@@ -34,11 +39,13 @@ class_name CardSettings
 @export var title_color: Color = Color("#2F2B26")
 
 @export_group("描述")
-## 描述区（卡面内坐标）。文字自动换行、从顶部开始排。
-@export var description_rect: Rect2 = Rect2(12, 40, 196, 268)
-## 按角色覆盖描述区。网瘾卡的新边框顶部被耗电徽章与手柄图案占住，文字区整体下移。
+## 描述区（卡面内坐标）。文字自动换行、从顶部开始排；默认框留出外框内边距。
+@export var description_rect: Rect2 = Rect2(18, 52, 206, 282)
+## 按角色覆盖描述区：网瘾卡顶部被耗电徽章与手柄图案占住，文字区整体下移；
+## 无极三态卡框有侧边云纹与底部菱形，描述收进内框安全区（决策 #288）。
 @export var role_description_rects: Dictionary[String, Rect2] = {
-	"wangyinshaonian": Rect2(34, 102, 152, 168),
+	"wangyinshaonian": Rect2(37, 118, 167, 195),
+	"wuji": Rect2(24, 54, 194, 266),
 }
 ## 按角色覆盖描述字号（深色底、字号小的时候看不清，网瘾卡放大到 18）。
 @export var role_description_font_sizes: Dictionary[String, int] = {
@@ -55,6 +62,9 @@ class_name CardSettings
 @export var role_text_outline_colors: Dictionary[String, Color] = {
 	"wangyinshaonian": Color(0.043137, 0.039216, 0.094118, 1),
 }
+## 按角色覆盖文字描边宽度（像素）；缺省用 text_outline_size。
+## 只围绕字形，不是整块底色；无极卡框字压在浅色云纹上时用细浅描边防遮挡、保可读（决策 #287）。
+@export var role_text_outline_sizes: Dictionary[String, int] = {}
 ## 描述字号。
 @export var description_font_size: int = 18
 ## 描述的行距（像素）。负数收紧行距，正数拉开；RichTextLabel 的 `line_separation`。
@@ -71,11 +81,11 @@ class_name CardSettings
 @export_group("五行大字")
 ## 五行大字的区域（卡面内坐标），文字在其中居中。**只有无极的卡**有这一层（决策 #112）；
 ## 卡上没有五行标记时整层不显示。
-@export var element_glyph_rect: Rect2 = Rect2(0, 70, 220, 180)
+@export var element_glyph_rect: Rect2 = Rect2(0, 82, 242, 210)
 ## 五行大字的字号。
 ## 网瘾卡：左上角圆圈内的耗电数字。
-@export var battery_cost_rect: Rect2 = Rect2(10, 11, 45, 45)
-@export var battery_cost_font_size: int = 20
+@export var battery_cost_rect: Rect2 = Rect2(11, 13, 50, 53)
+@export var battery_cost_font_size: int = 22
 @export var battery_cost_color: Color = Color("#2F2B26")
 @export var element_glyph_font_size: int = 120
 ## 五行大字的颜色，**透明度写在颜色里**（默认墨色 alpha 0.15，只做标识、不抢名称与描述）。
@@ -89,7 +99,7 @@ class_name CardSettings
 	"wangyinshaonian": Color(0.078431, 0.062745, 0.156863, 0.96),
 }
 ## 底色层的区域（卡面内坐标）：取边框内缘，留出装饰边。
-@export var card_background_rect: Rect2 = Rect2(26, 42, 168, 240)
+@export var card_background_rect: Rect2 = Rect2(29, 49, 185, 279)
 ## 底色层的圆角半径（像素）。
 @export var card_background_corner_radius: int = 6
 ## 底色层的描边颜色（alpha 写在颜色里）。

@@ -5,7 +5,7 @@ class_name CardCollectionViewer
 ## 内容**只有对应卡牌的展示**——没有选择标记、计数文案与确定 / 取消，只有一个「关闭」按钮。
 ##
 ## 版式、贴图、卡面与滚动条全部复用卡组编辑页面（`DeckEditorSettings`），
-## 本脚本只负责把一批卡牌按同样的 6 列网格摆出来、支持滚轮 / 滚动条滚动，并处理关闭。
+## 本脚本只负责把一批卡牌按同样的卡组网格摆出来、支持滚轮 / 滚动条滚动，并处理关闭。
 ##
 ## 关闭方式：点「关闭」按钮、点面板外空白遮罩、按 Esc（`ui_cancel`）。
 ## 不暂停游戏（不碰 `get_tree().paused`）；遮罩挡住下层 HUD 的操作。
@@ -180,8 +180,10 @@ func _button_style(fill_color: Color) -> StyleBoxFlat:
 
 
 ## 打开弹层：`title` 是来源名（卡组 / 抽牌堆…），`cards` 是要展示的牌（副本），
-## `role` 用来取角色卡面外框（同卡组编辑页的 `card_frame_texture_for`）。
-func open(title: String, cards: Array[CardDefinition], role: RoleDefinition) -> void:
+## `role` 用来取角色卡面外框。`frame_state_for_card` 可选：返回这张卡**此刻**的卡框状态；
+## 空 Callable 时按卡牌固有阴阳显示（局外卡组编辑口径）。战斗内弹层传入当前阴阳解析（决策 #287）。
+func open(title: String, cards: Array[CardDefinition], role: RoleDefinition,
+		frame_state_for_card: Callable = Callable()) -> void:
 	_ensure_built()
 	if _content == null:
 		return
@@ -192,7 +194,7 @@ func open(title: String, cards: Array[CardDefinition], role: RoleDefinition) -> 
 			shown.append(card)
 	_title_label.text = viewer_settings.title_template % [title, shown.size()]
 	_empty_hint.visible = shown.is_empty()
-	_build_card_grid(shown, role)
+	_build_card_grid(shown, role, frame_state_for_card)
 	_content.size = Vector2(_viewport.size.x, maxf(_content_height, _viewport.size.y))
 	scroll_to_offset(0.0)
 
@@ -204,8 +206,10 @@ func _clear_cards() -> void:
 	_cards.clear()
 
 
-## 6 列居中网格，与 `DeckEditor._add_card_section` 同一套排布口径（没有区块标题）。
-func _build_card_grid(cards: Array[CardDefinition], role: RoleDefinition) -> void:
+## 居中网格，与 `DeckEditor._add_card_section` 同一套排布口径（没有区块标题）；
+## 列数、卡面显示尺寸与间距全部读取 `DeckEditorSettings`（当前 5 列、242×372，决策 #288）。
+func _build_card_grid(cards: Array[CardDefinition], role: RoleDefinition,
+		frame_state_for_card: Callable = Callable()) -> void:
 	var settings := _deck_editor_settings
 	if cards.is_empty():
 		_content_height = settings.viewport_rect.size.y
@@ -237,7 +241,12 @@ func _build_card_grid(cards: Array[CardDefinition], role: RoleDefinition) -> voi
 		var short_description := card.description_short
 		if short_description.is_empty():
 			short_description = card.description
-		var frame_texture: Texture2D = role.card_frame_texture_for(card.frame_state()) \
+		var frame_state := card.frame_state()
+		if frame_state_for_card.is_valid():
+			var resolved = frame_state_for_card.call(card)
+			if resolved is String and not String(resolved).is_empty():
+				frame_state = String(resolved)
+		var frame_texture: Texture2D = role.card_frame_texture_for(frame_state) \
 			if role != null else null
 		view.show_card(card, frame_texture, short_description)
 		_cards.append(view)

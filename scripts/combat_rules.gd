@@ -38,6 +38,15 @@ class_name CombatRules
 	"labor",
 	"weak",
 	"bleed",
+	"poison",
+	"tangle",
+	"drought",
+	"fear",
+	"fragile",
+	"burn",
+	"dazzle",
+	"dahan",
+	"dabing",
 ])
 
 @export_group("被动卡：炁体源流")

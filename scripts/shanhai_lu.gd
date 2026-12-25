@@ -23,7 +23,7 @@ var _catalog := ShanhaiLuCatalog.new()
 var _pages: Array[Dictionary] = []
 var _current_page: int = 0
 var _closed: bool = false
-var _card_base_size: Vector2 = Vector2(220, 320)
+var _card_base_size: Vector2 = Vector2(242, 372)
 var _left_page: Control
 var _right_page: Control
 var _section_buttons: Dictionary = {}
@@ -260,6 +260,8 @@ func _render_page(page_data: Dictionary, container: Control) -> void:
 			_render_character_profile(page_data, container)
 		"character_intro":
 			_render_body_page(String(page_data.get("text", "")), container)
+		"body":
+			_render_body_page(String(page_data.get("body", "")), container)
 		"card_list":
 			_render_card_list(page_data, container)
 		"beast_index":
@@ -510,10 +512,12 @@ func _render_beast_detail(page_data: Dictionary, container: Control) -> void:
 	if body.is_empty():
 		return
 	var body_y := title_h + settings.title_body_gap
-	_add_label(container, "Body", body,
+	var body_label := _add_label(container, "Body", body,
 		Vector2(0.0, body_y), Vector2(container.size.x, maxf(container.size.y - body_y, 0.0)),
 		settings.body_font_size, settings.ink_color,
 		HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_TOP, true)
+	# 目录生成器按行距 0 量高做分页（shanhai_lu_catalog.gd 的 _beast_text_height），两处必须一致。
+	body_label.add_theme_constant_override("line_spacing", 0)
 
 
 func _add_label(container: Control, node_name: String, text: String,
@@ -521,16 +525,17 @@ func _add_label(container: Control, node_name: String, text: String,
 		horizontal: int, vertical: int, wrap: bool = false) -> Label:
 	var label := Label.new()
 	label.name = node_name
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# 先开自动换行再设 text / size：否则 Label 会先按不换行的最小宽度把 size.x 撑大。
+	if wrap:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
 	label.text = text
 	label.position = rect_position
 	label.size = rect_size
 	label.horizontal_alignment = horizontal
 	label.vertical_alignment = vertical
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if wrap:
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
 	container.add_child(label)
 	return label
 

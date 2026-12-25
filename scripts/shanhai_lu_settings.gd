@@ -76,8 +76,8 @@ extends Resource
 @export var card_scene: PackedScene
 @export var card_columns: int = 2
 @export var card_rows: int = 2
-## 卡面整体缩放（基准卡面 220×320，0.82 ≈ 180×262）。
-@export var card_scale: float = 0.82
+## 卡面整体缩放（基准卡面 242×372，0.71 ≈ 172×264；2×2 仍落在书页内，决策 #288）。
+@export var card_scale: float = 0.71
 ## 同角色同名卡牌只显示一张（只影响山海录，不删除数据文件）。
 @export var dedupe_cards_by_name: bool = true
 @export var card_gap: float = 10.0

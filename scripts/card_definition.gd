@@ -93,6 +93,9 @@ enum Element {
 ## 被动卡在卡组中单独保存，不进入战斗牌堆。
 @export var is_passive: bool = false
 
+## 路线标识（一念的 `god` / `demon`）；普通卡留空。路线被动卡用它和秘技的 `route_id` 匹配。
+@export var route_id: String = ""
+
 ## 角色专属结算入口；留空的普通卡仍只执行 `effects`。
 @export var role_action_id: String = ""
 @export var role_action_values: PackedInt32Array = PackedInt32Array()
@@ -100,6 +103,24 @@ enum Element {
 ## 一念基础卡的神魔进化数据；其他角色留空。
 @export var divine_evolution: Resource
 @export var demon_evolution: Resource
+## 多形态卡按结算形态选取的卡牌特效名；留空时回落到 display_name。
+@export var fx_name_yang: String = ""
+@export var fx_name_yin: String = ""
+@export var fx_name_both: String = ""
+
+
+func fx_name_for_mode(mode: String) -> String:
+	match mode:
+		"yang":
+			if not fx_name_yang.is_empty():
+				return fx_name_yang
+		"yin":
+			if not fx_name_yin.is_empty():
+				return fx_name_yin
+		"both":
+			if not fx_name_both.is_empty():
+				return fx_name_both
+	return display_name
 
 
 ## 用于调试与测试的说明文字：字段还没填全时算占位卡。
@@ -158,6 +179,7 @@ func description_for_mode(mode: String) -> String:
 
 ## 这张卡的**卡面状态**：对应 `assets/textures/cards/<role_id>_cardframe_<状态>.png`。
 ## 云岚与无极的被动牌没有阴阳标记，都返回 `neutral`（云岚只有 `default`，由角色查表时回落）。
+## 这是卡牌的**固有阴阳**，用于没有战斗当前状态时的静态卡面（卡组编辑 / 山海录）。
 func frame_state() -> String:
 	match polarity:
 		Polarity.YIN:
@@ -166,6 +188,21 @@ func frame_state() -> String:
 			return "yang"
 		_:
 			return "neutral"
+
+
+## 按战斗里**当前显示的那一路**取卡框状态（决策 #287）：阴 / 阳 / 同时注入阴阳分别对应
+## 阴 / 阳 / 太极（`neutral`）卡框；没有当前路（`default`、云岚或被动牌）时回落卡牌固有阴阳。
+## 它只做显示映射，不改 `polarity`、注入结果或战斗状态。
+func frame_state_for_mode(mode: String) -> String:
+	match mode:
+		"yin":
+			return "yin"
+		"yang":
+			return "yang"
+		"both":
+			return "neutral"
+		_:
+			return frame_state()
 
 
 ## 卡面上那枚五行大字的文字；没有五行标记时返回空串（不画）。

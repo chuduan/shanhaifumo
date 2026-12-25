@@ -66,6 +66,10 @@ var shield_reduction_turns: int:
 var thorns: int:
 	get: return status_bag.value_of("thorns")
 	set(value): _set_status_value("thorns", value)
+## 「生机断绝」层数：每个敌人回合开始时直接失去等量生命值；不衰减、可叠加。
+var shengji_jueduan: int:
+	get: return status_bag.value_of("shengji_jueduan")
+	set(value): _set_status_value("shengji_jueduan", value)
 ## 「覆甲」层数（犀渠「苍身厚甲」）：每个敌人回合结束按当前层数获得等量护盾，
 ## 然后减少 1 层；为 0 时不再因此获得护盾或减少层数。层数不设上限。
 var armor: int:

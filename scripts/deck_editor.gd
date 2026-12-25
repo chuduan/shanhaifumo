@@ -177,6 +177,8 @@ func confirm_selection() -> bool:
 		var preset := _selected_preset_deck()
 		if preset == null or not _session.save_deck_for_role(_role, preset):
 			return false
+		if preset.passive_card != null:
+			_session.select_passive_card(_role, preset.passive_card)
 		return _return_to_role_select()
 	if not is_selection_complete():
 		push_warning("卡组数量不符合要求，无法确认。")
@@ -184,6 +186,8 @@ func confirm_selection() -> bool:
 	var deck := build_selected_deck()
 	if deck == null or not _session.save_deck_for_role(_role, deck):
 		return false
+	if deck.passive_card != null:
+		_session.select_passive_card(_role, deck.passive_card)
 	return _return_to_role_select()
 
 
@@ -757,12 +761,6 @@ func _reset_and_reload() -> void:
 
 func _on_deck_option_selected(index: int) -> void:
 	_session.select_deck_option(_role, index)
-	_reset_and_reload()
-	_build_role_selectors()
-
-
-func _on_route_selected(card: CardDefinition) -> void:
-	_session.select_passive_card(_role, card)
 	_reset_and_reload()
 	_build_role_selectors()
 
