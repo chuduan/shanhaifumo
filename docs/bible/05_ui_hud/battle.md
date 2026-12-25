@@ -25,12 +25,12 @@
 | 敌人名称 | `Battlefield/Enemies/Enemy0…N/Name` | 位于血条正上方并居中；与对应血条同步显隐，文字来自敌人 `get_display_name()` |
 | 左下角 | `HUD/CardPiles/DrawPile`、`DiscardPile` | `(20, 964)` / `(104, 964)`，各 `72×100`，间距 12，**贴住屏幕左下角**；点击打开该牌堆当前内容的只读查看弹层（决策 #265） |
 | 右下角 | `HUD/CardPiles/ExhaustPile` | `(1828, 964) 72×100`，**单独放在屏幕右下角**（与抽牌 / 弃牌分居两侧）；点击打开该牌堆当前内容的只读查看弹层（决策 #265） |
-| 手牌区 | `HUD/HandArea/HandCard0…N` | 区域 `(350, 770) 1220×310`；每张手牌一个 **`Card.tscn`** 实例，`scale = hand_card_scale`（0.8）后正好 `176×256`，底边留 16。战斗没启动时退回占位卡槽 `Slot0…4` |
+| 手牌区 | `HUD/HandArea/HandCard0…N` | 区域 `(350, 770) 1220×310`；每张手牌一个 **`Card.tscn`** 实例，`scale = hand_card_scale`（0.8）后正好 `193.6×297.6`，底边留 12；卡框随 `Battle.card_display_mode()` 的当前阴阳切换，提取 / 退还时原地换框（决策 #287）。战斗没启动时退回占位卡槽 `Slot0…4` |
 | 瞄准层 | `AimLayer`、`ExtractedEnergyLayer` | `AimLayer` 铺满整屏、位于 HUD 之上，承载选中卡、准星与伤害预览；最上层的 `ExtractedEnergyLayer` 显示炁图标且忽略鼠标输入。瞄准层仅在瞄准时可见 |
-| 能量 | `HUD/HandArea/EnergyButton` | 整鱼矩形 `(370, 888) 84×84`，数值显示在按钮下方；云岚是完整圆圈，图案取 `RoleDefinition.energy_texture`；**无极拼图时**它是整鱼的**右半** `(412, 888) 42×84`，贴 `energy_pair_halves[0]`（阴）。未瞄准时每次点击提取 1 点，图标环绕鼠标；选卡瞄准时图标改为围绕屏幕中心；瞄准中点击无效 |
+| 能量 | `HUD/HandArea/EnergyButton` | 当前 `(352,872) 118×118`；数值显示在按钮下方（云岚；一念在按钮正下方 `energy_form_caption_rect`），图案通常取 `RoleDefinition.energy_texture`，三态角色用形态解析（见下）。**无极**：同一按钮显示整条缓慢旋转的阴阳鱼，下方改用 5+5 圆点、不显示数字角标，`SecondaryEnergyButton` 隐藏；点击按画面上的红 / 深色分区判定阳 / 阴，透明角无效。未瞄准时每次点击提取 1 点，图标环绕鼠标；选卡瞄准时图标改为围绕屏幕中心；瞄准中点击无效；`uses_energy = false` 的一念只显示觉醒百分比，点击 / 长按 / 双击不提取，tooltip 也不再写可用能量 |
 | 第二种能量 | `HUD/HandArea/SecondaryEnergyButton` | 默认在主能量圆圈**左边** `(234, 872) 118×118`；只给**有两种能量**的角色用。**无极改成整条旋转阴阳鱼后它一直隐藏**（阴 / 阳都点主能量按钮，见下），云岚下也一直隐藏 |
-| 被动卡 | `HUD/PassiveSlot`（内含 `Card`、`Hover`）、`HUD/PassiveState`、`HUD/PassiveDetail` | `(20, 776) 92×134`：当前卡组那张被动卡的缩略图（`Card.tscn` × `passive_card_scale` 0.42），落在角色贴图下沿与抽牌堆之间、与抽/弃牌堆同列；**没有被动卡时整个槽位隐藏**（不留空框）。缩略卡**只留卡名与外框**——0.42 缩放下描述文字不可读，`Description` 节点显式隐藏。卡正下方 `HUD/PassiveState` `(16, 914) 100×28` 显示短状态：断网重连 `N/3`、煞炁五劫 `N/5`、炁体源流 `+N/-M`；文本为空时这一行隐藏（**电子包浆 / 弹幕护体的层数已经是玩家侧状态图标，不重复显示**）。悬停时弹出 `HUD/PassiveDetail` `(104, 636) 220×320` 的 1:1 卡面 + 名称 / 卡面描述 / 当前数值提示。位置 / 缩放 / 字号 / 颜色在 `InGameSettings.passive_*`；短状态与详细文案分别由 `Battle.passive_state_text()` / `Battle.passive_detail_text()` 给（决策 #259） |
-| 秘技 | `HUD/HandArea/UltimateButton` | `(1466, 888) 84×84`，圆圈里是**当前角色已选择的秘技图案**（从 `GameSession.selected_ultimate_for(role)` 读取其 `UltimateDefinition.ultimate_texture`） |
+| 被动卡 | `HUD/PassiveSlot`（内含 `Card`、`Hover`）、`HUD/PassiveState`、`HUD/PassiveDetail` | `(20, 776) 92×134`：当前卡组那张被动卡的缩略图（`Card.tscn` × `passive_card_scale` 0.36，约 87×134，槽内水平居中），落在角色贴图下沿与抽牌堆之间、与抽/弃牌堆同列；**没有被动卡时整个槽位隐藏**（不留空框）。缩略卡**只留卡名与外框**——0.36 缩放下描述文字不可读，`Description` 节点显式隐藏。卡正下方 `HUD/PassiveState` `(16, 914) 100×28` 显示短状态：断网重连 `N/3`、煞炁五劫 `N/5`、炁体源流 `+N/-M`；文本为空时这一行隐藏（**电子包浆 / 弹幕护体的层数已经是玩家侧状态图标，不重复显示**）。悬停时弹出 `HUD/PassiveDetail` `(104, 584) 242×372` 的 1:1 卡面 + 名称 / 卡面描述 / 当前数值提示（底边仍 956）。位置 / 缩放 / 字号 / 颜色在 `InGameSettings.passive_*`；短状态与详细文案分别由 `Battle.passive_state_text()` / `Battle.passive_detail_text()` 给（决策 #259） |
+| 秘技 | `HUD/HandArea/UltimateButton` | `(1450,872) 118×118`，圆圈里是**当前角色已选择的秘技图案**（从 `GameSession.selected_ultimate_for(role)` 读取其 `UltimateDefinition.ultimate_texture`） |
 | 回合结束 | `HUD/HandArea/EndTurnButton` | `(1610, 820) 288×112`：新木板匾额底图 `hud_end_turn_normal.png`（单贴图，图上不带字），文字「第 N 回合结束」由 `Label` 叠加（`label_rect = Rect2(24, 16, 240, 80)`、字号 32）并跟着 `Battle.round_number` 变；按钮中心 x=1754 与弃牌阶段确认按钮对齐；在消耗牌堆**上方**，两者同处右下角但不相撞。**已接战斗逻辑**：点击 → `Battle.end_turn()` |
 
 ## 卡组 / 牌堆查看弹层（决策 #265）
@@ -38,7 +38,7 @@
 点击右上角「卡组」按钮或三个牌堆（`DrawPile` / `DiscardPile` / `ExhaustPile`）会弹出只读的 **`CardCollectionViewer`**（`scenes/CardCollectionViewer.tscn`、`scripts/card_collection_viewer.gd`，按需挂在 `InGame` 最上层，关闭即释放；空闲时不在 `InGame` 子节点里）：
 
 - **来源与内容**：「卡组」展示 `Battle.opening_deck_cards`——开战时带入的整套牌，**被动卡置首**、其后是按张数展开的主动卡（同卡多张显示多张，顺序同卡组条目）；卡组快照不受战斗中抽牌 / 弃牌 / 进化影响。三个牌堆展示**点击那一刻**该牌堆 `get_cards()` 的当前牌（`piles.draw_pile` / `discard_pile` / `exhaust_pile`）。界面里**只有卡牌展示**：没有选择标记、计数文案与确定 / 取消，只有一个「关闭」按钮。
-- **版式**：`CardCollectionViewerSettings`（`data/card_collection_viewer_settings.tres`）引用 `DeckEditorSettings`，复用卡组编辑页的面板贴图与 `panel_rect`、`CardViewport` / `CardContent`、6 列居中网格、`Card.tscn` 卡面与滚动条（滚轮 + 拖拽滑块 / 点击轨道）；卡面外框与描述同卡组编辑页（`role.card_frame_texture_for(card.frame_state())`、`description_short` 为空时回落到 `description`）。标题 `TitleLabel` 在面板顶部，文案按 `title_template` 拼上来源名与张数（`InGameSettings.deck_viewer_title` / `draw_pile_viewer_title` / `discard_pile_viewer_title` / `exhaust_pile_viewer_title`，如「抽牌堆（6 张）」）。**空牌堆也弹出**：标题显示「0 张」，视口中央显示 `EmptyHint`（`empty_text`）。
+- **版式**：`CardCollectionViewerSettings`（`data/card_collection_viewer_settings.tres`）引用 `DeckEditorSettings`，复用卡组编辑页的面板贴图与 `panel_rect`、`CardViewport` / `CardContent`、5 列居中网格（单卡 `242×372`）、`Card.tscn` 卡面与滚动条（滚轮 + 拖拽滑块 / 点击轨道）；卡面外框由 `InGame` 传入的 `frame_state_for_card` 解析（战斗内按当前阴阳取 `yin` / `yang` / `neutral`，缺省才按固有 `frame_state()`，决策 #287）；描述取 `description_short`（为空时回落 `description`）。标题 `TitleLabel` 在面板顶部，文案按 `title_template` 拼上来源名与张数（`InGameSettings.deck_viewer_title` / `draw_pile_viewer_title` / `discard_pile_viewer_title` / `exhaust_pile_viewer_title`，如「抽牌堆（6 张）」）。**空牌堆也弹出**：标题显示「0 张」，视口中央显示 `EmptyHint`（`empty_text`）。
 - **交互与遮挡**：`Backdrop` 是铺满整屏的压暗 `ColorRect`（`mouse_filter = STOP`），挡住下层 HUD 与出牌；`Panel` 也 `STOP`，面板内点击不关闭。点面板外空白遮罩、点 `CloseButton`、按 Esc（`ui_cancel`）都能关闭；查看器在 `_input` 里先处理 `ui_cancel` 并 `set_input_as_handled()`，不会同时打开 `EscMenu`；弹层打开时 `InGame._input` 直接返回，屏蔽瞄准 / 出牌 / 开发控制台等局内输入。**不暂停战斗**（不碰 `get_tree().paused`），展示的是打开时的快照。
 - **节点**：`CardCollectionViewer`、`Backdrop`、`Panel`、`TitleLabel`、`CardViewport`、`CardContent`、`ScrollTrack`、`TrackTexture`、`ScrollThumb`、`EmptyHint`、`CloseButton`、动态卡牌 `Card0…N`（每个是一张 `Card.tscn` 的 `CardView`）。战斗未开始（`phase == NOT_STARTED`）时点击按钮不弹；已打开时忽略再次点击。
 
@@ -50,20 +50,20 @@
 - **左下角是被动卡与牌堆的地盘**：抽/弃牌堆贴住左下角，被动卡槽 `HUD/PassiveSlot` 就在它们正上方、同一列（决策 #259）。改这块时要先看 `x 20–112 / y 776–960` 是否已被占；这台位置也是角色贴图（下沿 y=770）与抽牌堆之间的唯一空档。要看实际样子可以用 `godot --path . --script res://tools/passive_slot_preview.gd` 直接出一张整屏图（**必须先 `show_role()` 再 `start_battle()`**，漏了卡面会回落到兜底宣纸卡面）。
 - **敌群支持多个**：`InGame.set_enemies(textures)` 是唯一入口，数量由调用方决定；排布见 `InGameSettings.enemy_layout()`——横向等分、偶数位站前排、奇数位后退一层（脚底抬高 `enemy_depth_rise`、整体缩 `enemy_depth_scale`），并且**列宽同时是该列贴图的宽度上限**（只压缩列宽而不缩贴图，人一多就会互相压住）。默认数量在配置里（`enemy_default_count`）。
 - **敌人名称与血条按需显示**：平时隐藏；鼠标悬停存活敌人本体时显示其名称、血条与状态图标，本体至名称、血条和可见状态图标的悬停区域连续衔接，离开整体区域后隐藏。右上角 `EnemyHealthBarButton` 可切换全体存活敌人的名称、血条与状态图标。敌人死亡后本体、名称与血条都隐藏。血条读取 `BattleEnemyState.health` 与 `EnemyCombatDefinition.max_health`。
-- **玩家状态图标竖排在角色左侧、从上到下**（决策 #108）：有状态时常驻，图标列左沿距角色左沿 `player_status_side_gap`（12px）、顶端距角色顶部 `player_status_vertical_gap`（8px），行距 `status_icon_gap`（6px）；状态图标 `40×40`、角标字号 `status_count_font_size`（18），玩家与敌人共用同一尺寸（决策 #268）。顺序固定为 劳役 → 虚弱 → 流血 → 护盾 → 力量 → 敏捷 → 阴阳 → 五行 → 伤害减免 → 炁行丹田 → 万炁归元 → 能量枯竭 → 炁体源流·攻 → 炁体源流·防 → 煞炁五劫（先负面、后正面、被动最末；阴阳 / 五行只在无极这种有两种能量的角色身上出现，且**按当前状态换图标**：阴 / 阳各一张，金木水火土各一张，悬停提示也随之显示当前那一种）。**敌人状态图标**位于血条下方，与名称 / 血条同步显隐；当前显示流血、灼烧、数值降低、护盾与眩晕。图标右下角显示层数 / 百分比；**悬停时不再用系统 tooltip**，而是在图标旁弹出**圆角矩形**（决策 #139）：上方居中显示较大的状态名，下方左对齐显示 `docs/setting/states.md` 里的简介，尺寸与配色由 `InGameSettings.status_tip_*` 配置。状态分类由 `CombatIndicatorDefinition.Category` 标记。
+- **玩家状态图标竖排在角色左侧、从上到下**（决策 #108）：有状态时常驻，图标列左沿距角色左沿 `player_status_side_gap`（12px）、顶端距角色顶部 `player_status_vertical_gap`（8px），行距 `status_icon_gap`（6px）；状态图标 `48×48`、角标字号 `status_count_font_size`（20），玩家与敌人共用同一尺寸（决策 #268）；每个图标后加圆角深色底衬 + 细描边（`status_icon_backdrop_*`），角标用暖金 `#FFD966` + 深色描边。顺序固定为 劳役 → 虚弱 → 流血 → 护盾 → 力量 → 敏捷 → 阴阳 → 五行 → 伤害减免 → 炁行丹田 → 万炁归元 → 能量枯竭 → 炁体源流·攻 → 炁体源流·防 → 煞炁五劫（先负面、后正面、被动最末；阴阳 / 五行只在无极这种有两种能量的角色身上出现，且**按当前状态换图标**：阴 / 阳各一张，金木水火土各一张，悬停提示也随之显示当前那一种）。**敌人状态图标**位于血条下方，与名称 / 血条同步显隐；当前显示流血、灼烧、数值降低、护盾与眩晕。图标右下角显示层数 / 百分比；**悬停时不再用系统 tooltip**，而是在图标旁弹出**圆角矩形**（决策 #139）：上方居中显示较大的状态名，下方左对齐显示 `docs/setting/states.md` 里的简介，尺寸与配色由 `InGameSettings.status_tip_*` 配置。状态分类由 `CombatIndicatorDefinition.Category` 标记。
 
 - **敌人的悬浮框已移除**（决策 #139）：敌人本体、意图、角色污染面板都不再设置 `tooltip_text`，避免系统自带的矩形文字框与自定义提示打架；按钮类 HUD（回合结束 / 能量 / 秘技 / 确认）仍保留系统 tooltip。
 - **敌人意图图标**：位于存活敌人头顶中央，独立于血条显隐；类别包括**攻击、防御、施加 buff、施加 debuff、眩晕**（另有一格「待定」留给未归类意图，决策 #122）。右下角显示对应数值：攻击显示结算后的每段伤害，多段格式为 `（伤害*段数）`；防御显示护盾量，buff / debuff 显示意图层数。**眩晕意图覆盖原本的行动意图图标**，不显示行动数值。悬停提示显示意图名称与描述；眩晕简介取自状态设定。图标定义与尺寸、间距、数字样式由 `InGameSettings` 配置。
 - **三个牌堆是小型图标**（`72×100`），不展开成大面板：**抽牌 + 弃牌贴住屏幕左下角**（彼此间距 12px），**消耗牌堆单独放在屏幕右下角**。三个都**贴屏幕底部**（底边留 16px），不要悬在手牌中间的高度。它们的**短标签画在图标上方**——放到下面会被屏幕底边裁掉。
 - **右下角有两个元素**：回合结束按钮在消耗牌堆**正上方**（两者不相撞，中间留出短标签的高度）。
-- **能量与秘技是小圆圈**（`84×84`，正方形画布上的圆），不许变成矩形大面板。
-  - `UltimateButton` 在玩家出牌阶段调用 `Battle.activate_ultimate()`；角色说明与按钮提示来自 `RoleDefinition.ultimate_*`。能量提示同时显示当前临时炁，临时炁在玩家回合结束时清除。
-  - **角色有两种能量时（无极的阴 / 阳）两个半鱼按钮拼成一条整鱼**：`EnergyButton` 管主能量（阴）、`SecondaryEnergyButton` 管第二种能量（阳），两池**分开计数**，各自的单击 / 按住 / 双击手势只动自己那一池。**只有一个能量的角色（云岚）时第二个圆圈一直隐藏**（`Battle.has_secondary_energy()` 决定），主能量仍是完整的 `(370, 888) 84×84` 圆圈；无极两个半按钮都显示，布局与贴图见下条。
-- **能量与秘技显示"角色图案"**：两个圆圈里的图案不是固定的占位图，而是**当前角色的** `energy_texture` / `ultimate_texture`（见 [`../14_roles.md`](../14_roles.md)），由 `HudSlotDefinition.role_icon`（`ULTIMATE` / `ENERGY`）声明，`InGame.show_role()` 时替换。取图顺序：**角色图案 → 配置里的暂定图案（`InGameSettings.character_energy_texture` / `character_ultimate_texture`）→ 该元素自己的占位圆圈贴图（只取 `texture_normal`）**。无极的两个能量按钮是例外：优先取 `energy_pair_halves` 的两半、没有两半时回落 `energy_kind_textures`（见下条）。
-  - 角色图案是**单态贴图**，按钮只设 `texture_normal`，**悬停 / 按下的反馈靠 `modulate` 明暗**（`hud_icon_hover_modulate` / `hud_icon_pressed_modulate`；`SmartButton` 的亮度设 `1.0` 避免叠加），与角色选择界面的秘技按钮同一套做法。**无极拼图的半鱼按钮例外**：退出这套 `modulate` 明暗，只用 `SmartButton` 的亮度反馈（见下条）。
-  - 角色图案是**白底方图**，直接贴上去会盖出一个白方块，所以显示图案时套一层**圆形遮罩**（`assets/shaders/circular_mask.gdshader`）；回落到占位圆圈时不套。遮罩只作用于贴图，不影响圆圈下方的数值 / 短标签。
+- **能量与秘技是小圆圈**（`118×118`，正方形画布上的圆），不许变成矩形大面板。
+  - `UltimateButton` 在玩家出牌阶段调用 `Battle.activate_ultimate()`；角色说明与按钮提示来自 `RoleDefinition.ultimate_*`。能量提示同时显示当前临时炁，临时炁在玩家回合结束时清除。全屏特写由 `UltimateDefinition.ultimate_art` 驱动，当前 8 个秘技均有特写（决策 #290）。
+  - **角色有两种能量时（无极的阴 / 阳）**：只显示 `EnergyButton` 一条旋转整鱼，`SecondaryEnergyButton` 隐藏；两池**分开计数**，点击 / 长按 / 双击 / 右键都按阴阳鱼落点只操作对应那一池。**只有一个能量的角色（云岚）时第二个圆圈一直隐藏**（`Battle.has_secondary_energy()` 决定），主能量仍是完整圆圈。
+- **能量与秘技显示"角色图案"**：两个圆圈里的图案不是固定的占位图，而是**当前角色的** `energy_texture` / `ultimate_texture`（见 [`../14_roles.md`](../14_roles.md)），由 `HudSlotDefinition.role_icon`（`ULTIMATE` / `ENERGY`）声明，`InGame.show_role()` 时替换。取图顺序：**角色图案 → 配置里的暂定图案（`InGameSettings.character_energy_texture` / `character_ultimate_texture`）→ 该元素自己的占位圆圈贴图（只取 `texture_normal`）**。无极只显示一个 `EnergyButton`，直接取 `energy_texture` 整鱼；旧的两半 `energy_pair_halves` 已停用。
+  - 角色图案是**单态贴图**，按钮只设 `texture_normal`，**悬停 / 按下的反馈靠 `modulate` 明暗**（`hud_icon_hover_modulate` / `hud_icon_pressed_modulate`；`SmartButton` 的亮度设 `1.0` 避免叠加），与角色选择界面的秘技按钮同一套做法。禁用时角色图案按钮只给**图标区域**盖 `DisabledMask`（`icon_disabled_overlay_color`），不压暗下方计数文字；`SmartButton` 的禁用亮度补偿设 `1.0`。
+  - 角色图案若是**白底方图**，直接贴上去会盖出一个白方块，所以显示图案时套一层**圆形遮罩**（`assets/shaders/circular_mask.gdshader`）；无极整鱼贴图自带透明底时不套（`material = null`），回落到占位圆圈时也不套。遮罩只作用于贴图，不影响圆圈下方的数值 / 短标签。
 - **两个圆圈靠向中间**：它们在手牌区**内侧**、紧贴手牌块两端（各留 18px），并**关于屏幕中线对称**——比贴在屏幕两侧更紧凑，也仍然不压住手牌。
-- **无极的能量是两个半鱼按钮拼成一条完整阴阳鱼**（决策 #150）：以 `EnergyButton` 的配置矩形 `(370, 888) 84×84` 作为**整鱼区域**，左右各 42×84——`SecondaryEnergyButton`（阳 / kind 1）= **左半** `(370, 888) 42×84`，贴 `energy_pair_halves[1]`；`EnergyButton`（阴 / kind 0）= **右半** `(412, 888) 42×84`，贴 `energy_pair_halves[0]`；两半无缝拼回原图（各贴自己那条鱼的半边、不套圆形遮罩）。**这两个按钮关掉缩放与按下位移**（`hover_scale = pressed_scale = 1.0`、`apply_press_offset = false`），悬停 / 按下**只用亮度**反馈（`energy_half_hover_brightness` / `energy_half_pressed_brightness`），避免两半各缩各的、把拼缝抖开。角标宽度收到 42、字号取 `energy_half_caption_font_size`（20），各显示自己那池点数（不再用合并角标）。左键点哪半就操作哪一池：单击提取 1 点、按住连续、双击取空该池；**右键只退当前这一半对应的那一池**（场景空白处右键才退全部）。已提取的图标仍按 kind 分别换成 `energy_kind_textures` 的阴 / 阳全图；`wuji_energy.png`（整鱼）保留作两半缺失时的回退。
+- **无极的整鱼能量按钮（现状）**：单按钮旋转整鱼，`energy_texture` 取整条画面；左键单击提取 1 点、按住连续、双击取空落点那一池；右键单击退回 1 点、按住连续、双击退回落点那一池。**未瞄准时在场景空白处右键一次退回两池全部**；瞄准中右键只取消瞄准、保留已提取炁；指针在能量按钮上时右键交给按钮按池处理。能量点按当前画面红 / 深色分区判定阳 / 阴，透明角点击无效，白 / 金高光由近到远采样红 / 暗区兜底。两池上限各 `5`（`energy_max` / `secondary_energy_max`），下方圆点按上限生成 5+5；无「阴阳无极」时两池仍不能同时提取（决策 #137）。已提取图标按 kind 换成 `energy_kind_textures` 的阴 / 阳全图。
 - **手牌区不压人物、不盖能量与秘技圆圈**：卡槽排在 `hand_area_rect` **去掉左右各 `hand_area_side_reserve`（140px）之后的中间段**里横向居中，数量多时自动收紧间距（可以变成负值 = 叠牌），**永远不盖住左下角能量圆圈与右下角秘技圆圈**（决策 #123）。能量与秘技按钮已放大到 **118×118**（决策 #151），所以左右留白由 112 提到 140。
 - **悬浮手牌时邻居向外让开**（决策 #137）：鼠标停在哪张手牌上，它就上浮并**提到最上层**，左右两侧的卡各自向边上平移（位移量 = 当前叠牌的遮挡宽度，封顶 96px，且不越过手牌带两端），移出后所有卡回到基准位置；位移用 0.12s 补间。
 - **无极的手牌描述按当前要打出的那一路显示**（决策 #137）：有已提取能量就按提取的种类（阴 / 阳 / 阴阳），没提取就按玩家当前的阴阳状态；云岚的卡始终显示唯一的一条描述。
@@ -71,15 +71,25 @@
 - **HUD 元素由配置驱动**：`InGameSettings.hud_slots` 是 `HudSlotDefinition` 数组（`slot_id` 即节点名、单张贴图（`texture_normal`；悬停 / 按下由 `SmartButton` 程序化表态，见 [`../05_ui_hud.md`](../05_ui_hud.md#按钮交互规范)）、位置尺寸、内部文字、下方短标签、`dimmed`、`opens_esc_menu`）。纯显示元素只改配置即可；需要交互行为的按钮还须在 `InGame` 接线。敌人血条的外观参数由 `enemy_health_bar_*` 配置。
 - **纯显示节点一律 `MOUSE_FILTER_IGNORE`**：背景、地面、容器、人物、敌人血条及其子节点、占位手牌槽都不吃鼠标；存活敌人本体接收鼠标以支持目标交互与悬浮提示；只有按钮与污染值面板处理 HUD 输入。
 - **左上角污染值面板里的角色剪影跟着角色走**：取 `RoleDefinition.silhouette_texture`，角色没给（占位角色）才回落到 `InGameSettings.pollution_silhouette_texture`（决策 #116）。
-- **按钮的 `modulate` 只能由状态推导，不许零散赋值**：唯一入口是 `InGame._refresh_icon_modulate()`，输入只有三个——`disabled`（按 `disabled_modulate` 压淡）、是否显示角色图案（是则按绘制状态叠悬停 / 按下明暗）、弃牌阶段是否压暗；由 `_refresh_hud_button_tints()` 在「禁用状态变化」与「压暗开关切换」两处统一调用。**悬停 / 按下的普通反馈不写这里**：普通按钮由 `SmartButton` 的 `self_modulate` 负责（见 [`../05_ui_hud.md`](../05_ui_hud.md#按钮交互规范)）。
+- **按钮的 `modulate` 只能由状态推导，不许零散赋值**：唯一入口是 `InGame._refresh_icon_modulate()`，输入只有三个——`disabled`（普通按钮按 `disabled_modulate`；角色图案按钮改用 `DisabledMask` 只压图标，计数文字保持高对比）、是否显示角色图案（是则按绘制状态叠悬停 / 按下明暗）、弃牌阶段是否压暗；由 `_refresh_hud_button_tints()` 在「禁用状态变化」与「压暗开关切换」两处统一调用。**悬停 / 按下的普通反馈不写这里**：普通按钮由 `SmartButton` 的 `self_modulate` 负责（见 [`../05_ui_hud.md`](../05_ui_hud.md#按钮交互规范)）。
   - 「回合结束」等普通按钮的悬停 / 按下由 `SmartButton` 用缩放 + `self_modulate` 表态，不再往 `modulate` 写悬停灰；只有角色图案按钮（能量 / 秘技）的明暗仍走 `modulate`，且把 `SmartButton` 的亮度设 `1.0` 避免叠加。
   - 离开弃牌阶段时压暗必须**无条件重新赋值**（不做「状态没变就早退」）：一旦某条路径漏了复位，按钮会停在弃牌阶段的灰上。
 - **灰（禁用）按钮必须说明「为什么点不了」**，两层提示：
   - 立刻能看到的压淡（`disabled_modulate` / `start_battle_disabled_modulate`）——按钮已无三态贴图，`SmartButton` 会自动降饱和 + 半透明；业务代码若再用 `modulate` 压过，组件只补 alpha、不重复压 RGB。
   - 鼠标悬浮时按钮**主文字下方**的一行小字，用 `ButtonHint`（`scripts/button_hint.gd`）挂一个 `Hint` 子 `Label`（`mouse_filter = IGNORE`），只在**禁用**时显示；文案来自配置（`end_turn_disabled_hint_text` 等），要写清缺什么，而不是重复 tooltip。
-- **绘制顺序**：背景 → 地面 → 战场（人物）→ HUD → 瞄准层（`AimLayer`）→ 炁图标层（`ExtractedEnergyLayer`）→ 弃牌层（`DiscardLayer`，最上层）。手牌压在敌人脚部之上，是为了保证卡牌**可读、可点**——设计文档的层级说明（"人物与敌人 > 当前手牌 > …"）按**视觉优先级**理解，不是渲染顺序。
-- **角色的局内贴图只有一个来源**：`RoleDefinition.ingame_texture`。配置里的 `character_texture` 是**暂定值**——「角色选择界面的结果」传进局内后改用 `InGame.show_role(role)` 按所选角色取图。
+- **绘制顺序**：背景 → 地面 → 战场（人物）→ HUD → 瞄准层（`AimLayer`）→ 炁图标层（`ExtractedEnergyLayer`）→ 弃牌层（`DiscardLayer`）→ 卡牌飞行层（`CardFlightLayer`，z=50）→ 卡牌打出特效层（`CardPlayFxLayer`，z=60）→ 秘技全屏特写层（`UltimatePlayFxLayer`，z=65）→ 选卡覆盖层（`CardChoiceLayer`，z=70，按需）→ 开发者控制台（`DevConsole`，z=80，按需）。手牌压在敌人脚部之上，是为了保证卡牌**可读、可点**——设计文档的层级说明（"人物与敌人 > 当前手牌 > …"）按**视觉优先级**理解，不是渲染顺序。
+- **角色的局内贴图来源**：`RoleDefinition.ingame_texture` 是普通态；配置了 `ingame_form_textures` 的三态角色通过 `ingame_texture_for_form(Battle.current_form_id())` 取当前形态（缺失回落到 `ingame_texture`）。配置里的 `character_texture` 仍是**暂定值**——「角色选择界面的结果」传进局内后改用 `InGame.show_role(role)` 按所选角色取图。
 - **关卡与阶段的传递同样未接**：`background_texture` 现在固定指向第 0 关第 1 阶段的背景。
+
+## 一念三态外观与能量轨道（决策 #286）
+
+- **形态判定**：`Battle.current_form_id()` 只读 `RoleDefinition.form_awakening_percent` 与路线；一念 50% 前返回 `default`，达到 50% 后返回 `god` / `demon`，100% 仍保持路线形态。形态只影响视觉，不改觉醒、卡牌或伤害。
+- **立绘**：`InGame._refresh_role_form_visuals()` 缓存 `role_id:form_id`，变化时按 `ingame_texture_for_form()` 换立绘，沿用 `StandingSprite` 的脚底对齐；普通态保留 `yinian_ingame.png`，神 / 魔态用 `yinian_ingame_{god,demon}.png`（600×1000）。
+- **能量**：主图取 `energy_texture_for_form()`：普通为 `yinian_energy.png`；神 / 魔态为 `yinian_energy_{god,demon}.png`。神 / 魔态另在 `EnergyButton` 下创建 `EnergyFormOrbit` 层（index 0，在计数文字之下），按 `energy_orbit_count = 3` 放三个 `EnergyFormOrbitIcon0…2`；节点和图标均 `MOUSE_FILTER_IGNORE`、`use_parent_material = false`，不参与点击 / 提取手势。图标自身保持竖直，只绕按钮中心公转；参数为 `energy_form_orbit_icon_size`（32×32）、`energy_form_orbit_radius`（60）、`energy_form_orbit_degrees_per_second`（24°/秒），悬停主能量按钮时暂停。
+- **角标**：带形态的角色使用 `energy_form_caption_rect`（`(0,140) 118×32`），把觉醒百分比放到按钮正下方，避让三颗卫星。
+- **状态标签**：`_refresh_player_status_icons()` 只在 `current_form_id()` 为 `god` / `demon` 时追加 `shenhua` / `mohua`；普通态不显示。
+- **清理**：普通态、换角色、清空角色或无形态配置时清掉轨道层并断开悬停连接；Wuji 的整鱼旋转、5+5 圆点、提取能量轨道走各自旧逻辑，不复用新字段。
+- **测试**：`tests/yinian_form_visual_smoke.gd`（资源、49/50/100 判定、真实场景 50% 切换、三个卫星、悬停暂停、换角色清理）、`tests/card_view_smoke.gd`（三张无极 242×372 卡面、五层结构与字号）与 `tests/wuji_card_state_smoke.gd`（当前阴阳联动、真实局内换框、局内弹层与局外静态）。
 
 ## 敌人受击表现（只对小怪）
 
@@ -143,6 +153,39 @@
 - **清理与边界**：状态归零、敌人死亡 / 不可见 / 重建、战斗结束（`FINISHED`）、`start_battle()` 重新开局、`_exit_tree()` 都会释放节点；`enabled = false` 时先清空已有节点；无战斗时不生成节点。
 - **测试**：`tests/status_fx_smoke.gd`（配置、映射、锚点 / 缩放、状态归零、死亡 / 结束清理、回血复用与释放、关闭开关）；观感已用临时预览脚本截 `status_fx_preview.png` / `status_fx_preview_heal.png` 人工核对（脚本已删除）。
 
+## 卡牌打出特效（决策 #278）
+
+54 张卡名书法图：一念 30 张（10 张基础卡 + 20 张神/魔进化卡）来自 `素材原件/已加入/卡牌打出特效`（原 `待加入/卡牌打出特效`）；无极 8 卦 × 3 形态的 24 张由 2026-12-24 新增原图处理后归档到同一 `已加入` 目录，`待加入/卡牌打出特效` 保留为空目录（决策 #280）。只做视觉，不暂停、不占输入、不改牌序/能量/伤害。
+
+- **映射**：`data/card_play_fx_settings.tres` 用 `display_name → Texture2D` 键接 54 个卡名（一念 30 + 无极 24），贴图在 `assets/textures/effects/card_play/<card_id>.png`。源图由 `tools/process_card_play_fx.py` 去白底、反预乘并缩为 768×768 RGBA；新增 24 个形态名逐张独立，不互相别名。
+- **触发**：`Battle.card_resolved(card)` 在一张牌完整结算后（`_finish_card_resolution`）或三选一打出分支发出；取消瞄准、无法打出的牌不发。`InGame._on_card_resolved` 按 `card.fx_name_for_mode(_battle.last_resolved_cast_mode())` 取当前形态名（无极阳 / 阴 / 阴阳），未映射时回落到 `display_name`。
+- **呈现**：`InGame/CardPlayFxLayer`（`CardPlayFx`，z=60，整层与子节点 `MOUSE_FILTER_IGNORE`）在屏幕中央显示，默认 620×620、偏移 `(0,-10)`；0.95 秒内 0 透明度→1→0，缩放 0.82→1.06、旋转 -4°→0、上浮 28px。参数全部在配置资源。
+- **并发与清理**：默认同屏最多 1 个，新牌立即替换旧牌；`start_battle()`、战斗结束、`_exit_tree()` 与 `clear()` 立即释放；Tween 绑定特效节点本身，提前释放时不会回调失效对象（BUG-27）。
+- **测试**：`tests/card_play_fx_smoke.gd` 校验 54 个映射（一念 30 + 无极 24）、RGBA/尺寸、真实出牌信号、无极乾卡阳 / 阴 / 阴阳三形态运行时命中「君临 / 潜龙 / 天行昭临」、取消不触发、贴图对应、居中、输入忽略、替换/到时/重开清理。真窗口截图 `preview_card_play_fx_gold.png` / `preview_card_play_fx_purple.png` 已人工核对无白底、无白边、不挡 HUD；临时脚本已删除。
+
+## 秘技释放全屏特写（决策 #282）
+
+四张 16:9 秘技图（八卦归道 / 无尽炁海 / 云流绝炁 / 网瘾少年秘技）转成 1920×1080 PNG，挂到各自 `UltimateDefinition.ultimate_art`；**只做释放时全屏特写，不改任何秘技按钮图标**。
+
+- **层与配置**：`InGame/UltimatePlayFxLayer`（`CardPlayFx`，z=65，`MOUSE_FILTER_IGNORE`）复用同一套淡入淡出 / 清理逻辑；`data/ultimate_play_fx_settings.tres` 指定 1920×1080、不缩放 / 不旋转 / 不上浮、总时长 1.2 秒、同屏最多 1 个。`CardPlayFx.play_texture(texture)` 直接播放任意贴图；`play(display_name)` 仍给卡牌书法映射使用。
+- **触发与清理**：`InGame._on_ultimate_pressed()` 在 `Battle.activate_ultimate()` 成功后读取 `Battle.current_ultimate().ultimate_art` 播放；开战、战斗结束、`_exit_tree()` 与 `clear()` 清理。没有 `ultimate_art` 的秘技保持原样。
+- **测试**：`tests/ultimate_play_fx_smoke.gd` 校验四个 `ultimate_art` 数据、按钮图标未被替换、`play_texture`、层 z=65、释放播放与清理。
+
+## 卡牌飞行与角色受击 / 出牌平移（决策 #280）
+
+- **新局基线**：`start_battle()` 清空上一局手牌视图、瞄准卡与飞行状态，避免同 `card_id` 的新旧手牌被误匹配；旧局手牌不参与新一局抽牌 diff。
+- **抽牌**：真实手牌先隐藏；`CardFlightLayer`（`InGame/CardFlightLayer`，z=50，全屏 `MOUSE_FILTER_IGNORE`）从 `HUD/CardPiles/DrawPile` 的实际矩形生成幽灵卡面，逐张按 `draw_stagger` 延迟飞向手牌槽位并同步缩放到卡面矩形；落位回调后只显示对应张数的真实手牌。
+- **出牌 / 弃牌**：打出的牌从瞄准 / 选卡卡面位置飞向 `HUD/CardPiles/DiscardPile`；弃牌阶段从 `DiscardLayer/SelectedCards` 的选中卡面起飞；手牌区其余牌做位置 / 缩放补间，不瞬移。
+- **角色平移**：`InGame._player.position.x` 在 `card_resolved`（出牌）与 `combat_number` 的玩家受伤时做短促左右平移，结束后回到 `StandingSprite` 基准；不参与碰撞 / 伤害结算。
+- **配置与测试**：`data/card_motion_settings.tres`（`CardMotionSettings`：启用、时长、错峰、平移幅度）与 `tests/card_motion_smoke.gd`（飞行层源 / 目标矩形、真实抽牌隐藏与恢复、弃牌、出牌 / 受击平移及回位、`is_motion_idle()`）；`hand_card` 的显示 / 隐藏与 `_pending_draw_ids` 由 `InGame` 管理，飞行层只负责视觉。
+
+## 开发者控制台（决策 #280 / #289）
+
+- 保留节点名 `DevConsole`、`ConsoleWindow`、`ConsoleContent`、`ConsoleClose`、`KillAllEnemiesButton`，新增 `UnlockUltimateButton`；改为单页墨金面板：全屏压暗 + 居中 `860×600` 圆角深色窗口、金色边框、标题 / 副标题、左侧快捷指令、右侧战斗摘要与最近日志、底部提示；按钮继续复用项目现有 SmartButton 贴图。
+- **配置**：`data/dev_console_settings.tres` / `DevConsoleSettings` 集中窗口尺寸、内外颜色 / 边框 / 圆角、边距、标题与说明文案、秒杀 / 解锁按钮文案（`command_title` / `command_description` / `unlock_command_title` / `unlock_command_description`）、字号、按钮尺寸与日志行数；脚本按配置构建，不硬编码这些值。高度从 520 调到 600，是为了让两个 300×82 按钮和两段说明完整放进命令区。
+- **行为**：首次创建时隐藏，按 `` ` `` / `~` 才打开；打开状态接管底层输入，关闭按钮或再次按 `` ` `` / `~` 关闭；`KillAllEnemiesButton` 对当前所有存活敌人造成 999 伤害。`UnlockUltimateButton` 只让**当前选中秘技**在本场战斗内满足 `release_conditions`，不改觉醒、实际支付电量、净世计数或 `GameSession` 卦象进度，不补能量、不重置冷却、不绕过已提取点；无解封条件时只记录“无需解封”。临时解锁只在本场有效，下一场 `Battle.start()` 清空；解锁时条件行改为满进度 / `met=true` / “开发者控制台解锁（仅本场）”，HUD 角标与悬浮同步刷新。控制台打开时读取 `Battle.logged` 的最近日志并刷新摘要（回合、存活敌人、能量 / 觉醒、污染）。
+- **测试**：`tests/dev_console_smoke.gd` 校验首次打开、层次 / 居中 / 尺寸不越界、节点名、按钮贴图与文案、860×600 内两个按钮和说明不溢出、摘要与日志、秒杀后刷新、解锁一念觉醒后本场可用且觉醒不变、关闭按钮；`tests/ultimate_smoke.gd` 校验无解封条件时不生效、无极解锁后条件行满进度、真实卦象进度不变、下一场恢复封印。
+
 ## 手牌与瞄准
 
 手牌是局内**唯一的出牌入口**（决策 #52）。规则细节（谁在什么阶段能被出、注入怎么算伤害）在
@@ -195,6 +238,13 @@
 - **变暗只压不可用的部分**：进入弃牌阶段时把 `Background` / `Ground` / `Battlefield` / `HUDTopLeft` / `HUDTopRight` 与能量、秘技、回合结束三个按钮按 `discard_dim_modulate` **相乘变暗**；**`HUD/CardPiles` 与手牌保持原样**——它们是这一阶段唯一可交互的 UI。离开阶段立刻恢复，且**每次都重新赋值**（见「按钮的 `modulate` 只能由状态推导」）。
 - **变暗不挡交互**：用的是 `modulate` 而不是遮罩层，所以被压暗的部分照旧能点、能悬浮（悬浮敌人仍然显示名称 / 血条 / 状态图标）。
 - **点击手牌在这一阶段只切换选中**：左键单击选中、再次单击取消；不会出牌，也不会进入瞄准。可以选任意张（含 0 张）。
-- **屏幕中心那排只是显示副本**：选中卡在 `DiscardLayer/SelectedCards` 里按 `discard_selected_card_rect` 横向居中排列（默认区域 `(240, 300) 1440×320`、卡面 `176×256`、间距 24，放不下时先收紧间距）；真牌仍在手牌堆里，四堆守恒不破——和瞄准中的卡同一套处理。点这些半透明卡牌就是取消对应那张的选中，手牌上的 `DiscardMark` 会同步消失。
+- **屏幕中心那排只是显示副本**：选中卡在 `DiscardLayer/SelectedCards` 里按 `discard_selected_card_rect` 横向居中排列（默认区域 `(240, 300) 1440×320`、卡面 `193.6×297.6`、间距 24，放不下时先收紧间距）；卡面描述取当前战斗阴阳路线，与手牌一致。真牌仍在手牌堆里，四堆守恒不破——和瞄准中的卡同一套处理。点这些半透明卡牌就是取消对应那张的选中，手牌上的 `DiscardMark` 会同步消失。
 - **没有手牌时整段跳过**：`Battle` 不会停在弃牌阶段，界面也就不会出现（`is_discard_selectable()` 只在阶段内有手牌时为真）。
 - **可测试性**：变暗、提示、确认都通过节点名断言；`Battle.confirm_discard(indices)` 是公开接口，无窗口测试直接调用即可推进阶段。
+
+## 选卡覆盖层（现世本我 / 来生预取 / 往生溯回，决策 #279）
+
+- 两条选卡信号共用按需创建的 `CardChoiceLayer`（`CardChoiceOverlay`）：铺满整屏、`MOUSE_FILTER_STOP`、z=70，高于 `CardPlayFxLayer`（z=60）；有选卡层时 `InGame._input()` 不再处理右键退款、三连卡切换等底层输入。
+- 候选牌在屏幕中央高亮展示、其余画面压暗；点击只切换选中高亮，确认按钮在未选时禁用，点击后只提交一次。具体布局与文案见 [`05_ui_hud/index.md`](index.md) 的「选卡覆盖层」。
+- 确认回调分别走既有 `Battle.resolve_xianshi()` 与 `Battle.resolve_play_choice()`；本层不直接移动牌堆。打开新层前关闭旧层，`start_battle()`、战斗结束、`_exit_tree()` 清理。
+- 专项测试：`tests/card_choice_ui_smoke.gd`（`card_choice_ui`）覆盖 2 选 1、3 选 1、选中/确认分离、按钮禁用、重开替换与清理。

@@ -159,7 +159,7 @@ git diff --cached --name-only   # 已暂存
 | 改动位置 | 直接相关（必须跑） | 关联（一起跑） |
 |---|---|---|
 | `data/cards/<id>.tres` 的**效果 / 数值** | `card_effects` | `battle`（断言掌心雷数值）、`enemy_combat`（用掌心雷破盾）、`in_game`（断言实际伤害） |
-| `data/cards/<id>.tres` 的**描述 / 名称 / 插画** | `deck_editor`（**唯一硬编码了 12 张卡文案的测试**，改文案必挂）、`card_view`（断言卡面取自定义） | 若同时改了效果数值，再加 `card_effects` |
+| `data/cards/<id>.tres` 的**描述 / 名称**（已无插画字段） | `deck_editor`（**唯一硬编码了 12 张卡文案的测试**，改文案必挂）、`card_view`（断言卡面取自定义） | 若同时改了效果数值，再加 `card_effects` |
 | `data/cards/` 新增卡牌资源 | `card_effects`、`deck_editor` | `card_view`、`in_game` |
 | `data/deck_editor_settings.tres`（卡池 / 数量要求 / 文案） | `deck_editor` | `role_select`（`is_deck_ready` 读同一份数量要求）、`card_view`、`card_effects` |
 | `data/in_game_settings.tres`（HUD / 血条 / 状态图标 / 弃牌界面） | `in_game` | `enemy_health_bar`、`combat_indicators`、`discard_phase`、`ultimate` |
@@ -173,7 +173,8 @@ git diff --cached --name-only   # 已暂存
 | `scripts/battle.gd` 的**阶段机 / 信号 / 公共字段 / 结算顺序 / 胜负 / 牌堆守恒** | 见 §5.6 → **全量 18** | — |
 | `scripts/enemy_behavior.gd` / `enemy_combat_action.gd` / `enemy_combat_definition.gd` | `enemy_combat`、`enemy_library` | `battle`、`encounter_integration`、`enemy_health_bar`、`combat_indicators` |
 | `enemies/<id>.gd`、`data/enemies/<id>.tres` | `enemy_combat`、`enemy_library` | `encounter_integration`、`combat_indicators`（意图图标） |
-| `scripts/in_game.gd`（战斗界面 / 手牌 / 瞄准 / 弃牌 UI） | `in_game` | `discard_phase`、`enemy_health_bar`、`combat_indicators`、`ultimate` |
+| `scripts/in_game.gd`（战斗界面 / 手牌 / 瞄准 / 弃牌 UI） | `in_game` | `card_choice_ui`、`discard_phase`、`enemy_health_bar`、`combat_indicators`、`ultimate` |
+| `scripts/card_choice_overlay.gd` / `card_choice_settings.gd` / `data/card_choice_settings.tres` | `card_choice_ui` | `in_game`、`discard_phase`、`card_play_fx` |
 | `scripts/role_select.gd`、`scenes/RoleSelect.tscn` | `role_select` | `deck_editor`（从本界面进入）、`main_menu`（返回路径） |
 | `scripts/deck_editor.gd`、`scenes/DeckEditor.tscn` | `deck_editor` | `role_select` |
 | `scripts/map_screen.gd`、`scenes/MapScreen.tscn` | `map_screen`、`map_switch` | `main_menu` |
@@ -251,7 +252,7 @@ PASS / FAIL / TIMEOUT / NOT_RUN；有失败时返回 1 并打印出错行。日�
 
 **不必跑全量的典型情况：**
 
-- 只改卡牌描述 / 插画 → `deck_editor` + `card_view`（改了效果数值才需要再加 `card_effects`）
+- 只改卡牌描述 → `deck_editor` + `card_view`（改了效果数值才需要再加 `card_effects`）
 - 只改某张卡的效果数值 → `card_effects` + `battle`（数值断言）+ 相关界面测试；**并重新生成 `docs/bible/16_cards_implementation.md`**（`godot --headless --path . --script res://tools/generate_card_implementation.gd`）
 - 只改战斗 HUD 的某个元素 → `in_game` + 该项所属测试（血条 / 状态图标 / 弃牌）
 - 只改敌人某个行动的数值 → `enemy_combat`（+ `combat_indicators` 若意图类型变了）
@@ -297,11 +298,11 @@ assert(session.save_deck_for_role(role, TEST_DECK.thunder_deck(10)))
 | 5 | `in_game` | 战斗场景布局、手牌与两步出牌（拿起 → 释放）、炁提取与瞄准、弃牌界面基础 | `in_game_settings`、`card_view`、`standing_sprite`、`GameSession` |
 | 6 | `enemy_health_bar` | 敌人名称 / 血条显隐、悬浮保持、按钮全体显示、数值同步 | `in_game.gd` 血条部分、`in_game_settings`、`BattleEnemyState` |
 | 7 | `combat_indicators` | 玩家 / 敌人状态图标与分类、意图图标与数值、眩晕覆盖、被动状态图标 | `in_game.gd`、`combat_indicator_definition`、`in_game_settings`、`enemy_combat_action` |
-| 8 | `ultimate` | 秘技按钮接线、每回合一次、临时炁与清除 | `battle.gd`、`role_definition` |
+| 8 | `ultimate` | 秘技按钮接线、每回合一次、临时炁与清除、云岚双秘技选择 | `battle.gd`、`role_definition` |
 | 9 | `enemy_library` | 敌人交付机制（文件放进 `enemies/` 就能加载） | `enemy_behavior.gd` |
 | 10 | `esc_menu` | ESC 菜单开关 / 暂停 / 三个按钮（**Autoload**） | `esc_menu_settings`、`MainMenu` |
 | 11 | `card_piles` | 四堆守恒、开局入堆、随机抽牌与重洗、消耗不回堆、结束归还 | `card_pile.gd`、`card_piles.gd` |
-| 12 | `card_view` | 卡面四层顺序、三区位置尺寸、名称 / 描述 / 插画来源、按角色外框 | `card_settings`、`data/cards`、`RoleDefinition.card_frame_texture` |
+| 12 | `card_view` | 卡面五层顺序、文字安全区与尺寸、名称 / 描述来源、按角色 / 状态外框、字号与描边 | `card_settings`、`data/cards`、`RoleDefinition.card_frame_textures` |
 | 13 | `deck_editor` | 卡池筛选、被动必选 1 张、主动必选 10 种去重、「确定」变灰、滚动、保存 / 取消 | `deck_editor_settings`、`GameSession`、**逐条断言卡牌描述**、`role_select` |
 | 14 | `card_effects` | 云岚卡牌效果（流血 / 多段 / 延迟炁 / 吐纳 / 卸力 / 护盾 / 临时炁 / 属性增强 / 驱散）、两步出牌、**两张被动卡** | `battle.gd` 结算、`card_effect_definition`、`combat_rules`、`deck_editor_settings` |
 | 15 | `battle` | 战斗模块：阶段顺序、能量与秘技、抽牌、出牌注入、敌人行动、状态、胜负 | `battle.gd`、`combat_rules`、`data/cards`、`data/decks` |
@@ -311,15 +312,26 @@ assert(session.save_deck_for_role(role, TEST_DECK.thunder_deck(10)))
 | 19 | `event_popup` | 奇遇弹窗：场景加载、选项按钮、鹿蜀事件数据 | `scenes/EventPopup.tscn`、`data/events`、`15_event_ui.md` |
 | 20 | `status_catalog` | 状态词条表：可加载、id 唯一、特殊/普通划分、非特殊状态都有计量与简介、图标 id 能在 HUD 表里找到 | `data/status_catalog.tres`、`status_catalog.gd`、`in_game_settings` |
 | 21 | `status_bag` | 状态栏：可叠加合并数值、不可叠加保留多条、按 id 取值 / 扣减 / 清空 | `status_bag.gd`、`status_entry.gd` |
+| 22 | `event_effects` | 第 1–5 关 30 个奇遇选项的配置映射、11 类状态与附属代价/上限结算 | `data/events`、`event_option_definition.gd`、`battle.gd` |
+| 23 | `tutorial` | 教程配置完整性、文案、浅宣纸视觉参数、固定牌序与复活 | `tutorial_settings.gd`、`data/tutorial_settings.tres` |
+| 24 | `tutorial_flow` | 教程场景流程：提示层推进、锚点高亮、气泡主题/防出屏、死亡弹窗 | `tutorial_overlay.gd`、`tutorial_popup.gd`、`InGame.tscn` |
+| 25 | `card_play_fx` | 54 个卡名书法映射（一念 30 + 无极三形态 24）、透明贴图、真实出牌触发、无极三形态运行时命中、居中/输入忽略/替换/清理 | `card_play_fx.gd`、`card_play_fx_settings.tres`、`battle.gd::card_resolved`、`in_game.gd` |
+| 26 | `card_choice_ui` | 选卡覆盖层：2 选 1 / 3 选 1 居中高亮、压暗、未选禁用确认、选中不结算、确认才结算、重开/清理 | `card_choice_overlay.gd`、`card_choice_settings.gd`、`card_choice_settings.tres`、`in_game.gd`、`battle.gd` 选卡接口 |
+| 27 | `new_cards` | 聚炁蓄势与蓄势、三张网瘾降污卡、污染门槛与成本 / 冷却 / 包浆 / 缓存 / 弹幕 | `battle.gd`、`card_effect_definition.gd`、`data/cards`、`data/decks` |
+| 28 | `card_motion` | 抽牌隐藏与恢复、出牌 / 弃牌飞行、角色出牌 / 受击平移与回位、飞行层源 / 目标矩形 | `card_flight_layer.gd`、`card_motion_settings.tres`、`in_game.gd` |
+| 29 | `dev_console` | 开发者控制台首次打开、居中 / 层次、摘要 / 日志刷新、秒杀 / 解锁秘技与关闭 | `dev_console_settings.tres`、`in_game.gd`、`battle.gd`（解锁） |
+| 30 | `yunliu_jueqi` | 云流绝炁 30% 最大生命伤害、10% 生机断绝叠加/不衰减、10% 属性增强、敌回合开始直接扣血与击杀结算 | `data/ultimates/yunliu_jueqi.tres`、`battle.gd`、`battle_enemy_state.gd`、`data/status_catalog.tres`、`data/in_game_settings.tres`、`card_effect_definition.gd` |
+| 31 | `wangyin_ultimate` | 新秘技 200 支付电量解锁、0 电量可用、16/8 均摊、麻痹封顶、立即结束回合、跳过敌方、敌方持续伤害仍结算且污染不增 | `data/ultimates/wangyin_duanwang.tres`、`data/ultimate_conditions/wangyin_paid_200.tres`、`battle.gd`、`card_effect_definition.gd`、`ultimate_condition_definition.gd` |
+| 32 | `ultimate_play_fx` | 四张全屏秘技图数据、按钮图标不变、`CardPlayFx.play_texture`、InGame z=65 特写层与释放播放 | `card_play_fx.gd`、`ultimate_play_fx_settings.tres`、`ultimate_definition.gd`、`in_game.gd`、`assets/textures/effects/ultimate/` |
 
 两套对照关系（便于反查）：
 
 - **只读规则、不碰界面**的测试：`card_piles`、`card_effects`、`battle`、`enemy_combat`、`encounter_integration`、`ultimate`、`enemy_library`
 - **会实例化场景**的测试（改 `.tscn` 结构时这些都会受影响）：
-  - `InGame.tscn`：`combat_indicators`、`discard_phase`、`enemy_health_bar`、`in_game`、`encounter_integration`、`ultimate`（6 个）
+  - `InGame.tscn`：`card_choice_ui`、`card_motion`、`card_play_fx`、`combat_indicators`、`dev_console`、`discard_phase`、`enemy_health_bar`、`in_game`、`encounter_integration`、`ultimate`、`ultimate_play_fx`（11 个）
   - `RoleSelect.tscn`：`role_select`、`deck_editor`；`DeckEditor.tscn`：`deck_editor`（经角色选择跳转）
   - `MapScreen.tscn`：`map_switch`、`map_screen`；`MainMenu.tscn`：`main_menu`；`EscMenu.tscn`：`esc_menu`（Autoload，实际每个测试都加载）
-  - `Card.tscn`：`card_view`、`deck_editor`、`in_game`（手牌与卡组编辑都实例化卡面）
+  - `Card.tscn`：`card_view`、`deck_editor`、`in_game`、`card_choice_ui`（手牌、卡组编辑与选卡覆盖层都实例化卡面）
 
 ### 5.9 收尾检查
 
@@ -387,7 +399,7 @@ func _init() -> void:
 
 - **牌堆机制已经定死**（四个牌堆 + 四条流转规则，见 [`bible/09_cards.md`](bible/09_cards.md)）：战斗开始时卡组全部进**抽牌堆**、打出与弃掉进**弃牌堆**、抽牌堆空了用**整个弃牌堆**补、**消耗牌堆**不与这两堆交互（消耗只影响**本场战斗**，**战斗结束后被消耗的牌回到卡组**）。改动要连 `tests/card_piles_smoke.gd` 一起改。
 - 代码入口：`Battle`（阶段机 + 出牌，`play_card` / `end_turn`）、`CardPiles`（跨堆规则）、`CardPile`（单个牌堆）、`DeckDefinition`（卡组）、`CardEffectDefinition`（效果）。字段与方法名见 [`bible/08_naming.md`](bible/08_naming.md)。
-- **加一张卡**：在 `data/cards/` 新建 `<card_id>.tres`（`CardDefinition`：`card_id`、`role_id`、`display_name`、`description`、`illustration_texture`、**`effects`**、**`target`**、`is_passive`），插画放 `assets/textures/cards/<role_id>/<card_id>.png` 且**尺寸必须是 196×119**（画布尺寸 = 显示尺寸）。**不要加费用字段**——费用体系未定。已有样例见 `data/cards/hand_thunder.tres`（掌心雷：`DAMAGE 4` + `inject_bonus 3`，`target = 1` = 需要敌人）。
+- **加一张卡**：在 `data/cards/` 新建 `<card_id>.tres`（`CardDefinition`：`card_id`、`role_id`、`display_name`、`description` / `description_short` / `description_yang` / `description_yin` / `description_both`、**`effects`**、**`target`**、`is_passive` 等）；卡面没有插画字段，由角色外框 + `CardSettings` 的文字安全区实时绘制。**不要加费用字段**——费用体系未定。已有样例见 `data/cards/hand_thunder.tres`（掌心雷：`DAMAGE 4` + `inject_bonus 3`，`target = 1` = 需要敌人）。
 - **`target` 决定这张卡怎么出**：`NONE` = 点了直接结算；`ENEMY` = 先瞄准一个敌人再释放（`Battle.play_card()` 会拒绝这类卡）。**别按 `card_id` 写分支。**
 - **让某角色带这张卡**：改它的卡组 `data/decks/<role_id>.tres`（`DeckEntryDefinition` = 卡 + 张数）。**加牌只改配置，不写脚本。**
 - **卡组编辑**：从角色选择的 `DeckEditButton` 进入 `DeckEditor.tscn`。云岚当前卡池为 10 张主动卡与 2 张被动卡；必须选 1 张被动卡与 10 种主动卡（不再补牌，数量不符时「确定」变灰）。确认保存到本次运行的 `RunSession` 并返回角色选择；取消不保存。**云岚有默认十张卡（10 主动 + 被动「煞炁五劫」，决策 #255），不编辑也能直接开打**；无极仍必须先完成卡组编辑，否则「开始战斗」是灰色不可点。被动卡（炁体源流 / 煞炁五劫）的效果已在 `Battle` 中生效；炁体源流的加成在**玩家回合开始拿到炁之后算一次并锁定整回合**（决策 #96），改它的取值口径时记得同步 `_refresh_passive_qi_snapshot()` 的调用点。规则与布局见 [`bible/05_ui_hud/deck_editor.md`](bible/05_ui_hud/deck_editor.md)。
@@ -405,11 +417,10 @@ func _init() -> void:
 
 ### 加 / 改卡面（一张卡的图像）
 
-- 卡面是组件 `Card.tscn` / `CardView`，**四层自下而上**：外框 `Frame` → 插画 `Illustration` → 名称 `Title` → 描述 `Description`。布局与外观**全在** `data/card_settings.tres`（卡面尺寸、三区坐标与尺寸、字号、颜色），别改脚本里的数字。
-- **外框按角色统一**：一个角色的所有卡共用该角色的外框 `RoleDefinition.card_frame_texture`；留空时回落共用外框 `CardSettings.default_frame_texture`。**目前所有角色都留空、共用同一张**。
-- **贴图尺寸必须等于显示尺寸**：外框贴图 = 卡面尺寸 220×320，插画贴图 = `get_illustration_rect()` = 196×119。贴图放 `assets/textures/cards/<role_id>/`（外框叫 `card_frame.png`，卡插画用 `<card_id>.png`）；共用外框与插画占位块直接放在 `assets/textures/cards/` 下。
-- 外框贴图里画了**三样**：宣纸底、外框线、插画框线——插画因此填在框线**内侧**，换插画不用重画框。
-- 卡面**不自带交互**（四层都 `MOUSE_FILTER_IGNORE`）；悬停与点击由手牌区实现（`InGame._on_hand_card_hover` / `_on_hand_card_input`）。想单看卡面跑 `godot --path . --script res://tools/card_preview.gd`（截图输出到用户数据目录）。完整约定见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md) 的「卡面约定」。
+- 卡面是组件 `Card.tscn` / `CardView`，**五层自下而上**：内部底色 `Background`（按角色可选）→ 外框 `Frame` → 五行大字 `ElementGlyph`（仅无极）→ 名称 `Title` → 描述 `Description`；网瘾卡最后由 `BatteryCost` 画耗电数字。布局与外观**全在** `data/card_settings.tres`（卡面尺寸 242×372、各文字区坐标与尺寸、字号、颜色、按角色覆盖），别改脚本里的数字。
+- **外框按角色与状态取图**：`RoleDefinition.card_frame_textures`（状态 → 贴图）；战斗内先由 `Battle.card_display_mode()` + `CardDefinition.frame_state_for_mode()` 取当前阴阳，局外按 `card.frame_state()`；留空时回落共用外框 `CardSettings.default_frame_texture`。
+- **贴图尺寸必须等于显示尺寸**：外框贴图 = 卡面尺寸 242×372。贴图平铺放 `assets/textures/cards/<role_id>_cardframe_<状态>.png`（**没有角色子目录、也没有插画区**）；共用兜底卡面是 `default_cardframe_default.png`。无极三态卡框外侧白底为透明、内部不透明；未配描边色的角色不描边。
+- 卡面**不自带交互**（各绘制节点都 `MOUSE_FILTER_IGNORE`）；悬停与点击由手牌区实现（`InGame._on_hand_card_hover` / `_on_hand_card_input`）。想单看卡面跑 `godot --path . --script res://tools/card_preview.gd`（截图输出到用户数据目录）。完整约定见 [`bible/05_ui_hud/card.md`](bible/05_ui_hud/card.md) 的「卡面约定」。
 
 ### 改战斗场景的布局 / HUD
 
@@ -417,7 +428,7 @@ func _init() -> void:
 - **要加一个纯显示 HUD 元素**：往 `hud_slots` 加一条 `HudSlotDefinition`（`slot_id` 即节点名、`group` 选 `HUDTopLeft` / `HUDTopRight` / `CardPiles` / `HandArea`、单张贴图（悬停 / 按下由 `SmartButton` 程序化表态，见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md#按钮交互规范)）、位置尺寸、`label_text` / `caption_text`）。若需要交互行为，还需在 `scripts/in_game.gd` 接线。
 - **人物必须脚底贴地**：用 `StandingSprite`（`scripts/standing_sprite.gd`），它把贴图底边压到 `foot_center.y`。别改成 `STRETCH_KEEP_ASPECT_CENTERED` 居中放置——那样脚底会随画布留白上下飘。
 - **能量 / 秘技圆圈显示角色图案**：`RoleDefinition.energy_texture`（云岚 = `yunlan_energy.png`）/ `ultimate_texture`（`yunlan_ultimate.png`）。取图顺序是 **角色图案 → `InGameSettings.character_energy_texture` / `character_ultimate_texture`（暂定值）→ 元素自己的占位圆圈**。图案是单态贴图，状态靠 `modulate` 明暗；显示图案时会套 `assets/shaders/circular_mask.gdshader` 把白底方图裁成圆形。
-- 战斗中的 `UltimateButton` 在玩家出牌阶段调用 `Battle.activate_ultimate()`；秘技名称与说明来自角色资源，能量提示显示临时炁数量。云岚「无尽炁海」按当前未消耗的非临时炁计量（包括已提取但未注入的常规炁），每玩家回合最多一次；卡牌消耗时临时炁优先，剩余临时炁在玩家回合结束时清除。
+- 战斗中的 `UltimateButton` 在玩家出牌阶段调用 `Battle.activate_ultimate()`；秘技名称与说明来自角色资源，能量提示显示临时炁数量。云岚「无尽炁海」按当前未消耗的非临时炁计量（包括已提取但未注入的常规炁），每玩家回合最多一次；卡牌消耗时临时炁优先，剩余临时炁在玩家回合结束时清除。云岚「云流绝炁」按效果列表结算 30% 最大生命值伤害、10% 最大生命值「生机断绝」与自身本回合 10% 属性增强；「生机断绝」在敌方回合开始、行动前直接扣血，不衰减、重复施加叠加（决策 #281）。网瘾少年「断网重连·全服掉线」需本场实际支付 200 电解锁，不耗电、立即结束当前回合并跳过敌方；`Battle.current_ultimate().ultimate_art` 由 `InGame/UltimatePlayFxLayer`（z=65）播放全屏特写（决策 #282）。一念三秘技与「阴阳倒转」的全屏特写已补齐，8 个秘技均有特写；一念必须先确认被动卡后才可选对应路线秘技（罗刹焚世炎 = 魔；九转轮回身 / 净世无量劫 = 神），且一念为无能量角色（不能提取、跨战斗不补发，能量圆钮只显示觉醒程度，决策 #290）。
 - **多个敌人**：`InGame.set_enemies(textures)` 是唯一入口；排布算法在 `InGameSettings.enemy_layout()`（等分 + 前后错位 + 列宽限制贴图宽度）。
 - **中央战场（400–1500 × 180–680）不放常驻 UI**。敌人名称与血条默认隐藏，悬停本体、血条或状态栏时显示，右上角按钮切换全体；状态图标随血条显隐，意图图标显示在敌人头顶，眩晕时覆盖原意图。玩家状态在角色上方常驻显示；状态提示使用状态设定中的简介。由 `tests/combat_indicators_smoke.gd` 与 `tests/enemy_health_bar_smoke.gd` 覆盖。
 - 布局规则见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md) 的「战斗场景约定」；想直接看效果跑 `godot --path . --script res://tools/scene_preview.gd`（截图输出到用户数据目录）。
@@ -425,7 +436,7 @@ func _init() -> void:
 ### 改手牌交互 / 准星瞄准
 
 - **全部交互在 `scripts/in_game.gd`，规则在 `scripts/battle.gd`**——两边不要混：`Battle` 只管"能不能拿、注多少、伤害多少"，`InGame` 只管"鼠标怎么响应、准星画在哪"。
-- 参数在 `data/in_game_settings.tres`：`hand_card_scale`（卡面缩放，0.8 → 176×256）、`hand_hover_lift`（悬浮上浮 28）、`crosshair_texture` / `crosshair_snap_texture` / `crosshair_size`、`aim_snap_margin`（吸附判定框在人物方框外放宽多少，0 = 正好是方框）/ `aim_release_margin`（脱离放宽多少，0 = 出框立刻脱离）、`aim_preview_offset` / `aim_preview_font_size` / `aim_preview_color`。
+- 参数在 `data/in_game_settings.tres`：`hand_card_scale`（卡面缩放，0.8 → 当前卡面 242×372 时显示 193.6×297.6）、`hand_hover_lift`（悬浮上浮 28）、`crosshair_texture` / `crosshair_snap_texture` / `crosshair_size`、`aim_snap_margin`（吸附判定框在人物方框外放宽多少，0 = 正好是方框）/ `aim_release_margin`（脱离放宽多少，0 = 出框立刻脱离）、`aim_preview_offset` / `aim_preview_font_size` / `aim_preview_color`。
 - **吸附范围是"人物方框"**（`InGame._enemy_rect()` = `StandingSprite` 的显示矩形），不是"离中心多少像素"——鼠标在人物轮廓之外的空地上不会吸附。方框重叠时取"离中心最近"的那个。**默认吸附与脱离都是这个方框**；真要加滞后只调 `aim_release_margin`。
 - **一张卡"需不需要目标"** 由 `CardDefinition.target`（枚举 `Target`：`NONE` / `ENEMY`）决定，**不要按 `card_id` 写分支**。有目标的卡 `Battle.play_card()` 会**拒绝**，必须 `begin_aim()` → `release_aim()`。
 - **瞄准中的卡仍属于手牌堆**（四堆守恒）。界面按**张数**少画一张，不要试图用引用比较筛掉"那一个"——同名牌是同一个资源实例。

@@ -172,3 +172,91 @@
   - 检测：**已证实**（加诊断后打印出实际 `size=(31.99998, 32.0)`；`canvas_items` 拉伸下控件尺寸会带浮点误差，`Vector2 ==` 自然判不等）
   - 处理：改成 `is_equal_approx`；诊断打印只在真的不近似相等时才输出（顺带把实际值写进断言消息，下次一眼能看出差多少）。
 
+## BUG-21 山海录正文 Label 不按书页宽度换行、行尾被裁掉
+
+- **现象**：首次给山海录生物详情写入图鉴正文后，预览发现每行只显示到左页右缘，行尾内容消失（长句被横向裁掉）；分页也按错误高度把过多文字塞进一页（一页实际需要 680px，可用只有 524px）。
+- **解决状态**：已解决
+- **猜测原因（1）**：`ShanhaiLu._add_label()` 先设 `label.text` / `label.size`、后开 `autowrap_mode`。
+  - 检测：**已证实**——诊断打印 `body.size=(2469, 524)`、`autowrap=3`；未开自动换行前 Label 的最小宽度等于整段文本宽（2469px），`size.x` 被撑大，之后开启自动换行宽度也不会回落到书页宽度。
+  - 处理：`_add_label()` 改为先开自动换行、设字号 / 颜色，再设 `text` 与 `size`；分页量高改用 `ThemeDB.fallback_font.get_multiline_string_size()` 换算 `ceil(高度 / 行高) × 行高`（离树 `Label.get_minimum_size()` 不会换行，`get_line_count()` 恒为 1，实测 20 行需 680px 而被低估），详情正文 `line_spacing = 0`。预览确认鹿蜀 / 耳鼠 / 鼓（3 页）等正文完整，无裁切。
+
+## BUG-22 五关奇遇的专属效果只写在描述里、实际不结算
+
+- **现象**：当康 / 蠪蚳 / 鵸鵌 / 鳛鳛鱼 / 乘黄的 30 个选项中，11 类专属状态、开战失血、首回合末失血、每回合增污与临时污染上限都没有数据字段和运行时挂点；多数选项确认后连 `pending_battle_option` 都不会留下。
+- **解决状态**：已解决
+- **处理**：`EventOptionDefinition` 增加统一字段并纳入 `has_next_battle_effect()`；`Battle` 新增开局状态装载、开战失血、标签减伤/反火、统一增污（清瘅）与回合钩子；`EnemyCombatAction.damage_tags` 支撑火焰/精神来源；五事件资源逐项接线，新增 11 条状态与 HUD 定义。`event_effects` 冒烟覆盖 30 个映射与全部边界，全量 38/38 PASS。
+
+## BUG-23 厚土承元三处数值不一致，且“已损失生命”基数算反
+
+- **现象**：坤·阴阳完整卡面与设定写「10% 当前生命」，简短卡面与 03_rules 写「10% 最大生命」，实际实现是 20% 最大生命；厚土实际走通用 `DAMAGE_SELF` 的 `PERCENT_LOST_HP`，回复基数用 `pollution_max - pollution`（当前生命）而不是 `pollution`（已损失生命），玩家污染 30 时 10% 回复变成 7 而不是 3。
+- **解决状态**：已解决
+- **处理**：按项目所有者确认统一到 10% 当前生命；`CardEffectDefinition.Kind` 末尾追加 `GAIN_SHIELD_PERCENT_CURRENT_HEALTH`（真实编号 56），`kun.tres` 切到该效果、`amount=10`；护盾以 `pollution_max - pollution` 向下取整并跨回合保留。修正 `PERCENT_LOST_HP` 与 `HEAL_PERCENT_LOST` 两处“已损失生命”基数，更新简短卡面与规则表，重生成卡牌实现清单。实测污染 30：回复 3、当前生命 73、护盾 7；额外注入 1 点时回复 4、当前生命 74、护盾 11。
+
+## BUG-24 一念双秘技实际不可用，且资源效果编号漂移
+
+- **现象**：`can_use_ultimate()` 一律要求普通能量 > 0，而一念没有普通能量，秘技按钮永远禁用；即使绕过门槛，`activate_ultimate()` 除八卦归道外只复制临时能量，不执行一念两个秘技的 `ultimate_effects`。资源 `yinian_luocha.tres` / `yinian_jiushi.tres` 的效果 kind 仍是旧编号（50 / 51），实际落到别的分支。
+- **解决状态**：已解决
+- **处理**：一念改为 `_yinian_awaken >= 50` 解锁、无普通能量门槛；释放时遍历所选秘技效果并复用既有 `RAKSHA_BURN=52` / `NINE_LIVES_DEFENSE=53`，记录冷却回合且不产生临时能量。罗刹分支补用 `enemy.current_max_health()`，修正不存在的 `enemy.max_health`。`ultimate` 增加 49%/50%、两种秘技、冷却与按钮断言，全量 38/38 PASS。
+
+## BUG-25 教程气泡因漏扣边框超出配置上限 2px
+
+- **现象**：浅宣纸气泡配置最大宽 980px，实测 `S.x=982`，测试挂起；原因是正文 `custom_minimum_size.x` 只减左右内边距，没有减 PanelContainer 左右边框各 1px。
+- **解决状态**：已解决
+- **处理**：正文可用宽同时扣除 `panel_border_width * 2`；正文与条件提示改用 `AUTOWRAP_ARBITRARY` 逐字换行。1920 设计空间/1280 实际窗口截图确认三条预览（首条、最长机制文、死亡弹窗）不溢出、不遮字；`tutorial_flow` 通过，全量 38/38 PASS。
+
+## BUG-26 状态正负类别从错误对象读取 `category`
+
+- **现象**：`battle.gd` 三处对 `StatusDefinition` 读取 `category`，该字段实际只存在于 `CombatIndicatorDefinition`，触发 `Invalid access to property or key 'category'`。
+- **解决状态**：已解决
+- **处理**：新增 `_is_negative_status()`，按状态 `icon_id` 查 `InGameSettings.status_icon_definitions` 的真实类别，找不到时回退 `CombatRules.negative_player_status_ids`；替换三处错误访问，`ultimate` / `wangyin` 相关路径恢复。
+
+## BUG-27 卡牌打出特效被提前清空后 Tween 回调失效对象
+
+- **现象**：真窗口预览中手动 `CardPlayFx.clear()` 替换/清理书法特效后，旧特效已释放，但挂在控制器上的 Tween 继续执行结束回调，报 `Error calling method from CallbackTweener: _on_effect_finished: Cannot convert argument 1`。
+- **解决状态**：已解决
+- **处理**：淡入淡出与位移/旋转两条 Tween 改由 `effect.create_tween()` 创建并绑定到特效节点本身；节点提前释放时 Tween 自动终止，不再回调失效对象。重跑真窗口清理仅剩临时预览脚本退出时未释放场景的资源提示（游戏内无报错），`card_play_fx` PASS。
+
+## BUG-28 无极八卦归道解锁提示不显示已用形态
+
+- **现象**：打出某卦的一个形态后，秘技悬浮提示仍只列该卦名（如「还需打出乾卦」），看起来像没有计数。
+- **解决状态**：已解决
+- **猜测原因（1）**：`GameSession` 计数正确（乾阴后 completed=0，乾阳后 completed=1），但 `Battle.ultimate_condition_rows()` 的 WUJI_TRIGRAMS 分支只用 `wuji_secret_technique_missing_names()` 拼未完成卦名，不区分缺失阴 / 阳。
+  - 检测：**已证实**（探针输出：乾阴后 `completed=0` 且 missing 含乾；乾阳后 `completed=1` 且 missing 不含乾）
+  - 处理：新增 `wuji_secret_technique_used_form_count()` 与 `wuji_secret_technique_missing_form_labels()`，提示改为「已记录 X/16 形态；还需：乾（缺阳）…」；解锁规则不变。
+- **验证**：`ultimate` PASS（日志 `abbfbdb8`）；全量 46 PASS / 0 FAIL（日志 `60aed3dd`）；探针输出 `.plan-mode/wuji_unlock_hint_output.txt`。
+
+## BUG-29 无极双能量上限、退回与点击手感问题
+
+- **现象**：阴 / 阳兑换可让阳池超过 5；回合结束只退阴、不退阳；在有提取能量时右键能量圆圈被批量退款抢先；空白右键只各退 1 点而非全部；点击阴阳鱼中心白 / 金高光或透明角会默认提阴；按下与松开跨半区会吞掉点击。
+- **解决状态**：已解决
+- **猜测原因（1）**：`Battle._gain_progress()` 只在加阳前夹了阴池；`end_turn()` 的无参 `cancel_extraction()` 只退 kind 0；`InGame._input()` 在 extracted>0 时无条件抢走右键；`_cancel_aim()` 留有「两池各退 1」特判；`_energy_pair_kind_at()` 把透明 / 非红像素一律当阴；`_finish_energy_gesture()` 用松手位置重算池。
+  - 检测：**已证实**（代码路径与新增回归断言逐一复现）。
+  - 处理：兑换后统一 `_clamp_energy_to_max()`；新增 `Battle.cancel_all_extractions()` 并在 `end_turn()`、空白右键复用；`_input()` 右键优先级改为「瞄准取消 → 指针在能量按钮上交给按钮 → 空白退款 → 三连卡换档」；删除各退 1 特判；点击分区透明返回 -1、白 / 金中性像素环形采样红 / 暗区；手势松手沿用按下时的池；能量圆点按角色上限生成；`_finish_combat()` 清空池映射。
+- **附带**：状态图标放大到 48×48、层数 20 并加圆角深色底衬；状态 / 能量 / 秘技数字改为暖金 `#FFD966` + 深色描边；秘技不可用时用 `DisabledMask` 只压图标，计数保持高对比。
+- **验证**：全量 **46 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 `a5678e9a`）；`in_game` 新增 4 类 Wuji 交互断言全部通过；真窗口截图 `.plan-mode/screenshots/{visual_status_icons_hud,visual_wuji_energy_hud}.png`。
+
+## BUG-30 无极卡面三态不随当前阴阳切换，黄色阅读底遮住卡框
+
+- **现象**：无极手牌的描述已按当前阳 / 阴 / 阴阳刷新，同一排卡的卡框却仍按乾、坤等固有极性混用蓝 / 橙；同时每张卡的标题与描述区被大块米黄色阅读底盖住，卡框美术只剩外圈可见。
+- **解决状态**：已解决
+- **猜测原因（1）**：`InGame._frame_for_definition()` 只读 `CardDefinition.frame_state()`（固有 `polarity`），而描述读 `Battle.card_display_mode()`（当前路）；上一轮为复杂卡框新增的 `TextBackdrop` / `TitleBackdrop` 为近不透明米黄色，描述底 `(8,36,204,274)` 覆盖卡面约 79.4%。
+  - 检测：**已证实**（读码确认取图两套口径；用户附图显示描述全为阳路而卡框混色；阅读底配置与面积实测）。
+  - 处理：新增 `CardDefinition.frame_state_for_mode()`，`InGame` 统一按当前阴阳解析手牌 / 飞行 / 弃牌选中 / 选卡层 / 局内牌堆弹层；提取 / 退还时用 `CardView.set_frame_texture()` 原地换框；局外仍用固有 `frame_state()`；删除两层阅读底节点、配置与死字段，改为按角色的 2px 浅羊皮纸色细描边，标题 24 / 描述 17 与文字区不变。详见决策 #287。
+- **验证**：定向 8 项 PASS（日志 `077971ef`）；全量 **48 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 `94415bb1`）；`--import` 退出码 0、错误行 0；旧阅读底扫描 0 命中；`readme.md` 未改。截图 `.plan-mode/screenshots/visual_wuji_hand_states.png`（阴 / 阳 / 阴阳三排手牌）、`visual_wuji_cards_clean.png`（无阅读底三态 1:1 卡面）、`visual_wuji_viewer_states.png`（局内弹层跟随当前阴阳 / 局外组牌静态对照）。
+
+## BUG-31 无极卡面偏小、外侧白边、文字压框与卡面文案溢出
+
+- **现象**：无极卡面在卡组 6 列里只有 176×256，卡框贴图外沿带一圈不透明白底；标题贴着顶框、描述贴着左右框，长描述压到底部菱形纹饰；卡组 / 牌堆短描述与选卡层文案还会在底部被裁掉。
+- **解决状态**：已解决
+- **原因**：
+  - 卡面基准是 220×320，卡组按 6 列 ×0.8 显示；无极三张正式卡框的白色底是贴图内实际像素，不是透明边。
+  - 默认标题区 `(4,0,212,34)`、描述区 `(12,40,196,268)` 没有按卡框内缘收口；无极没有独立的 `role_title_rects` / `role_description_rects`。
+  - 实测 17px 字号下三路描述最长 241px、`description_short` 最长 266px（`gen`），而当时无极描述框只有 248px 高；选卡覆盖层与弃牌选中还直接画完整 `description`（最长 439px）。
+- **处理**：
+  - 基准放大到 `242×372`，7 张卡框贴图统一重采样；无极三态由 `tools/process_role_form_assets.py` 去掉与边缘连通的白色底（内部云纹保持不透明），其它卡框不误删内部。
+  - 新增无极文字安全区 `Title (44,20) 154×34`、`Description (24,54) 194×266`；默认与网瘾几何按新尺寸重排；标题 24 / 描述 17 不缩小。
+  - 卡组编辑 / 局内牌堆查看改为 **5 列、242×372、scale 1.0**（宽 1282 ≤ 1300）；手牌改为 193.6×297.6（底边距 12）、被动缩略图比例 0.36 且水平居中、被动详情 `(104,584) 242×372`、弃牌选中 193.6×297.6、山海录 scale 0.71。
+  - 弃牌选中改为当前路线描述；选卡覆盖层由 `InGame` 传入当前路线描述，直接调用时回落到 `description_short`，不再把完整三路文案塞进卡面。
+  - 新增 `tests/wuji_card_face_layout_smoke.gd` 覆盖所有无极卡牌的三路线与短描述。
+- **验证**：`--import` 退出码 0、错误行 0；定向 14 项 PASS（日志 `ce5581ae`）；全量 **49 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 `7b0204bf`）；新布局测试 **40 条用例**（三路 30 + 短描述 10），最长 **266.0px / 266px**（`gen/short`）；7 张卡框均 242×372，无极三态四角 alpha 0、中心 alpha 255；`readme.md` 未改。截图 `.plan-mode/screenshots/visual_wuji_deck_editor_large.png`、`visual_wuji_cards_large.png`、`visual_wuji_hand_viewer_large.png`。详见决策 #288。
+

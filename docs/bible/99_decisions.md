@@ -2221,3 +2221,198 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **理由：**所有者要求「这是新的云岚能量图标和各角色简介，请用它们替换原来的」；新简介是所有者给的原文，逐字替换，不润色。
 - **影响：**`assets/textures/roles/yunlan_energy.png`（`.import` 重新导入）；`data/roles/yunlan.tres`、`data/roles/yinian.tres`；`tests/role_select_smoke.gd`（新增云岚 / 无极 / 一念三段简介断言，以及云岚能量图标为 1536×1536 的断言）；文档 [`11_assets.md`](11_assets.md)（删掉云岚能量图标那条过时的重复行，并把现行条目改为新图信息）。`docs/setting/roles.md` 的人写文字未改动。
 - **验证：**`--headless --import` 无报错；按映射跑 `role_select` / `battle` / `in_game` / `deck_editor` 冒烟 **4/4 PASS**（其余 33 项未运行）。
+
+
+## 决策 #274 — 2026-12-23
+
+- **决策内容：**把 `C:\Users\Administrator\Desktop\图鉴(2).docx` 里的【原文】【注释】【译文】写入山海录「妖兽志」的生物详情页（`data/shanhai_lu_content.tres` 的 `beast_detail_texts`，键为 `enemy:<id>` / `event:<id>`）：
+  1. 按实际生物名匹配写入 29 条：九尾狐、蛊雕、猾褢、长右、鹿蜀、蜚、朱獳、猲狙、䖺䗤、当康、马腹、犀渠、三足鳖、飞鱼、鼓、钦䲹、狰、当扈、凫徯、诸怀、山挥、耳鼠、孟槐、鳛鳛鱼、烛龙、相繇、天犬、玄蛇、乘黄。鼓与钦䲹共用 2.43 同一段原文；图鉴标题为「朏朏」的那条正文实际讲的是鳛鳛鱼，归到 `event:xixiyu`。
+  2. 图鉴与游戏对不上的「鸣蛇」（图鉴第 2 关 vs 游戏奇遇蠪蚳）与「橐蜚」（图鉴第 3 关 vs 游戏奇遇鵸鵌）不写入；`event:longchi`、`event:qitu` 与诸怀三个器官（`enemy:zhuhuai_horn/eye/ear`）详情页保持空正文。
+  3. 正文按 `【原文】` / `【注释】` / `【译文】` 分块、空行分隔；有出处时最前加一行 `（…经）`；图鉴里的插图占位行不写入。
+  4. 缺字 `￼` 按注释 / 通行本补全：猾褢、鱃鱼、詨、䖺䗤、獭、钦䲹 / 瑶崖 / 鵔鸟、㸲牛、鮨鱼、䲃鱼 / 山挥、䐆、鳛鳛、无䏿、歍；扩展区生僻字用注释异名「獭」与游戏内名「山挥」代替，避免默认字体缺字。
+  5. 详情正文自动分页续页：`ShanhaiLuCatalog` 用与正文 Label 相同的配置（`body_font_size`、自动换行、行距 0）量高，按空行分隔的块贪心装页，单块超页时按句末标点切分；续页标题为「名字（续）」，`entity_pages[key]` 记录第一页；每只生物仍从新的左页开始。
+- **理由：**所有者要求「将这个图鉴里的文本加入山海录的对应部分」，并选定：按实际生物名匹配、自动分页续页、按注释／通行本补字。
+- **影响：**`data/shanhai_lu_content.tres`（`beast_detail_texts` 29 条）；`scripts/shanhai_lu_catalog.gd`（新增 `_paginate_beast_body` / `_beast_text_height` / `_split_oversized_beast_block` 及详情页分页生成）；`scripts/shanhai_lu.gd`（详情正文 Label 行距 0，与量高一致；并修正 `_add_label()` 先设 text / size 后开自动换行导致 Label 被撑宽的旧 bug，见 BUG-21）；`tests/shanhai_lu_smoke.gd`（更新详情页断言，新增内容 / 补字 / 分页 / 空页断言）；文档 [`05_ui_hud/shanhai_lu.md`](05_ui_hud/shanhai_lu.md)。
+- **验证：**`--headless --import` 无报错；`shanhai_lu` 冒烟 **PASS**（其余 36 项未运行）；29 条正文均无 `￼`，分页拼回原文一致。
+
+
+## 决策 #275 — 2026-12-23
+
+- **决策内容：**完整实现第 1–5 关当康 / 蠪蚳 / 鵸鵌 / 鳛鳛鱼 / 乘黄的 30 个奇遇选项，不再只保留文案：
+  1. `EventOptionDefinition` 新增 `next_battle_statuses`、`next_battle_enemy_first_attack_bonus`、`next_battle_start_health_loss`、`next_battle_start_health_loss_keep_one`、`next_battle_first_turn_end_health_loss`、`next_battle_pollution_max_delta`，全部纳入 `has_next_battle_effect()`；五份事件资源逐项接线。
+  2. 按所有者确认口径新增 11 条特殊状态：丰饶 / 饱食 / 解厌 / 御凶 / 不眯 / 抵梦 / 御火 / 清瘅 / 瘅气 / 十翼回风 / 翼鳞反火；解厌为「持续整场、不消耗、每回合一次随机移除共计 X 层负面」。同步 `docs/setting/states.md`（只追加）、`data/status_catalog.tres`（99→110，特殊 21→32）与 `data/in_game_settings.tres`（HUD 图标 108→119，独立 ID，复用白盒 SVG）。
+  3. `Battle` 在成功开局装入状态、处理临时污染上限与开战/首回合末失血；玩家回合开始结算丰饶（旧护盾清除之后）/ 解厌 / 瘅气；护盾前统一处理饱食、御凶、抵梦、御火与翼鳞反火；所有战斗内实际增污统一经过 `_apply_pollution_increase()` 由清瘅拦截；第 3 张攻击牌完整结算后触发十翼回风。首次敌方攻击 +2 只加第一段，翼鳞反火只反给仍存活的真实来源。
+  4. 解厌与随机清负面改为 StatusBag 通用减层，`negative_player_status_ids` 扩为 12 项，不再仅支持劳役/虚弱/流血；`EnemyCombatAction.damage_tags` 标记朱獳精神、蛊雕火焰来源。
+- **理由：**所有者要求「制作五关奇遇的专属效果」，并确认五项同批、奇遇全做；`.plan-mode` 已批准的 11 条状态原文作为 `docs/setting/states.md` 追加确认。
+- **影响：**`scripts/event_option_definition.gd`、`scripts/battle.gd`、`scripts/enemy_combat_action.gd`、`scripts/combat_rules.gd`、五份 `data/events/*.tres`、`data/enemies/{gu,zhuru}.tres`、`data/status_catalog.tres`、`data/in_game_settings.tres`、`docs/setting/states.md`、新增 `tests/event_effects_smoke.gd`；同步 02/03/04/12/15/16、Priority_Backlog 与 handoff。
+- **验证：**`event_effects`（30 个映射 + 11 类状态 + 上限/失血/首次攻击/反火/十翼/解厌/清瘅边界）PASS；`event_popup_all`、`status_catalog`、`combat_indicators` PASS；最终全量 **38/38 PASS，0 FAIL / 0 TIMEOUT / 0 NOT_RUN**。
+
+
+## 决策 #276 — 2026-12-23
+
+- **决策内容：**
+  1. 网瘾少年 `data/roles/wangyinshaonian.tres` 的 `ability_text` 写入所有者确认稿：「电量掌控：出牌不限次数，优先消耗回合电量；总电量低于 20 时，主动与持续伤害减半（最低 1）。三套卡组分别绑定电子包浆、断网重连、弹幕护体。」`role_select_settings.tres` 的 `ability_font_size` 28→20、`ability_offset.y` 392→368，保证长文案完整落在描述面板内。
+  2. 坤·阴阳「厚土承元」统一为完整设定/卡面口径：**10% 当前生命值护盾、每额外注入 +5%**。效果枚举末尾追加 `GAIN_SHIELD_PERCENT_CURRENT_HEALTH`，`kun.tres` 使用新效果且 `amount=10`，以 `pollution_max - pollution` 为当前生命并保留跨回合。简短卡面与 03_rules 改为当前生命。
+  3. 修复「已损失生命」基础值反用：`DAMAGE_SELF` 的 `PERCENT_LOST_HP` 与 `HEAL_PERCENT_LOST` 均改用 `pollution`（已损失）而不是当前生命。
+- **理由：**所有者要求「为网瘾少年拟一段能力文案」「修复已知数值不一致的问题」；确认采用能力草案，并选择厚土承元以 10% 当前生命为准。
+- **影响：**`data/roles/wangyinshaonian.tres`、`data/role_select_settings.tres`、`data/cards/kun.tres`、`scripts/card_effect_definition.gd`、`scripts/battle.gd`、`tests/new_roles_smoke.gd`、`tests/role_select_smoke.gd`、`tests/wuji_cards_smoke.gd`；文档 03/14/16 与审查整改 A12。
+- **验证：**网瘾能力全文与面板边界断言 PASS；厚土实测污染 30 → 回复 3、生命 73 → 护盾 7；额外注入 1 点 → 回复 4、生命 74 → 护盾 11；`new_roles`、`role_select`、`wuji_cards` 通过；最终全量 **38/38 PASS**。
+
+
+## 决策 #277 — 2026-12-23
+
+- **决策内容：**
+  1. 修复一念双秘技：`can_use_ultimate()` 对一念改用觉醒 ≥50 的门槛且不要求普通能量；`activate_ultimate()` 遍历所选秘技效果并复用既有罗刹 / 九世结算，记录 3 回合冷却、不产生云岚式临时能量。两个秘技资源修正为 `RAKSHA_BURN=52` / `NINE_LIVES_DEFENSE=53`，罗刹分支改用 `current_max_health()`。
+  2. 新手教程按真实机制改写文案，保留通用 7 条与角色 11–12 条的结构、锚点、条件推进；奇遇改为「先选遭遇分支，再选一项效果」，一念觉醒来源改为神/魔各自的卡牌伤害 + 格挡/生命损失，秘技改为觉醒 50% 解锁、冷却 3 回合。
+  3. 教程 UI 改为浅宣纸 + 墨金：新增 39 个视觉/文案配置字段，Overlay 与死亡弹窗均不再硬编码颜色/字号/界面文案；压暗 0.46、高亮 2px、气泡最大 980px、深墨正文无粗描边、细分隔线与按钮三态。正文宽度扣内边距和边框，并使用逐字换行。
+  4. 修复状态正负类别错误读取：`_is_negative_status()` 按 `icon_id` 查 HUD 定义类别，回退玩家负面清单。
+- **理由：**所有者要求「优化新手教程文案」「优化新手教程 ui」并确认浅宣纸墨金方向；同时确认把教程中暴露的一念双秘技实际不可用问题一并修复。
+- **影响：**`scripts/battle.gd`、`data/ultimates/yinian_{luocha,jiushi}.tres`、`scripts/tutorial_settings.gd`、`scripts/tutorial_overlay.gd`、`scripts/tutorial_popup.gd`、`data/tutorial_settings.tres`、`tests/{ultimate,tutorial,tutorial_flow}_smoke.gd`；文档 04/05_ui_hud/14 与 05_ui_hud/index。
+- **验证：**`ultimate`（49% 禁用、50% 可用、两种效果、冷却）、`tutorial`、`tutorial_flow` 均 PASS；非 headless 预览三张截图确认浅宣纸气泡、最长文案、死亡弹窗无出屏/遮字。最终全量 **38/38 PASS，0 FAIL / 0 TIMEOUT / 0 NOT_RUN**。
+
+
+## 决策 #278 — 2026-12-24
+
+- **决策内容：**
+  1. **素材归档**：把 `山海伏魔录_素材原件\待加入` 中已接入项目的素材按原相对路径移入同目录 `已加入\`，伴随 `.import` 一并移动，逐文件 SHA-256 核对一致。先移动 65 个（顶层 9、boss 10、网瘾终稿 3、怪物图 19、状态特效 24）；卡牌特效实现验收后再移动 30 张源图，共 **95 个非导入素材**。未接入的 **18 个**保留在 `待加入`：顶层 3 张哈希命名故事图、`开场1.jpg`、`开篇背景故事.txt`、`111.png`、12 张网瘾过程图。
+  2. **卡牌打出特效**：用户新增的 30 张 1536×1536 白底书法图与一念 10 张基础卡 + 20 张神/魔进化卡的 30 个 `display_name` 逐一对应；`tools/process_card_play_fx.py` 去白底、反预乘并缩为 768×768 RGBA，存为 `assets/textures/effects/card_play/<card_id>.png`。
+  3. **运行接线**：新增 `CardPlayFxSettings` + `data/card_play_fx_settings.tres`（30 个卡名贴图键与全部观感参数）；`Battle.card_resolved(card)` 在普通出牌完成结算和三选一打出后发出，取消/不可打出不发出；`InGame/CardPlayFxLayer`（`CardPlayFx`，z=60，忽略鼠标）在屏幕中央显示，0.95s 淡入/停留/淡出、缩放 0.82→1.06、-4°→0、上浮 28px，同屏最多 1 个、新牌替换旧牌。
+  4. **生命周期**：`start_battle()`、战斗结束、`_exit_tree()`、`clear()` 清理；Tween 绑定特效节点本身，避免提前释放时回调失效对象（BUG-27）。只在视觉层播放，不暂停、不改牌序/能量/伤害。
+- **理由：**所有者要求「待加入中已加入的素材挪入已加入目录」以及对新增「卡牌打出特效」文件夹在对应卡牌打出后屏幕出现特效。
+- **影响：**`scripts/{battle,in_game}.gd`、新增 `scripts/card_play_fx.gd` / `card_play_fx_settings.gd`、`data/card_play_fx_settings.tres`、`assets/textures/effects/card_play/*`、`tools/process_card_play_fx.py`、新增 `tests/card_play_fx_smoke.gd`、`tests/in_game_smoke.gd`（顶层绘制顺序加入新层）；文档 05_ui_hud/battle、07_file_layout、08_naming、11_assets、handoff。
+- **验证：**`--headless --import` 无报错；`card_play_fx` 专项 PASS；真窗口截图 `preview_card_play_fx_gold.png` / `preview_card_play_fx_purple.png` 人工确认书法居中清晰、无白底/白边、不挡操作；最终全量自动发现 **39 项：39 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**；归档审计：已加入 127 个文件（95 个非导入 + 32 个 `.import`），待加入剩 31 个文件（18 个非导入 + 13 个 `.import`），卡牌特效源图 30 张与项目透明图 30 张一致。
+
+## 决策 #279 — 2026-12-24
+
+- **决策内容：**
+  1. **统一选卡覆盖层**：现世本我（抽 2 选 1 弃）与来生预取 / 往生溯回（3 选 1）不再分别用文字按钮面板和“点卡即结算”的卡牌层，改为共用 `CardChoiceOverlay`（`scripts/card_choice_overlay.gd`）+ `CardChoiceSettings`（`data/card_choice_settings.tres`）。候选牌用真实 `CardView` 居中横排，读取当前角色卡框贴图；基础缩放 1.15、间距 64，其余画面覆盖 72% 黑色遮罩。标题「现世本我：选择一张弃掉」/「选择一张牌打出」，确认按钮文案「确认」。
+  2. **交互**：点击卡牌只选中并加 4px 金色边框（放大到 1.08），未选时确认按钮禁用；确认按钮在屏幕中心偏下 `(810,780) 300×84`，使用 `SmartButton` + 复用 `assets/textures/mainmenu/esc_menu_button.png` 单贴图，不新增贴图文件。点击确认只提交一次索引，由 `InGame` 调用原有 `Battle.resolve_xianshi()` / `resolve_play_choice()`，本层不改牌堆、不直接结算。三选一确认后仍进入原瞄准/打出流程；右键取消瞄准时由 `Battle` 重新发 `play_choice_required` 返回本层并清空选中。
+  3. **接线与生命周期**：`CardChoiceLayer` 按需创建，`z=70`（高于 `CardPlayFxLayer` 的 60），整层 `MOUSE_FILTER_STOP`；覆盖层存在时 `InGame._input()` 不处理底层输入。打开前先让旧层不可见并排队释放；`start_battle()`、战斗结束、`_exit_tree()` 清理。确认回调兼容 `resolve_xianshi()` 的 `void` 返回值与 `resolve_play_choice()` 的 `bool` 返回值。
+  4. **测试**：新增 `tests/card_choice_ui_smoke.gd`（`card_choice_ui`），覆盖 2 选 1 / 3 选 1、居中、压暗、未选禁用、选卡不推进结算、确认只提交一次、三选一确认进入瞄准后右键取消返回并清空选中、重开替换、确认后清理、重新开战清理及真实 `InGame` 信号链路。顺带修正 `tests/choice_cards_smoke.gd` 的测试夹具：开局抽牌后至少留下 3 张填充牌，往生溯回在弃牌堆放 2 张种子牌，并让三选一卡不再重复出现在手牌与牌堆；仅改测试，不改选卡结算。
+  5. **本次不改**：`InGame` 选卡层只换呈现与确认交互，不改卡牌效果数据/数值；现世本我另一张牌当前仍留在手牌、网瘾三张抽牌卡误用 `XIANSHI_DRAW_CHOOSE`、`_apply_generic_status` 对 `hold` / `counter` / `dodge` / `blade_shield` 的未知状态错误均为既存问题，不在本次范围；`wangyin_cards` 的错误日志在本次改动前已存在，交付时单独说明。
+- **理由：**所有者要求把「现世本我」等选卡特效改为「抽上来的卡牌放在屏幕中间高亮，其余部分变暗，选择对应卡牌后点击屏幕中心偏下『确认』按钮」。
+- **影响：**新增 `scripts/card_choice_overlay.gd`、`scripts/card_choice_settings.gd`、`data/card_choice_settings.tres`、`tests/card_choice_ui_smoke.gd`；修改 `scripts/in_game.gd`、`tests/choice_cards_smoke.gd`；文档 `05_ui_hud.md`（按钮数 27）、`05_ui_hud/index.md`、`05_ui_hud/battle.md`、`07_file_layout.md`、`08_naming.md`、`11_assets.md`、`handoff.md`。
+- **验证：**`card_choice_ui` PASS（1.5s，错误日志 0）、`choice_cards` PASS（1.0s，错误日志 0）；`in_game`（5.4s）、`discard_phase`（1.3s）、`card_play_fx`（2.8s）全部 PASS 且错误日志 0；`--headless --import` 退出 0、无解析错误；全量运行器自动发现 **40 项：40 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**。额外扫描 40 个 stderr：涉及本次的日志均干净，仅既有 `wangyin_cards` 仍有 3 条断言失败与未知状态错误（运行器只检查 stdout 仍将其记为 PASS，本次未改该模块）。真窗口 3 张 1280×720 截图 `preview_card_choice_2.png` / `preview_card_choice_2_selected.png` / `preview_card_choice_3_selected.png` 人工核对：候选牌居中、背景与 HUD 压暗、选中金框明显、确认按钮位于中心偏下且选中后清晰可点。
+
+
+## 决策 #280 — 2026-12-24
+
+- **决策内容：**
+  1. **通用秘技条件**：新增 `UltimateConditionDefinition`（`condition_kind` / `required_value` / `label_override`）与 `UltimateDefinition.release_conditions`；条件全部满足才可释放。现有条件种类为觉醒、八卦完成数、造成伤害、格挡伤害、觉醒后梵音。冷却统一为使用后等待 `max(cooldown, 1)` 个完整回合，修复旧实现多等一回合；HUD 圆钮下显示第一个未满足条件，满足后显示冷却 / 「就绪」，悬浮列出全部条件、冷却与不可用原因。
+  2. **新秘技**：无极追加第二项「阴阳倒转」（无解封条件、冷却 1 回合、要求至少 1 个已提取能量，只互换已提取点的阴阳类型、不消耗提取点）；一念追加第三项「净世无量劫」（造成伤害 75 / 格挡伤害 75 / 觉醒后梵音 20 三条条件，20% 最大生命值全体伤害并使所有存活敌人的梵音翻倍且至少额外 +5 层，释放后三项进度清零；本次效果不计入下一轮）。旧八卦归道与一念双秘技改接条件资源。
+  3. **蓄势**：云岚卡池追加「聚炁蓄势」（2 层基础 + 每注入 1 点额外 2 层，无需目标；默认十张牌组不变）。`xushi` 在下一张牌结算时给每个伤害 / 护盾效果各加当前层数（多段每段各加），随后清空；不作用于获得能量等非伤害 / 护盾效果；同一张牌新获得的蓄势保留。
+  4. **网瘾少年**：角色介绍采用 docx 原文（称号「山海误入者」、短句与长介绍）；A / B / C 三套牌组各追加 1 张降污卡，主动卡由 12 张增至 13 张、`required_active_card_count` 同步 13；三卡均要求污染值 > 0，费用 / 冷却 / 清空溢出与包浆、缓存、弹幕上限逻辑按 docx 实现。
+  5. **特效与动画**：从 `待加入/卡牌打出特效` 处理 24 张无极三形态新图并归档，文件名保留空的 `待加入/卡牌打出特效` 目录；`CardPlayFxSettings` 扩为 54 个映射，无极卡按 `fx_name_yang/yin/both` 与 `last_resolved_cast_mode` 命中。新增 `CardFlightLayer` / `CardMotionSettings`，实现抽牌从抽牌堆逐张飞入、出牌 / 弃牌飞向弃牌堆、手牌重排、角色受击 / 出牌左右平移；修复新局同 `card_id` 手牌绕过抽牌动画、最后一张抽牌后永久隐藏的问题。
+  6. **开发者控制台**：保留 `DevConsole` / `ConsoleWindow` / `ConsoleContent` / `ConsoleClose` / `KillAllEnemiesButton`，改为居中墨金单页面板（快捷指令 + 战斗摘要 + 最近日志），配置走 `DevConsoleSettings`；首次创建先隐藏、首次 `~` 正常打开，打开状态拦截底层输入；不新增作弊项。
+- **理由：**所有者要求在 `待加入` 中接入新特效且不移动文件夹、留空目录；补全无极 / 一念秘技与计数提示、云岚聚炁蓄势、docx 中网瘾少年全部修改，并增加卡牌 / 角色动画与重做控制台 UI。
+- **影响：**`scripts/{battle,in_game,card_definition,card_effect_definition,ultimate_definition,game_session,wangyin_card_definition}.gd`，新增 `scripts/{ultimate_condition_definition,card_flight_layer,card_motion_settings,dev_console_settings}.gd`；新增 / 修改 `data/ultimate_conditions/*`、`data/ultimates/*`、`data/cards/*`、`data/decks/wangyin_{a,b,c}.tres`、`data/{card_motion_settings,dev_console_settings,card_play_fx_settings,status_catalog,tutorial_settings,in_game_settings,card_settings,role_select_settings}.tres` 等；新增 `assets/textures/state/xushi.png` 与 24 张书法特效成品，扩充 `assets/textures/effects/card_play/`；测试修改现有多项并新增 `tests/{new_cards,card_motion,dev_console}_smoke.gd`，工具修改 `tools/process_card_play_fx.py`；文档更新 `docs/bible/{02_entities,03_rules,05_ui_hud/battle,07_file_layout,08_naming,09_cards,11_assets,14_roles,16_cards_implementation,99_decisions}.md`、`docs/bible/_index.md`、`docs/bible/05_ui_hud/index.md`、`docs/handoff.md`。
+- **验证：**`--headless --import` 退出 0、无解析错误；完整自动发现 **43 项：43 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**；所有 stderr 中仅既有 `wangyin_cards` 的 3 条“打出的牌仍留手牌”断言，其余错误日志 0（本轮未知状态错误未再出现）；`process_card_play_fx.py --check` 输出 `outputs=54, pending=0, new_sources_archived=25`；`git diff --check` 退出 0、`readme.md` 未改、无临时文件。真窗口 1280×720 证据：`.plan-mode/screenshots/{visual_console,visual_ultimate_wuji,visual_ultimate_yinian,visual_card_flight,visual_character_motion,visual_ultimate_choices_wuji,visual_ultimate_choices_yinian}.png`；无极计数 `0/8`，一念三项条件与 tooltip 一致，无极 / 一念选择器分别为 2 / 3 项并显示新增秘技说明，受击时玩家 x=90.03（基准 100.0）后回位。
+
+## 决策 #281 — 2026-12-24
+
+- **决策内容：**
+  1. **云岚第二秘技「云流绝炁」**：在 `data/roles/yunlan.tres` 的 `ultimates` 末尾追加 `data/ultimates/yunliu_jueqi.tres`，原「无尽炁海」与默认十张牌组不变。效果顺序：对所有存活敌人造成各自最大生命值 `30%` 的伤害（向下取整）→ 对仍存活的敌人施加各自最大生命值 `10%` 的「生机断绝」（向下取整、最低 1 层）→ 云岚自身获得本回合 `10%` 属性增强。无解封条件，冷却 0 回合（每个玩家回合最多一次），仍需至少 1 点非临时炁。
+  2. **属性增强归属**：按用户确认，作用于云岚自身、本回合有效，复用 `player_attribute_buff_percent` / `attribute_buff`；在下一个玩家回合开始时清除，不放大本次 30% 最大生命值伤害（该伤害不经过玩家伤害修正）。
+  3. **「生机断绝」**：新增普通可叠加状态 `shengji_jueduan`（层数、不衰减、重复施加相加），并新增效果种类 `APPLY_ENEMY_STATUS_PERCENT_MAX_HEALTH_ALL`（只能追加在 `CardEffectDefinition.Kind` 末尾）。在 `_enemy_turn_start()` 的清除荆棘 / 到期护盾之后、敌人自身回合开始行为与行动之前，按层数调用 `_damage_enemy_direct` 直接失去生命：不经过护盾；击杀最后一个敌人后立即结束战斗并跳过敌人行动。
+  4. **HUD / 教学**：新状态图标 `assets/textures/state/shengji_jueduan.png`（64×64 深墨方印「绝」）与 `StateIcon_shengji_jueduan` 注册到 `data/in_game_settings.tres`；状态计数沿用现有图标计数层。修正 `data/tutorial_settings.tres` 中把「无尽炁海」正文误标为「云流绝炁」的标题，不新增教程步骤。
+- **理由：**所有者要求为云岚加入新秘技「云流绝炁」，并确认属性增强作用于云岚自身本回合 +10%、「生机断绝」不衰减且重复施加叠加。
+- **影响：**`scripts/{battle,battle_enemy_state,card_effect_definition}.gd`；新增 `data/ultimates/yunliu_jueqi.tres`、`assets/textures/state/shengji_jueduan.png`；修改 `data/{roles/yunlan,status_catalog,in_game_settings,tutorial_settings}.tres`；新增 `tests/yunliu_jueqi_smoke.gd`，同步 `tests/{ultimate,status_catalog,combat_indicators,role_select}_smoke.gd`；文档 `docs/bible/{01_core_loop,02_entities,03_rules,09_cards,11_assets,14_roles,99_decisions}.md`、`docs/bible/_index.md`、`docs/bible/05_ui_hud/index.md`、`docs/handoff.md`。未改 `docs/setting/` 与 `readme.md`。
+- **验证：**`--headless --import` 退出 0、错误行 0；最终定向 6 项 PASS（`yunliu_jueqi / status_catalog / combat_indicators / ultimate / role_select / tutorial`）；最终全量自动发现 **44 项：44 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**；新测试日志错误 0。全量 stderr 与本轮改动前一致：既有资源退出占用提示、`enemy_combat` / `encounter_integration` 的既存 `get_node()` 提示，以及 `wangyin_cards` 的 3 条断言 / 3 条未知状态；无本轮新增 SCRIPT ERROR。图标实测 `64×64`；P1 证据 `.plan-mode/screenshots/visual_yunlan_ultimate_choices.png`、`.plan-mode/screenshots/visual_shengji_jueduan_status.png`，局内日志验证 25 生命敌人 `25 → 18`、施加 2 层、属性增强 10%。
+
+## 决策 #282 — 2026-12-24
+
+- **决策内容：**
+  1. **新素材归档**：桌面 `新建文件夹` 的 7 个文件先移入 `山海伏魔录_素材原件\待加入`，接入后移到 `已加入`：`图集\网瘾少年图稿设计\{全身立绘.jpg,头像图.png,网瘾少年秘技.docx}`、`图集\秘技图\{八卦归道.png,无尽炁海.png,云流绝炁.png,网瘾少年秘技.png}`。保留原始文件 / 哈希；四张图实际为 JPEG、头像实际为 WebP，项目内转为真正 PNG。
+  2. **网瘾少年秘技「断网重连·全服掉线」**：本场累计**实际支付**电量达到 200 后解锁（独立于被动每 20 点缓存累计），冷却 0、每回合一次、不耗电、不要求可用电量。对全体存活敌人均摊 16 点总伤害（总可用电量 <20 时 8 点）；施加 1 层麻痹、已有者叠至最多 2 层（持续 2 回合）；随后立即结束当前回合、跳过敌方行动、进入新的正常玩家回合；敌方回合结束的持续伤害仍结算，污染值不增加。新增 `DAMAGE_ALL_ENEMIES_SPLIT_TOTAL` / `APPLY_ENEMY_STATUS_CAPPED` 效果与 `WANGYIN_PAID_ELECTRICITY` 条件；`UltimateDefinition` 新增 `ultimate_art` / `requires_energy` / `ends_turn_after_use`。
+  3. **秘技全屏特写**：四张 16:9 图转成 1920×1080 PNG，挂到八卦归道 / 无尽炁海 / 云流绝炁 / 网瘾秘技的 `ultimate_art`；`InGame` 新增 `UltimatePlayFxLayer`（z=65，复用 `CardPlayFx` 并新增 `play_texture`），参数在 `data/ultimate_play_fx_settings.tres`。**只做释放时全屏特写，所有秘技按钮图标保持不变**。
+  4. **角色图**：新全身立绘去边缘连通近黑底、保留光环 / 墨鸢 / 键盘亮部并竖向裁切（900×1280 RGBA），替换 `wangyin_ingame.png`；新头像转 PNG 1024×1024，替换 `wangyin_cut.png`；角色选择海报仍保留原占位。`docs/setting/roles.md` 中网瘾少年的两行「秘技：无」「解封方式：无」按用户授权替换为 docx 原文。
+- **理由：**所有者要求把新素材先放待加入、加入游戏后归档到已加入；并给出网瘾少年新秘技设定及四张 16:9 秘技图，确认立即结束回合、只做释放特写、全身图去黑底与头像替换。
+- **影响：**`scripts/{battle,in_game,card_play_fx,ultimate_definition,card_effect_definition,ultimate_condition_definition}.gd`；新增 `data/ultimates/wangyin_duanwang.tres`、`data/ultimate_conditions/wangyin_paid_200.tres`、`data/ultimate_play_fx_settings.tres`、`assets/textures/effects/ultimate/*.png`；修改 `data/roles/{wangyinshaonian,wuji,yunlan}.tres`、`data/ultimates/yunliu_jueqi.tres`、`assets/textures/roles/{wangyin_ingame,wangyin_cut}.png`、`docs/setting/roles.md`；测试新增 `tests/{wangyin_ultimate,ultimate_play_fx}_smoke.gd`，同步 `tests/{ultimate,in_game,role_select}_smoke.gd`；文档更新 Bible 01/03/05_ui_hud/battle/07/08/09/11/14、`_index`、`handoff`。
+- **验证：**`--headless --import` 退出 0、错误行 0；最终全量 **46 项：46 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 1872d36e）；C3 定向 4 项、C4 定向 4 项通过；`wangyin_ultimate` 日志错误 0，`ultimate_play_fx` 仅有既有进程退出资源占用提示。归档校验 `ARCHIVE_OK 7 / HASHES_OK 7 / DESKTOP_LEFT 0 / PENDING_LEFT 0`；素材校验 `ASSETS_OK True / ROLE_TEXT_OK True / ULTIMATE_ART_OK 4`；归档计数待加入 31（18 非导入）/ 已加入 159（127 非导入）。P1 证据 `.plan-mode/screenshots/{visual_wangyin_role_assets,visual_wangyin_ultimate_count,visual_wangyin_ultimate_cast}.png`；真窗口确认新头像、去黑底新全身、0/200 条件与全屏特写。
+
+## 决策 #283 — 2026-12-24
+
+- **决策内容：**
+  1. **角色选择简介框自适应**：`RoleSelectSettings` 增加 `description_text_gap` / `description_panel_bottom_padding` / `description_panel_slot_gap` / `description_panel_min_top`。`RoleSelect._layout_description_text()` 按 `IntroLabel → TaglineLabel → DescriptionLabel → AbilityLabel` 顺序以配置字号向下流式排布，按实际换行高度计算内容底边；`DescriptionPanel` 高度取 `max(基础 484, 内容底边 + 24)`，下方空间不足时上移顶部，保持与角色方框至少 12px 间距。**不缩小任何字号**；空文案标签隐藏。
+  2. **山海录人物简介**：`data/shanhai_lu_content.tres` 的 `character_intro_texts` 补齐云岚 / 无极 / 网瘾少年 / 一念，内容为各角色定义的职业代号、题记、简介、能力（空能力跳过），文本逐字取自 `RoleDefinition`。
+  3. **山海录序章**：`preface_text` 写入 `开篇背景故事.txt` 全文；`ShanhaiLuCatalog` 按标题页可用高度自动分页（首页 `title`「序」，续页 `body`），`ShanhaiLu` 支持 `body` 页渲染；沿用空行分块、超长块二分与句末标点优先切分。序章实测 2 页，人物志从第 2 页开始。
+  4. **归档**：`待加入/开篇背景故事.txt` 接入后移入 `已加入/开篇背景故事.txt`，前后 SHA-256 一致。
+- **理由：**所有者要求修复无极、网瘾少年简介重叠，并把角色简介加入山海录、开篇故事加入序章；随后明确要求不缩小字号，而是把圆角矩形简介框扩大直到装下全部文字。
+- **影响：**`scripts/{role_select,role_select_settings,shanhai_lu,shanhai_lu_catalog}.gd`、`data/{role_select_settings,shanhai_lu_content}.tres`、`tests/{role_select,shanhai_lu}_smoke.gd`、`docs/bible/05_ui_hud/{role_select,shanhai_lu}.md`、`docs/bible/{11_assets,_index}.md`；无新增贴图或场景。
+- **验证：**`--headless --import` 退出 0、错误行 0；定向 `role_select / shanhai_lu` 2 PASS（日志 6c314d4a）；全量 **46 项：46 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 63c3414e）；`git diff --check` 退出 0（仅既有 CRLF 提示）；归档校验 `HASH_OK True / JOINED_STORY True / PENDING_STORY 0`；`readme.md` 未改。实测简介框：云岚、无极、一念保持 484 高；网瘾少年自动增高到 625、顶部 y=103、底边 728（与角色方框留 12px），四段字号仍为 26 / 24 / 19 / 20。P1 证据 `.plan-mode/screenshots/{visual_role_select_wuji,visual_role_select_wangyin,visual_shanhai_lu_preface,visual_shanhai_lu_character}.png`。
+
+## 决策 #284 — 2026-12-24
+
+- **决策内容：**修复无极「八卦归道」解锁提示：在 `GameSession` 新增 `wuji_secret_technique_used_form_count()`（已记录形态数 0–16）与 `wuji_secret_technique_missing_form_labels()`（如「乾（缺阳）」「坤（缺阴、阳）」）。`Battle.ultimate_condition_rows()` 的 `WUJI_TRIGRAMS` 分支改为「已记录 X/16 形态；还需：…」；条件 `current / required` 仍为完成卦数 / 8，解锁规则不变（每卦阴、阳各至少一次，阴阳同用一次算两种）。
+- **理由：**用户报告「打出卡牌后仍显示需要打出该卡牌」。探针确认计数本身正确：乾阴后 completed=0、乾阳后 completed=1；问题在于提示只列未完成卦名，不显示已记录的形态，导致单形态出牌像没有生效。
+- **影响：**`scripts/{game_session,battle}.gd`、`tests/ultimate_smoke.gd`、`docs/bible/03_rules.md`、`docs/bug解决.md`；未改数值、资源或解锁规则。
+- **验证：**定向 `ultimate` PASS（2.1s，日志 `abbfbdb8`）；全量 **46 项：46 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 `60aed3dd`）；`--import` 退出 0、错误行 0；`git diff --check` 退出 0；`readme.md` 未改。探针实测：乾阴 → `已记录 1/16 形态；还需：乾（缺阳）…`；乾阳 → `已记录 2/16 形态` 且乾消失；乾阴阳同用 → 直接 `2/16` 并完成一卦。证据 `.plan-mode/wuji_unlock_hint_output.txt`。
+
+## 决策 #285 — 2026-12-24
+
+- **决策内容：**
+  1. **状态图标**：玩家 / 敌人共用的 `status_icon_size` 从 `40×40` 放大到 `48×48`，`status_count_font_size` 从 `18` 提到 `20`；每个状态图标后新增圆角深色底衬（`status_icon_backdrop_color` / `status_icon_backdrop_border_color` / `status_icon_backdrop_border_width` / `status_icon_backdrop_corner_radius`），由 `_create_indicator_icon()` 在所有状态图标上统一添加。
+  2. **高对比数字**：状态 / 意图层数改为暖金 `#FFD966` + `#0B0806` 描边 3；`HudSlotDefinition` 新增 `caption_outline_color` / `caption_outline_size`，能量 / 第二能量 / 秘技角标统一使用同色描边 3。角色图案按钮禁用时只给**图标区域**盖 `DisabledMask`（`icon_disabled_overlay_color`），按钮本身不整体压暗，避免把下方的「0/8」一起压暗。
+  3. **无极双能量修复**：`_gain_progress()` 在给两池加能量后统一按各自上限夹取；新增 `Battle.cancel_all_extractions()`，`end_turn()` 归还两池全部待注入炁，空白处右键也一次退两池全部；`InGame._input()` 的右键优先级改为「瞄准取消 → 能量按钮按池手势 → 空白退款 → 三连卡换档」；`_energy_pair_kind_at()` 对透明像素返回 `-1`，对白 / 金中性像素向外采样红 / 暗区兜底；`_finish_energy_gesture()` 沿用按下时记录的池；能量圆点按 `energy_max` / `secondary_energy_max` 生成。
+  4. **清理**：`_finish_combat()` 清空 `_extracted_energy_kinds`；同步 `03_rules` / `14_roles` / `05_ui_hud/battle` / `08_naming` 文档。
+- **理由：**所有者要求放大状态图标并加蒙版、把状态与秘技计数换成高对比颜色，并对无极双能量的提取 / 放回 / 获取做代码审查；审查确认了上限溢出、回合结束漏退阳、右键被抢先、空白右键只退各 1、点击中心 / 透明区误判等与文档不一致的缺陷。
+- **影响：**`scripts/{in_game,in_game_settings,hud_slot_definition,battle}.gd`、`data/in_game_settings.tres`、`tests/{battle,in_game,combat_indicators,enemy_health_bar}_smoke.gd`、`docs/bible/{03_rules,05_ui_hud/battle,08_naming,14_roles}.md`、`docs/bug解决.md`；未改角色数值、能量上限值、解锁规则或按钮图标。
+- **验证：**全量 **46 项：46 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 `a5678e9a`）；定向 `battle / combat_indicators / enemy_health_bar / in_game` 4 项全部 PASS（日志 `942c0093`）；`--import` 退出 0、错误行 0；`git diff --check` 退出 0；`readme.md` 未改。真窗口截图 `.plan-mode/screenshots/visual_status_icons_hud.png`、`visual_wuji_energy_hud.png` 人工确认 48×48 底衬、金色计数与亮金「0/8」；新增断言覆盖阳池夹到 5、回合结束退两池、空白右键退光、半区右键只退该池、跨半区手势、透明角无效、中心高光有效、禁用遮罩与底衬。
+
+## 决策 #286 — 2026-12-25
+
+- **决策内容：**
+  1. **一念三态素材**：普通态能量用 `yinian_energy.png`（512²）；觉醒 50% 后神 / 魔态分别使用 `yinian_energy_{god,demon}.png`（512²，能量1 主图标）与 `yinian_energy_{god,demon}_orbit.png`（256²，能量2）。神化主球的生成图白边用 0.46–0.50 径向 alpha 淡出后重裁，不缩小主图标。神 / 魔局内立绘为 `yinian_ingame_{god,demon}.png`（600×1000，去白底，按 70% 宽度居中裁切、脚底贴边）；普通态保留现有 `yinian_ingame.png`。
+  2. **形态判定**：`RoleDefinition` 新增 `form_awakening_percent`、`ingame_form_textures`、`energy_form_textures`、`energy_orbit_form_textures`、`energy_orbit_count` 与三个 `*_for_form()` 查询；`Battle.current_form_id()` 根据觉醒阈值与路线返回 `default` / `god` / `demon`。一念在 50% 前显示普通立绘、普通能量与无神魔标签；达到 50% 后立绘、能量主图、顶部标签同步切换。形态仅用于显示，不改变觉醒、卡牌、能量或伤害规则。
+  3. **能量2 轨道**：`EnergyButton/EnergyFormOrbit`（index 0、在计数文字下方）按 3 个 `TextureRect` 绕主能量图标公转；参数为 `energy_form_orbit_icon_size = 32×32`、`energy_form_orbit_radius = 60`、`energy_form_orbit_degrees_per_second = 24`。卫星只改位置、自身保持竖直；层与图标均 `MOUSE_FILTER_IGNORE`，悬停主能量按钮时暂停。一念觉醒百分比移到按钮正下方的 `energy_form_caption_rect`，避让卫星。
+  4. **无极卡面**：三联源图按 `(8–503)`、`(520–1011)`、`(1029–1525)` 切出阴 / 阳 / 阴阳三张 220×320 卡面，替换旧占位。因正式卡框画面复杂，`CardView` 新增 `TextBackdrop` / `TitleBackdrop` 两层按角色的半透明阅读底（`role_text_backdrop_colors` 当前仅无极），标题与描述字号、坐标不变；不缩小字号。
+  5. **素材归档**：8 张源图（一念 7 + 无极卡面 1）从待加入移入 `素材原件/已加入/角色三态/`；处理脚本 `tools/process_role_form_assets.py` 可重复运行，生成报告 `.plan-mode/role_form_assets_report.json`，SHA-256 写入 `.plan-mode/source_hashes.csv`。
+- **理由：**所有者提供一念三态与无极三态卡面 8 张新素材并要求接入游戏；确认能量1 为主图标、三个能量2 绕其旋转，神 / 魔全身图用于局内三态立绘，普通态在觉醒 50% 切入，顶部神魔标签也同步到 50% 后才显示，且不缩小卡面字号。
+- **影响：**`scripts/{role_definition,battle,in_game,in_game_settings,card_settings,card_view}.gd`；`data/{roles/yinian,card_settings,in_game_settings}.tres`；`assets/textures/roles/yinian_{energy,energy_god,energy_demon,energy_god_orbit,energy_demon_orbit,ingame_god,ingame_demon}.png`、`assets/textures/cards/wuji_cardframe_{yin,yang,neutral}.png`；新增 `tools/process_role_form_assets.py` 与 `tests/yinian_form_visual_smoke.gd`，更新 `tests/card_view_smoke.gd`；同步 `docs/bible/{02_entities,04_combat,05_ui_hud/battle,05_ui_hud/card,07_file_layout,08_naming,11_assets,14_roles,_index}.md`。
+- **验证：**`--import` 退出 0、错误行 0；最终定向 `yinian_form_visual / in_game / card_view / new_roles` **4 项 PASS**（日志 `53ba7769`）；全量 **47 项：47 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 `51ccc1e6`）；C8 两项 PASS（日志 `5d8af04e`）；归档校验 8/8 哈希一致、无关待加入文件仍在、PENDING_LEFT []；输出校验 7 张透明图 alpha 0–255、3 张卡面 220×320；`git diff --check` 退出 0（仅既有 CRLF 提示）；`readme.md` 未改。真窗口 P1 截图：`.plan-mode/screenshots/visual_yinian_forms.png`、`visual_yinian_energy_orbit.png`、`visual_wuji_cardframes.png`；人工确认三态立绘、50% 标签、三卫星公转与两时刻位置变化、觉醒角标不遮挡、三张新卡面文字完整可读。
+
+## 决策 #287 — 2026-12-25
+
+- **决策内容：**
+  1. **无极卡框跟随当前阴阳**：`CardDefinition` 新增 `frame_state_for_mode(mode)`：`yin` / `yang` / `both` → `yin` / `yang` / `neutral`（太极），其余（含 `default`、被动牌）回落固有 `frame_state()`。`Battle.card_display_mode()` 继续作为当前路的唯一口径（未提取看玩家 `yin_yang_state`，提取后看阴 / 阳 / 阴阳；不新增任何战斗状态字段）。战斗内手牌、抽 / 弃牌飞行、弃牌选中、选卡层、牌堆查看弹层统一用当前阴阳；局外卡组编辑、山海录保持卡牌的固有阴阳。本决策只取代 #112 中「卡面状态按每张卡自身固定」的**显示口径**，`polarity` 与结算含义不变。
+  2. **局内入口与即时刷新**：`InGame` 新增 `_frame_state_for_definition()` / `_frame_for_definition()` 统一解析当前卡框；提取 / 退还的能量手势刷新手牌时同时调用 `CardView.set_frame_texture()`，不重建手牌。`CardCollectionViewer.open()` 增加可选 `frame_state_for_card`，由 `InGame` 传入当前状态解析；缺省仍按固有 `frame_state()`。`CardDefinition` / `CardView` 不按角色名分支。
+  3. **移除整幅阅读底**：删除 `TextBackdrop` / `TitleBackdrop` 节点、`CardSettings` 的 `role_text_backdrop_*` / `text_backdrop_*` 字段和 `.tres` 配置；`CardView` 回到五层（`Background` → `Frame` → `ElementGlyph` → `Title` → `Description`，`BatteryCost` 最后）。新增 `CardSettings.role_text_outline_sizes`，给无极配置 2px 浅羊皮纸色细描边（`role_text_outline_colors["wuji"]` + `role_text_outline_sizes["wuji"]`）；标题 24、描述 17、标题 / 描述矩阵均不变，不缩字号。本决策同时取代 #286 中无极卡面的两层阅读底。
+  4. **测试**：更新 `tests/card_view_smoke.gd` 的五层结构、无阅读底、字号与描边断言；新增 `tests/wuji_card_state_smoke.gd`（48 项总计），覆盖数据映射、阴 / 阳 / 阴阳切换、被动 neutral、真实 InGame 手牌原地换框、局内牌堆弹层、局外静态牌框。
+- **理由：**所有者报告无极手牌描述已是当前阳路，但卡框按乾 / 坤等固有极性混用阴 / 阳；同时上一轮两层米黄色阅读底覆盖了 220×320 卡面约 79% 的主区域，遮住卡框美术。所有者要求三态随卡牌当前阴阳切换、去掉遮挡，并在此前明确要求不缩字号。
+- **影响：**`scripts/{card_definition,in_game,card_view,card_settings,card_collection_viewer,role_definition}.gd`；`data/card_settings.tres`；`tests/{card_view,wuji_card_state}_smoke.gd`；同步 `docs/bible/{05_ui_hud/card,05_ui_hud/battle,08_naming,09_cards,11_assets,14_roles,_index}.md`、`docs/bug解决.md`；新增验收工具与证据 `.plan-mode/{wuji_card_state_preview,wuji_deck_editor_preview}.gd`、`.plan-mode/compose_wuji_visuals.py`、`.plan-mode/screenshots/visual_wuji_{hand_states,cards_clean,viewer_states}.png`。未改数值、`polarity`、`Battle.card_display_mode()`、提取或结算规则；未提交 / 未推送。
+- **验证：**`--import` 退出码 0、错误行 0；定向 `wuji_card_state / wuji_cards / card_view / in_game / deck_editor / shanhai_lu / yinian_form_visual / card_collection_viewer` **8 项 PASS**（日志 `077971ef`）；全量 **48 项：48 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 `94415bb1`）；单独 C1 `wuji_card_state` PASS（日志 `a7d46e3e`）、C2 `card_view` PASS（日志 `c9caca81`）；生产代码 / 配置 / 测试旧阅读底引用 **0**；`git diff --check` 退出码 0（仅既有 CRLF 提示）；`readme.md` 未改。真窗口复核：手牌 8 张在阴 / 阳 / 阴阳同调下分别全部阴框 / 阳框 / 太极框，描述同步；三张 1:1 卡面无遮罩、标题与描述可读；局内弹层当前阴阳同调全为太极框，局外卡组编辑仍按乾阳 / 坤阴混排。
+
+## 决策 #288 — 2026-12-25
+
+- **决策内容：**
+  1. **卡面放大与白底透明**：`CardSettings.card_size` 从 220×320 放大到 **242×372**；7 张卡框贴图统一重采样到该尺寸。无极三态由 `tools/process_role_form_assets.py` 去掉与边缘连通的白色底，内部云纹保持不透明；其它卡框不误删。宽度 242 让卡组 5 列成立（5×242+4×18=1282 ≤ 1300）。先按规划取 242×352 实测发现 `description_short` 最长 266px 超出 248px 框，按约定**只加高 20px、不缩字号**，保持 5 列。
+  2. **文字安全区**：默认 `Title (16,10) 210×38`、`Description (18,52) 206×282`；无极新增 `role_title_rects["wuji"] = (44,20) 154×34`、`role_description_rects["wuji"] = (24,54) 194×266`；网瘾几何按新尺寸重排，耗电矩形 `(11,13) 50×53`。标题 24、描述 17、行距 -2、无极 2px 浅色描边均保持不变。
+  3. **界面联动**：卡组编辑 / 局内牌堆查看改 **5 列、242×372、scale 1.0**；手牌改 193.6×297.6（`hand_slot_bottom_margin` 12），被动缩略图 `passive_card_scale` 0.36 并在槽内水平居中，被动详情 `(104,584) 242×372`；弃牌选中 193.6×297.6；山海录 `card_scale` 0.71。手牌 / 弃牌位置取消单槽取整，以在带小数的槽宽下保持整排居中与左右对称。
+  4. **卡面文案来源**：战斗内弃牌选中显示当前路线描述（与手牌一致）；`CardChoiceOverlay.open()` 增加可选 `description_texts`，由 `InGame` 传入当前路线描述，直接调用时回落到 `description_short`，避免完整 `description`（最长 439px）压框。卡组编辑 / 牌堆查看继续显示 `description_short`。
+  5. **测试**：新增 `tests/wuji_card_face_layout_smoke.gd`（三路描述 30 条 + 短描述 10 条）；更新 `card_view`、`card_choice_ui`、`deck_editor`、`in_game`、`shanhai_lu`、`tutorial_flow`、`yinian_form_visual` 的尺寸 / 文案断言；卡框透明角与内部不透明在 `card_view` 与布局测试中双重复核。
+- **理由：**所有者要求「扩大无极卡面ui大小，去掉ui卡面外侧白色背景部分，让内部文字不要压在边框上，若没排列空间，卡组选择界面允许一行减少一两张」。实测 17px 字号下三路描述最长 241px、短描述最长 266px、完整 `description` 最长 439px；缩小字号既被此前要求排除，也无法让完整三路文案入框，因此放大卡面并把卡面入口改为当前路线 / 短描述。
+- **影响：**`scripts/{card_settings,in_game_settings,in_game,card_choice_overlay,deck_editor_settings,shanhai_lu_settings,shanhai_lu,card_collection_viewer}.gd`；`data/{card_settings,in_game_settings,deck_editor_settings,shanhai_lu_settings}.tres`；`assets/textures/cards/` 下 7 张卡框 PNG；`tools/{process_role_form_assets,bake_wangyin_card_frame}.py`；`tests/{wuji_card_face_layout,card_view,card_choice_ui,deck_editor,shanhai_lu,in_game,tutorial_flow,yinian_form_visual}_smoke.gd`；同步 `docs/bible/{05_ui_hud/card,05_ui_hud/deck_editor,05_ui_hud/battle,05_ui_hud/index,05_ui_hud/shanhai_lu,08_naming,09_cards,11_assets,14_roles,_index}.md`、`docs/handoff.md`、`docs/Priority_Backlog.md`、`docs/bug解决.md`；验收工具与大图 `.plan-mode/wuji_face_size_preview.gd`、`.plan-mode/compose_wuji_large_visuals.py`、`.plan-mode/screenshots/visual_wuji_{deck_editor_large,cards_large,hand_viewer_large}.png`。未改卡牌效果、数值、`polarity`、阴阳 / 五行、提取或结算规则；未提交 / 未推送。
+- **验证：**`--import` 退出码 0、错误行 0；新布局测试 **40 条用例**（三路 30 + 短描述 10），最长 **266.0px / 266px**（`gen/short`）；定向 **14 项 PASS**（日志 `ce5581ae`）；全量 **49 项：49 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 `7b0204bf`）；独立资源检查 `CARD_FRAMES_OK`（7 张均 242×372，无极三态四角 alpha 0、中心 alpha 255）；`git diff --check` 退出码 0（仅既有 CRLF 提示）；`readme.md` 未改。
+
+## 决策 #289 — 2026-12-25
+
+- **决策内容：**
+  1. **新按钮**：开发者控制台新增 `UnlockUltimateButton`（按钮文案「解锁秘技」，说明「让当前选中秘技在本场战斗内满足解封条件；不补能量、不重置冷却。」），继续复用 `SmartButton` 单贴图与 `command_button_size = 300×82`；窗口从 `860×520` 调到 `860×600`，实测命令区 300×365，两个按钮与两段说明完整落在面板内。配置字段 `unlock_command_title` / `unlock_command_description` 放在 `DevConsoleSettings` / `data/dev_console_settings.tres`。
+  2. **解锁语义**：只作用于当前战斗、当前选中秘技；`Battle.dev_unlock_selected_ultimate()` 用临时 `_dev_unlocked_ultimate_id` 绕过 `UltimateDefinition.release_conditions`，不写觉醒、实际支付电量、净世三项计数或 `GameSession` 卦象进度，不补能量、不重置冷却、不绕过已提取点与阶段检查；无解封条件下只记录「无需解封」。`Battle.start()` 清空临时 ID，下一场自动恢复封印。
+  3. **HUD 一致性**：解锁时发出 `ultimate_progress_changed`；`ultimate_condition_rows()` 对临时解锁项返回满进度、`met=true`、详情「开发者控制台解锁（仅本场）」，避免按钮可用但角标仍显示 `0/8`、悬浮仍写未满足。
+  4. **测试**：更新 `tests/dev_console_smoke.gd`（新按钮文案 / 贴图 / 命令区不溢出；换一念后点击解锁，确认本场可用且觉醒仍为 0）与 `tests/ultimate_smoke.gd`（云岚无解封条件不生效；无极八卦解锁后条件行满进度、真实卦象进度仍为 0、下一场恢复封印）；不新增测试文件，总数保持 49。
+- **理由：**所有者要求「为控制台增加一个“解锁秘技”按钮」。现有控制台动作约定只影响当前战斗，秘技同时存在解封条件与能量 / 冷却 / 提取等释放门槛；因此将“解锁”限定为仅满足解封条件，既不污染真实进度，也让调试者仍需按原规则释放秘技。现有 520 高窗口的命令区只有 285px，放不下第二个完整按钮与说明，故将高度调到 600。
+- **影响：**`scripts/{dev_console_settings,battle,in_game}.gd`；`data/dev_console_settings.tres`；`tests/{dev_console,ultimate}_smoke.gd`；同步 `docs/bible/{05_ui_hud/battle,08_naming,11_assets}.md`、`docs/handoff.md` 与 `docs/bible/99_decisions.md`；真窗口验收脚本 `.plan-mode/console_unlock_preview.gd` 与截图 `.plan-mode/screenshots/visual_console_unlock_{before,after}.png`。未改角色 / 卡牌数值、秘技效果、解锁规则或战斗结算；未新增存档字段；未提交、未推送，`readme.md` 未改。
+- **验证：**`--import` 退出码 0、错误行 0；定向 `dev_console` 1.9s PASS + `ultimate` 2s PASS（日志 `ba38aa31`）；全量 **49 项：49 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 `88860487`）；真窗口截图 860×600 两张（解锁前 / 后，解锁后日志显示「罗刹焚世劫 的解封条件已满足（仅本场战斗）」）；`git diff --check` 退出码 0（仅既有 CRLF 提示）；`readme.md` 未改。
+
+## 决策 #290 — 2026-12-25
+
+- **决策内容：**
+  1. **一念路线与秘技门控**：`CardDefinition.route_id` 标记路线被动卡（伏魔罗刹 = `demon`，法天象地 = `god`），`UltimateDefinition.route_id` 限制秘技（罗刹焚世炎 = 魔；九转轮回身、净世无量劫 = 神；净世仅神路线）。`GameSession.can_select_ultimate()` 要求一念先在本关卡组编辑点「确定」确认被动卡才解锁秘技选择，取消不算；教程固定卡组的被动卡视为已确认。`ultimate_choices_for()` 只返回当前生效卡组路线的可选秘技，`select_ultimate()` 拒绝未解锁或跨路线选择，`selected_ultimate_for()` 对失效旧选择回退到当前路线首项；切换路线时清除不兼容选择。`Battle._selected_ultimate()` 按本场实际被动卡路线再校验并回退。角色选择页在锁定时禁用秘技按钮，使用 `ultimate_disabled_modulate` 和 `ultimate_passive_required_tooltip_text` 提示。保持一念不编辑卡组也能直接开打（使用默认魔路线与默认秘技），但解锁前不能手动选择。
+  2. **秘技改名**：按所有者确认，将「九世轮回身」改为「九转轮回身」、「罗刹焚世劫」改为「罗刹焚世炎」，与新增特写图上的标题一致；只改展示名，内部 ID（`yinian_jiushi` / `yinian_luocha`）、资源文件名与效果枚举保持不变。历史决策条目中的旧名不重写。
+  3. **补齐八个秘技的全屏特写**：新增 `assets/textures/effects/ultimate/yinian_luocha.png`、`yinian_jiushi.png`、`yinian_jingshi_wuliangjie.png`、`yinyang_daozhuan.png`（源图来自素材原件 `待加入` 的四张 16:9 图，统一转为 1920×1080）；写入对应 `UltimateDefinition.ultimate_art`，不改按钮图标。四个原稿移入素材原件 `已加入/图集/秘技图`。至此八个秘技均有特写。
+  4. **一念无能量**：新增 `RoleDefinition.uses_energy`，一念设为 `false`，其三个秘技 `requires_energy = false`。`Battle.extract_point()` 拒绝无能量角色，`Battle.start()` 将其全部能量归零，`GameSession.starting_energy_for_current_encounter()` 增加可选角色参数并对无能量角色恒返回 0；`InGame` 的能量按钮点击入口直接返回，tooltip、悬浮提示与角标只显示觉醒程度，不再出现「当前可用能量」。其他角色的能量规则不变。
+  5. **教程文案**：一念秘技步骤改为按路线说明：「觉醒达到 50% 后解锁秘技；秘技只能选择与路线对应的类别：伏魔罗刹（魔）对应罗刹焚世炎，法天象地（神）对应九转轮回身 / 净世无量劫。前两者冷却 3 回合，净世无量劫释放后清零三项进度并重新累计。」
+- **理由：**所有者要求一念必须先选完被动卡才能选秘技、只能选对应路线，并报告部分秘技释放没有特效、一念能量可被点击取出；同时将四张新特写放入素材原件并要求补齐。特写缺失的直接原因是四个秘技资源没有 `ultimate_art`；保持内部 ID 不变可避免影响现有存档键、测试与效果枚举。
+- **影响：**`scripts/{card_definition,ultimate_definition,role_definition,game_session,battle,deck_editor,role_select,role_select_settings,in_game,card_effect_definition}.gd`；`data/cards/yinian_passive_{luocha,fati}.tres`、`data/roles/yinian.tres`、`data/ultimates/yinian_{luocha,jiushi,jingshi_wuliangjie}.tres`、`data/ultimates/yinyang_daozhuan.tres`、`data/{role_select_settings,tutorial_settings}.tres`；新增四张 `assets/textures/effects/ultimate/*.png` 及 `.import`；`tools/generate_card_implementation.gd` 的展示名；`tests/{ultimate,ultimate_play_fx,role_select,deck_editor,yinian_form_visual,dev_console,tutorial}_smoke.gd`；文档 `docs/setting/roles.md`、`docs/bible/{03_rules,04_combat,05_ui_hud/role_select,05_ui_hud/deck_editor,05_ui_hud/battle,07_file_layout,08_naming,09_cards,11_assets,14_roles,_index,99_decisions}.md` 与 `docs/handoff.md`。素材原件四张原稿归档至 `已加入/图集/秘技图`。未改秘技效果数值、其他角色的能量与卡牌规则、`readme.md`；未提交、未推送。
+- **验证：**`--import` 退出码 0、错误行 0；最终全量 **49 项：49 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 `1ae96183`）；定向 `ultimate_play_fx` PASS（日志 `75d491fc`，四个补齐秘技实际走 `InGame` 特写层并核对纹理）；`ultimate`、`role_select`、`deck_editor`、`yinian_form_visual`、`dev_console`、`tutorial` 等受影响测试均 PASS；受影响测试 stderr 无新增断言 / 解析 / 资源加载错误（既有退出期资源占用提示除外）；旧名称在历史决策外的引用为 0；`git diff --check` 退出码 0（仅既有 CRLF 提示）；`readme.md` 未改。

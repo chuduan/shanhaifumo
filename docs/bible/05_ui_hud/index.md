@@ -18,7 +18,7 @@
 
 ## 状态图标与悬浮（决策 #175–#183）
 
-- **状态图标 72 个**：`data/in_game_settings.tres` 的 `status_icon_definitions`；每条都要有 `display_name` 与 `description`（否则悬浮只有框没有字）。
+- **状态图标 121 个**：`data/in_game_settings.tres` 的 `status_icon_definitions`；每条都要有 `display_name` 与 `description`（否则悬浮只有框没有字）。
 - **悬浮文案 = 词条的「局内简介」**（`StatusDefinition.description`），玩家只看得到这一层；该文案必须含具体数值。
 - **`description_at_zero`**：数值为 0 时替换文案（例：冬见夏蛰在蛰伏时显示「橐蜚处于蛰伏状态」）。
 - **不可叠加状态**：HUD 展开为多条、各显示各的数字（`_apply_stack_display`）。
@@ -32,13 +32,15 @@
 - **路线选择入口**：角色选择界面顶部只给网瘾三套卡组按钮；一念不再有路线按钮，改由卡组编辑里选被动卡自动绑定路线。
 - **神化/魔化**：一念局内玩家状态栏显示对应路线标记（仅展示）。
 
-## 三选一打出（来生预取 / 往生溯回，决策 #209）
+## 选卡覆盖层（现世本我 / 来生预取 / 往生溯回，决策 #209 / #279）
 
-- 屏幕中央横排 3 张卡牌，其余画面覆盖 68% 黑色遮罩；顶部标题「选择一张牌打出」。
-- 卡牌悬浮时放大到 1.06（0.08s），鼠标为手型。
-- 左键：进入与手牌点击一致的瞄准/打出流程（需要目标则等待点敌，无目标则再点一次空白处释放）。
-- 右键：取消瞄准，**回到三选一画面**（不是放回手牌）。
-- 选中的牌打出前能量枯竭 +1、打出时正常消耗 1 层，并进入弃牌堆。
+- `InGame` 的现世本我（抽 2 选 1 弃）与来生预取、往生溯回（3 选 1）共用 `CardChoiceOverlay`，运行时节点名 `CardChoiceLayer`；z=70，在 `CardPlayFxLayer`（z=60）之上，整层 `MOUSE_FILTER_STOP`，打开时 `_input` 不响应选卡之外的操作。
+- 抽出的候选牌用真实 `CardView` 居中横排（基础卡面 242×372、读取当前角色卡框贴图、基础缩放 1.15、间距 64）；描述由 `InGame` 传入当前路线文案，直接调用覆盖层时缺省显示 `description_short`（再回落 `description`），避免完整三路文案挤出卡面（决策 #288）；顶部标题分别为「现世本我：选择一张弃掉」与「选择一张牌打出」。
+- 其余画面覆盖 72% 黑色遮罩；**点击卡牌只做选中**：选中项加 4px 金色边框并放大到 1.08，其余候选项不变暗；未选时确认按钮禁用。
+- 屏幕中心偏下的「确认」按钮使用 `SmartButton` + 羊皮卷金框底图（`(810, 780) 300×84`）；点击后只提交一次选中序号，由 `InGame` 关闭本层并调用原有 `Battle.resolve_xianshi()` / `resolve_play_choice()`，不在本层直接改牌堆或结算。
+- 三选一确认后仍进入原有瞄准/打出流程；右键取消瞄准时 `Battle` 重新发 `play_choice_required`，会回到本层且选中态清空。未选中的牌仍按原规则回来源牌堆。
+- 所有尺寸、遮罩、颜色、间距、缩放与文案在 `data/card_choice_settings.tres`。重新打开前先关闭旧层；开战、战斗结束、退出场景时清理。
+- 已知既存问题不在本层处理：现世本我另一张牌当前仍留在手牌（与卡面“置于抽牌堆顶”不一致）；网瘾三张抽牌卡误用 `XIANSHI_DRAW_CHOOSE` 编号，会进入本选卡层。
 
 ## 伤害数字（决策 #215）
 
@@ -106,11 +108,11 @@
 
 山经**第 0 关是新手教程关**，提示挂在**现有 HUD** 上，不新建教学场景。
 
-- **数据**：`data/tutorial_settings.tres`（`TutorialSettings`）——通用提示 `common_steps`、各角色分组 `role_steps`（`TutorialRoleSteps`：`role_id` + 教程卡组 + 专属提示）、有序抽牌阶段 `ordered_draw_stages`、复活次数 `revive_limit`、死亡文案 `death_taunts`、角色选择横幅 `role_select_hint_text`。
-- **按小关分发**（决策 #245）：`TutorialStep.stage` = `0` 表示「本局首战」（角色专属步骤都是 0），`1–5` 表示只在对应小关播。编排是：**第 1 小关**播关卡总览 / 敌人意图 / 污染值 / 死亡会复活 + 该角色 7 条专属教学；**第 3 小关**播精英提示；**第 4 小关**在奇遇弹窗**之前**播二选一说明；**第 5 小关**播首领提示。同一个小关只播一次（`_tutorial_shown_stages`），战斗结束时未播完的队列直接收起（`_tutorial_cancel_stage()`）。
-- **提示层**：`scripts/tutorial_overlay.gd`（`TutorialOverlay`，节点名 `TutorialOverlay`）——整屏压暗（`0.62`）、在锚点控件四周**挖洞 + 描金边（5px）**，旁边浮气泡；锚点为空时气泡居中。
-- **气泡可读性**（决策 #245）：结构 `Bubble/Margin/Column`（`PanelContainer` → `MarginContainer(28)` → `VBox`）——标题行（`角色 · 机制` / `小关 · 主题`，26px 金色）+ 步骤计数（`3 / 12`）+ 正文 **30px 近白 + 6px 深色描边** + 等动作提示 + 右对齐「下一步」。底色 `Color(0.06,0.05,0.05,0.98)`、金边 3px。
-- **不许出屏**（决策 #245）：宽度 `clamp(可用宽 × 0.62, 640, 1180)`，正文 `custom_minimum_size.x` 先定死换行宽度再 `_bubble.reset_size()` 量高度；位置优先洞下方 → 上方 → 居中，**最后双轴 clamp** 到 `[24, 视口 − 尺寸 − 24]`；`show_step()` 后 `call_deferred("_refit_bubble")` 在下一帧补量一次（容器布局是异步的）。
+- **数据**：`data/tutorial_settings.tres`（`TutorialSettings`）——通用提示 `common_steps`、各角色分组 `role_steps`（`TutorialRoleSteps`：`role_id` + 教程卡组 + 专属提示）、有序抽牌阶段 `ordered_draw_stages`、复活次数 `revive_limit`、死亡文案 `death_taunts`、角色选择横幅 `role_select_hint_text`；提示层与死亡弹窗的纸底/墨色/点缀/高亮/字号/间距/按钮文案集中在「提示层视觉」与「死亡弹窗」导出组（决策 #277）。
+- **按小关分发**（决策 #245）：`TutorialStep.stage` = `0` 表示「本局首战」（角色专属步骤都是 0），`1–5` 表示只在对应小关播。编排是：**第 1 小关**播关卡总览 / 敌人意图 / 污染值 / 死亡会复活 + 该角色专属教学（云岚/无极/网瘾 12 条、一念 11 条）；**第 3 小关**播精英提示；**第 4 小关**在奇遇弹窗**之前**播「先分支后效果」说明；**第 5 小关**播首领提示。同一个小关只播一次（`_tutorial_shown_stages`），战斗结束时未播完的队列直接收起（`_tutorial_cancel_stage()`）。
+- **提示层**：`scripts/tutorial_overlay.gd`（`TutorialOverlay`，节点名 `TutorialOverlay`）——按配置压暗（当前 0.46）、在锚点控件四周**挖洞 + 细墨金边（2px）**，旁边浮浅宣纸气泡；锚点为空时气泡居中。`settings` 未注入时回退加载 `data/tutorial_settings.tres`。
+- **气泡可读性**（决策 #245、#277）：结构 `Bubble/Margin/Column`（`PanelContainer` → `MarginContainer(24)` → `VBox`）——标题行朱砂 25px + 步骤计数 20px、细分隔线、深墨正文 28px（无粗描边）、条件提示 20px、右对齐统一样式「下一步」按钮；气泡为浅宣纸底、1px 细墨边、4px 圆角。中文正文用 `AUTOWRAP_ARBITRARY` 逐字换行。
+- **不许出屏**（决策 #245、#277）：宽度 `clamp(可用宽 × 0.56, 560, 980)`，正文 `custom_minimum_size.x` 同时扣除左右内边距与左右边框宽度，再 `_bubble.reset_size()` 量高度；位置优先洞下方 → 上方 → 居中，**最后双轴 clamp** 到 `[24, 视口 − 尺寸 − 24]`；`show_step()` 后 `call_deferred("_refit_bubble")` 在下一帧补量一次（容器布局是异步的）。
 - **锚点表**（`in_game.gd::_tutorial_anchor_rect()`；`anchor` 字段可用 `|` 连写多个，如 `energy|progress`）：
 
   | 锚点 | 指向的部件 |
@@ -125,7 +127,7 @@
   | `enemy` / `enemy_intent` | 整个敌群 / 第一个敌人的意图图标 |
 
 - **多框绘制**：`TutorialOverlay.show_step()` 接收 `Array[Rect2]`；压暗只按**并集**挖一个洞（多框分别挖会在重叠处叠两层黑），然后**逐框描金边**。`highlight_rects()` / `highlight_union()` 供测试断言。
-- **锚点按视觉矩形算**（`in_game.gd::_control_screen_rect()`）：用控件的 canvas 变换取两个角再归一，**不能用 `global_position + size`**——手牌卡是 0.8 倍缩放（视觉 176×256、节点仍 220×320），直接相加会让框大一圈。
+- **锚点按视觉矩形算**（`in_game.gd::_control_screen_rect()`）：用控件的 canvas 变换取两个角再归一，**不能用 `global_position + size`**——手牌卡是 0.8 倍缩放（视觉 193.6×297.6、节点仍 242×372），直接相加会让框大一圈。
 - **分组容器不能直接框**（决策 #249）：`Battlefield/Enemies`、`HUD/CardPiles`、`HUD/HandArea` 这些分组节点**铺满全屏**（它们只负责层级），直接框等于框住整屏、压暗也会跟着"消失"。因此 `enemy` / `piles` 取**可见子节点的并集**（`_group_content_rect()`）；`hand` 更窄——`HandArea` 里还挂着能量圆、秘技、回合结束，只取名字以 `HandCard` / `Slot` 开头的子节点（`_hand_cards_rect()`）。
 - **等动作的提示**：`CONDITION` 步骤先显示「完成这个动作后自动继续」，条件达成后改写成「已经做到了，点「下一步」继续」再放出按钮——避免两种说法同时出现在一个气泡里。
 - **手势约定**（教程文案必须与之保持一致）：能量圆**左键提取 1 点、右键放回 1 点、双击全部提取/放回、按住连续**；无极的阴/阳是**两个独立圆**（点哪个提哪个，没有"右键切阴阳"）；「一键三连」靠**右键点那张牌**切档；瞄准中**右键取消**，左键点敌人才释放。

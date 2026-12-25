@@ -10,9 +10,9 @@
 
 ## 按钮交互规范
 
-> 适用于所有**普通按钮**（主菜单 / ESC 菜单 / 角色选择 / 地图关卡 / 局内 HUD）。特殊部件见本节末尾的「保留特殊处理」清单。
+> 适用于所有**普通按钮**（主菜单 / ESC 菜单 / 角色选择 / 地图关卡 / 局内 HUD / 卡牌选卡覆盖层）。特殊部件见本节末尾的「保留特殊处理」清单。
 
-- **单贴图 + 程序化反馈**（决策 #148）：普通按钮一律用 `SmartButton`（`scripts/smart_button.gd`，`class_name SmartButton`，`extends TextureButton`），只赋 `texture_normal` 一张图；Hover / Pressed / Disabled 由组件补间实现，不再设 `texture_hover` / `texture_pressed`。当前共 26 个按钮：主菜单 2、ESC 菜单 3、角色选择 5、地图关卡 6、局内 HUD 10。
+- **单贴图 + 程序化反馈**（决策 #148）：普通按钮一律用 `SmartButton`（`scripts/smart_button.gd`，`class_name SmartButton`，`extends TextureButton`），只赋 `texture_normal` 一张图；Hover / Pressed / Disabled 由组件补间实现，不再设 `texture_hover` / `texture_pressed`。当前共 27 个按钮：主菜单 2、ESC 菜单 3、角色选择 5、地图关卡 6、局内 HUD 10、选卡覆盖层 1。
 - **参数（全部 `@export`，每个按钮可单独调）**：
   - 缩放：`hover_scale = 1.04`、`pressed_scale = 0.96`（相对 `_ready()` 记录的基准缩放；`pivot_offset` 固定在尺寸中心，缩放从中心扩）。
   - 位移：按下相对基准位置下移 `press_offset = (0, 2)`，`apply_press_offset` 可整体关掉；**父节点是 `Container` 时自动跳过位移**——位置由容器排版，不能补间。

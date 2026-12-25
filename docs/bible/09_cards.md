@@ -50,13 +50,15 @@
 | `description` | 卡面文字（效果说明）。**效果本身在 `effects` 里**；描述文字以 [`../setting/cards.md`](../setting/cards.md) 的「效果」原文为准（决策 #120）——不另行补写持续回合数、上限等附加说明，数值以实现与 `03_rules.md` 为准。无极的卡把它当作**兜底描述** |
 | `description_short` | **简化描述**：卡组编辑里卡面只显示这一条（决策 #138），鼠标悬停时右侧弹出「特殊名词」介绍框；留空时回落到 `description` |
 | `description_yang` / `description_yin` / `description_both` | **无极专属**：只注入阳 / 只注入阴 / 阴阳同时注入时各自显示的卡面描述（决策 #137）。局内手牌按「当前要打出的那一路」取其中一条（`Battle.card_display_mode()` + `description_for_mode()`）；缺哪一条就回落到 `description` |
+| `fx_name_yang` / `fx_name_yin` / `fx_name_both` | **多形态卡**的卡牌特效名（决策 #280）；`fx_name_for_mode(mode)` 按当前结算形态取，空串回落 `display_name`。无极 8 卦均已填写三形态名 |
 | `effects` | **效果列表**（`CardEffectDefinition`），按数组顺序结算 |
 | `is_passive` | 是否为被动卡；被动卡不进入四个战斗牌堆 |
-| `polarity` | **无极专属**的阴阳标记（枚举 `Polarity`：`NONE` / `YIN` / `YANG`）。决定这张卡用哪张卡面（`yin` / `yang` / `neutral`），也是「未注入能量时按当前阴阳状态结算」的依据；**不写进 `description`**（决策 #112） |
+| `route_id` | 路线被动卡的路线标识（一念：伏魔罗刹 = `demon`、法天象地 = `god`）；普通卡留空。路线被动卡用它与 `UltimateDefinition.route_id` 匹配并限制对应路线的秘技选择（决策 #290） |
+| `polarity` | **无极专属**的阴阳标记（枚举 `Polarity`：`NONE` / `YIN` / `YANG`）。既是卡牌的固有阴阳，也是「未注入能量时按当前阴阳状态结算」的依据；卡框在战斗内另按当前路取三态（`CardDefinition.frame_state_for_mode()`，决策 #287），局外才用固有阴阳；**不写进 `description`**（决策 #112） |
 | `element` | **无极专属**的五行标记（枚举 `Element`：`NONE` / `METAL` / `WOOD` / `WATER` / `FIRE` / `EARTH`）。卡面上那枚透明大字用它；**不写进 `description`**（决策 #112） |
 | `target` | **需不需要指定目标**（枚举 `Target`：`NONE` / `ENEMY`）。`ENEMY` = 出牌前必须先瞄准一个敌人；`needs_target()` 就是 `target != NONE` |
 
-`CardEffectDefinition` 字段为 `kind`、`amount`、`inject_bonus`、`inject_threshold` 与 `inject_hits_per_point`。效果枚举依次包括 `DAMAGE`、`APPLY_BLEED`、`GAIN_ENERGY`、`GAIN_NEXT_TURN_ENERGY`、`REDUCE_POLLUTION`、`GAIN_PLAYER_SHIELD`、`APPLY_UNLOAD`、`REMOVE_PLAYER_WEAK`、`GAIN_TEMPORARY_ENERGY`、`APPLY_PLAYER_ATTRIBUTE_BUFF`、`REMOVE_RANDOM_PLAYER_NEGATIVE_STATUS`；新成员只能追加在末尾。费用、卡牌类型与稀有度仍未定。
+`CardEffectDefinition` 字段为 `kind`、`amount`、`inject_bonus`、`inject_threshold` 与 `inject_hits_per_point`。效果枚举依次包括 `DAMAGE`、`APPLY_BLEED`、`GAIN_ENERGY`、`GAIN_NEXT_TURN_ENERGY`、`REDUCE_POLLUTION`、`GAIN_PLAYER_SHIELD`、`APPLY_UNLOAD`、`REMOVE_PLAYER_WEAK`、`GAIN_TEMPORARY_ENERGY`、`APPLY_PLAYER_ATTRIBUTE_BUFF`、`REMOVE_RANDOM_PLAYER_NEGATIVE_STATUS`；决策 #280 末尾追加 `AMPLIFY_ENEMY_FANIN` 与 `SWAP_EXTRACTED_ENERGY`（新成员只能追加在末尾）。费用、卡牌类型与稀有度仍未定。
 
 云岚的被动卡由 `DeckDefinition.passive_card` 单独保存，不计入 `entries`、`expand()` 或 `total_count()`，因此不会进入本场战斗的四个牌堆。当前被动卡可由编辑器选择并随运行期卡组保存；`Battle.start()` 会读取它并在战斗中生效，效果按 `card_id` 判定（见下表的「效果」列）。
 
@@ -68,7 +70,7 @@
 - **`Target` 目前只有"敌人"一种**，因为场上还没有别的可选对象（没有友方、没有格子）。**新目标类型只能追加在末尾**（枚举值存进 `.tres`）。
 - **恐惧期间的出牌限制**：玩家处于恐惧时，若主动卡的效果中包含造成伤害的效果，整张卡不可打出；混合伤害与防御 / 功能效果的卡也不可打出，不部分结算；不新增卡牌分类字段。
 
-卡面**长什么样**（外框、五行大字、名称与描述的位置）归 [`05_ui_hud.md`](05_ui_hud.md) 的「卡面约定」；**卡面按角色 + 卡面状态取图**，存在角色身上（`RoleDefinition.card_frame_textures` / `card_frame_texture_for()`，见 [`14_roles.md`](14_roles.md)）。卡面**只有名称 + 描述，没有插画**（决策 #111）。**卡面状态**：云岚用 `default`；无极按卡的 `polarity` 取 `yin` / `yang` / `neutral`（决策 #112）；卡面上的**五行大字**是另一层，只做标识、不进描述。
+卡面**长什么样**（外框、五行大字、名称与描述的位置）归 [`05_ui_hud.md`](05_ui_hud.md) 的「卡面约定」；**卡面按角色 + 卡面状态取图**，存在角色身上（`RoleDefinition.card_frame_textures` / `card_frame_texture_for()`，见 [`14_roles.md`](14_roles.md)）。卡面**只有名称 + 描述，没有插画**（决策 #111）。**卡面状态**：云岚用 `default`；无极固有用 `polarity`，战斗内另按当前阴阳路取 `yin` / `yang` / `neutral`（阴阳同调 → 太极 `neutral`；由 `Battle.card_display_mode()` + `CardDefinition.frame_state_for_mode()` 产生，决策 #287）；卡面上的**五行大字**是另一层，只做标识、不进描述。
 
 ## 三选一卡（决策 #257）
 
@@ -85,7 +87,7 @@
 
 ## 已有卡牌
 
-卡牌资源放 `data/cards/<card_id>.tres`（`data/cards/` 目录已建立）。云岚当前卡池有 12 张：
+卡牌资源放 `data/cards/<card_id>.tres`（`data/cards/` 目录已建立）。云岚当前卡池有 13 张：
 
 | 卡牌 | `card_id` | 类型 | 效果（结构化） |
 |---|---|---|---|
@@ -101,6 +103,7 @@
 | 炁刃·无形 | `qi_blade_formless` | 主动 | 每段造成 3 点伤害（每注入 1 点炁 +1 段）；`target = ENEMY` |
 | 云露凝炁 | `cloud_dew_condense_qi` | 主动 | 获得 2 点临时炁（每注入 1 点炁额外获得 2 点）；无需目标 |
 | 万炁归元 | `myriad_qi_return_to_origin` | 主动 | 获得 20% 伤害与护盾增幅（每注入 1 点炁 +30%，向下取整）；无需目标 |
+| 聚炁蓄势 | `gather_qi_charge` | 主动 | 获得 2 点蓄势；每注入 1 点炁额外获得 2 点蓄势。`xushi` 下一张牌每个伤害 / 护盾效果各加层数，随后清空；本牌新获得的蓄势不受旧层消耗影响；无需目标 |
 
 - **效果是数据**：`CardDefinition.effects` 是一组 `CardEffectDefinition`，按数组顺序在出牌阶段即时结算。新增已有类型的效果通常只需配置 `.tres`；增加效果类型则需追加枚举并实现结算。
 - **卡组**：云岚的**默认卡组是已有 10 张主动卡 + 被动「煞炁五劫」**（`data/decks/yunlan.tres`，决策 #255 修订 #95），由 `RoleDefinition.deck` 引用；玩家不编辑也能直接开打，编辑只在本次运行覆盖默认值。**非被动卡的种数按角色走**：云岚 10 种、无极 8 种（`RoleDefinition.required_active_card_count`，`0` 表示沿用 `DeckEditorSettings.target_active_card_count`，决策 #103）。卡组编辑确认后，`RunSession` 为本次运行保存**正好 1 张被动卡与该角色要求的种数**（每种 1 张，**不再自动补牌**；数量不符时编辑界面的「确定」按钮不可点）。战斗使用此运行期卡组覆盖默认卡组，被动卡仍独立保存、不进入牌堆。
@@ -125,8 +128,8 @@
 | 道合五行 | `daohewuxing` | ——（`neutral` 卡面） | —— | 被动 |
 
 - **一张牌三套效果**：每条效果带 `mode`（`YANG` / `YIN` / `BOTH`）。打牌时按这次注入的阴 / 阳点数选一路——**只注阳走阳、只注阴走阴、两种都注走阴阳**（前 1 点阴 + 1 点阳是门槛，之后的额外点数才吃加成），**一点没注就按玩家当前的阴阳状态走**。具体口径见 [`../setting/cards.md`](../setting/cards.md) 的通用约定。
-- 卡面状态与五行大字见 [`05_ui_hud/card.md`](05_ui_hud/card.md)：卡面按 `polarity` 取 `yin` / `yang` / `neutral`，五行是卡面上的一枚透明大字，**都不写进 `description`**。
-- **效果种类**：`CardEffectDefinition.Kind` 为无极追加了群体伤害、按最大生命百分比伤害、无视护盾直扣、力量 / 敏捷、跨回合护盾、存血、敌人数值降低 / 减伤 / 护盾削减、灼烧与引爆、限时减伤、按分级眩晕、额外打出、残影、回响、事件触发、消除负面并回血、夺取属性、开启反弹等成员。**新成员只能追加在末尾**。
+- 卡面状态与五行大字见 [`05_ui_hud/card.md`](05_ui_hud/card.md)：战斗内无极卡框按当前阴阳取 `yin` / `yang` / `neutral`（阴 / 阳 / 阴阳同调 → 太极），局外与被动牌按固有 `polarity`；五行是卡面上的一枚透明大字，**都不写进 `description`**。
+- **效果种类**：`CardEffectDefinition.Kind` 为无极追加了群体伤害、按最大生命百分比伤害、无视护盾直扣、力量 / 敏捷、跨回合护盾、存血、敌人数值降低 / 减伤 / 护盾削减、灼烧与引爆、限时减伤、按分级眩晕、额外打出、残影、回响、事件触发、消除负面并回血、夺取属性、开启反弹等成员；云流绝炁追加了「按各敌人最大生命值百分比施加状态」；断网重连·全服掉线追加了「全体均摊总额伤害」与「施加状态并封顶」。**新成员只能追加在末尾**。
 - **两张被动卡的效果已接入战斗**（决策 #115）：「阴阳无极」在能量与卡的五行属性相合时给本张卡 +25%、相反时返还一半注入量到另一种能量（阴阳同时注入不触发）；「道合五行」在上一张卡的五行**生**当前卡五行时，按当前卡的五行触发一次效果（生木降污染 / 生火打随机敌人 / 生土给护盾 / 生金给伤害增幅 / 生水给伤害减免）。数值在 `data/combat_rules.tres`。
 
 ## 云岚的卡牌机制：注能
@@ -145,7 +148,7 @@
 - **各角色的起始卡组**：云岚**默认十张主动卡 + 被动「煞炁五劫」**（决策 #255），运行期编辑会覆盖它；无极**保留固定的 8 张八卦主动卡 + 1 张自选被动**。两套初始化机制仍是有意设计，口径见 [`14_roles.md`](14_roles.md) 的「卡组初始化」。
 - **手牌上限**：抽牌数决定常态手牌量，但玩家可以靠不弃牌囤牌（见 [`01_core_loop.md`](01_core_loop.md) 的待定）；要不要独立上限未定。
 - **牌堆的界面呈现**：三个牌堆的数字已经接到界面；点击局内「卡组」或任一牌堆会弹出只读的 `CardCollectionViewer`（决策 #265）——卡组展示 `Battle.opening_deck_cards` 的**开局卡组快照**（被动卡置首 + 按张数展开的主动卡，不受战斗中变化影响），三个牌堆展示**点击当时**各自的牌；空牌堆同样弹出并显示「0 张」与空提示。
-- 云岚当前 12 张卡牌的卡面都是「名称 + 描述」，**不配插画**（决策 #111）；插画相关字段与占位图已随这次改造删除。
+- 云岚当前 13 张卡牌的卡面都是「名称 + 描述」，**不配插画**（决策 #111）；插画相关字段与占位图已随这次改造删除。
 
 ## 卡牌实现方式
 
@@ -179,7 +182,7 @@ Bug 修复记录**不写进这里**，写在 [`../bug解决.md`](../bug解决.md
 
 ## 三形态文案与一念路线（决策 #201/#202）
 
-- `CardDefinition` 三份文案：`description_yang` / `description_yin` / `description_both`；`description_short` 用于选卡界面。
+- `CardDefinition` 三份文案：`description_yang` / `description_yin` / `description_both`；`description_short` 用于卡组编辑 / 牌堆查看 / 山海录，也是选卡覆盖层未传文案时的回落。战斗内手牌、飞行、弃牌选中显示当前路线文案；选卡层由 `InGame` 传入当前路线文案（决策 #288）——完整三路 `description` 不直接铺在 242×372 卡面上。
 - 无极：按注入阴阳取 `yang` / `yin` / `both`。
 - 一念：`description_yang`=神路线、`description_yin`=魔路线；`card_display_mode()` 对 `role_id == "yinian"` 按当前路线返回 `yang`/`yin`，局内只显示单形态。
 - 卡组池：`data/deck_editor_settings.tres` 的 `cards` 现含四个角色共 **68 张**（原 22 + 网瘾 46 张左右，含被动与特殊卡；进化卡不入池）。

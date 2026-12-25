@@ -37,7 +37,7 @@
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
 - `wangyinshaonian·通用`：施加状态，`hold` × 1 | amount=1
-- `wangyinshaonian·通用`：未知效果(40)，1 | amount=1
+- `wangyinshaonian·通用`：抽牌后选择弃牌，1 | amount=1
 
 ## 崩山拳（bengshan）
 
@@ -71,7 +71,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
 
-- `wangyinshaonian·通用`：未知效果(42)，2，第二数值 1 | amount=2 amount2=1
+- `wangyinshaonian·通用`：抽牌，2，第二数值 1 | amount=2 amount2=1
 
 ## 弹幕护体（bullet_barrage_passive）
 
@@ -108,7 +108,7 @@
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
 - `wangyinshaonian·通用`：施加状态，`dodge` × 1 | amount=1
-- `wangyinshaonian·通用`：未知效果(40)，1 | amount=1
+- `wangyinshaonian·通用`：抽牌后选择弃牌，1 | amount=1
 
 ## 偷感很重·魑魅潜行（chimei_stealth）
 
@@ -121,7 +121,7 @@
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
 - `wangyinshaonian·通用`：获得能量，20 点（常驻 / 主池） | amount=20
-- `wangyinshaonian·通用`：未知效果(40)，1 | amount=1
+- `wangyinshaonian·通用`：抽牌后选择弃牌，1 | amount=1
 
 ## 慈悲渡（cibei）
 
@@ -176,7 +176,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
-- `wangyinshaonian·通用`：未知效果(49)，20，第二数值 10 | amount=20 amount2=10
+- `wangyinshaonian·通用`：抛硬币伤害或护盾，20，第二数值 10 | amount=20 amount2=10
 
 ## 电子榨菜·餐餐宴（dianzizhacai）
 
@@ -195,7 +195,7 @@
 - 归属角色：`yinian`；目标：`敌人`；被动：否
 
 - `yinian·通用`：造成伤害，10 点 | amount=10
-- `yinian·通用`：未知效果(54)，10 | amount=10
+- `yinian·通用`：按上张牌伤害叠状态，10 | amount=10
 
 ## 兑（dui）
 
@@ -221,7 +221,7 @@
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：未知效果(41)，50 | amount=50
+- `yinian·通用`：本回合后续效果增强，50 | amount=50
 
 ## 焚心（fenxin）
 
@@ -240,20 +240,26 @@
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：未知效果(45)，50 | amount=50
-- `yinian·通用`：未知效果(55)，10 | amount=10
+- `yinian·通用`：按状态层数造成伤害，50 | amount=50
+- `yinian·通用`：按目标状态叠状态，10 | amount=10
 
 ## 佛陀真身（fotu）
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：未知效果(41)，100 | amount=100
+- `yinian·通用`：本回合后续效果增强，100 | amount=100
 
 ## 伏魔罗刹（fumo_luosha_passive）
 
 - 归属角色：`yinian`；目标：`无`；被动：是
 
 - （无效果）
+
+## 聚炁蓄势（gather_qi_charge）
+
+- 归属角色：`yunlan`；目标：`无`；被动：否
+
+- `yunlan·通用`：施加状态，`xushi` × 2 | amount=2 inject_bonus=2
 
 ## 艮（gen）
 
@@ -385,19 +391,19 @@
 - `阴`：对自己造成伤害，30 点（负数为回复） | amount=30 inject_bonus=10 damage_source=存血百分比
 - `阴阳`：获得限时伤害减免，10，持续 3 回合 | amount=10 inject_bonus=5 duration_turns=3
 - `阴阳`：对自己造成伤害，10 点（负数为回复） | amount=10 inject_bonus=5 damage_source=已损生命百分比
-- `阴阳`：按最大生命百分比获得护盾，20% | amount=20 inject_bonus=5
+- `阴阳`：按当前生命百分比获得护盾，10 | amount=10 inject_bonus=5
 
 ## 来生预取（laisheng）
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：未知效果(40)，3 | amount=3
+- `yinian·通用`：抽牌后选择弃牌，3 | amount=3
 
 ## 你个老六·穷奇偷袭（lao_liu）
 
 - 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
 
-- `wangyinshaonian·通用`：未知效果(48)，2，第二数值 3 | amount=2 amount2=3
+- `wangyinshaonian·通用`：抛硬币施加状态，2，第二数值 3 | amount=2 amount2=3
 
 ## 离（li）
 
@@ -428,7 +434,7 @@
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：未知效果(41)，20 | amount=20
+- `yinian·通用`：本回合后续效果增强，20 | amount=20
 - `yinian·通用`：施加状态，`luocha_true` × 1，持续 1 回合 | amount=1 duration_turns=1
 
 ## 明心（mingxin）
@@ -448,8 +454,8 @@
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：未知效果(45)，50 | amount=50
-- `yinian·通用`：未知效果(55)，10 | amount=10
+- `yinian·通用`：按状态层数造成伤害，50 | amount=50
+- `yinian·通用`：按目标状态叠状态，10 | amount=10
 
 ## 崩山拳（mountain_break_fist）
 
@@ -569,14 +575,14 @@
 
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
-- （无效果）
+- `wangyinshaonian·通用`：随机清除自身负面状态，1 | amount=1
+- `wangyinshaonian·通用`：获得伤害减免，10，持续 2 回合 | amount=10 duration_turns=2
 
 ## 已老实·求放过（qiu_fang）
 
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
-- `wangyinshaonian·通用`：随机清除自身负面状态，1 | amount=1
-- `wangyinshaonian·通用`：获得伤害减免，10，持续 2 回合 | amount=10 duration_turns=2
+- （无效果）
 
 ## 泣血屏障（qixue）
 
@@ -594,7 +600,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
 
-- `wangyinshaonian·通用`：未知效果(47)，4，第二数值 2 | amount=4 amount2=2
+- `wangyinshaonian·通用`：生命高于敌方时全体伤害，4，第二数值 2 | amount=4 amount2=2
 
 ## 一键三连·三山印（sanjian）
 
@@ -657,7 +663,25 @@
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：未知效果(40)，3 | amount=3
+- `yinian·通用`：抽牌后选择弃牌，3 | amount=3
+
+## 弹幕除污·净屏护体（wangyin_danmu_chuwu）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 缓存清道·断网排污（wangyin_huancun_qingdao）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
+
+## 滤芯回田·包浆归种（wangyin_lvxin_huitian）
+
+- 归属角色：`wangyinshaonian`；目标：`无`；被动：否
+
+- （无效果）
 
 ## 电子包浆（wangyin_passive_baojang）
 
@@ -705,8 +729,8 @@
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：未知效果(40)，2 | amount=2
-- `yinian·通用`：未知效果(46)，1 | amount=1
+- `yinian·通用`：抽牌后选择弃牌，2 | amount=2
+- `yinian·通用`：改变本回合出牌数，1 | amount=1
 
 ## 邪修·捷径反噬（xie_xiu）
 
@@ -794,13 +818,13 @@
 - 归属角色：`yinian`；目标：`敌人`；被动：否
 
 - `yinian·通用`：造成伤害，10 点 | amount=10
-- `yinian·通用`：未知效果(54)，20 | amount=20
+- `yinian·通用`：按上张牌伤害叠状态，20 | amount=20
 
 ## 遥遥领先·应龙御风（ying_long）
 
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
-- `wangyinshaonian·通用`：未知效果(45)，1 | amount=1
+- `wangyinshaonian·通用`：按状态层数造成伤害，1 | amount=1
 - `wangyinshaonian·通用`：造成伤害，0 点 | amount=0
 
 ## 遥遥领先·应龙御风（yinglong_wind）
@@ -883,7 +907,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
-- `wangyinshaonian·通用`：未知效果(46)，1 | amount=1
+- `wangyinshaonian·通用`：改变本回合出牌数，1 | amount=1
 <!-- AUTO-GENERATED:END -->
 
 ## 人工补充
@@ -894,14 +918,14 @@
 ### 编码口径（读自动区前先看）
 
 - **被动卡在自动区显示「（无效果）」**：道合五行、煞炁五劫、炁体源流、阴阳无极这四张的效果写在脚本里，不落 `CardEffectDefinition`；这是既有设计（白名单，见 [`09_cards.md`](09_cards.md) 的三接口一节），不是缺数据。
-- **`role_action_id` 卡在自动区显示「（无效果）」也是正常的**：效果写在 `Battle._apply_effects()` 的分支里，数值在 `.tres` 的 `role_action_values`。当前有这些：`sanjian`（一键三连）、`wangyin_xiangliu_bind`（相柳缠身）、`wangyin_exorcism_step`（却邪步）、`chanxin_*`（一念禅心）。**相柳缠身 / 却邪步**的数值口径见 [`03_rules.md`](03_rules.md) 的「网瘾少年：两张硬控卡与断网重连」（决策 #257）。
+- **`role_action_id` 卡在自动区显示「（无效果）」也是正常的**：效果写在 `Battle._apply_effects()` 的分支里，数值在 `.tres` 的 `role_action_values`。当前有这些：`sanjian`（一键三连）、`wangyin_xiangliu_bind`（相柳缠身）、`wangyin_exorcism_step`（却邪步）、`chanxin_*`（一念禅心）、`wangyin_lvxin_huitian`（滤芯回田）、`wangyin_huancun_qingdao`（缓存清道）、`wangyin_danmu_chuwu`（弹幕除污）。**相柳缠身 / 却邪步**的数值口径见 [`03_rules.md`](03_rules.md) 的「网瘾少年：两张硬控卡与断网重连」（决策 #257）；三张降污卡的数值口径见同文件「网瘾少年：三张降污卡」（决策 #280）。
 - **`DAMAGE_SELF` 的正负**：正数扣污染、负数回复；`damage_source` 为「存血百分比」时**符号被强制为回复**，并在结算后**清空存血**（坤·阴「养息」就是这么实现的，自动区里显示成「对自己造成伤害」不要按字面理解）。
 - **`amount` 是「1 点能量也没注入」时的基础值**，`inject_bonus` 是每点额外注入的线性加成；`inject_threshold` 非 0 时按门槛分段加成。
 - **`STUN_BY_TIER`（艮·阴）的 `amount=0`** 是正常的：眩晕回合数按 `inject_bonus` 与目标阶级查表，不读 `amount`。
 
-### 已登记的不一致（待项目所有者拍板，未擅自改数值）
+### 已登记的不一致（已解决）
 
-| 卡·形态 | 卡面描述 | 实际实现 | 备注 |
+| 卡·形态 | 卡面描述 | 当前实现 | 备注 |
 |---|---|---|---|
-| 坤·阴阳（厚土承元） | 获得 **10% 当前生命值**的护盾 | `GAIN_SHIELD_PERCENT_MAX_HEALTH`，`amount=20` → **20% 最大生命值** | 数值（20 vs 10）与基数（最大生命 vs 当前生命）两处都不一致，见 [`../审查整改记录.md`](../审查整改记录.md) 的 A12。 |
+| 坤·阴阳（厚土承元） | 获得 **10% 当前生命值**的护盾 | `GAIN_SHIELD_PERCENT_CURRENT_HEALTH`，`amount=10`、每额外注入 +5%，按 `pollution_max - pollution` 计算 | 决策 #276 已统一完整/简短卡面、03_rules 与实现；同时修正“已损失生命”回复基数反用（BUG-23）。 |
 <!-- MANUAL:END -->

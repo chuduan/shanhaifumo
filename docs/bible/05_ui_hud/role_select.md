@@ -8,12 +8,12 @@
 |---|---|---|
 | 整屏背景 | `Background` | 当前角色的海报；角色还没有海报时用 `poster_fallback_texture` 兜底，避免整屏空白 |
 | 角色描述面板 | `DescriptionPanel` | 统一贴图背景 + 可变内部文字。顶部一行从左到右固定为「名字 → 污染值图标 → 污染值上限 → 秘技按钮」，三者的**视觉中心落在同一条水平线上**（CJK 文字的墨迹中心 ≈ 偏移 + 0.71×字号） |
-| 名字 / 污染值上限 / 简介 / 能力 | `NameLabel`、`PollutionMaxLabel`、`IntroLabel`、`AbilityLabel` | 各段文字的位置是**相对面板左上角的偏移**，字号与颜色都在配置里；简介与能力按 `description_text_wrap_width` 折行，排在秘技按钮**下方** |
+| 名字 / 污染值上限 / 简介 / 能力 | `NameLabel`、`PollutionMaxLabel`、`IntroLabel`、`AbilityLabel` | 名字与污染值一行保持固定顶部布局；`IntroLabel → TaglineLabel → DescriptionLabel → AbilityLabel` 四段文案按配置字号（**不缩小**）从 `intro_offset.y` 起依次向下流式排布，x 取各自偏移，简介与能力按 `description_text_wrap_width` 折行。`DescriptionPanel` 高度随实际内容自动增大，空间不足时优先向上扩展，并用 `description_panel_slot_gap` 与下方角色方框保持间隔 |
 | 污染值图标 | `DescriptionPanel/PollutionIcon` | 单态贴图（模板上的小圆，现在是圆环）。**污染值相当于传统游戏的生命值，但方向相反：满值即失败**；图标旁的数字是**污染值上限** |
 | 返回按钮 | `BackButton` | 左上角 |
 | 上一个 / 下一个角色 | `PrevButton`、`NextButton` | 下排两侧的箭头 |
 | 卡组编辑 | `DeckEditButton` | 右侧一列顶部的新美术卡片按钮 `180×269`（贴图自带「卡组编辑」文字）；打开 [`deck_editor.md`](deck_editor.md) 描述的卡组编辑界面 |
-| 秘技 | `DescriptionPanel/UltimateButton`、`UltimateChooserPanel`、`UltimateDescriptionPanel` | 描述面板**右上角**的圆，点击后在按钮左侧展开圆角选择框，列出当前角色全部秘技图标；悬停图标显示名称、效果、解封条件的圆角介绍框，点击图标即选中并装备到本次运行。选择按角色保存在 `GameSession`，局内图案与结算读取相同选择。选择框、介绍框布局与外观参数在 `RoleSelectSettings` 中 |
+| 秘技 | `DescriptionPanel/UltimateButton`、`UltimateChooserPanel`、`UltimateDescriptionPanel` | 描述面板**右上角**的圆，点击后在按钮左侧展开圆角选择框，列出当前角色当前路线允许的秘技图标；悬停图标显示名称、效果、解封条件的圆角介绍框，点击图标即选中并装备到本次运行。选择按角色保存在 `GameSession`，局内图案与结算读取相同选择。选择框、介绍框布局与外观参数在 `RoleSelectSettings` 中 |
 | 开始战斗 | `StartBattleButton` | 右侧一列下方的横向匾额按钮 `240×107`（贴图自带「开始战斗」文字，水平中心与卡组编辑对齐，均落在 x=1750），目标为 `res://scenes/InGame.tscn`；**卡组没编辑完成时是灰色不可点**（决策 #93） |
 | 三个角色方框 | `RoleSlots/Slot0`…`Slot2` | 顺序固定为「上一个 / 目前 / 下一个」，各含 `Frame` 与 `Silhouette` |
 
@@ -23,9 +23,9 @@
 - **灰按钮要「看起来是灰的」并说明原因**（决策 #101）：按钮已无三态贴图，`SmartButton` 在 `disabled` 时会自动降饱和 + 半透明；「开始战斗」另外套 `start_battle_disabled_modulate`（组件检测到外部已压暗时只补 alpha，不会双重压暗）；同时用 `ButtonHint` 在按钮**下方**渲染一行小字（开始战斗按钮 107 高，`button_hint_bottom_margin = -68` 让提示带落到按钮外部下方），鼠标悬浮才出现，文案按原因分三种——`deck_incomplete_hint_text`（卡组没选满）/ `role_unconfigured_hint_text`（角色配置不完整）/ `encounter_unconfigured_hint_text`（关卡阶段未配置）。`tooltip_text` 保留更长的说明，两者分工：小字给「缺什么」，tooltip 给「怎么做」。
 - **卡组编辑 / 开始战斗的按钮文字已画在新贴图内**（`deck_edit_label_text` / `start_battle_label_text` 留空，不生成 `ButtonLabel`）；`button_label_color` / `button_label_font_size` 字段仅作历史保留。其它有运行时文字的按钮仍必须用浅色（与墨色底拉开对比）。
 - **切换角色是循环的**（首尾相接，`wrapi` 回绕），所以两个箭头永远可用、不做禁用态；左右方框也据此取模。
-- **秘技按钮不用三态贴图**：贴图取自**当前角色**的 `ultimate_texture`（角色没有图案时用 `ultimate_backdrop_texture` 圆形底衬），交互一律靠 `modulate` 的**明暗变化**——普通 1.0、悬停 1.7（变亮）、按下 0.6（变暗）。映射规则抽成 `RoleSelectSettings.ultimate_color()`，便于无窗口测试直接断言，不必依赖真实鼠标悬停。
+- **秘技按钮不用三态贴图**：贴图取自**当前角色**的 `ultimate_texture`（角色没有图案时用 `ultimate_backdrop_texture` 圆形底衬），交互一律靠 `modulate` 的**明暗变化**——普通 1.0、悬停 1.7（变亮）、按下 0.6（变暗）。映射规则抽成 `RoleSelectSettings.ultimate_color()`，便于无窗口测试直接断言，不必依赖真实鼠标悬停。尚未确认路线被动卡时按钮禁用，改用 `ultimate_disabled_modulate` 压暗，并显示 `ultimate_passive_required_tooltip_text`。
 - **秘技按钮不带文字**：按需求去掉按钮上的「秘技」二字（`ultimate_label_text` 留空即不生成文字节点），图案本身就表明它是什么。
-- **秘技列表与选择**：每个角色的 `RoleDefinition.ultimates` 提供选项。未显式选择时默认第一项；点击 `UltimateButton` 打开选择框，空列表角色不展开。选择列表项通过 `GameSession.select_ultimate(role, ultimate_id)` 保存，`selected_ultimate_for(role)` 在同一运行中跨界面读取；切换角色不会串用另一角色的选择。点击选择框外关闭面板。
+- **秘技列表与选择**：每个角色的 `RoleDefinition.ultimates` 提供候选；带 `route_id` 的秘技只显示当前路线项。一念必须先确认被动卡才可打开选择框：`GameSession.can_select_ultimate(role)` 为假时按钮禁用、`select_ultimate()` 拒绝；教程固定卡组视为已确认。未显式选择时默认当前路线第一项；`selected_ultimate_for()` 不采用失效的旧选择，回退到当前路线第一项。点击 `UltimateButton` 打开选择框，空列表角色不展开；选择列表项通过 `GameSession.select_ultimate(role, ultimate_id)` 保存，并在同一运行中跨界面读取；切换角色不会串用另一角色的选择。点击选择框外关闭面板。
 - **秘技介绍框**：悬停图标时按「名称 / 效果 / 解封条件：具体条件」显示；解封条件独立存于 `UltimateDefinition.unlock_description`。面板用圆角矩形样式。
 - 秘技名称与说明不放在图案按钮上，按需通过悬停提示与介绍框展示。
 - **秘技按钮在描述面板右上角**（`ultimate_button_offset`，**面板内偏移**），尺寸比别的按钮小一圈；因为它排进了面板的顶部一行，**简介与能力必须折行并排在它下方**，否则长文案会排到按钮底下。
