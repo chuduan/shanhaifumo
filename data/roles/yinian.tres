@@ -19,15 +19,24 @@
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_poster.png" id="poster"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_cut.png" id="silhouette"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_ingame.png" id="ingame"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_ingame_god.png" id="ingame_god"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_ingame_demon.png" id="ingame_demon"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_energy.png" id="energy_normal"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_energy_god.png" id="energy_god"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_energy_demon.png" id="energy_demon"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_energy_god_orbit.png" id="energy_god_orbit"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_energy_demon_orbit.png" id="energy_demon_orbit"]
 [ext_resource type="Texture2D" path="res://assets/textures/cards/yinian_cardframe_default.png" id="card_frame"]
 
 [ext_resource type="Script" path="res://scripts/ultimate_definition.gd" id="ult_script"]
 [ext_resource type="Resource" path="res://data/ultimates/yinian_luocha.tres" id="ult_luocha"]
 [ext_resource type="Resource" path="res://data/ultimates/yinian_jiushi.tres" id="ult_jiushi"]
+[ext_resource type="Resource" path="res://data/ultimates/yinian_jingshi_wuliangjie.tres" id="ult_jingshi"]
 
 [resource]
 script = ExtResource("1_role_definition")
 role_id = "yinian"
+uses_energy = false
 max_cards_per_turn = 3
 pollution_max_text = "100"
 pollution_max = 100
@@ -35,6 +44,12 @@ draw_count = 4
 poster_texture = ExtResource("poster")
 silhouette_texture = ExtResource("silhouette")
 ingame_texture = ExtResource("ingame")
+energy_texture = ExtResource("energy_normal")
+form_awakening_percent = 50
+ingame_form_textures = { "god": ExtResource("ingame_god"), "demon": ExtResource("ingame_demon") }
+energy_form_textures = { "god": ExtResource("energy_god"), "demon": ExtResource("energy_demon") }
+energy_orbit_form_textures = { "god": ExtResource("energy_god_orbit"), "demon": ExtResource("energy_demon_orbit") }
+energy_orbit_count = 3
 card_frame_textures = { "default": ExtResource("card_frame") }
 display_name = "一念"
 intro_text = "武僧｜禅院天骄"
@@ -43,4 +58,4 @@ description_text = "他于禅院修行，同修佛法与罗刹法门。佛法修
 required_active_card_count = 10
 fixed_active_cards = true
 card_pool = Array[ExtResource("2_card_definition")]([ExtResource("pc_0"), ExtResource("pc_1"), ExtResource("pc_2"), ExtResource("pc_3"), ExtResource("pc_4"), ExtResource("pc_5"), ExtResource("pc_6"), ExtResource("pc_7"), ExtResource("pc_8"), ExtResource("pc_9"), ExtResource("pc_10"), ExtResource("pc_11")])
-ultimates = Array[ExtResource("ult_script")]([ExtResource("ult_luocha"), ExtResource("ult_jiushi")])
+ultimates = Array[ExtResource("ult_script")]([ExtResource("ult_luocha"), ExtResource("ult_jiushi"), ExtResource("ult_jingshi")])

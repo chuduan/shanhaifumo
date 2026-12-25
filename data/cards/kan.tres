@@ -49,3 +49,6 @@ effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("
 polarity = 2
 element = 3
 target_both = 1
+fx_name_yang = "壁海"
+fx_name_yin = "水镜"
+fx_name_both = "玄渊陷寂"

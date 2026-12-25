@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RoleDefinition" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="RoleDefinition" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/role_definition.gd" id="1_role_definition"]
 [ext_resource type="Script" path="res://scripts/deck_definition.gd" id="2_deck_definition"]
@@ -12,6 +12,8 @@
 [ext_resource type="Texture2D" path="res://assets/textures/roles/wangyin_ingame.png" id="ingame"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/wangyin_energy.png" id="energy"]
 [ext_resource type="Texture2D" path="res://assets/textures/cards/wangyin_cardframe_default.png" id="card_frame"]
+[ext_resource type="Script" path="res://scripts/ultimate_definition.gd" id="ultimate_script"]
+[ext_resource type="Resource" path="res://data/ultimates/wangyin_duanwang.tres" id="ultimate_wangyin"]
 
 [resource]
 script = ExtResource("1_role_definition")
@@ -22,9 +24,10 @@ ingame_texture = ExtResource("ingame")
 energy_texture = ExtResource("energy")
 card_frame_textures = { "default": ExtResource("card_frame") }
 display_name = "网瘾少年"
-intro_text = "电流客｜机屏天骄"
-tagline_text = "“满格电量，一键三连”"
-description_text = "机屏前泡出来的异才，不修炁也不画符，一身本事全在电量上。以电量驱使卡牌，先蓄满再一口气打出三连；包浆、断网、弹幕，都是他通宵无数个夜里磨出的路数。低电时招式发虚，满电时手速压人，他把整片机房的经验都塞进了这一场场对局。"
+intro_text = "山海误入者"
+tagline_text = "“鼠起墨鸢，键开剑匣，屏悬妖镜”"
+description_text = "她本是沉溺荧屏的网瘾少年，指尖唯识键鼠，昼夜困于虚拟战场。误入山海经异境后，随身器物感山海灵息而蜕：鼠标化墨鸢，振翅衔墨，点画可成符纹；键盘作剑匣，键列如阵，敲击间剑鸣自出；手机为照妖镜，屏光一照，异兽真形无所遁藏。他不通符宗易理，未修古观炁法，却将走位连招之巧、察图临机之敏，化为山海求生的本能。初入此境，唯念回城；行至深处，方知山海无存档，步步皆因果。以墨鸢探路、剑匣应敌、妖镜辨形，这个误入山海经的网瘾少年，正以己道摸索一条另类修行路。"
+ability_text = "电量掌控：出牌不限次数，优先消耗回合电量；总电量低于 20 时，主动与持续伤害减半（最低 1）。三套卡组分别绑定电子包浆、断网重连、弹幕护体。"
 pollution_max_text = "100"
 pollution_max = 100
 draw_count = 5
@@ -35,6 +38,7 @@ energy_per_turn = 20
 secondary_energy_name = "回合电量"
 secondary_energy_max = 30
 secondary_energy_per_turn = 20
-required_active_card_count = 12
+required_active_card_count = 13
 max_cards_per_turn = 0
 deck_options = Array[ExtResource("2_deck_definition")]([ExtResource("deck_a"), ExtResource("deck_b"), ExtResource("deck_c")])
+ultimates = Array[ExtResource("ultimate_script")]([ExtResource("ultimate_wangyin")])

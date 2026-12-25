@@ -51,3 +51,6 @@ target = 1
 polarity = 2
 element = 2
 target_yang = 1
+fx_name_yang = "雷罚"
+fx_name_yin = "雷鸣"
+fx_name_both = "惊雷启蛰"

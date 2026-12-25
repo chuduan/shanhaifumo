@@ -18,6 +18,7 @@ display_name = "旱魃吐息"
 description = " "
 intent_type = 3
 intent_value = 3
+damage_tags = PackedStringArray("fire")
 player_burn_gain = 3
 
 [sub_resource type="Resource" id="Action_dragon_scale"]

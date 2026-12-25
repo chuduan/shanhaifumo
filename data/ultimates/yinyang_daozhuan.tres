@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="UltimateDefinition" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/ultimate_definition.gd" id="1_ult"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/ultimate/yinyang_daozhuan.png" id="3_art"]
+
+[sub_resource type="Resource" id="UltEffect"]
+script = ExtResource("2_effect")
+kind = 58
+
+[resource]
+script = ExtResource("1_ult")
+ultimate_id = "yinyang_daozhuan"
+ultimate_name = "阴阳倒转"
+ultimate_art = ExtResource("3_art")
+ultimate_description = "将当前已提取的阴、阳能量属性反转；不会消耗已提取的能量。"
+unlock_description = "冷却 1 回合。"
+ultimate_effects = Array[ExtResource("2_effect")]([SubResource("UltEffect")])
+ultimate_cooldown_rounds = 1

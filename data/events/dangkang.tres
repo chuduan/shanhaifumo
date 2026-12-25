@@ -17,12 +17,18 @@ script = ExtResource("3_option")
 option_id = "harvest_song"
 display_name = "穰歌护田"
 description = "下一场战斗获得 2 层丰饶：每回合开始时获得 2 点格挡，持续整场。"
+next_battle_statuses = {
+"fengrao": 2
+}
 
 [sub_resource type="Resource" id="Option_share_meal"]
 script = ExtResource("3_option")
 option_id = "share_meal"
 display_name = "分食饱餐"
 description = "下一场战斗获得 1 层饱食：首次受到伤害减少 2 点，触发后移除。"
+next_battle_statuses = {
+"baoshi": 1
+}
 
 [sub_resource type="Resource" id="Option_seize_grain"]
 script = ExtResource("3_option")
@@ -30,6 +36,9 @@ option_id = "seize_grain"
 display_name = "夺穗饱餐"
 description = "立即增加 15 点污染；下一场战斗获得 3 层丰饶。"
 pollution_cost = 15
+next_battle_statuses = {
+"fengrao": 3
+}
 
 [sub_resource type="Resource" id="Option_swallow_tusk"]
 script = ExtResource("3_option")
@@ -45,6 +54,10 @@ option_id = "hide_grain"
 display_name = "藏粟不施"
 description = "立即降低 10 点污染；下一场战斗获得 1 层丰饶，但敌人首次攻击伤害 +2。"
 immediate_pollution_recovery = 10
+next_battle_statuses = {
+"fengrao": 1
+}
+next_battle_enemy_first_attack_bonus = 2
 
 [sub_resource type="Resource" id="Branch_share"]
 script = ExtResource("2_branch")

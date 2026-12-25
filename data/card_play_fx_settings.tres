@@ -1,0 +1,127 @@
+[gd_resource type="Resource" script_class="CardPlayFxSettings" load_steps=56 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_play_fx_settings.gd" id="1_settings"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/daohua_yanluo.png" id="tx_00"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/daohua_puti.png" id="tx_01"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/chanxin.png" id="tx_02"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/huangquan.png" id="tx_03"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/jiuxiao.png" id="tx_04"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/chanjing.png" id="tx_05"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/cibei.png" id="tx_06"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/youming.png" id="tx_07"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/pishan.png" id="tx_08"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/qixue.png" id="tx_09"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/puti.png" id="tx_10"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/baoyuan.png" id="tx_11"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/wangsheng.png" id="tx_12"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/laisheng.png" id="tx_13"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/xianshi.png" id="tx_14"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/molian.png" id="tx_15"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/folian.png" id="tx_16"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/xinlian.png" id="tx_17"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/yehuoquan.png" id="tx_18"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/duezhang.png" id="tx_19"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/bengshan.png" id="tx_20"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/luochazhenshen.png" id="tx_21"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/fotu.png" id="tx_22"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/faxiang.png" id="tx_23"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/mingxin.png" id="tx_24"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/fenxin.png" id="tx_25"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/shouxin.png" id="tx_26"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/luochashen.png" id="tx_27"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/jingangshen.png" id="tx_28"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/jinzhongzhao.png" id="tx_29"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/qian_yang.png" id="tx_30"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/qian_yin.png" id="tx_31"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/qian_both.png" id="tx_32"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/kun_yang.png" id="tx_33"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/kun_yin.png" id="tx_34"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/kun_both.png" id="tx_35"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/xun_yang.png" id="tx_36"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/xun_yin.png" id="tx_37"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/xun_both.png" id="tx_38"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/zhen_yang.png" id="tx_39"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/zhen_yin.png" id="tx_40"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/zhen_both.png" id="tx_41"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/kan_yang.png" id="tx_42"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/kan_yin.png" id="tx_43"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/kan_both.png" id="tx_44"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/li_yang.png" id="tx_45"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/li_yin.png" id="tx_46"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/li_both.png" id="tx_47"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/gen_yang.png" id="tx_48"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/gen_yin.png" id="tx_49"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/gen_both.png" id="tx_50"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/dui_yang.png" id="tx_51"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/dui_yin.png" id="tx_52"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/card_play/dui_both.png" id="tx_53"]
+
+[resource]
+script = ExtResource("1_settings")
+enabled = true
+card_textures = {
+"道化阎罗": ExtResource("tx_00"),
+"道化菩提": ExtResource("tx_01"),
+"禅心悟道": ExtResource("tx_02"),
+"黄泉讼": ExtResource("tx_03"),
+"九霄圣经": ExtResource("tx_04"),
+"禅经": ExtResource("tx_05"),
+"慈悲渡": ExtResource("tx_06"),
+"幽冥火": ExtResource("tx_07"),
+"劈山掌": ExtResource("tx_08"),
+"泣血屏障": ExtResource("tx_09"),
+"菩提固御": ExtResource("tx_10"),
+"抱元守御": ExtResource("tx_11"),
+"往生溯回": ExtResource("tx_12"),
+"来生预取": ExtResource("tx_13"),
+"现世本我": ExtResource("tx_14"),
+"魔莲净世": ExtResource("tx_15"),
+"佛莲净世": ExtResource("tx_16"),
+"心莲净世": ExtResource("tx_17"),
+"业火拳": ExtResource("tx_18"),
+"渡厄掌": ExtResource("tx_19"),
+"崩山拳": ExtResource("tx_20"),
+"罗刹真身": ExtResource("tx_21"),
+"佛陀真身": ExtResource("tx_22"),
+"法相真身": ExtResource("tx_23"),
+"明心": ExtResource("tx_24"),
+"焚心": ExtResource("tx_25"),
+"守心": ExtResource("tx_26"),
+"罗刹身": ExtResource("tx_27"),
+"金刚身": ExtResource("tx_28"),
+"金钟罩": ExtResource("tx_29"),
+"君临": ExtResource("tx_30"),
+"潜龙": ExtResource("tx_31"),
+"天行昭临": ExtResource("tx_32"),
+"黄裳": ExtResource("tx_33"),
+"养息": ExtResource("tx_34"),
+"厚土承元": ExtResource("tx_35"),
+"罡风": ExtResource("tx_36"),
+"申命": ExtResource("tx_37"),
+"巽风逐影": ExtResource("tx_38"),
+"雷罚": ExtResource("tx_39"),
+"雷鸣": ExtResource("tx_40"),
+"惊雷启蛰": ExtResource("tx_41"),
+"壁海": ExtResource("tx_42"),
+"水镜": ExtResource("tx_43"),
+"玄渊陷寂": ExtResource("tx_44"),
+"燎原": ExtResource("tx_45"),
+"灼魂": ExtResource("tx_46"),
+"离明焚曜": ExtResource("tx_47"),
+"五岳": ExtResource("tx_48"),
+"闭阙": ExtResource("tx_49"),
+"艮岳封关": ExtResource("tx_50"),
+"幻泽": ExtResource("tx_51"),
+"泽困": ExtResource("tx_52"),
+"泽韵凝和": ExtResource("tx_53")
+}
+image_size = Vector2(620, 620)
+center_offset = Vector2(0, -10)
+duration = 0.95
+fade_in_duration = 0.12
+fade_out_duration = 0.3
+start_scale = 0.82
+end_scale = 1.06
+start_rotation_degrees = -4.0
+rise_distance = 28.0
+max_active = 1

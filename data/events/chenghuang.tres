@@ -11,6 +11,7 @@ option_id = "horn_longevity"
 display_name = "角寿延年"
 description = "立即降低 25 点污染，最低降至 0；下一场战斗污染上限临时降低 5。"
 immediate_pollution_recovery = 25
+next_battle_pollution_max_delta = -5
 
 [sub_resource type="Resource" id="Option_life_buffer"]
 script = ExtResource("3_option")
@@ -18,6 +19,7 @@ option_id = "life_buffer"
 display_name = "寿数缓冲"
 description = "立即增加 10 点污染；下一场战斗污染上限临时提高 10。"
 pollution_cost = 10
+next_battle_pollution_max_delta = 10
 
 [sub_resource type="Resource" id="Option_horn_guard"]
 script = ExtResource("3_option")
@@ -39,6 +41,7 @@ script = ExtResource("3_option")
 option_id = "white_blessing"
 display_name = "白民祝福"
 description = "下一场战斗污染上限临时提高 5。"
+next_battle_pollution_max_delta = 5
 
 [sub_resource type="Resource" id="Option_gaze_longevity"]
 script = ExtResource("3_option")

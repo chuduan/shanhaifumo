@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_definition.gd" id="1_card"]
+[ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+
+[sub_resource type="Resource" id="Effect_gain_stored_charge"]
+script = ExtResource("2_effect")
+status_id = "xushi"
+kind = 37
+amount = 2
+inject_bonus = 2
+
+[resource]
+script = ExtResource("1_card")
+card_id = "gather_qi_charge"
+role_id = "yunlan"
+display_name = "聚炁蓄势"
+description = "获得2点蓄势；每注入1点炁获得2点蓄势。"
+description_short = "获得2点蓄势；每注入1点炁额外获得2点蓄势。"
+effects = Array[ExtResource("2_effect")]([SubResource("Effect_gain_stored_charge")])

@@ -16,12 +16,18 @@ script = ExtResource("3_option")
 option_id = "no_sleep"
 display_name = "铜山不眯"
 description = "下一场战斗获得 1 层不眯：免疫一次睡眠/恐惧/强制跳过回合效果，触发后移除。"
+next_battle_statuses = {
+"bumi": 1
+}
 
 [sub_resource type="Resource" id="Option_resist_dream"]
 script = ExtResource("3_option")
 option_id = "resist_dream"
 display_name = "彘角抵梦"
 description = "下一场战斗获得 2 层抵梦：每层使受到的梦境/精神类伤害减少 2 点，持续整场。"
+next_battle_statuses = {
+"dimeng": 2
+}
 
 [sub_resource type="Resource" id="Option_swallow_howl"]
 script = ExtResource("3_option")
@@ -29,6 +35,9 @@ option_id = "swallow_howl"
 display_name = "吞号止梦"
 description = "立即增加 10 点污染；下一场战斗获得 2 层抵梦。"
 pollution_cost = 10
+next_battle_statuses = {
+"dimeng": 2
+}
 
 [sub_resource type="Resource" id="Option_break_horn"]
 script = ExtResource("3_option")
@@ -45,6 +54,7 @@ display_name = "铜脉浸身"
 description = "立即降低 10 点污染；下一场战斗获得 1 层荆棘，但首回合结束时失去 2 点生命。"
 immediate_pollution_recovery = 10
 next_battle_thorns = 1
+next_battle_first_turn_end_health_loss = 2
 
 [sub_resource type="Resource" id="Branch_calm_dream"]
 script = ExtResource("2_branch")

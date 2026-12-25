@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RoleDefinition" load_steps=20 format=3]
+[gd_resource type="Resource" script_class="RoleDefinition" load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://scripts/role_definition.gd" id="1_role_definition"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/wuji_cut.png" id="2_silhouette"]
@@ -13,6 +13,10 @@
 [ext_resource type="Texture2D" uid="uid://pmftnlpusu7m" path="res://assets/textures/roles/wuji_energy_yang_half.png" id="11_energy_yang_half"]
 [ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="12_effect"]
 [ext_resource type="Script" path="res://scripts/ultimate_definition.gd" id="13_ultimate"]
+[ext_resource type="Resource" path="res://data/ultimates/yinyang_daozhuan.tres" id="14_yinyang"]
+[ext_resource type="Script" path="res://scripts/ultimate_condition_definition.gd" id="15_condition_script"]
+[ext_resource type="Resource" path="res://data/ultimate_conditions/wuji_trigrams_8.tres" id="16_trigrams"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/ultimate/baguaguidao.png" id="17_baguaguidao_art"]
 
 [sub_resource type="Resource" id="Ultimate_Damage_All_Percent"]
 script = ExtResource("12_effect")
@@ -47,9 +51,11 @@ amount = 20
 script = ExtResource("13_ultimate")
 ultimate_id = "baguaguidao"
 ultimate_name = "八卦归道"
+ultimate_art = ExtResource("17_baguaguidao_art")
 ultimate_description = "对全体敌人造成20%最大生命值伤害，削减所有敌人20%属性持续两回合，自身获得持续两回合的20%伤害减免，回复20%最大污染值，获得20%最大污染值永恒护盾。"
 unlock_description = "所有卦的阴形态与阳形态各使用1次。（若某卦以阴阳形态使用，则视为该卦的阴形态与阳形态均已使用。）使用后重新封印，需要再次解封。"
 ultimate_effects = Array[ExtResource("12_effect")]([SubResource("Ultimate_Damage_All_Percent"), SubResource("Ultimate_Enemy_Stat_Reduction"), SubResource("Ultimate_Timed_Damage_Reduction"), SubResource("Ultimate_Pollution_Recovery"), SubResource("Ultimate_Eternal_Shield")])
+release_conditions = Array[ExtResource("15_condition_script")]([ExtResource("16_trigrams")])
 
 [resource]
 script = ExtResource("1_role_definition")
@@ -83,4 +89,4 @@ card_frame_textures = { "yin": ExtResource("4_cardframe_yin"), "yang": ExtResour
 fixed_active_cards = true
 energy_max = 5
 secondary_energy_max = 5
-ultimates = Array[ExtResource("13_ultimate")]([SubResource("Wuji_Baguaguidao")])
+ultimates = Array[ExtResource("13_ultimate")]([SubResource("Wuji_Baguaguidao"), ExtResource("14_yinyang")])

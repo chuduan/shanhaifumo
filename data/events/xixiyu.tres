@@ -10,18 +10,27 @@ script = ExtResource("3_option")
 option_id = "scale_fire"
 display_name = "鳞羽辟火"
 description = "下一场战斗获得 3 层御火：每层使受到的火焰伤害与灼烧结算伤害减少 1 点，最低减至 0。"
+next_battle_statuses = {
+"yuhuo": 3
+}
 
 [sub_resource type="Resource" id="Option_clear_dan"]
 script = ExtResource("3_option")
 option_id = "clear_dan"
 display_name = "鹊音清瘅"
 description = "下一场战斗获得 1 层清瘅：污染值首次将增加时，取消该次增加并消耗清瘅。"
+next_battle_statuses = {
+"qingdan": 1
+}
 
 [sub_resource type="Resource" id="Option_ten_wings"]
 script = ExtResource("3_option")
 option_id = "ten_wings"
 display_name = "十翼回风"
 description = "下一场战斗中，每回合打出第 3 张攻击牌后，对随机存活敌人造成 2 点直接生命伤害，每回合最多一次。"
+next_battle_statuses = {
+"shiyi_huifeng": 1
+}
 
 [sub_resource type="Resource" id="Option_raw_flesh"]
 script = ExtResource("3_option")
@@ -29,6 +38,9 @@ option_id = "raw_flesh"
 display_name = "生食鳞肉"
 description = "立即降低 15 点污染；下一场战斗每回合开始时增加 1 点污染，持续整场。"
 immediate_pollution_recovery = 15
+next_battle_statuses = {
+"danqi": 1
+}
 
 [sub_resource type="Resource" id="Option_roast_scale"]
 script = ExtResource("3_option")
@@ -36,6 +48,11 @@ option_id = "roast_scale"
 display_name = "火中炙鳞"
 description = "立即增加 10 点污染；下一场战斗获得 4 层御火，但战斗开始时失去 5 点生命（最低保留 1 点）。"
 pollution_cost = 10
+next_battle_statuses = {
+"yuhuo": 4
+}
+next_battle_start_health_loss = 5
+next_battle_start_health_loss_keep_one = true
 
 [sub_resource type="Resource" id="Option_reflect_fire"]
 script = ExtResource("3_option")
@@ -43,6 +60,9 @@ option_id = "reflect_fire"
 display_name = "翼鳞反火"
 description = "立即增加 10 点污染；下一场战斗中首次受到火焰/灼烧伤害时完全免疫，并对来源施加 3 层灼烧。"
 pollution_cost = 10
+next_battle_statuses = {
+"yilin_fanhuo": 1
+}
 
 [sub_resource type="Resource" id="Branch_release"]
 script = ExtResource("2_branch")

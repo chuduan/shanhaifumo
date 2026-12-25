@@ -41,3 +41,6 @@ target = 1
 polarity = 1
 element = 2
 target_yang = 1
+fx_name_yang = "罡风"
+fx_name_yin = "申命"
+fx_name_both = "巽风逐影"

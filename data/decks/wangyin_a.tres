@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DeckDefinition" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="DeckDefinition" load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/deck_definition.gd" id="1_deck"]
 [ext_resource type="Script" path="res://scripts/deck_entry_definition.gd" id="2_entry"]
@@ -13,6 +13,7 @@
 [ext_resource type="Resource" path="res://data/cards/wangyin_chong_dian.tres" id="card_7"]
 [ext_resource type="Resource" path="res://data/cards/wangyin_kuai_chong.tres" id="card_8"]
 [ext_resource type="Resource" path="res://data/cards/wangyin_qiu_fang.tres" id="card_9"]
+[ext_resource type="Resource" path="res://data/cards/wangyin_lvxin_huitian.tres" id="card_10"]
 
 [sub_resource type="Resource" id="Entry_1"]
 script = ExtResource("2_entry")
@@ -59,9 +60,14 @@ script = ExtResource("2_entry")
 card = ExtResource("card_9")
 count = 1
 
+[sub_resource type="Resource" id="Entry_10"]
+script = ExtResource("2_entry")
+card = ExtResource("card_10")
+count = 1
+
 [resource]
 script = ExtResource("1_deck")
 deck_id = "wangyin_a"
 display_name = "电子包浆·持续污染流"
 passive_card = ExtResource("passive_card")
-entries = Array[ExtResource("2_entry")]([SubResource("Entry_1"), SubResource("Entry_2"), SubResource("Entry_3"), SubResource("Entry_4"), SubResource("Entry_5"), SubResource("Entry_6"), SubResource("Entry_7"), SubResource("Entry_8"), SubResource("Entry_9")])
+entries = Array[ExtResource("2_entry")]([SubResource("Entry_1"), SubResource("Entry_2"), SubResource("Entry_3"), SubResource("Entry_4"), SubResource("Entry_5"), SubResource("Entry_6"), SubResource("Entry_7"), SubResource("Entry_8"), SubResource("Entry_9"), SubResource("Entry_10")])

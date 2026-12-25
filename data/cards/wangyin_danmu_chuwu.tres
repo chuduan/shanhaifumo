@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "wangyin_danmu_chuwu"
+role_id = "wangyinshaonian"
+display_name = "弹幕除污·净屏护体"
+description = "降低自身污染值15点；若当前污染值≥1且本次被清空，获得2点护盾。溢出部分每6点获得1点“弹幕”，最多获得2点；仍受弹幕上限4限制，并正常触发满4点清空、获得20电与4护盾的弹幕护体结算。污染值为0时不能使用。"
+description_short = "降污15；清空时获得2护盾，溢出每6点获得1弹幕（最多2）。"
+battery_cost = 15
+cooldown_rounds = 1
+requires_pollution = true
+role_action_id = "wangyin_danmu_chuwu"
+target = 0

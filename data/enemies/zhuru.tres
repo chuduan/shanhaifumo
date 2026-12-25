@@ -38,6 +38,7 @@ display_name = "恐鸣"
 description = " "
 intent_type = 0
 damage_per_hit = 15
+damage_tags = PackedStringArray("mind")
 player_fear = true
 
 [resource]

@@ -10,4 +10,5 @@ display_name = "伏魔罗刹"
 description = "每造成或受到10点伤害获得5%觉醒；25%增伤、50%魔卡组、75%增伤与回血、100%无视护盾与吸血。"
 description_short = "每造成或受到10点伤害获得5%觉醒；25%增伤、50%魔卡组、75%增伤与回血、100%无视护盾与吸血。"
 is_passive = true
+route_id = "demon"
 role_action_id = "yinian_passive_luocha"

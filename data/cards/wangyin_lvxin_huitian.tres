@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="CardDefinition" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/wangyin_card_definition.gd" id="1_card"]
+
+[resource]
+script = ExtResource("1_card")
+card_id = "wangyin_lvxin_huitian"
+role_id = "wangyinshaonian"
+display_name = "滤芯回田·包浆归种"
+description = "降低自身污染值10点；若当前污染值不足10，清空污染值后，溢出部分每3点使己方“种子”本回合结束伤害+1，最多+2。若本次将污染值降为0，获得1层“包浆”，受包浆上限5限制；每回合通过此卡最多获得1层包浆。污染值为0时不能使用。"
+description_short = "降污10；清空时溢出每3点使种子伤害+1（最多+2），并获得1层包浆。"
+battery_cost = 10
+cooldown_rounds = 1
+requires_pollution = true
+role_action_id = "wangyin_lvxin_huitian"
+target = 0

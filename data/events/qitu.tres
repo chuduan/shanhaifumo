@@ -15,20 +15,29 @@ immediate_pollution_recovery = 20
 script = ExtResource("3_option")
 option_id = "six_tail"
 display_name = "六尾扫厌"
-description = "下一场战斗获得 2 层解厌：每回合开始时，若存在负面状态，移除其中 1 层，每回合最多一次。"
+description = "下一场战斗获得 2 层解厌：每回合开始时，若存在负面状态，随机移除共计 2 层负面状态，每回合最多一次，持续整场。"
+next_battle_statuses = {
+"jieyan": 2
+}
 
 [sub_resource type="Resource" id="Option_feather_guard"]
 script = ExtResource("3_option")
 option_id = "feather_guard"
 display_name = "乌羽御凶"
 description = "下一场战斗获得 1 层御凶：首次受到攻击时减少 3 点伤害，触发后移除。"
+next_battle_statuses = {
+"yuxiong": 1
+}
 
 [sub_resource type="Resource" id="Option_swallow_laugh"]
 script = ExtResource("3_option")
 option_id = "swallow_laugh"
 display_name = "吞声止笑"
-description = "立即增加 10 点污染；下一场战斗获得 2 层解厌。"
+description = "下一场战斗获得 2 层解厌：每回合开始时，若存在负面状态，随机移除共计 2 层负面状态，每回合最多一次，持续整场。"
 pollution_cost = 10
+next_battle_statuses = {
+"jieyan": 2
+}
 
 [sub_resource type="Resource" id="Option_break_tail_omen"]
 script = ExtResource("3_option")
@@ -45,6 +54,7 @@ display_name = "夺笑反咒"
 description = "立即降低 10 点污染；下一场战斗获得 1 层荆棘，但战斗开始时失去 3 点生命。"
 immediate_pollution_recovery = 10
 next_battle_thorns = 1
+next_battle_start_health_loss = 3
 
 [sub_resource type="Resource" id="Branch_listen"]
 script = ExtResource("2_branch")

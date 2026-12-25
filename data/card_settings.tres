@@ -5,9 +5,9 @@
 
 [resource]
 script = ExtResource("1_settings")
-card_size = Vector2(220, 320)
+card_size = Vector2(242, 372)
 default_frame_texture = ExtResource("2_default_frame")
-card_background_rect = Rect2(26, 42, 168, 240)
+card_background_rect = Rect2(29, 49, 185, 279)
 card_background_corner_radius = 6
 card_background_border_color = Color(0.294118, 0.235294, 0.560784, 0.55)
 card_background_border_width = 1
@@ -25,17 +25,23 @@ role_battery_cost_colors = {
 }
 text_outline_size = 3
 role_text_outline_colors = {
-"wangyinshaonian": Color(0.043137, 0.039216, 0.094118, 1)
+"wangyinshaonian": Color(0.043137, 0.039216, 0.094118, 1),
+"wuji": Color(0.960784, 0.929412, 0.858824, 0.9)
 }
-title_rect = Rect2(4, 0, 212, 34)
+role_text_outline_sizes = {
+"wuji": 2
+}
+title_rect = Rect2(16, 10, 210, 38)
 role_title_rects = {
-"wangyinshaonian": Rect2(34, 68, 152, 28)
+"wangyinshaonian": Rect2(37, 79, 167, 34),
+"wuji": Rect2(44, 20, 154, 34)
 }
 title_font_size = 24
 title_color = Color(0.184314, 0.168627, 0.14902, 1)
-description_rect = Rect2(12, 40, 196, 268)
+description_rect = Rect2(18, 52, 206, 282)
 role_description_rects = {
-"wangyinshaonian": Rect2(34, 102, 152, 168)
+"wangyinshaonian": Rect2(37, 118, 167, 195),
+"wuji": Rect2(24, 54, 194, 266)
 }
 role_description_font_sizes = {
 "wangyinshaonian": 18
@@ -47,9 +53,9 @@ description_font_size = 17
 description_line_spacing = -2
 description_color = Color(0.184314, 0.168627, 0.14902, 1)
 description_alignment = 1
-element_glyph_rect = Rect2(0, 70, 220, 180)
+element_glyph_rect = Rect2(0, 82, 242, 210)
 element_glyph_font_size = 120
 element_glyph_color = Color(0.184314, 0.168627, 0.14902, 0.15)
-battery_cost_rect = Rect2(10, 11, 45, 45)
-battery_cost_font_size = 20
-description_bold_terms = PackedStringArray("注能", "被动", "临时炁", "流血", "灼烧", "护盾", "力量", "敏捷", "存血", "残影", "属性增幅", "伤害减免", "数值降低", "眩晕", "阴阳", "五行", "包浆", "电子包浆", "红温", "班味", "破防", "麻痹", "混乱", "嘲讽", "沉默", "闪避", "反击", "不屈", "功德", "硬撑", "刀盾", "反噬", "养龙虾", "省电模式", "假嘟", "尊嘟", "息壤种", "电子榨菜", "梵音", "增伤", "吸血", "焚心", "神化", "魔化", "泣血屏障", "黄泉讼", "黄泉讼·业债", "菩提固御", "罗刹真身", "道化菩提", "道化阎罗")
+battery_cost_rect = Rect2(11, 13, 50, 53)
+battery_cost_font_size = 22
+description_bold_terms = PackedStringArray("注能", "被动", "临时炁", "流血", "灼烧", "护盾", "力量", "敏捷", "存血", "残影", "属性增幅", "伤害减免", "数值降低", "眩晕", "阴阳", "五行", "包浆", "电子包浆", "红温", "班味", "破防", "麻痹", "混乱", "嘲讽", "沉默", "闪避", "反击", "不屈", "功德", "硬撑", "刀盾", "反噬", "养龙虾", "省电模式", "假嘟", "尊嘟", "息壤种", "电子榨菜", "梵音", "增伤", "吸血", "焚心", "神化", "魔化", "泣血屏障", "黄泉讼", "黄泉讼·业债", "菩提固御", "罗刹真身", "道化菩提", "道化阎罗", "蓄势", "种子", "弹幕")

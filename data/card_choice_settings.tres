@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="CardChoiceSettings" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/card_choice_settings.gd" id="1_settings"]
+[ext_resource type="Texture2D" path="res://assets/textures/mainmenu/esc_menu_button.png" id="2_confirm"]
+
+[resource]
+script = ExtResource("1_settings")
+xianshi_title = "现世本我：选择一张弃掉"
+play_choice_title = "选择一张牌打出"
+confirm_text = "确认"
+confirm_tooltip_text = "确认选择"
+dim_color = Color(0, 0, 0, 0.72)
+title_rect = Rect2(360, 70, 1200, 80)
+title_font_size = 40
+title_color = Color(0.96, 0.93, 0.84, 1)
+title_outline_color = Color(0.06, 0.05, 0.04, 0.95)
+title_outline_size = 6
+card_scale = 1.15
+card_gap = 64.0
+hover_scale = 1.03
+selected_scale = 1.08
+selected_padding = 8.0
+selected_border_width = 4
+selected_border_color = Color(0.92, 0.75, 0.4, 1)
+selected_border_radius = 8
+scale_tween_duration = 0.1
+confirm_rect = Rect2(810, 780, 300, 84)
+confirm_button_texture = ExtResource("2_confirm")
+confirm_font_size = 32
+confirm_font_color = Color(0.2, 0.14, 0.09, 1)
+confirm_outline_color = Color(0.06, 0.05, 0.04, 0.95)
+confirm_outline_size = 0

@@ -1,15 +1,24 @@
-[gd_resource type="Resource" script_class="UltimateDefinition" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="UltimateDefinition" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/ultimate_definition.gd" id="1_ult"]
 [ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
+[ext_resource type="Script" path="res://scripts/ultimate_condition_definition.gd" id="3_condition_script"]
+[ext_resource type="Resource" path="res://data/ultimate_conditions/awakening_50.tres" id="4_condition"]
+[ext_resource type="Texture2D" path="res://assets/textures/effects/ultimate/yinian_jiushi.png" id="5_art"]
 
 [sub_resource type="Resource" id="UltEffect"]
 script = ExtResource("2_effect")
-kind = 51
+kind = 53
 
 [resource]
 script = ExtResource("1_ult")
 ultimate_id = "yinian_jiushi"
-ultimate_name = "九世轮回身"
+ultimate_name = "九转轮回身"
+ultimate_art = ExtResource("5_art")
+route_id = "god"
+ultimate_description = "接下来 9 回合内，每回合获得逐回合递增 5 点、不会自动消失的护盾。"
+unlock_description = "觉醒值达到 50%；冷却 3 回合。"
+requires_energy = false
 ultimate_cooldown_rounds = 3
 ultimate_effects = Array[ExtResource("2_effect")]([SubResource("UltEffect")])
+release_conditions = Array[ExtResource("3_condition_script")]([ExtResource("4_condition")])
