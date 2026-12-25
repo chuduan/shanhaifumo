@@ -1,0 +1,74 @@
+[
+  {
+    "source": "D:\\Program Files (x86)\\godot\\山海伏魔录_素材原件\\已加入\\角色三态\\无极三态卡面-阴+阳+阴阳.png",
+    "output": "assets/textures/cards/wuji_cardframe_yin.png",
+    "source_size": [
+      1536,
+      1024
+    ],
+    "crop_box": [
+      8,
+      15,
+      504,
+      970
+    ],
+    "output_size": [
+      242,
+      372
+    ],
+    "background_pixels_removed": 27803,
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "archived": "D:\\Program Files (x86)\\godot\\山海伏魔录_素材原件\\已加入\\角色三态\\无极三态卡面-阴+阳+阴阳.png"
+  },
+  {
+    "source": "D:\\Program Files (x86)\\godot\\山海伏魔录_素材原件\\已加入\\角色三态\\无极三态卡面-阴+阳+阴阳.png",
+    "output": "assets/textures/cards/wuji_cardframe_yang.png",
+    "source_size": [
+      1536,
+      1024
+    ],
+    "crop_box": [
+      520,
+      15,
+      1012,
+      970
+    ],
+    "output_size": [
+      242,
+      372
+    ],
+    "background_pixels_removed": 23517,
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "archived": "D:\\Program Files (x86)\\godot\\山海伏魔录_素材原件\\已加入\\角色三态\\无极三态卡面-阴+阳+阴阳.png"
+  },
+  {
+    "source": "D:\\Program Files (x86)\\godot\\山海伏魔录_素材原件\\已加入\\角色三态\\无极三态卡面-阴+阳+阴阳.png",
+    "output": "assets/textures/cards/wuji_cardframe_neutral.png",
+    "source_size": [
+      1536,
+      1024
+    ],
+    "crop_box": [
+      1029,
+      15,
+      1526,
+      970
+    ],
+    "output_size": [
+      242,
+      372
+    ],
+    "background_pixels_removed": 27815,
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "archived": "D:\\Program Files (x86)\\godot\\山海伏魔录_素材原件\\已加入\\角色三态\\无极三态卡面-阴+阳+阴阳.png"
+  }
+]
