@@ -1,11 +1,11 @@
-"""把「网瘾少年卡面」原件处理成游戏用卡面：擦掉左上角烤死的耗电数字，再缩到 220×320。
+"""把「网瘾少年卡面」原件处理成游戏用卡面：擦掉左上角烤死的耗电数字，再缩到 242×372。
 
 为什么要擦：`CardView` 会在左上角圆圈里用 Label 动态画**当前耗电量**
 （`CardSettings.battery_cost_rect`），贴图上再烤一个数字就会和它叠在一起。
 
 做法：原点数「6」在 1024 空间里位于圆心约 (150,160)、半径约 105 的深蓝圆盘内。
 按**同一半径上非白色像素的中位色**建一张径向色表，把圆盘内部重绘成色表，数字连同它的
-白色辉光一起去掉；最外一圈发光环保留。最后 LANCZOS 缩到 `CardSettings.card_size`（220×320）。
+白色辉光一起去掉；最外一圈发光环保留。最后 LANCZOS 缩到 `CardSettings.card_size`（242×372）。
 
 用法：
     python tools/bake_wangyin_card_frame.py
@@ -13,7 +13,7 @@
 输入（只读，不改原件）：
     山海伏魔录_素材原件/待加入/网瘾少年卡面.png
 输出：
-    assets/textures/cards/wangyin_cardframe_default.png   （220×320）
+    assets/textures/cards/wangyin_cardframe_default.png   （242×372）
     <临时目录>/wangyin_cardframe_badge_preview.png        （4× 的圆圈检查图）
 """
 
@@ -25,11 +25,12 @@ from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT.parent / "山海伏魔录_素材原件" / "待加入" / "网瘾少年卡面.png"
+SOURCE_ARCHIVED = ROOT.parent / "山海伏魔录_素材原件" / "已加入" / "网瘾少年卡面.png"
 OUTPUT = ROOT / "assets" / "textures" / "cards" / "wangyin_cardframe_default.png"
 
 # 源图规格与目标规格（目标必须等于 CardSettings.card_size，见 05_ui_hud/card.md）。
 SOURCE_SIZE = (1024, 1536)
-TARGET_SIZE = (220, 320)
+TARGET_SIZE = (242, 372)
 
 # 左上角耗电圆圈（1024 空间实测）：圆心、外半径。
 BADGE_CENTER = (150.0, 160.0)
@@ -141,9 +142,10 @@ def erase_badge_digit(img: Image.Image) -> Image.Image:
 
 
 def main() -> None:
-    if not SOURCE.exists():
-        raise SystemExit(f"找不到素材原件：{SOURCE}")
-    img = Image.open(SOURCE).convert("RGBA")
+    source = SOURCE if SOURCE.exists() else SOURCE_ARCHIVED
+    if not source.exists():
+        raise SystemExit(f"找不到素材原件：{SOURCE} / {SOURCE_ARCHIVED}")
+    img = Image.open(source).convert("RGBA")
     if img.size != SOURCE_SIZE:
         raise SystemExit(f"素材尺寸变了（{img.size}），请重新量圆心/半径后再跑。")
 
