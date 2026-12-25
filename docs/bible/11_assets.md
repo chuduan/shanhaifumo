@@ -25,7 +25,7 @@
 | `events/common/` | 奇遇弹窗通用素材 | 目录已预留，当前全部用代码样式框绘制 |
 | `events/<event_id>/` | 各奇遇的**整场共用全屏底图** `background.png`（一张，三个步骤共用） | 已接入 4 个：`lushu`（1920×1080）、`dangkang`、`xixiyu`、`chenghuang`。**仍缺 `longchi`（第 2 关）与 `qitu`（第 3 关）**——这两关走「宣纸兜底」渲染（决策 #254），不会再出现黑屏；把图放进同名目录即可自动生效，不用改配置。旧的步骤 / 结果插画位保留为回退，不再要求配齐 |
 | `effects/hit/` | 小怪受击**灵炁特效**素材（正式素材，用户 2026-12-13 提供）：流带、光丝、光尘、光珠、冲击波；统一压到最长边 512 后入库，运行时再按档缩放 | `ribbon_01/02/03.png`（流带）、`filament_gold_01.png` / `filament_blue_02.png`（光丝）、`dust_01/02.png`（光尘）、`orb_gold.png` / `orb_jade.png`（光珠）、`shockwave_blue.png`（冲击波）；引用在 `data/enemy_hit_fx_settings.tres`，全部 `Sprite2D` / `CPUParticles2D` + `BLEND_MODE_ADD`，**不做 2D HDR 辉光** |
-| `effects/status/` | **状态特效粒子贴图**（用户 2026-12-15 提供）：燃烧火星与柔光、感电火花（感电暂未接入，备用） | `ember.png`（细火星）、`glow_warm.png`（柔光火点）、`spark_electric.png`（感电备用）；由 `scripts/status_burn_fx.gd` / `status_shock_fx.gd` 的回退路径加载，绑定的状态脚本见 `data/status_fx_settings.tres`（决策 #267） |
+| `effects/status/` | **状态特效粒子贴图**（用户 2026-12-15 提供）：燃烧火星与柔光、感电火花（接入惊雷启蛰） | `ember.png`（细火星）、`glow_warm.png`（柔光火点）、`spark_electric.png`（惊雷启蛰的感电特效，98 #1）；由 `scripts/status_burn_fx.gd` / `status_shock_fx.gd` 的回退路径加载，绑定的状态脚本见 `data/status_fx_settings.tres`（决策 #267） |
 | `effects/card_play/` | **卡牌打出书法名特效**（用户 2026-12-24 提供 / 扩充，54 张白底书法图）：一念 30 张卡名 + 无极 8 卦 × 3 形态的 24 个形态卡名；由 `tools/process_card_play_fx.py` 去白底、反预乘并缩为 768×768 RGBA | 一念 `<card_id>.png` 30 张；无极 `<card_id>_<yang|yin|both>.png` 24 张；`data/card_play_fx_settings.tres` 按卡牌 `display_name` / 形态特效名引用，`InGame/CardPlayFxLayer` 播放（决策 #278 / #280） |
 | `effects/ultimate/` | **秘技释放全屏特写**（用户 2026-12-24 / 2026-12-25 提供）：8 个秘技的 16:9 图，全部转为 1920×1080 PNG；只做释放特写，不改秘技按钮图标 | `baguaguidao.png`、`yunlan_ultimate.png`、`yunliu_jueqi.png`、`wangyin_duanwang.png`、`yinian_luocha.png`、`yinian_jiushi.png`、`yinian_jingshi_wuliangjie.png`、`yinyang_daozhuan.png`；`UltimateDefinition.ultimate_art` 引用，`InGame/UltimatePlayFxLayer` 播放（决策 #282 / #290） |
 
@@ -306,4 +306,3 @@
 - 进入 Boss 战：淡出环境队列 → 播 Boss 曲（循环）；离开 Boss：停 Boss 曲 → 重新洗牌恢复队列。
 - **素材缺失时的降级**：`play_boss_music()` 只 `push_warning` 并让环境队列继续播放，不静音。
   补入 `assets/audio/music/boss_battle.ogg` 并 `--import` 后自动生效，无需改代码。
-

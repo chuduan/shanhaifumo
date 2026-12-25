@@ -169,6 +169,14 @@ func _run_test() -> void:
 	assert(battle.enemy_intent_display_value(0) == "（1*9）",
 		"多段攻击应按每段实际伤害与段数显示")
 	assert((changyou_intent.get_node("Value") as Label).text == "（1*9）")
+	# 多段数字比原矩形宽：向左伸展后，右缘不能压到附加意图图标（Bug1）。
+	var extra_intent := changyou_intent.get_node_or_null("ExtraIntent1") as Control
+	assert(extra_intent != null, "四耳兴浪应带一个附加的减益意图图标")
+	assert(changyou_value.get_global_rect().end.x
+			<= extra_intent.get_global_rect().position.x + 0.5,
+		"多段伤害数字不应被附加意图图标遮住")
+	assert(changyou_value.size.x >= changyou_value.get_minimum_size().x - 0.5,
+		"多段伤害数字应能完整显示")
 
 	changyou_behavior.prepare_enemy_intent(3)
 	battle.enemy_state(0).shield = 16
@@ -195,6 +203,16 @@ func _run_test() -> void:
 	screen.call("_refresh_pollution_value")
 	assert(battle.enemy_intent_display_value(1) == "22",
 		"繇兆预告应按当前劳役状态显示玩家实际受到的伤害")
+	# 属性降低后，预告伤害要按与实战相同的修正链重算（Bug5）。
+	battle.enemy_state(1).stat_reduction_percent = 50
+	screen.call("_refresh_pollution_value")
+	assert(battle.enemy_intent_display_value(1) == "11",
+		"属性降低后意图预告伤害应同步减少（实际 %s）"
+		% battle.enemy_intent_display_value(1))
+	battle.enemy_state(1).stat_reduction_percent = 0
+	screen.call("_refresh_pollution_value")
+	assert(battle.enemy_intent_display_value(1) == "22",
+		"属性降低效果结束后预告伤害应恢复")
 	battle.player_labor = 2
 	screen.call("_refresh_pollution_value")
 	assert((huaihuai.get_node("Intent/Value") as Label).text.is_empty(),
@@ -270,6 +288,26 @@ func _run_test() -> void:
 		"灼烧图标悬浮应有状态名称")
 	assert(burn_icon.get_node("Count").text == "2",
 		"灼烧层数应显示在敌方状态图标上")
+
+	# 格挡与伤害同锚点会叠字：格挡固定上移，伤害数字改黄色（Bug2）。
+	assert(settings.combat_number_damage_color == Color(1.0, 0.85098, 0.4, 1.0),
+		"伤害数字应为黄色")
+	assert(settings.combat_number_block_vertical_offset < 0.0,
+		"格挡数字应相对伤害数字上移")
+	screen.call("_spawn_combat_number", "damage", "enemy", 0, 5, 0.9)
+	screen.call("_spawn_combat_number", "block", "enemy", 0, 5, 0.9)
+	var damage_label: Label = null
+	var block_label: Label = null
+	for child in screen.get_children():
+		if child is Label and (child as Label).text == "-5":
+			damage_label = child as Label
+		elif child is Label and (child as Label).text == "格挡":
+			block_label = child as Label
+	assert(damage_label != null and block_label != null, "伤害与格挡应各自弹出数字")
+	assert(damage_label.get_theme_color("font_color")
+		== settings.combat_number_damage_color, "伤害数字应使用黄色配置")
+	assert(block_label.position.y < damage_label.position.y - 20.0,
+		"格挡数字应固定上移，不应与伤害数字叠在一起")
 
 	screen.queue_free()
 	print("Combat indicators smoke test passed.")

@@ -638,6 +638,9 @@ func play_card(card: CardDefinition) -> bool:
 	_log("打出「%s」（注入 %d 点%s）。" % [
 		card.display_name, injected, _energy_name()])
 	_apply_effects(card, injected)
+	# 结算完这张牌后，把「阴阳 / 五行」状态推进到这张牌所用的形态；
+	# 之后不出新牌就一直沿用（无注入或阴阳同点时不改变状态）。
+	_apply_card_state_markers(card)
 	_spend_qi_for_passive(injected)
 	_clear_extracted_energy()
 	_finish_card_resolution()
@@ -827,6 +830,7 @@ func release_aim(target: Node = null, target_index: int = -1) -> bool:
 			_play_choice_chosen = null
 			_active_target_index = -1
 			return true
+		_apply_card_state_markers(choice_card)
 		_apply_effects(choice_card, 0)
 		piles.discard_pile.add_card(choice_card)
 		_return_unchosen_choice_cards(choice_card)
@@ -875,6 +879,7 @@ func release_aim(target: Node = null, target_index: int = -1) -> bool:
 	_log("对%s释放「%s」（注入 %d 点）。" % [
 		_target_label(target), card.display_name, injected])
 	_apply_effects(card, injected)
+	_apply_card_state_markers(card)
 	_active_target_index = -1
 	_spend_qi_for_passive(injected)
 	_clear_extracted_energy()
@@ -3849,11 +3854,6 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 		return false
 
 	var damage_per_hit := _enemy_damage_after_modifiers(action, enemy)
-	var effective_reduction := clampi(enemy.stat_reduction_percent + enemy.xianji, 0, 100)
-	if effective_reduction > 0:
-		damage_per_hit = floori(damage_per_hit * (100.0 - effective_reduction) / 100.0)
-	if enemy.damage_reduction_percent > 0:
-		damage_per_hit = floori(damage_per_hit * (100.0 - clampi(enemy.damage_reduction_percent, 0, 100)) / 100.0)
 	if damage_per_hit > 0 and passive_damage_reduction() > 0:
 		_log("炁体源流：每段伤害减免 %d 点（本段 %d 点）。" % [
 			passive_damage_reduction(), damage_per_hit])
@@ -4119,6 +4119,14 @@ func _enemy_damage_after_modifiers(action: EnemyCombatAction,
 				and action.intent_type == EnemyCombatAction.IntentType.ATTACK:
 			damage_per_hit = roundi(
 				damage_per_hit * COMBAT_RULES.event_opening_attack_damage_multiplier)
+	# 敌人的属性降低 / 减伤也要反映到伤害预览与意图数字里（与实际结算共用同一段计算）。
+	if enemy != null and damage_per_hit > 0:
+		var effective_reduction := clampi(enemy.stat_reduction_percent + enemy.xianji, 0, 100)
+		if effective_reduction > 0:
+			damage_per_hit = floori(damage_per_hit * (100.0 - effective_reduction) / 100.0)
+		if enemy.damage_reduction_percent > 0:
+			damage_per_hit = floori(damage_per_hit
+				* (100.0 - clampi(enemy.damage_reduction_percent, 0, 100)) / 100.0)
 	return damage_per_hit
 
 

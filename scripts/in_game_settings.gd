@@ -185,9 +185,12 @@ class_name InGameSettings
 @export var combat_number_rise_distance: float = 46.0
 ## 数字字号（后续可按 kind 单独扩展）。
 @export var combat_number_font_size: int = 30
-@export var combat_number_damage_color: Color = Color("#FF6B5A")
+## 伤害数字用亮金色（与意图数字同色系），在宣纸底上更醒目。
+@export var combat_number_damage_color: Color = Color("#FFD966")
 @export var combat_number_block_color: Color = Color("#9FD8FF")
 @export var combat_number_heal_color: Color = Color("#6BE58A")
+## 格挡数字相对伤害数字的纵向错位（像素，负数=更靠上）；同一次承伤的两个数字不再重叠。
+@export var combat_number_block_vertical_offset: float = -42.0
 @export var intent_icon_size: Vector2 = Vector2(64, 64)
 @export var intent_vertical_gap: float = 8.0
 @export var status_count_font_size: int = 20

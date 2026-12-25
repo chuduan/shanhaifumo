@@ -44,7 +44,7 @@
 
 ## 伤害数字（决策 #215）
 
-- 每个伤害段都会出数字：被护盾挡下显示「格挡」，实际掉血显示「-X」，回血显示「+X」。
+- 每个伤害段都会出数字：被护盾挡下显示「格挡」，实际掉血显示「-X」，回血显示「+X」。伤害数字用亮金 `#FFD966`，与格挡 / 回血的冷蓝 / 绿色一起分别由 `combat_number_damage_color` / `combat_number_block_color` / `combat_number_heal_color` 配置；同一次承伤的「格挡」按 `combat_number_block_vertical_offset`（默认 -42px，负数向上）固定错开，不再与伤害数字重叠（98 #1）。
 - 文本与颜色集中在 `_combat_number_text()` / `_combat_number_color()`，后续可按 kind 扩展颜色、字号、图标。
 - 默认存活时间 `combat_number_default_lifetime`（0.9s）；单独传入 lifetime 时覆盖。
 - 敌人多段伤害默认间隔 `combat_number_enemy_hit_interval`（0.12s），每段可传 interval 覆盖。
@@ -138,4 +138,3 @@
 - **教程内死亡**：`Battle.defeat_interceptor` → 前 `revive_limit`（3）次清空污染复活并弹一句嘲讽（`TutorialPopup`，38px + 描边），第 4 次真正败北。
 - **角色选择界面**：教程关禁用卡组编辑（`DeckEditButton`），并在按钮提示与 tooltip 上给出 `role_select_hint_text`。
 - 层级：教程提示层 `z_index = 120`、死亡嘲讽弹窗 `z_index = 140`（都盖在局内 HUD 之上）；ESC 菜单是 `CanvasLayer`（`layer = 100`），始终在所有这些 Control 之上，按 Esc 仍能立即开菜单。
-

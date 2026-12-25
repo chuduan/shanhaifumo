@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="StatusFxSettings" load_steps=14 format=3]
+[gd_resource type="Resource" script_class="StatusFxSettings" load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/status_fx_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/status_fx_binding.gd" id="2_binding"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/status_weak_fx.gd" id="6_weak"]
 [ext_resource type="Script" path="res://scripts/status_buff_fx.gd" id="7_buff"]
 [ext_resource type="Script" path="res://scripts/status_heal_fx.gd" id="8_heal"]
+[ext_resource type="Script" path="res://scripts/status_shock_fx.gd" id="9_shock"]
 
 [sub_resource type="Resource" id="Binding_poison"]
 script = ExtResource("2_binding")
@@ -24,7 +25,10 @@ effect_script = ExtResource("4_bleed")
 anchor_mode = 0
 scale_multiplier = 1.0
 parameter_overrides = {
-"show_wound": false
+"show_wound": false,
+"drop_radius": 2.4,
+"drop_highlight_radius": 0.7,
+"pool_radius": 2.8
 }
 
 [sub_resource type="Resource" id="Binding_burn"]
@@ -51,13 +55,21 @@ anchor_mode = 0
 scale_multiplier = 1.0
 parameter_overrides = {}
 
+[sub_resource type="Resource" id="Binding_thunder_dormancy"]
+script = ExtResource("2_binding")
+status_id = "thunder_dormancy"
+effect_script = ExtResource("9_shock")
+anchor_mode = 0
+scale_multiplier = 1.0
+parameter_overrides = {}
+
 [resource]
 script = ExtResource("1_settings")
 enabled = true
 reference_body_height = 150.0
-min_scale = 0.5
+min_scale = 0.3
 max_scale = 3.5
-bindings = Array[ExtResource("2_binding")]([SubResource("Binding_poison"), SubResource("Binding_bleed"), SubResource("Binding_burn"), SubResource("Binding_weak"), SubResource("Binding_attribute_buff")])
+bindings = Array[ExtResource("2_binding")]([SubResource("Binding_poison"), SubResource("Binding_bleed"), SubResource("Binding_burn"), SubResource("Binding_weak"), SubResource("Binding_attribute_buff"), SubResource("Binding_thunder_dormancy")])
 heal_effect_script = ExtResource("8_heal")
 heal_scale_multiplier = 1.0
 heal_anchor_mode = 0
