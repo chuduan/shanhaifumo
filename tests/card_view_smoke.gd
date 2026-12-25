@@ -27,13 +27,30 @@ func _rect_of(control: Control) -> Rect2:
 	return Rect2(control.position, control.size)
 
 
+## 除内部底色 Background 外，卡面不应再有任何 Panel 叠层（阅读底已移除，决策 #287）。
+func _extra_panel_children(control: Control) -> int:
+	var count := 0
+	for child in control.get_children():
+		if child is Panel and child.name != "Background":
+			count += 1
+	return count
+
+
 func _run_test() -> void:
 	var settings: CardSettings = load(CARD_SETTINGS)
 	assert(settings != null, "应有 data/card_settings.tres")
-	assert(settings.card_size == Vector2(220, 320), "卡面尺寸应为 220×320（草图比例 0.692）")
-	# 卡面没有插画区：名称以下整块都留给描述
-	assert(settings.description_rect == Rect2(12, 40, 196, 268),
-		"描述区应占满名称以下的整块卡面")
+	assert(settings.card_size == Vector2(242, 372),
+		"卡面尺寸应为 242×372（5 列可放下，并给最长短描述留高度，决策 #288）")
+	# 卡面没有插画区：名称以下整块都留给描述；默认框收进外框内沿
+	assert(settings.description_rect == Rect2(18, 52, 206, 282),
+		"描述区应占满名称以下的整块卡面并避开边框")
+	# 无极使用独立的框内安全区，标题 24 / 描述 17 不缩小
+	assert(settings.role_title_rects["wuji"] == Rect2(44, 20, 154, 34),
+		"无极标题应使用按角色覆盖的框内安全区")
+	assert(settings.role_description_rects["wuji"] == Rect2(24, 54, 194, 266),
+		"无极描述应使用按角色覆盖的框内安全区")
+	assert(settings.title_font_size == 24 and settings.description_font_size == 17,
+		"放大卡面不得缩小标题 / 描述字号")
 	# 描述字号 17、行距 -2（决策 #141）
 	assert(settings.description_font_size == 17, "卡面描述字号应为 17")
 	assert(settings.description_line_spacing == -2, "卡面描述行距配置应为 -2")
@@ -58,7 +75,9 @@ func _run_test() -> void:
 	var description := card.get_node_or_null("Description") as RichTextLabel
 	assert(background != null and frame != null and glyph != null and title != null
 		and description != null,
-		"卡面应有 Background / Frame / ElementGlyph / Title / Description 五层")
+		"卡面应有 Background / Frame / ElementGlyph / Title / Description")
+	assert(_extra_panel_children(card) == 0,
+		"卡面不应再有覆盖卡框美术的阅读底节点（决策 #287）")
 	# 字号与行距要真正应用到 Description（RichTextLabel），而不只是改配置（决策 #141）
 	assert(description.get_theme_font_size("normal_font_size")
 		== settings.description_font_size,
@@ -195,7 +214,70 @@ func _run_test() -> void:
 	var yunlan_frame: Texture2D = yunlan.card_frame_texture_for(card_resource.frame_state())
 	assert(yunlan_frame != null, "云岚应能查到这张卡的卡面")
 	assert(yunlan_frame.get_size() == settings.card_size,
-		"卡面贴图尺寸应正好等于卡面尺寸 220×320（画布尺寸 = 显示尺寸）")
+		"卡面贴图尺寸应正好等于卡面尺寸（画布尺寸 = 显示尺寸）")
+
+	# 无极三态卡面：阴 / 阳 / 阴阳三张正式美术均为 242×372，外侧白底透明。
+	var wuji: RoleDefinition = null
+	for role in role_settings.roles:
+		if role.role_id == "wuji":
+			wuji = role
+	assert(wuji != null, "角色列表里应有无极")
+	assert(wuji.card_frame_textures.size() == 3, "无极应有阴 / 阳 / 阴阳三张卡面")
+	for state in ["yin", "yang", "neutral"]:
+		var wuji_frame: Texture2D = wuji.card_frame_texture_for(state)
+		assert(wuji_frame != null, "无极应配置 %s 卡面" % state)
+		assert(wuji_frame.get_size() == settings.card_size,
+			"无极 %s 卡面应为卡面尺寸（实际 %s）" % [state, str(wuji_frame.get_size())])
+		var wuji_image := wuji_frame.get_image()
+		assert(wuji_image != null, "应能读取无极 %s 卡面的像素" % state)
+		for corner in [Vector2i(0, 0), Vector2i(wuji_image.get_width() - 1, 0),
+				Vector2i(0, wuji_image.get_height() - 1),
+				Vector2i(wuji_image.get_width() - 1, wuji_image.get_height() - 1)]:
+			assert(wuji_image.get_pixel(corner.x, corner.y).a < 0.05,
+				"无极 %s 卡框外侧白底应透明（角 %s）" % [state, str(corner)])
+		var center := wuji_image.get_size() / 2
+		assert(wuji_image.get_pixel(center.x, center.y).a > 0.95,
+			"无极 %s 卡框内部不应被误删" % state)
+	# 无极三态卡面（决策 #287 / #288）：不再用整幅阅读底遮住新卡框，改用不遮画面的浅色细描边；
+	# 字号保持 24 / 17，几何收进按角色的框内安全区。
+	var qian := load("res://data/cards/qian.tres") as CardDefinition
+	var wuji_card := scene.instantiate() as CardView
+	root.add_child(wuji_card)
+	wuji_card.show_card(qian, wuji.card_frame_texture_for("yang"),
+		qian.description_for_mode("both"))
+	assert(_extra_panel_children(wuji_card) == 0,
+		"无极卡面不应再有阅读底节点")
+	var wuji_frame_node := wuji_card.get_node("Frame") as TextureRect
+	var wuji_title := wuji_card.get_node("Title") as Label
+	var wuji_description := wuji_card.get_node("Description") as RichTextLabel
+	assert(wuji_card.get_node("Description") is RichTextLabel)
+	assert(wuji_title.get_theme_font_size("font_size") == settings.title_font_size,
+		"无极卡面不能缩小标题字号")
+	assert(wuji_description.get_theme_font_size("normal_font_size")
+		== settings.description_font_size,
+		"无极卡面不能缩小描述字号")
+	assert(_rect_of(wuji_title) == settings.role_title_rects["wuji"],
+		"无极标题区应使用按角色的框内安全区")
+	assert(_rect_of(wuji_description) == settings.role_description_rects["wuji"],
+		"无极描述区应使用按角色的框内安全区")
+	assert(wuji_title.get_theme_constant("outline_size")
+		== settings.role_text_outline_sizes["wuji"],
+		"无极标题应使用不遮卡面的按角色描边宽度")
+	assert(wuji_description.get_theme_constant("outline_size")
+		== settings.role_text_outline_sizes["wuji"],
+		"无极描述应使用不遮卡面的按角色描边宽度")
+	assert(wuji_title.get_theme_color("font_outline_color").is_equal_approx(
+		settings.role_text_outline_colors["wuji"])
+		and wuji_description.get_theme_color("font_outline_color").is_equal_approx(
+			settings.role_text_outline_colors["wuji"]),
+		"无极标题与描述应使用同一浅色描边")
+	# 提取 / 退还需要单独换框，不应重建整张卡面（决策 #287）
+	wuji_card.set_frame_texture(wuji.card_frame_texture_for("yin"))
+	assert(wuji_frame_node.texture == wuji.card_frame_texture_for("yin"),
+		"set_frame_texture() 应能单独替换当前外框")
+	wuji_card.set_frame_texture(null)
+	assert(wuji_frame_node.texture == settings.default_frame_texture,
+		"set_frame_texture(null) 应回落共用兜底卡面")
 
 	# 真实卡 + 角色卡面过一遍卡面
 	card.show_card(card_resource, yunlan_frame)

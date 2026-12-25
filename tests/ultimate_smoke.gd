@@ -17,7 +17,7 @@ func _run_test() -> void:
 	var role_settings := load(ROLE_SELECT_SETTINGS) as RoleSelectSettings
 	assert(role_settings != null and not role_settings.roles.is_empty())
 	var role: RoleDefinition = role_settings.roles[0]
-	assert(role.ultimates.size() == 1, "云岚应有一项已定义秘技")
+	assert(role.ultimates.size() == 2, "云岚应有「无尽炁海」与「云流绝炁」两项已定义秘技")
 	var yunlan_ultimate := role.ultimate_for("yunlan_ultimate")
 	assert(yunlan_ultimate != null, "云岚秘技应可按 ID 查找")
 	assert(yunlan_ultimate.ultimate_name == "无尽炁海")
@@ -43,6 +43,8 @@ func _run_test() -> void:
 	var battle: Battle = screen.call("battle")
 	var ultimate_button := screen.get_node("HUD/HandArea/UltimateButton") as TextureButton
 	var energy_button := screen.get_node("HUD/HandArea/EnergyButton") as TextureButton
+	assert(not battle.dev_unlock_selected_ultimate(),
+		"无解封条件的云岚秘技不应被控制台标记为解锁")
 	assert(battle.can_use_ultimate(), "有非临时炁时秘技应可用")
 	assert(not ultimate_button.disabled, "可用秘技按钮不应禁用")
 	assert(ultimate_button.tooltip_text.contains(yunlan_ultimate.ultimate_name),
@@ -101,6 +103,20 @@ func _run_test() -> void:
 	if not _test_wuji_secret_technique(role_settings):
 		quit(1)
 		return
+	if not _test_yinian_secret_techniques(role_settings):
+		quit(1)
+		return
+	var wangyin: RoleDefinition
+	for entry in role_settings.roles:
+		if entry.role_id == "wangyinshaonian":
+			wangyin = entry
+	assert(wangyin != null, "角色选择配置应包含网瘾少年")
+	assert(wangyin.ultimates.size() == 1, "网瘾少年应有一项新秘技")
+	var wangyin_ultimate := wangyin.ultimate_for("wangyin_duanwang")
+	assert(wangyin_ultimate != null, "网瘾秘技应可按 ID 查找")
+	assert(wangyin_ultimate.ultimate_name == "断网重连·全服掉线")
+	assert(wangyin_ultimate.ultimate_art != null, "网瘾秘技应有全屏插画")
+	assert(wangyin_ultimate.ultimate_texture == null, "网瘾秘技按钮图标保持占位")
 
 	print("Secret technique smoke test passed.")
 	quit()
@@ -112,11 +128,22 @@ func _test_wuji_secret_technique(role_settings: RoleSelectSettings) -> bool:
 		if entry.role_id == "wuji":
 			wuji = entry
 	assert(wuji != null, "角色选择配置应包含无极")
-	assert(wuji.ultimates.size() == 1, "无极应有一项已定义秘技")
+	assert(wuji.ultimates.size() == 2, "无极应有八卦归道与阴阳倒转两项秘技")
 	var baguaguidao := wuji.ultimate_for("baguaguidao")
 	assert(baguaguidao != null, "八卦归道应可按 ID 查找")
 	assert(baguaguidao.ultimate_effects.size() == 5,
 		"八卦归道的五项现有效果应完整迁移")
+	assert(baguaguidao.release_conditions.size() == 1
+		and baguaguidao.release_conditions[0].condition_kind
+			== UltimateConditionDefinition.Kind.WUJI_TRIGRAMS
+		and baguaguidao.release_conditions[0].required_value == 8,
+		"八卦归道应由 8 卦条件解锁")
+	var yinyang_daozhuan := wuji.ultimate_for("yinyang_daozhuan")
+	assert(yinyang_daozhuan != null, "阴阳倒转应已追加到无极秘技列表")
+	assert(yinyang_daozhuan.ultimate_cooldown_rounds == 1,
+		"阴阳倒转的冷却应为 1 回合")
+	assert(yinyang_daozhuan.release_conditions.is_empty(),
+		"阴阳倒转只有冷却，不应伪造额外解封条件")
 	assert(baguaguidao.unlock_description.contains("所有卦的阴形态与阳形态各使用1次"),
 		"八卦归道应保留已定义的解封条件")
 	var run_session := root.get_node_or_null("RunSession") as GameSession
@@ -134,6 +161,25 @@ func _test_wuji_secret_technique(role_settings: RoleSelectSettings) -> bool:
 		"无极秘技提示应说明解封方式")
 	run_session.select_level("secret_technique_test", LevelButtonDefinition.new())
 	run_session.select_role(wuji)
+
+	# 开发者控制台：只绕过本场解封条件，不改真实卦象进度。
+	var dev_unlock_battle := _wuji_test_battle(wuji)
+	assert(not dev_unlock_battle.can_use_ultimate(), "测试前八卦归道应仍封印")
+	assert(dev_unlock_battle.dev_unlock_selected_ultimate(),
+		"有解封条件的无极秘技应能被控制台解锁")
+	assert(dev_unlock_battle.can_use_ultimate(),
+		"控制台解锁后本场八卦归道应可用")
+	var dev_rows := dev_unlock_battle.ultimate_condition_rows(baguaguidao)
+	assert(not dev_rows.is_empty()
+		and bool(dev_rows[0].get("met", false))
+		and int(dev_rows[0].get("current", 0)) == 8
+		and str(dev_rows[0].get("detail", "")) == "开发者控制台解锁（仅本场）",
+		"开发者解锁后条件行应显示满进度，避免 HUD 出现可用但仍显示 0/8")
+	assert(run_session.wuji_secret_technique_completed_count() == 0,
+		"控制台解锁不得写入真实卦象进度")
+	var next_battle := _wuji_test_battle(wuji)
+	assert(not next_battle.can_use_ultimate(),
+		"控制台解锁只影响当前战斗，下一场应重新封印")
 
 	# 一关内跨 Battle 实例累计形态使用次数；阴阳形态合用应当同时记录两个形态。
 	for card_id in WUJI_TRIGRAMS:
@@ -174,7 +220,217 @@ func _test_wuji_secret_technique(role_settings: RoleSelectSettings) -> bool:
 	run_session.select_level("next_secret_technique_test", LevelButtonDefinition.new())
 	var next_level_battle := _wuji_test_battle(wuji)
 	assert(not next_level_battle.can_use_ultimate(), "换关后解封进度应清零")
+
+	# 阴阳倒转：需要先有已提取能量；交换阴阳类型但不消耗提取点，冷却 1 回合。
+	assert(run_session.select_ultimate(wuji, "yinyang_daozhuan"))
+	var reverse_battle := _wuji_test_battle(wuji)
+	assert(not reverse_battle.can_use_ultimate(), "没有已提取能量时阴阳倒转应禁用")
+	assert(reverse_battle.extract_point(0) and reverse_battle.extract_point(1))
+	assert(reverse_battle.extracted_points_of_kind(0) == 1
+		and reverse_battle.extracted_points_of_kind(1) == 1)
+	assert(reverse_battle.can_use_ultimate(), "有已提取能量且冷却就绪时应可倒转")
+	assert(reverse_battle.activate_ultimate(), "阴阳倒转应能释放")
+	assert(reverse_battle.extracted_points_of_kind(0) == 1
+		and reverse_battle.extracted_points_of_kind(1) == 1,
+		"阴阳倒转应保留提取点总数与两池数量")
+	var swapped_kinds: Array = reverse_battle.get("_extracted_energy_kinds")
+	assert(swapped_kinds == [1, 0], "已提取点的阴阳类型应互换（实际 %s）" % str(swapped_kinds))
+	assert(not reverse_battle.can_use_ultimate(), "阴阳倒转同一回合不可再次使用")
+	reverse_battle.round_number += 1
+	assert(reverse_battle.can_use_ultimate(), "冷却 1 回合后阴阳倒转应恢复可用")
+
+	# 单形态提示：打出乾阴后必须显示已记录形态数与乾缺阳，而不是只重复卦名。
+	assert(run_session.select_ultimate(wuji, "baguaguidao"))
+	run_session.select_level("wuji_unlock_hint_test", LevelButtonDefinition.new())
+	var yin_battle := _wuji_test_battle(wuji)
+	assert(_play_wuji_form(yin_battle, "qian", 0), "乾阴形态应成功打出")
+	assert(run_session.wuji_secret_technique_used_form_count() == 1,
+		"乾阴后应记录 1 个形态")
+	assert(run_session.wuji_secret_technique_completed_count() == 0,
+		"只记录乾阴时还不应算完成一卦")
+	var yin_row := _wuji_condition_row(yin_battle.ultimate_condition_rows(baguaguidao))
+	assert(int(yin_row.get("current", -1)) == 0, "单形态后完成卦数仍应为 0")
+	var yin_detail := String(yin_row.get("detail", ""))
+	assert(yin_detail.contains("已记录 1/16 形态"),
+		"单形态提示应显示已记录形态数（实际：%s）" % yin_detail)
+	assert(yin_detail.contains("乾（缺阳）"),
+		"乾已用阴时应只提示缺阳（实际：%s）" % yin_detail)
+	assert(not yin_detail.contains("乾（缺阴、阳）"),
+		"已记录的阴形态不应仍被提示为未使用（实际：%s）" % yin_detail)
+	var yang_battle := _wuji_test_battle(wuji)
+	assert(_play_wuji_form(yang_battle, "qian", 1), "乾阳形态应成功打出")
+	assert(run_session.wuji_secret_technique_used_form_count() == 2,
+		"乾阴 + 乾阳后应记录 2 个形态")
+	assert(run_session.wuji_secret_technique_completed_count() == 1,
+		"乾阴阳齐全后应完成一卦")
+	var yang_detail := String(
+		_wuji_condition_row(yang_battle.ultimate_condition_rows(baguaguidao)).get("detail", ""))
+	assert(yang_detail.contains("已记录 2/16 形态"),
+		"补出阳形态后应显示 2/16 形态（实际：%s）" % yang_detail)
+	assert(not yang_detail.contains("乾"),
+		"乾阴阳齐全后不应再出现在缺失列表（实际：%s）" % yang_detail)
+
+	# 阴阳同用一次：乾直接完成 2 个形态。
+	run_session.select_level("wuji_unlock_both_hint_test", LevelButtonDefinition.new())
+	var both_battle := _wuji_test_battle(wuji)
+	assert(_play_wuji_form(both_battle, "qian", 2), "乾阴阳同用形态应成功打出")
+	assert(run_session.wuji_secret_technique_used_form_count() == 2,
+		"乾阴阳同用一次应记录 2 个形态")
+	assert(run_session.wuji_secret_technique_completed_count() == 1,
+		"乾阴阳同用一次应直接完成一卦")
+	var both_detail := String(
+		_wuji_condition_row(both_battle.ultimate_condition_rows(baguaguidao)).get("detail", ""))
+	assert(both_detail.contains("已记录 2/16 形态"),
+		"乾阴阳同用后应显示 2/16 形态（实际：%s）" % both_detail)
+	assert(not both_detail.contains("乾"),
+		"乾阴阳同用后不应再出现在缺失列表（实际：%s）" % both_detail)
 	return true
+
+
+func _test_yinian_secret_techniques(role_settings: RoleSelectSettings) -> bool:
+	var yinian: RoleDefinition
+	for entry in role_settings.roles:
+		if entry.role_id == "yinian":
+			yinian = entry
+	assert(yinian != null, "角色选择配置应包含一念")
+	var run_session := root.get_node_or_null("RunSession") as GameSession
+	assert(run_session != null)
+	var demon_passive := load("res://data/cards/yinian_passive_luocha.tres") as CardDefinition
+	var god_passive := load("res://data/cards/yinian_passive_fati.tres") as CardDefinition
+	assert(demon_passive != null and god_passive != null)
+	var deck := DeckDefinition.new()
+	deck.passive_card = demon_passive
+	var entry := DeckEntryDefinition.new()
+	entry.card = load("res://data/cards/yinian_bengshan.tres") as CardDefinition
+	entry.count = 1
+	deck.entries = [entry]
+	var god_deck := DeckDefinition.new()
+	god_deck.passive_card = god_passive
+	var god_entry := DeckEntryDefinition.new()
+	god_entry.card = entry.card
+	god_entry.count = 1
+	god_deck.entries = [god_entry]
+
+	assert(not run_session.can_select_ultimate(yinian),
+		"未确认被动卡前不应开放一念秘技选择")
+	assert(not run_session.select_ultimate(yinian, "yinian_luocha"),
+		"未确认被动卡前选择秘技应被拒绝")
+	run_session.select_passive_card(yinian, demon_passive)
+	assert(run_session.can_select_ultimate(yinian), "确认魔路线后应开放秘技选择")
+	assert(run_session.ultimate_choices_for(yinian).size() == 1,
+		"魔路线只应显示罗刹焚世炎")
+	assert(not run_session.select_ultimate(yinian, "yinian_jiushi"),
+		"魔路线不能选九转轮回身")
+	assert(not run_session.select_ultimate(yinian, "yinian_jingshi_wuliangjie"),
+		"魔路线不能选净世无量劫")
+	assert(run_session.select_ultimate(yinian, "yinian_luocha"))
+	var raksha := Battle.new()
+	assert(raksha.start(yinian, PackedStringArray(["zhuhuai"]), -1, deck))
+	raksha.set("_yinian_awaken", 49)
+	assert(not raksha.can_use_ultimate(), "觉醒 49% 时一念秘技仍应封印")
+	raksha.set("_yinian_awaken", 50)
+	raksha.pollution = 80
+	assert(raksha.can_use_ultimate(), "觉醒 50% 后不应再要求普通能量")
+	assert(raksha.activate_ultimate(), "罗刹焚世炎应能真正释放")
+	assert(raksha.enemy_state(0).health == 60,
+		"当前生命 20 + 基础 20 应对满血诸怀造成 40 点直接伤害")
+	assert(raksha.enemy_state(0).burn == 9,
+		"当前生命 20 应提供 4 层额外灼烧，加基础 5 共 9 层")
+	assert(raksha.energy == 0 and raksha.temporary_energy == 0,
+		"一念秘技不应走云岚的临时能量复制")
+	assert(not raksha.activate_ultimate(), "同一回合不能重复释放一念秘技")
+	raksha.round_number += 2
+	assert(not raksha.can_use_ultimate(), "冷却 3 回合内仍应禁用")
+	raksha.round_number += 1
+	assert(raksha.can_use_ultimate(), "累计等待满 3 回合时应重新可用")
+
+	run_session.select_passive_card(yinian, god_passive)
+	assert(run_session.selected_ultimate_for(yinian) == yinian.ultimate_for("yinian_jiushi"),
+		"切到神路线后应回退到该路线首个可用秘技")
+	assert(run_session.ultimate_choices_for(yinian).size() == 2,
+		"神路线应显示九转轮回身与净世无量劫")
+	assert(not run_session.select_ultimate(yinian, "yinian_luocha"),
+		"神路线不能选罗刹焚世炎")
+	assert(run_session.select_ultimate(yinian, "yinian_jiushi"))
+	var nine_lives := Battle.new()
+	assert(nine_lives.start(yinian, PackedStringArray(["changyou"]), -1, god_deck))
+	nine_lives.set("_yinian_awaken", 50)
+	assert(nine_lives.can_use_ultimate())
+	assert(nine_lives.activate_ultimate(), "九转轮回身应能真正释放")
+	assert(nine_lives.get("_nine_lives_turns") == 9,
+		"九转轮回身应启动 9 回合防御累积")
+	assert(nine_lives.get("_nine_lives_bonus") == 0,
+		"九转轮回身初始递增值应为 0")
+
+	assert(yinian.ultimates.size() == 3, "一念应有三个可选秘技")
+	var jingshi := yinian.ultimate_for("yinian_jingshi_wuliangjie")
+	assert(jingshi != null, "净世无量劫应已追加为一念第三个秘技")
+	assert(jingshi.release_conditions.size() == 3,
+		"净世无量劫应有三条释放条件")
+	assert(run_session.select_ultimate(yinian, "yinian_jingshi_wuliangjie"))
+	var net := Battle.new()
+	assert(net.start(yinian, PackedStringArray(["changyou"]), -1, god_deck))
+	net.set("_yinian_awaken", 60)
+	assert(not net.can_use_ultimate(), "净世三项进度为零时不应可用")
+	assert(net.ultimate_condition_rows(jingshi)[0].current == 0,
+		"造成伤害进度应从未满足状态开始")
+	net.set("_jingshi_damage_dealt", 75)
+	net.set("_jingshi_damage_blocked", 75)
+	net.set("_jingshi_fanin", 20)
+	assert(net.can_use_ultimate(), "三项进度达标后净世无量劫应可释放")
+	var net_enemy := net.enemy_state(0)
+	var catalog := load("res://data/status_catalog.tres") as StatusCatalog
+	net_enemy.status_bag.set_value("fanin", 3, 0, catalog.find("fanin"))
+	var enemy_max_health := net_enemy.current_max_health()
+	var enemy_health_before := net_enemy.health
+	assert(net.activate_ultimate(), "净世无量劫应能真正释放")
+	assert(net_enemy.health == enemy_health_before
+		- floori(float(enemy_max_health) * 0.2),
+		"净世无量劫应对全体敌人造成 20%% 最大生命值伤害（实际 %d → %d）" % [
+			enemy_health_before, net_enemy.health])
+	assert(net_enemy.status_bag.value_of("fanin") == 8,
+		"3 层梵音翻倍但至少施加 5 层，结果应为 8（实际 %d）" % net_enemy.status_bag.value_of("fanin"))
+	assert(net.get("_jingshi_damage_dealt") == 0
+		and net.get("_jingshi_damage_blocked") == 0
+		and net.get("_jingshi_fanin") == 0,
+		"释放净世无量劫后三项进度应清零")
+	assert(not net.can_use_ultimate(), "进度清零后净世无量劫不应立即可再次释放")
+
+	assert(not yinian.uses_energy, "一念应是不使用能量的角色")
+	for ultimate in yinian.ultimates:
+		assert(ultimate != null and not ultimate.requires_energy,
+			"一念秘技不应要求普通能量")
+	var energy_battle := Battle.new()
+	assert(energy_battle.start(yinian, PackedStringArray(["changyou"]), 1, deck))
+	assert(energy_battle.energy == 0 and energy_battle.temporary_energy == 0
+		and energy_battle.secondary_energy == 0,
+		"一念开局不应带入任何能量")
+	energy_battle.energy = 1
+	assert(not energy_battle.extract_point(0), "一念不能提取能量")
+	assert(energy_battle.energy == 1, "被拒绝的提取不应扣除点数")
+	var energy_session := GameSession.new()
+	energy_session.carried_energy = 4
+	energy_session.encounter_index = 1
+	assert(energy_session.starting_energy_for_current_encounter(3, yinian) == 0,
+		"一念后续战斗不应补发或继承能量")
+	energy_session.select_role(yinian)
+	assert(energy_session.starting_energy_for_current_encounter(3) == 0,
+		"省略角色参数时也应按选中的一念角色返回 0 能量")
+	energy_session.free()
+	var tutorial_session := GameSession.new()
+	tutorial_session.tutorial_mode = true
+	assert(tutorial_session.can_select_ultimate(yinian),
+		"教程固定卡组应视为已确认被动卡，允许选择对应路线秘技")
+	tutorial_session.free()
+	return true
+
+
+func _wuji_condition_row(rows: Array[Dictionary]) -> Dictionary:
+	for row in rows:
+		if int(row.get("kind", -1)) == UltimateConditionDefinition.Kind.WUJI_TRIGRAMS:
+			return row
+	assert(false, "条件列表应包含 WUJI_TRIGRAMS")
+	return {}
 
 
 func _wuji_test_battle(wuji: RoleDefinition) -> Battle:

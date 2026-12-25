@@ -31,17 +31,15 @@ func _role_by_id(role_id: String) -> RoleDefinition:
 	return null
 
 
-## 拼一份「三选一卡 + 4 张填充牌」的卡组（填充牌只为凑够抽牌堆）。
+## 拼一份「只剩足够填充牌」的测试牌组：开局抽牌后还必须留下至少 3 张，
+## 否则三选一只能从抽牌堆取到 1 张（这不是选卡逻辑失败，而是夹具算错了）。
+## 三选一卡开局后直接加进手牌，不再放进牌堆，避免同一张牌同时出现在手牌与牌堆。
 func _battle_for(role: RoleDefinition, choice_path: String) -> Array:
 	var choice_card: CardDefinition = load(choice_path)
 	assert(choice_card != null, "找不到卡牌：%s" % choice_path)
 	var deck := DeckDefinition.new()
 	deck.deck_id = "choice_smoke"
-	var entry := DeckEntryDefinition.new()
-	entry.card = choice_card
-	entry.count = 1
-	deck.entries.append(entry)
-	for index in 4:
+	for index in maxi(role.draw_count, 0) + 4:
 		var filler := CardDefinition.new()
 		filler.card_id = "smoke_filler_%d" % index
 		filler.role_id = role.role_id
@@ -53,7 +51,18 @@ func _battle_for(role: RoleDefinition, choice_path: String) -> Array:
 		deck.entries.append(filler_entry)
 	var battle := Battle.new()
 	assert(battle.start(role, PackedStringArray([ENEMY]), -1, deck))
+	assert(battle.piles.draw_pile.size() >= 3,
+		"夹具应在开局抽牌后至少留下 3 张牌（实际 %d）" % battle.piles.draw_pile.size())
 	battle.piles.hand.add_card(choice_card)
+	# 往生溯回从弃牌堆取 3 张：先放 2 张种子牌；打出的卡本身会进弃牌堆凑足第 3 张。
+	if String(choice_card.get("choice_pile")) == "discard":
+		for index in 2:
+			var seed_card := CardDefinition.new()
+			seed_card.card_id = "smoke_discard_seed_%d" % index
+			seed_card.role_id = role.role_id
+			seed_card.display_name = "弃牌种子%d" % index
+			seed_card.description = "无效果。"
+			battle.piles.discard_pile.add_card(seed_card)
 	return [battle, choice_card]
 
 

@@ -159,6 +159,31 @@ func _run_test() -> void:
 	assert(blood_battle.player_damage_reduction_turns == 3,
 		"坤·黄裳的伤害减免持续 3 回合")
 
+	# ---- 厚土承元：10% 当前生命护盾；先回复，再按回复后的当前生命计算 ----
+	var kun_base_battle := _new_battle_with_passive(role, kun)
+	kun_base_battle.pollution = 30
+	assert(kun_base_battle.extract_point(0) and kun_base_battle.extract_point(1))
+	assert(kun_base_battle.begin_aim(kun))
+	assert(kun_base_battle.release_aim())
+	assert(kun_base_battle.pollution == 27, "厚土承元先回复 30 点已损生命的 10%，即 3 点")
+	assert(kun_base_battle.player_shield == 7 and kun_base_battle.retained_shield == 7,
+		"回复后当前生命 73，基础 10% 护盾应为 7，且可跨回合保留")
+	kun_base_battle._player_turn_start()
+	assert(kun_base_battle.player_shield == 7, "厚土承元的保留护盾不应在回合开始消失")
+
+	var kun_inject_battle := _new_battle_with_passive(role, kun)
+	kun_inject_battle.pollution = 30
+	kun_inject_battle.energy = 2
+	assert(kun_inject_battle.extract_point(0) and kun_inject_battle.extract_point(0)
+		and kun_inject_battle.extract_point(1))
+	assert(kun_inject_battle.begin_aim(kun))
+	assert(kun_inject_battle.release_aim())
+	assert(kun_inject_battle.pollution == 26, "额外注入 1 点后回复 15%，30 点已损生命回复 4 点")
+	assert(kun_inject_battle.player_shield == 11 and kun_inject_battle.retained_shield == 11,
+		"回复后当前生命 74，15% 当前生命护盾应向下取整为 11")
+	assert(kun.description_short.contains("10%当前生命值护盾"),
+		"简短卡面应与当前生命口径一致")
+
 	# ---- 被动「阴阳无极」：相合 +25%，相反返还一半 ----
 	var yinyang := _card("yinyangwuji")
 	var match_battle := Battle.new()

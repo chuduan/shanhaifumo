@@ -72,6 +72,10 @@ func _run_test() -> void:
 		"敌人状态图标应按 status_icon_size 排布（实际 %s）" % str(shield_icon.size))
 	assert(shield_icon.mouse_filter == Control.MOUSE_FILTER_PASS,
 		"状态图标应接收悬停以显示状态提示")
+	var enemy_backdrop := shield_icon.get_node_or_null("Backdrop") as Panel
+	assert(enemy_backdrop != null, "敌人状态图标也应有圆角底衬")
+	assert(enemy_backdrop.size.is_equal_approx(settings.status_icon_size),
+		"敌人状态底衬应覆盖整个图标区域")
 	var enemy_rect: Rect2 = screen.call("_enemy_rect", first_enemy)
 	var body_to_bar_gap := Vector2(
 		enemy_rect.get_center().x, enemy_rect.end.y + settings.enemy_health_bar_gap / 2.0)

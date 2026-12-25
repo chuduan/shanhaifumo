@@ -6,8 +6,12 @@ extends SceneTree
 
 const CATALOG_PATH := "res://data/status_catalog.tres"
 const SETTINGS_PATH := "res://data/in_game_settings.tres"
-const EXPECTED_TOTAL := 99
-const EXPECTED_SPECIAL := 21
+const EXPECTED_TOTAL := 112
+const EXPECTED_SPECIAL := 32
+const EVENT_STATUS_IDS := [
+	"fengrao", "baoshi", "jieyan", "yuxiong", "bumi", "dimeng",
+	"yuhuo", "qingdan", "danqi", "shiyi_huifeng", "yilin_fanhuo",
+]
 
 
 func _initialize() -> void:
@@ -19,6 +23,11 @@ func _initialize() -> void:
 		"特殊状态数应为 %d（实际 %d）" % [EXPECTED_SPECIAL, catalog.special_statuses().size()])
 	assert(catalog.shared_statuses().size() == EXPECTED_TOTAL - EXPECTED_SPECIAL,
 		"非特殊（共用）状态数应等于总数减特殊")
+
+	for status_id in EVENT_STATUS_IDS:
+		var status := catalog.find(status_id)
+		assert(status != null, "奇遇状态应存在：%s" % status_id)
+		assert(status.description != "", "奇遇状态应有局内简介：%s" % status_id)
 
 	var settings := load(SETTINGS_PATH)
 	assert(settings != null, "局内设置应能加载")

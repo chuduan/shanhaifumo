@@ -384,6 +384,34 @@ func _run_test() -> void:
 		"无极兑换后进度同样保留余数（实际 %d，期望 %d）" % [
 			progress_wuji.progress, progress_wuji_total - 10])
 
+	# 兑换时**两池都受各自上限约束**：阴 4 / 阳 5 再兑换一次，阴到 5、阳不能变成 6。
+	var progress_cap_battle := Battle.new()
+	assert(progress_cap_battle.start(wuji, PackedStringArray(), -1, dual_deck))
+	progress_cap_battle.energy = 4
+	progress_cap_battle.secondary_energy = 5
+	progress_cap_battle.progress = 9
+	progress_cap_battle._gain_progress(1)
+	assert(progress_cap_battle.energy == 5, "阴池应被夹到上限 5（实际 %d）"
+		% progress_cap_battle.energy)
+	assert(progress_cap_battle.secondary_energy == 5,
+		"阳池也应被夹到上限 5（实际 %d）" % progress_cap_battle.secondary_energy)
+	assert(progress_cap_battle.progress == 0, "进度仍应扣除本次兑换阈值")
+
+	# 回合结束退还全部已提取能量：两池都要退，不能只退阴。
+	var refund_all_battle := Battle.new()
+	assert(refund_all_battle.start(wuji, PackedStringArray(), -1, dual_deck))
+	assert(refund_all_battle.extract_point(0) and refund_all_battle.extract_point(1),
+		"应能同时提取阴与阳")
+	var refund_yin_before := refund_all_battle.energy
+	var refund_yang_before := refund_all_battle.secondary_energy
+	refund_all_battle.end_turn()
+	assert(refund_all_battle.extracted_points() == 0,
+		"回合结束后不应还有待注入能量")
+	assert(refund_all_battle.energy == refund_yin_before + 1,
+		"回合结束应退回阴池 1 点")
+	assert(refund_all_battle.secondary_energy == refund_yang_before + 1,
+		"回合结束应退回阳池 1 点（不能漏退）")
+
 	# 阈值为 0 的角色完全不启用进度
 	var no_progress_role := RoleDefinition.new()
 	var no_progress_battle := Battle.new()

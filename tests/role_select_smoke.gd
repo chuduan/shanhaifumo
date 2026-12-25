@@ -87,6 +87,8 @@ func _run_test() -> void:
 
 	# 其余 2 个仍是占位：文案与贴图全空
 	assert(settings.roles[2].role_id == "wangyinshaonian")
+	assert(settings.roles[2].ability_text == "电量掌控：出牌不限次数，优先消耗回合电量；总电量低于 20 时，主动与持续伤害减半（最低 1）。三套卡组分别绑定电子包浆、断网重连、弹幕护体。",
+		"网瘾少年能力文案应与确认稿一致")
 	assert(settings.roles[3].role_id == "yinian")
 	var yinian := settings.roles[3]
 	assert(yinian.intro_text == "武僧｜禅院天骄")
@@ -234,12 +236,12 @@ func _run_test() -> void:
 	assert(ultimate_chooser.visible, "点击秘技按钮应展开选择框")
 	var ultimate_icon_grid := ultimate_chooser.get_node_or_null("IconGrid") as GridContainer
 	assert(ultimate_icon_grid != null)
-	assert(ultimate_icon_grid.get_child_count() == 2,
-		"选择框应显示当前角色的全部秘技图标")
+	assert(ultimate_icon_grid.get_child_count() == 3,
+		"选择框应显示云岚原生两项秘技与临时追加的测试秘技")
 	assert(ultimate_chooser.global_position.x + ultimate_chooser.size.x
 		<= ultimate.global_position.x,
 		"秘技选择框应从秘技按钮向左展开")
-	var alternate_icon := ultimate_icon_grid.get_child(1) as TextureButton
+	var alternate_icon := ultimate_icon_grid.get_child(2) as TextureButton
 	assert(str(alternate_icon.get_meta("ultimate_id")) == alternate_ultimate.ultimate_id)
 	alternate_icon.mouse_entered.emit()
 	assert(ultimate_description.visible, "悬浮秘技图标应出现介绍框")
@@ -272,11 +274,17 @@ func _run_test() -> void:
 		"应能切回角色列表中的另一秘技")
 	yunlan.ultimates.erase(alternate_ultimate)
 	assert(run_session.select_ultimate(yunlan, "yunlan_ultimate"))
-	screen.select_role(2)
+	var no_ultimate_role := RoleDefinition.new()
+	no_ultimate_role.role_id = "role_select_no_ultimate"
+	no_ultimate_role.display_name = "无秘技测试角色"
+	var no_ultimate_index := settings.roles.size()
+	settings.roles.append(no_ultimate_role)
+	screen.select_role(no_ultimate_index)
 	await process_frame
 	ultimate.pressed.emit()
 	assert(not ultimate_chooser.visible,
 		"没有秘技配置的占位角色不应展开空选择框")
+	settings.roles.remove_at(no_ultimate_index)
 	screen.select_role(0)
 	await process_frame
 
@@ -424,6 +432,12 @@ func _run_test() -> void:
 		assert(is_equal_approx(screen.get_slot_opacity(index), expected),
 			"切换后第 %d 个方框的淡化规则不对" % index)
 
+	# ---- 所有角色：四段文案按顺序向下排、字号不变、圆角简介框自动扩大到能装下 ----
+	for index in settings.roles.size():
+		screen.select_role(index)
+		await process_frame
+		_assert_description_layout(screen, settings)
+
 	# ---- 切到占位角色后，角色专属内容要整体回落，不能残留云岚的东西 ----
 	# 第 3 位（下标 2）仍是占位角色
 	screen.select_role(2)
@@ -433,6 +447,11 @@ func _run_test() -> void:
 	assert(third_role.role_id == "wangyinshaonian", "第 3 位应是网瘾少年")
 	assert((panel.get_node_or_null("NameLabel") as Label).text == third_role.display_name)
 	assert((panel.get_node_or_null("PollutionMaxLabel") as Label).text == third_role.pollution_max_text)
+	var teen_ability := panel.get_node_or_null("AbilityLabel") as Label
+	assert(teen_ability.text == third_role.ability_text, "选人面板应显示网瘾少年的能力文案")
+	assert(teen_ability.position.y + teen_ability.get_combined_minimum_size().y <= panel.size.y,
+		"网瘾少年的完整能力文案不应溢出描述面板（实际底边 %.1f / 面板 %.1f）" % [
+			teen_ability.position.y + teen_ability.get_combined_minimum_size().y, panel.size.y])
 	assert(background.texture == third_role.poster_texture, "有海报时应显示角色海报")
 	# 掩码也要跟着重建：圆形底衬是「圆画在正方形里」，内切圆占 π/4 ≈ 78.5%
 	var fallback_mask := ultimate.texture_click_mask
@@ -516,10 +535,118 @@ func _run_test() -> void:
 	assert(session.save_deck_for_role(wuji, _complete_deck(deck_settings, 10)))
 	assert(not session.is_deck_ready(wuji), "10 种不符合无极的 8 种要求")
 
+	# ---- 一念：确认路线被动卡后才开放秘技选择，且只显示对应路线 ----
+	session.clear_level()
+	var yinian_index := -1
+	for index in settings.roles.size():
+		if settings.roles[index] == yinian:
+			yinian_index = index
+	assert(yinian_index >= 0)
+	screen.select_role(yinian_index)
+	await process_frame
+	assert(ultimate.disabled, "一念未确认被动卡时秘技按钮应禁用")
+	assert(ultimate.modulate == settings.ultimate_disabled_modulate,
+		"锁定的秘技按钮应套用禁用着色")
+	assert(ultimate.tooltip_text == settings.ultimate_passive_required_tooltip_text,
+		"锁定的秘技按钮应提示先确认被动卡")
+	ultimate.pressed.emit()
+	await process_frame
+	assert(not ultimate_chooser.visible, "锁定状态下点击秘技按钮不应展开选择框")
+	var fati_passive := load("res://data/cards/yinian_passive_fati.tres") as CardDefinition
+	session.select_passive_card(yinian, fati_passive)
+	screen.select_role(yinian_index)
+	await process_frame
+	assert(not ultimate.disabled, "确认神路线被动卡后秘技按钮应可用")
+	assert(ultimate.modulate == settings.ultimate_normal_modulate,
+		"解锁后的秘技按钮应恢复正常着色")
+	assert(ultimate.tooltip_text.contains("九转轮回身"),
+		"神路线默认秘技提示应显示九转轮回身")
+	ultimate.pressed.emit()
+	await process_frame
+	assert(ultimate_chooser.visible, "解锁后点击秘技按钮应展开选择框")
+	assert(ultimate_icon_grid.get_child_count() == 2,
+		"神路线选择框应只显示九转轮回身与净世无量劫")
+	var icon_ids: Array[String] = []
+	for icon in ultimate_icon_grid.get_children():
+		icon_ids.append(str(icon.get_meta("ultimate_id")))
+	assert(icon_ids.has("yinian_jiushi") and icon_ids.has("yinian_jingshi_wuliangjie"))
+	assert(not icon_ids.has("yinian_luocha"), "神路线选择框不应显示魔路线秘技")
+	var jingshi_icon := ultimate_icon_grid.get_node_or_null(
+		"UltimateIcon_yinian_jingshi_wuliangjie") as TextureButton
+	assert(jingshi_icon != null)
+	jingshi_icon.pressed.emit()
+	assert(session.selected_ultimate_for(yinian).ultimate_id == "yinian_jingshi_wuliangjie",
+		"点击路线内秘技应保存为该路线选择")
+	assert(not ultimate_chooser.visible, "选中秘技后应关闭选择框")
+	var luocha_passive := load("res://data/cards/yinian_passive_luocha.tres") as CardDefinition
+	session.select_passive_card(yinian, luocha_passive)
+	screen.select_role(yinian_index)
+	await process_frame
+	assert(session.selected_ultimate_for(yinian).ultimate_id == "yinian_luocha",
+		"切回魔路线后旧神路线选择应失效并回退到罗刹焚世炎")
+	assert(ultimate.tooltip_text.contains("罗刹焚世炎"),
+		"魔路线默认秘技提示应显示罗刹焚世炎")
+	ultimate.pressed.emit()
+	await process_frame
+	assert(ultimate_icon_grid.get_child_count() == 1,
+		"魔路线选择框应只显示一个秘技")
+	assert(str(ultimate_icon_grid.get_child(0).get_meta("ultimate_id")) == "yinian_luocha",
+		"魔路线唯一选项应为罗刹焚世炎")
+	var tutorial_session := GameSession.new()
+	tutorial_session.tutorial_mode = true
+	assert(tutorial_session.can_select_ultimate(yinian),
+		"教程模式的固定被动卡应视为已确认，不锁秘技选择")
+	tutorial_session.free()
+
 	session.clear_level()
 
 	print("Role select smoke test passed.")
 	quit()
+
+
+## 当前角色的四段文案必须按 Intro → Tagline → Description → Ability 依次向下排；
+## 字号必须保持配置值（不靠缩小字号塞文字），简介框高度必须能容纳最后一段与底部留白。
+func _assert_description_layout(screen: Control, settings: RoleSelectSettings) -> void:
+	var panel := screen.get_node_or_null("DescriptionPanel") as TextureRect
+	assert(panel != null, "角色选择界面缺少描述面板")
+	var entries: Array = [
+		["IntroLabel", settings.intro_font_size],
+		["TaglineLabel", settings.tagline_font_size],
+		["DescriptionLabel", settings.description_font_size],
+		["AbilityLabel", settings.ability_font_size],
+	]
+	var previous_bottom := -1.0e20
+	var has_visible := false
+	for entry in entries:
+		var label := panel.get_node_or_null(String(entry[0])) as Label
+		assert(label != null, "描述面板缺少 %s" % String(entry[0]))
+		if label.text.strip_edges().is_empty():
+			assert(not label.visible, "空文案标签应隐藏，避免占位：%s" % String(entry[0]))
+			continue
+		assert(label.visible, "有文案的标签应可见：%s" % String(entry[0]))
+		assert(label.get_theme_font_size("font_size") == int(entry[1]),
+			"%s 字号应保持配置值 %d（实际 %d）" % [
+				String(entry[0]), int(entry[1]), label.get_theme_font_size("font_size")])
+		if has_visible:
+			assert(is_equal_approx(label.position.y,
+				previous_bottom + settings.description_text_gap),
+				"%s 应排在上一段下方并留出间距（实际 y=%.1f，上一段底边=%.1f）" % [
+					String(entry[0]), label.position.y, previous_bottom])
+		has_visible = true
+		previous_bottom = label.position.y + label.size.y
+	assert(has_visible, "至少应有一段可见的角色文案")
+	assert(panel.size.y >= previous_bottom + settings.description_panel_bottom_padding - 0.5,
+		"简介框应容纳最后一段文字与底部留白（实际框高 %.1f，需要至少 %.1f）" % [
+			panel.size.y, previous_bottom + settings.description_panel_bottom_padding])
+	var slot_top := INF
+	for slot_position in settings.slot_positions:
+		slot_top = minf(slot_top, slot_position.y)
+	assert(panel.position.y + panel.size.y
+		<= slot_top - settings.description_panel_slot_gap + 0.5,
+		"简介框不应压到下方角色方框（框底 %.1f，方框顶 %.1f）" % [
+			panel.position.y + panel.size.y, slot_top])
+	assert(is_equal_approx(panel.size.x, settings.description_panel_size.x),
+		"简介框只纵向扩大，宽度应保持不变")
 
 
 func _deck_card(settings: DeckEditorSettings, card_id: String) -> CardDefinition:

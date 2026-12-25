@@ -38,7 +38,7 @@ func _deck_for(card: CardDefinition) -> DeckDefinition:
 func _run_test() -> void:
 	var role := _yunlan()
 	var cards := (load(DECK_EDITOR_SETTINGS) as DeckEditorSettings).cards
-	assert(cards.size() == 68, "编辑器卡池应包含四个角色的全部卡牌")
+	assert(cards.size() == 72, "编辑器卡池应包含四个角色的全部卡牌")
 
 	var passive_deck := DeckDefinition.new()
 	passive_deck.entries = []

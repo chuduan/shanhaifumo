@@ -312,14 +312,14 @@ func _run_test() -> void:
 		assert((area as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE,
 			"%s 是纯显示区域，不该吃鼠标" % area.name)
 
-	# 绘制顺序：背景 → 地面 → 战场 → 环境特效 → HUD → 瞄准层 → 提取炁图标层
+	# 绘制顺序：背景 → 地面 → 战场 → 环境特效 → HUD → 瞄准层 → 提取炁图标层 → 弃牌层 → 卡牌打出特效层 → 飞行层
 	var order: Array[String] = []
 	for child in screen.get_children():
 		order.append(child.name)
 	assert(order == [
 		"Background", "Ground", "Battlefield", "EnvironmentOverlay", "Snowfall",
 		"HUD", "AimLayer", "ExtractedEnergyLayer",
-		"DiscardLayer",
+		"DiscardLayer", "CardPlayFxLayer", "UltimatePlayFxLayer", "CardFlightLayer",
 	],
 		"绘制顺序不对：%s" % [order])
 
@@ -525,7 +525,7 @@ func _run_test() -> void:
 		var card_rect := _visual_rect(card_view)
 		assert(settings.hand_area_rect.encloses(card_rect),
 			"卡面应在手牌区内（%s）" % card_rect)
-		# 卡面 220×320 缩到 0.8 = 176×256，正好是 hand_slot_size
+		# 卡面 242×372 缩到 0.8 = 193.6×297.6，正好是 hand_slot_size
 		assert(card_rect.size.is_equal_approx(settings.hand_slot_size),
 			"手牌里的卡面显示尺寸应等于 hand_slot_size（实际 %s）" % card_rect.size)
 	assert(card_count == screen.battle().hand_size(),
@@ -812,6 +812,27 @@ func _run_test() -> void:
 	var energy_button := screen.get_node_or_null("HUD/HandArea/EnergyButton") as TextureButton
 	var ultimate_button := screen.get_node_or_null("HUD/HandArea/UltimateButton") as TextureButton
 	assert(energy_button != null and ultimate_button != null)
+	# 能量 / 第二能量 / 秘技角标：暖金高对比 + 深色描边。
+	var ultimate_caption := ultimate_button.get_node_or_null("Caption") as Label
+	var energy_caption := energy_button.get_node_or_null("Caption") as Label
+	var hud_ultimate_slot := settings.find_hud_slot("UltimateButton")
+	var hud_energy_slot := settings.find_hud_slot("EnergyButton")
+	var hud_secondary_slot := settings.find_hud_slot("SecondaryEnergyButton")
+	assert(ultimate_caption != null and energy_caption != null)
+	assert(hud_ultimate_slot != null and hud_energy_slot != null and hud_secondary_slot != null)
+	assert(ultimate_caption.get_theme_color("font_color") == hud_ultimate_slot.caption_color,
+		"秘技计数应使用配置的高对比颜色")
+	assert(energy_caption.get_theme_color("font_color") == hud_energy_slot.caption_color,
+		"能量角标应使用配置的高对比颜色")
+	assert(ultimate_caption.get_theme_constant("outline_size")
+		== hud_ultimate_slot.caption_outline_size, "秘技计数的描边应来自配置")
+	assert(hud_energy_slot.caption_outline_size >= 3 and hud_secondary_slot.caption_outline_size >= 3
+		and hud_ultimate_slot.caption_outline_size >= 3,
+		"能量 / 第二能量 / 秘技角标描边都应至少 3")
+	assert(hud_ultimate_slot.caption_color.get_luminance() > 0.6,
+		"秘技计数颜色应是高亮度颜色")
+	assert(hud_energy_slot.caption_color.get_luminance() > 0.6,
+		"能量计数颜色应是高亮度颜色")
 	# 还没传入角色时，用配置里的暂定图案（角色的 `energy_texture` / `ultimate_texture`）
 	assert(settings.character_energy_texture != null and settings.character_ultimate_texture != null,
 		"配置里应有能量 / 秘技图案的暂定值")
@@ -1051,6 +1072,11 @@ func _run_test() -> void:
 	assert(passive_card_view != null, "被动卡槽里应有一张缩略卡")
 	assert(passive_card_view.role_id() == "wangyinshaonian",
 		"缩略卡应画的是当前卡组的被动卡（角色 id = %s）" % passive_card_view.role_id())
+	var passive_visual_size := passive_card_view.size * passive_card_view.scale
+	assert(passive_visual_size.x <= settings.passive_slot_rect.size.x + 0.5 \
+		and passive_visual_size.y <= settings.passive_slot_rect.size.y + 0.5,
+		"卡面基准放大后，被动缩略图仍应落在 92×134 被动槽内（实际 %s）"
+		% str(passive_visual_size))
 	var passive_state := screen.get_node_or_null("HUD/PassiveState") as Label
 	assert(passive_state != null and passive_state.visible,
 		"带断网重连被动时应显示层数")
@@ -1068,6 +1094,9 @@ func _run_test() -> void:
 		"悬停被动卡槽应弹出 1:1 卡面")
 	assert(passive_detail.role_id() == "wangyinshaonian",
 		"1:1 卡面也应按角色取网瘾卡面（实际 %s）" % passive_detail.role_id())
+	assert(passive_detail.size == settings.passive_detail_rect.size,
+		"1:1 被动详情应按新的 242×372 卡面尺寸显示（实际 %s）"
+		% str(passive_detail.size))
 	screen._on_passive_hover(false)
 	await process_frame
 	assert(not passive_detail.visible, "移开鼠标应收起被动卡详情")
@@ -1087,11 +1116,22 @@ func _run_test() -> void:
 	assert(wuji != null, "角色列表里应有无极")
 	assert(wuji.energy_texture != null, "无极应有整条阴阳鱼贴图")
 	assert(wuji.energy_kind_textures.size() >= 2, "无极应有阴 / 阳两张提取图标")
-	assert(session.save_deck_for_role(wuji, TEST_DECK.thunder_deck(10)))
+	var wuji_ui_deck := TEST_DECK.thunder_deck(10)
+	wuji_ui_deck.passive_card = load("res://data/cards/yinyangwuji.tres") as CardDefinition
+	assert(wuji_ui_deck.passive_card != null, "测试卡组应带「阴阳无极」被动")
+	assert(session.save_deck_for_role(wuji, wuji_ui_deck))
 	screen.start_battle(wuji, PackedStringArray())
 	await process_frame
 	var wuji_battle: Battle = screen.battle()
 	assert(wuji_battle != null and wuji_battle.is_playable(), "无极的战斗应能进入出牌阶段")
+	var wuji_ultimate_button := screen.get_node("HUD/HandArea/UltimateButton") as TextureButton
+	assert(wuji_ultimate_button != null and wuji_ultimate_button.disabled,
+		"八卦归道未解封时秘技按钮应禁用")
+	var ultimate_disabled_mask := wuji_ultimate_button.get_node_or_null("DisabledMask") as TextureRect
+	assert(ultimate_disabled_mask != null and ultimate_disabled_mask.visible,
+		"禁用的秘技按钮应只盖住图标区域")
+	assert(wuji_ultimate_button.modulate == Color.WHITE,
+		"禁用时按钮整体不应被压暗，计数器才能保持高对比")
 	assert(screen.get_node_or_null("HUD/ProgressLabel") == null,
 		"无极同样不再使用独立进度文字（进度走状态栏）")
 	var wuji_energy_button := screen.get_node("HUD/HandArea/EnergyButton") as TextureButton
@@ -1141,6 +1181,52 @@ func _run_test() -> void:
 			filled += 1
 	assert(filled == wuji_battle.energy + wuji_battle.secondary_energy,
 		"亮色圆点数应等于阴 + 阳（实际 %d）" % filled)
+
+	# 透明角不应提取（旧实现会默认提阴）；中心白/金高光也必须落成有效的阴或阳。
+	assert(screen.call("_energy_pair_kind_at", Vector2(0.02, 0.02)) == -1,
+		"阴阳鱼透明角应判为无效点击")
+	var center_kind := int(screen.call("_energy_pair_kind_at", energy_size * 0.5))
+	assert(center_kind == 0 or center_kind == 1,
+		"中心白/金高光应仍能判定为有效的阴或阳")
+
+	# 空白处右键：两池一次全部退回（不是只各退 1 点）。
+	wuji_battle.energy = 1
+	wuji_battle.secondary_energy = 1
+	assert(wuji_battle.extract_point(0) and wuji_battle.extract_point(1),
+		"带阴阳无极时应能同时提取两池")
+	var blank_right := InputEventMouseButton.new()
+	blank_right.button_index = MOUSE_BUTTON_RIGHT
+	blank_right.pressed = true
+	screen._input(blank_right)
+	assert(wuji_battle.extracted_points() == 0, "空白处右键应退光两池待注入能量")
+	assert(wuji_battle.energy == 1 and wuji_battle.secondary_energy == 1,
+		"空白处右键应把两池全部退回")
+
+	# 单击阴阳鱼的阳半区：只退阳，阴保持不变。
+	wuji_battle.energy = 1
+	wuji_battle.secondary_energy = 1
+	assert(wuji_battle.extract_point(0) and wuji_battle.extract_point(1))
+	_click_energy_at(wuji_energy_button, yang_point, MOUSE_BUTTON_RIGHT)
+	assert(wuji_battle.extracted_points_of_kind(0) == 1,
+		"右键阳半区不应退阴")
+	assert(wuji_battle.extracted_points_of_kind(1) == 0,
+		"右键阳半区应退阳")
+	assert(wuji_battle.energy == 0 and wuji_battle.secondary_energy == 1,
+		"只应退回阳池 1 点")
+
+	# 按下阳半区、松开阴半区：仍按按下时的阳池退，不能吞掉整次点击。
+	wuji_battle.cancel_all_extractions()
+	wuji_battle.energy = 1
+	wuji_battle.secondary_energy = 1
+	assert(wuji_battle.extract_point(0) and wuji_battle.extract_point(1))
+	_drag_energy_between(wuji_energy_button, yang_point, yin_point, MOUSE_BUTTON_RIGHT)
+	assert(wuji_battle.extracted_points_of_kind(0) == 1,
+		"跨半区松手不应动阴池")
+	assert(wuji_battle.extracted_points_of_kind(1) == 0,
+		"跨半区松手仍应退按下时的阳池")
+	assert(wuji_battle.energy == 0 and wuji_battle.secondary_energy == 1,
+		"跨半区松手也只应退回阳池 1 点")
+	wuji_battle.cancel_all_extractions()
 	session.clear_level()
 
 	# 关卡背景：选了关就按「关_阶段_变体 → 关_变体 → 关_阶段 → 关」取，未选关回退到设置里的默认图。
@@ -1191,6 +1277,34 @@ func _click_energy(button: TextureButton, mouse_button: int = MOUSE_BUTTON_LEFT)
 	release.button_index = mouse_button
 	release.pressed = false
 	button.gui_input.emit(release)
+
+
+## 构造带视口位置的鼠标事件；Wuji 的阴阳鱼按点击位置判定落点。
+func _energy_mouse_event(button: TextureButton, local_point: Vector2,
+		mouse_button: int, pressed: bool) -> InputEventMouseButton:
+	var event := InputEventMouseButton.new()
+	event.button_index = mouse_button
+	event.pressed = pressed
+	var point := button.get_global_rect().position + local_point
+	event.position = point
+	event.global_position = point
+	return event
+
+
+func _click_energy_at(button: TextureButton, local_point: Vector2,
+		mouse_button: int) -> void:
+	button.gui_input.emit(
+		_energy_mouse_event(button, local_point, mouse_button, true))
+	button.gui_input.emit(
+		_energy_mouse_event(button, local_point, mouse_button, false))
+
+
+func _drag_energy_between(button: TextureButton, press_point: Vector2,
+		release_point: Vector2, mouse_button: int) -> void:
+	button.gui_input.emit(
+		_energy_mouse_event(button, press_point, mouse_button, true))
+	button.gui_input.emit(
+		_energy_mouse_event(button, release_point, mouse_button, false))
 
 
 ## 手牌区里的第一张卡面（`HandArea` 里还混着能量 / 秘技 / 回合结束按钮）。

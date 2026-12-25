@@ -4,7 +4,8 @@ extends SceneTree
 ## 1. 配置 / 内容资源与书本底图可加载；卡牌 2×2 大卡、妖兽 2×2 大剪影、按卡名去重；
 ## 2. 四章节都从左页开始；人物志 2×2 剪影、人物页与「角色名-卡牌一览」；
 ## 3. 卡牌一览包含各角色去重后的全部卡牌（每页 4 张）并自动分多页；
-## 4. 妖兽志六关目录、每关 2×2 妖兽页自动续页（含奇遇）与生物详情页，缺图奇遇使用占位；
+## 4. 妖兽志六关目录、每关 2×2 妖兽页自动续页（含奇遇）与生物详情页；
+##    29 条图鉴正文（原文 / 注释 / 译文）自动分页续页，缺图奇遇使用占位；
 ## 5. 翻页 ±2、首末页 / 章节按钮禁用、Esc 合上书籍；
 ## 6. 页码通过 SaveManager 保存并在新实例中恢复，越界 / 奇数被规范化；
 ## 7. 从 ESC 菜单以覆盖层打开，当前场景不变，合上书籍恢复暂停。
@@ -38,14 +39,17 @@ func _run_test() -> void:
 
 	var settings := load(SHANHAI_LU_SETTINGS) as ShanhaiLuSettings
 	var content := load(SHANHAI_LU_CONTENT) as ShanhaiLuContent
+	var role_settings := load(ROLE_SELECT_SETTINGS) as RoleSelectSettings
 	assert(settings != null, "山海录设置应能加载")
 	assert(content != null, "山海录内容应能加载")
+	assert(role_settings != null, "角色选择设置应能加载")
 	assert(settings.background_texture != null, "山海录底图应能加载")
 	assert(settings.card_scene != null, "卡牌一览应配置卡面场景")
 	# 卡牌一览放大为 2×2 大卡；妖兽志放大为 2×2 大剪影；同角色同名卡只显示一张。
 	assert(settings.card_columns == 2 and settings.card_rows == 2,
 		"卡牌一览应为 2×2（每页 4 张）")
-	assert(settings.card_scale >= 0.8, "卡牌比例应放大（当前 %.2f）" % settings.card_scale)
+	assert(settings.card_scale > 0.0 and settings.card_scale < 0.8,
+		"卡面基准放大后，山海录缩放应随 2×2 书页高度下调（当前 %.2f）" % settings.card_scale)
 	assert(settings.beast_grid_columns == 2 and settings.beast_grid_rows == 2,
 		"妖兽志应为 2×2（每页 4 个剪影）")
 	assert(settings.beast_thumbnail_size.x >= 200.0 and settings.beast_thumbnail_size.y >= 200.0,
@@ -70,11 +74,74 @@ func _run_test() -> void:
 		+ float(settings.beast_grid_rows - 1) * settings.beast_grid_gap.y
 	assert(beast_grid_h <= page_rect.size.y, "2 行妖兽格高度不应超出书页")
 	assert(content.preface_title == "序", "序章标题应为「序」")
-	assert(content.preface_text.is_empty() and content.epilogue_text.is_empty(),
-		"序章 / 后记正文当前应为空")
+	assert(not content.preface_text.is_empty(), "序章应已接入开篇背景故事")
+	assert(content.preface_text.contains("上古时期，天地有灵"),
+		"序章应包含开篇故事第一段")
+	assert(content.preface_text.contains("背后的真正原因"),
+		"序章应包含开篇故事最后一段")
+	assert(content.epilogue_text.is_empty(), "后记正文当前应为空")
 	assert(content.preface_button_text == "序章" and content.epilogue_button_text == "后记")
+	# 人物志右页简介：四名角色都要有，文本逐字来自角色定义，不改写。
+	for role in role_settings.roles:
+		var role_intro := content.character_intro(role.role_id)
+		assert(not role_intro.is_empty(), "缺少角色简介：%s" % role.role_id)
+		assert(role_intro.contains(role.intro_text),
+			"角色简介应包含职业代号：%s" % role.role_id)
+		assert(role_intro.contains(role.description_text),
+			"角色简介应包含简介原文：%s" % role.role_id)
+		if not role.ability_text.is_empty():
+			assert(role_intro.contains(role.ability_text),
+				"角色简介应包含能力原文：%s" % role.role_id)
 	assert(content.previous_page_text == "上一页" and content.close_book_text == "合上书籍"
 		and content.next_page_text == "下一页")
+
+	# 图鉴文本（决策 #274）：29 个实际生物有正文；对不上的奇遇 / 器官保持空。
+	var expected_text_keys: Array[String] = [
+		"enemy:jiuweihu", "enemy:gudiao", "enemy:huaihuai", "enemy:changyou",
+		"event:lushu", "enemy:fei", "enemy:zhuru", "enemy:xieju", "enemy:tiaorong",
+		"event:dangkang", "enemy:mafu", "enemy:xiqu", "enemy:sanzubie", "enemy:feiyu",
+		"enemy:gu", "enemy:qinpei", "enemy:zheng", "enemy:danghu", "enemy:fuxi",
+		"enemy:zhuhuai", "enemy:shanhui", "enemy:ershu", "enemy:menghuai",
+		"event:xixiyu", "enemy:zhulong", "enemy:xiangyao", "enemy:tianquan",
+		"enemy:xuanshe", "event:chenghuang",
+	]
+	assert(content.beast_detail_texts.size() == 29,
+		"应写入 29 条图鉴文本（实际 %d）" % content.beast_detail_texts.size())
+	for key in expected_text_keys:
+		assert(content.beast_detail_texts.has(key), "缺少图鉴文本：%s" % key)
+		var text := content.beast_detail(key)
+		assert(not text.is_empty(), "图鉴正文不应为空：%s" % key)
+		assert(text.contains("【原文】") and text.contains("【注释】") and text.contains("【译文】"),
+			"图鉴正文应含原文 / 注释 / 译文：%s" % key)
+		assert(not text.contains("\ufffc"), "图鉴正文仍含缺字占位：%s" % key)
+	for empty_key in ["event:longchi", "event:qitu", "enemy:zhuhuai_horn",
+			"enemy:zhuhuai_eye", "enemy:zhuhuai_ear"]:
+		assert(not content.beast_detail_texts.has(empty_key),
+			"未匹配的页面应保持空正文：%s" % empty_key)
+	# 缺字按注释 / 通行本补全，非空文本里也不应混入图鉴中没有的奇遇（鸣蛇 / 橐蜚）。
+	assert(content.beast_detail("enemy:huaihuai").contains("猾褢"))
+	assert(content.beast_detail("enemy:fei").contains("鱃鱼"))
+	assert(content.beast_detail("enemy:zhuru").contains("其鸣自詨"))
+	assert(content.beast_detail("enemy:tiaorong").contains("䖺䗤"))
+	assert(content.beast_detail("enemy:gu").contains("钦䲹")
+		and content.beast_detail("enemy:gu").contains("瑶崖")
+		and content.beast_detail("enemy:gu").contains("鵔鸟"))
+	assert(content.beast_detail("enemy:gu") == content.beast_detail("enemy:qinpei"),
+		"鼓与钦䲹共用同一段 2.43 原文")
+	assert(content.beast_detail("enemy:xiqu").contains("名曰獭"))
+	assert(content.beast_detail("enemy:fuxi").contains("㸲牛"))
+	assert(content.beast_detail("enemy:zhuhuai").contains("鮨鱼"))
+	assert(content.beast_detail("enemy:shanhui").contains("䲃鱼")
+		and content.beast_detail("enemy:shanhui").contains("山挥"))
+	assert(content.beast_detail("enemy:ershu").contains("食之不䐆"))
+	assert(content.beast_detail("event:xixiyu").contains("鳛鳛")
+		and not content.beast_detail("event:xixiyu").contains("朏朏"),
+		"图鉴「朏朏」条的正文实际是鳛鳛鱼，应归到鳛鳛鱼页")
+	assert(content.beast_detail("enemy:zhulong").contains("无䏿"))
+	assert(content.beast_detail("enemy:xiangyao").contains("其所歍所尼"))
+	for value in content.beast_detail_texts.values():
+		assert(not String(value).contains("鸣蛇") and not String(value).contains("橐蜚"),
+			"未匹配的图鉴条目（鸣蛇 / 橐蜚）不应写入")
 
 	# ---- 1. 首页与章节起始页 ------------------------------------------------
 	var book := _open_book()
@@ -87,7 +154,7 @@ func _run_test() -> void:
 	var title := left.get_node_or_null("Title") as Label
 	assert(title != null and title.text == "序", "首页左页标题应为「序」")
 	var body := left.get_node_or_null("Body") as Label
-	assert(body != null and body.text.is_empty(), "序章正文当前应为空")
+	assert(body != null and not body.text.is_empty(), "序章首页应有正文")
 	var previous_button := book.get_node("PageButtons/PreviousPageButton") as SmartButton
 	var next_button := book.get_node("PageButtons/NextPageButton") as SmartButton
 	var close_button := book.get_node("PageButtons/CloseBookButton") as SmartButton
@@ -96,6 +163,27 @@ func _run_test() -> void:
 	assert(not next_button.disabled, "首页「下一页」应可用")
 	assert(not close_button.disabled, "「合上书籍」应始终可用")
 	assert(book.section_start_page("preface") == 0, "序章应从首页开始")
+	# 序章正文超过一页，必须自动续页；首页带「序」标题，续页只有正文。
+	var preface_pages: Array[Dictionary] = []
+	for page_data in book.pages():
+		if String(page_data.get("kind", "")) == "character_index":
+			break
+		preface_pages.append(page_data)
+	assert(preface_pages.size() >= 2,
+		"序章应自动续页（实际 %d 页）" % preface_pages.size())
+	assert(String(preface_pages[0].get("kind", "")) == "title"
+		and String(preface_pages[0].get("title", "")) == "序",
+		"序章首页应为带「序」标题的标题页")
+	var preface_rebuilt := ""
+	for page_index in preface_pages.size():
+		var chunk := String(preface_pages[page_index].get("body", ""))
+		assert(not chunk.is_empty(), "序章第 %d 页正文不应为空" % (page_index + 1))
+		if page_index > 0:
+			assert(String(preface_pages[page_index].get("kind", "")) == "body",
+				"序章续页应使用正文页")
+		preface_rebuilt += chunk
+	assert(_without_whitespace(preface_rebuilt) == _without_whitespace(content.preface_text),
+		"序章分页拼接后应还原开篇故事全文，不能丢字")
 	var section_starts: Array[int] = []
 	for section_id in SECTION_IDS:
 		var start := book.section_start_page(section_id)
@@ -138,7 +226,10 @@ func _run_test() -> void:
 	var portrait := left.get_node_or_null("Portrait") as TextureRect
 	assert(portrait != null and portrait.texture != null, "人物页应显示局内贴图")
 	var right_body := right.get_node_or_null("Body") as Label
-	assert(right_body != null and right_body.text.is_empty(), "人物页右侧介绍当前应为空")
+	assert(right_body != null and not right_body.text.is_empty(),
+		"人物页右侧应显示角色简介")
+	assert(right_body.text == content.character_intro("yunlan"),
+		"云岚人物页右页应取自山海录的角色简介文本")
 
 	book.next_page()
 	await _wait_frames(1)
@@ -158,9 +249,9 @@ func _run_test() -> void:
 	await _wait_frames(1)
 	assert(book.pages()[book.current_page()].get("kind", "") == "card_list")
 	assert(_children_with_prefix(left, "Card").size() == 4,
-		"云岚第 3 页卡牌一览应有剩余的 4 张")
-	assert(_children_with_prefix(right, "Card").is_empty(),
-		"云岚 12 张卡牌的最后一页右页应留空")
+		"云岚第 3 页卡牌一览应有 4 张")
+	assert(_children_with_prefix(right, "Card").size() == 1,
+		"云岚 13 张卡牌的最后一页右页应有最后 1 张")
 	book.previous_page()
 	await _wait_frames(1)
 
@@ -211,10 +302,10 @@ func _run_test() -> void:
 		"法天象地应保留牌组在用的 yinian_passive_fati")
 	assert(not kept_paths.has("res://data/cards/fatianxiangdi_passive.tres"),
 		"未加前缀的遗留副本不应出现在山海录：fatianxiangdi_passive")
-	assert(int(expected_cards.get("yunlan", 0)) == 12)
+	assert(int(expected_cards.get("yunlan", 0)) == 13)
 	assert(int(expected_cards.get("wuji", 0)) == 10)
 	assert(int(expected_cards.get("yinian", 0)) == 32)
-	assert(int(expected_cards.get("wangyinshaonian", 0)) == 34)
+	assert(int(expected_cards.get("wangyinshaonian", 0)) == 37)
 
 	# ---- 3. 妖兽志：目录、关卡页、生物详情 --------------------------------
 	book.jump_to_section("beasts")
@@ -272,14 +363,28 @@ func _run_test() -> void:
 	var lushu_title := left.get_node_or_null("Title") as Label
 	assert(lushu_title != null and lushu_title.text == "鹿蜀",
 		"生物详情页应显示实体名字标题")
-	assert(right.get_node_or_null("Title") == null,
-		"生物详情页的右页应留空")
+	var lushu_body_label := left.get_node_or_null("Body") as Label
+	assert(lushu_body_label != null and not lushu_body_label.text.is_empty(),
+		"鹿蜀详情页正文应非空")
 
 	var lushu_page_index := book.entity_page("event:lushu")
 	assert(lushu_page_index >= 0, "应存在鹿蜀详情页")
 	var lushu_page := book.pages()[lushu_page_index]
 	assert(lushu_page["title"] == "鹿蜀", "鹿蜀详情页标题应为「鹿蜀」")
-	assert(String(lushu_page["body"]).is_empty(), "鹿蜀详情正文当前应为空")
+	var lushu_body := String(lushu_page["body"])
+	assert(not lushu_body.is_empty(), "鹿蜀详情正文应来自图鉴")
+	assert(lushu_body.contains("【原文】"), "鹿蜀详情第一页应从【原文】开始")
+	assert(lushu_body.contains("鹿蜀"))
+	assert(int(lushu_page.get("total_pages", 0)) >= 1)
+	# 右页：文字超过一页时是同一生物的续页，否则留空。
+	var right_title := right.get_node_or_null("Title") as Label
+	if int(lushu_page.get("total_pages", 0)) > 1:
+		assert(right_title != null and right_title.text == "鹿蜀（续）",
+			"生物详情超出单页时右页应是「鹿蜀（续）」")
+		assert(right.get_node_or_null("Body") != null, "续页应有正文")
+		assert(book.pages()[lushu_page_index + 1].get("kind", "") == "beast_detail")
+	else:
+		assert(right_title == null, "生物详情只有一页时右页应留空")
 	assert((lushu_page["entity"]["texture_path"] as String).ends_with("events/lushu/background.png"),
 		"有背景图的奇遇生物应沿用背景图缩略")
 	for missing_event_key in ["event:longchi", "event:qitu"]:
@@ -288,6 +393,52 @@ func _run_test() -> void:
 		var missing_page := book.pages()[missing_page_index]
 		assert(String(missing_page["entity"]["texture_path"]) == ENEMY_PLACEHOLDER,
 			"缺图奇遇生物应使用通用占位剪影：%s" % missing_event_key)
+		assert(String(missing_page["body"]).is_empty(),
+			"未匹配图鉴的奇遇正文应保持为空：%s" % missing_event_key)
+
+	# ---- 3b. 图鉴文本的分页完整性 -------------------------------------------
+	for entity_key in expected_text_keys:
+		var first_page_index := book.entity_page(entity_key)
+		assert(first_page_index >= 0, "有图鉴文本的生物应能跳到详情页：%s" % entity_key)
+		var first_page := book.pages()[first_page_index]
+		var total_pages := int(first_page.get("total_pages", 0))
+		assert(total_pages >= 1, "%s 的详情页应有分页信息" % entity_key)
+		var expected_name := String(first_page["title"])
+		var joined := ""
+		for offset in total_pages:
+			var page_data := book.pages()[first_page_index + offset]
+			assert(page_data.get("kind", "") == "beast_detail", "%s 的续页应仍是详情页" % entity_key)
+			assert(int(page_data.get("page_index", -1)) == offset, "%s 的 page_index 应连续" % entity_key)
+			assert(int(page_data.get("total_pages", -1)) == total_pages,
+				"%s 的 total_pages 应一致" % entity_key)
+			if offset == 0:
+				assert(String(page_data["title"]) == expected_name)
+			else:
+				assert(String(page_data["title"]) == "%s（续）" % expected_name,
+					"续页标题应带「（续）」：%s" % entity_key)
+			var chunk := String(page_data["body"])
+			assert(not chunk.is_empty(), "%s 的分页正文不应为空" % entity_key)
+			assert(_beast_body_chunk_fits(chunk, settings),
+				"%s 第 %d 页正文超出页面" % [entity_key, offset + 1])
+			joined += chunk
+		assert(joined.replace("\n", "") == content.beast_detail(entity_key).replace("\n", ""),
+			"%s 的分页正文拼回应与原文一致" % entity_key)
+	var longest_first := book.entity_page("enemy:ershu")
+	assert(int(book.pages()[longest_first].get("total_pages", 0)) >= 2,
+		"最长生物应至少分成两页（自动续页生效）")
+	for empty_key in ["enemy:zhuhuai_horn", "enemy:zhuhuai_eye", "enemy:zhuhuai_ear"]:
+		var empty_index := book.entity_page(empty_key)
+		assert(empty_index >= 0, "器官详情页应存在：%s" % empty_key)
+		assert(String(book.pages()[empty_index]["body"]).is_empty(),
+			"器官详情页没有图鉴正文：%s" % empty_key)
+	# 最长的一页实际渲染后也不得超出页面
+	book.jump_to_page(longest_first)
+	await _wait_frames(1)
+	var longest_body := left.get_node_or_null("Body") as Label
+	assert(longest_body != null and not longest_body.text.is_empty())
+	assert(longest_body.get_minimum_size().y <= longest_body.size.y + 1.0,
+		"最长生物的正文渲染不应被裁剪（需要 %.1f，可用 %.1f）"
+		% [longest_body.get_minimum_size().y, longest_body.size.y])
 
 	# ---- 4. 翻页边界与「已处于当前页」按钮 -------------------------------
 	var last_left := book.page_count() - 2
@@ -388,6 +539,20 @@ func _children_with_prefix(node: Node, prefix: String) -> Array[Control]:
 	return result
 
 
+## 与 ShanhaiLuCatalog._beast_text_height 相同的量高方式：正文 Label 的可用高度够不够。
+func _beast_body_chunk_fits(text: String, settings: ShanhaiLuSettings) -> bool:
+	var font := ThemeDB.fallback_font
+	var font_size := settings.body_font_size
+	var line_height := font.get_height(font_size)
+	var width := minf(settings.left_page_rect.size.x, settings.right_page_rect.size.x)
+	var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size)
+	var lines := maxi(ceili(measured.y / line_height), 1)
+	var height := float(lines) * line_height
+	var available := minf(settings.left_page_rect.size.y, settings.right_page_rect.size.y) \
+		- (float(settings.character_name_font_size) + 18.0) - settings.title_body_gap
+	return height <= available + 0.5
+
+
 func _expected_card_counts() -> Dictionary:
 	# 山海录按「角色 + 卡名」去重，所以期望数量同样是去重后的卡名数。
 	var counts: Dictionary = {}
@@ -406,6 +571,12 @@ func _expected_card_counts() -> Dictionary:
 		seen[key] = true
 		counts[card.role_id] = int(counts.get(card.role_id, 0)) + 1
 	return counts
+
+
+## 比较分页前后文本时忽略换行 / 空格差异，标点与文字必须逐字一致。
+func _without_whitespace(text: String) -> String:
+	return text.replace(" ", "").replace("　", "").replace("\t", "").replace("\r", "") \
+		.replace("\n", "")
 
 
 func _wait_frames(count: int) -> void:

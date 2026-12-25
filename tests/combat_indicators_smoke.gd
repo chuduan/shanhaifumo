@@ -22,7 +22,7 @@ func _hover_status_name(screen: Control, icon: Control) -> String:
 func _run_test() -> void:
 	var settings := load(IN_GAME_SETTINGS) as InGameSettings
 	assert(settings != null)
-	assert(settings.status_icon_definitions.size() == 108)
+	assert(settings.status_icon_definitions.size() == 121)
 	assert(settings.intent_icon_definitions.size() == 8)
 	for definition in settings.status_icon_definitions:
 		assert(definition.icon_texture.get_size() == Vector2(64, 64))
@@ -109,8 +109,34 @@ func _run_test() -> void:
 	assert(labor_icon.get_node("Count").text == "1", "玩家状态层数显示在图标上")
 	assert(labor_icon.size.is_equal_approx(settings.status_icon_size),
 		"状态图标应按 status_icon_size 排布（实际 %s）" % str(labor_icon.size))
-	assert((labor_icon.get_node("Count") as Label).get_theme_font_size("font_size")
+	assert(settings.status_icon_size == Vector2(48, 48),
+		"状态图标应放大到 48×48（实际 %s）" % str(settings.status_icon_size))
+	var count_label := labor_icon.get_node("Count") as Label
+	assert(count_label.get_theme_font_size("font_size")
 		== settings.status_count_font_size, "状态角标字号应来自 status_count_font_size")
+	assert(settings.status_count_font_size == 20,
+		"状态角标字号应为 20（实际 %d）" % settings.status_count_font_size)
+	assert(count_label.get_theme_color("font_color") == settings.indicator_count_color,
+		"状态角标应使用高对比度颜色")
+	assert(count_label.get_theme_constant("outline_size")
+		== settings.indicator_count_outline_size, "状态角标描边应来自配置")
+	assert(settings.indicator_count_outline_size >= 3, "状态角标描边应加深到至少 3")
+	var backdrop := labor_icon.get_node_or_null("Backdrop") as Panel
+	assert(backdrop != null, "每个状态图标背后应有圆角底衬")
+	var backdrop_style := backdrop.get_theme_stylebox("panel") as StyleBoxFlat
+	assert(backdrop_style != null, "状态底衬应使用 StyleBoxFlat 圆角矩形")
+	assert(backdrop_style.bg_color == settings.status_icon_backdrop_color,
+		"状态底衬填充色应来自配置")
+	assert(backdrop_style.border_color == settings.status_icon_backdrop_border_color,
+		"状态底衬描边色应来自配置")
+	assert(backdrop_style.border_width_left == settings.status_icon_backdrop_border_width,
+		"状态底衬描边宽度应来自配置")
+	assert(backdrop_style.corner_radius_top_left
+		== settings.status_icon_backdrop_corner_radius, "状态底衬圆角应来自配置")
+	assert(backdrop.size.is_equal_approx(settings.status_icon_size),
+		"状态底衬应覆盖整个图标区域")
+	assert(backdrop.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"底衬不应拦截状态图标的悬停")
 	# 玩家状态图标**竖排在角色左侧、从上到下**（决策 #108）
 	assert(player_status_icons.position.x < 0.0,
 		"状态图标列应在角色左侧（实际 x=%.1f）" % player_status_icons.position.x)

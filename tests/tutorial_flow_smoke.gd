@@ -66,6 +66,19 @@ func _run_test() -> void:
 	var text_label := overlay.get_node_or_null("Bubble/Margin/Column/Text") as Label
 	assert(text_label != null, "提示层应有文字")
 	assert(text_label.text == settings.steps_for_stage(1)[0].text, "第一条应是第 1 小关的第一条提示")
+	assert(text_label.get_theme_color("font_color") == settings.ink_color,
+		"正文应实际使用配置里的深墨色")
+	assert(text_label.get_theme_constant("outline_size") == 0,
+		"浅宣纸正文不应再使用粗黑描边")
+	assert(overlay.find_child("Divider", true, false) != null, "提示气泡应有细分隔线")
+	var bubble_panel := overlay.get_node_or_null("Bubble") as PanelContainer
+	assert(bubble_panel != null, "提示层应有气泡面板")
+	var bubble_style := bubble_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	assert(bubble_style != null and bubble_style.bg_color == settings.paper_color,
+		"气泡应实际使用配置里的浅宣纸底")
+	assert(bubble_style.border_color == settings.border_color
+		and bubble_style.border_width_left == settings.panel_border_width,
+		"气泡应实际使用配置里的细墨线")
 	assert(overlay.bubble_title() == "关卡 · 五个小关",
 		"第一条的标题应是「关卡 · 五个小关」（实际 %s）" % overlay.bubble_title())
 	# 第一条锚定敌群，必须框出真实部件（不是整屏压暗、也不是空框）
@@ -80,15 +93,16 @@ func _run_test() -> void:
 	for _frame in 3:
 		await process_frame
 	var bubble := overlay.bubble_rect()
-	assert(bubble.position.x >= 0.0 and bubble.position.y >= 0.0,
-		"气泡左上角不该出屏：%s" % bubble)
-	assert(bubble.end.x <= VIEWPORT.x and bubble.end.y <= VIEWPORT.y,
-		"气泡右下角不该出屏：%s" % bubble)
-	assert(bubble.size.x > 0.0 and bubble.size.y > 0.0, "气泡必须有尺寸：%s" % bubble)
+	_assert_inside_viewport(bubble, "第一条气泡")
+	_assert_inside_viewport(text_label.get_global_rect(), "第一条正文")
+	assert(bubble.size.x <= settings.bubble_max_width + 1.0,
+		"气泡不应超过配置的最大宽度：%s" % bubble)
 
 	# ---- 逐条推进：点「下一步」直到全部播完 ----
 	var next_button := overlay.get_node_or_null("Bubble/Margin/Column/Buttons/NextButton") as Button
 	assert(next_button != null, "提示气泡应有「下一步」")
+	assert(next_button.text == settings.next_button_text, "下一步按钮应实际读取配置文案")
+	_assert_button_states(next_button)
 	var expected_total := settings.steps_for_stage(1).size() \
 		+ settings.steps_for_role("yunlan").size()
 	var steps: Array = screen.get("_tutorial_steps")
@@ -100,6 +114,10 @@ func _run_test() -> void:
 	var checked_hand_row := false
 	while overlay.visible and guard < expected_total * 3 + 8:
 		guard += 1
+		# 每条都等容器完成一次布局，再检查气泡与正文，不能只查第一条。
+		await process_frame
+		_assert_inside_viewport(overlay.bubble_rect(), "教程步骤 %d 的气泡" % guard)
+		_assert_inside_viewport(text_label.get_global_rect(), "教程步骤 %d 的正文" % guard)
 		# 除「场上浮着的炁」（还没提炁时框不出来）外，每条都要框住具体部件。
 		var title := overlay.bubble_title()
 		var boxes := overlay.highlight_rects()
@@ -108,7 +126,7 @@ func _run_test() -> void:
 			assert(title.contains("浮出来的炁"),
 				"「%s」应当框住具体部件，但一个框都没有" % title)
 		elif title.contains("点一张手牌"):
-			# 手牌卡是 0.8 倍缩放：框必须贴合视觉上的 176×256，而不是未缩放的 220×320。
+			# 手牌卡是 0.8 倍缩放：框必须贴合视觉上的 193.6×297.6，而不是未缩放的 242×372。
 			checked_hand_box = true
 			assert(absf(boxes[0].size.x - hand_slot_size.x) <= 2.0
 					and absf(boxes[0].size.y - hand_slot_size.y) <= 2.0,
@@ -150,8 +168,8 @@ func _run_test() -> void:
 	assert(overlay.bubble_title() == "小关 · 精英",
 		"第 3 小关的标题应是「小关 · 精英」（实际 %s）" % overlay.bubble_title())
 	var elite_bubble := overlay.bubble_rect()
-	assert(elite_bubble.end.x <= VIEWPORT.x and elite_bubble.end.y <= VIEWPORT.y,
-		"精英提示的气泡也不许出屏：%s" % elite_bubble)
+	_assert_inside_viewport(elite_bubble, "精英提示气泡")
+	_assert_inside_viewport(text_label.get_global_rect(), "精英提示正文")
 	screen.call("_tutorial_cancel_stage")
 	assert(not overlay.visible, "收起后提示层应隐藏")
 
@@ -164,11 +182,43 @@ func _run_test() -> void:
 	assert(battle.phase != Battle.Phase.FINISHED, "复活后战斗应继续")
 	var popup := screen.get_node_or_null("TutorialPopup")
 	assert(popup != null and popup.visible, "复活后应弹出嘲讽文案")
+	var popup_panel := popup.get_node_or_null("Panel") as Panel
+	assert(popup_panel != null, "死亡弹窗应保留 Panel 节点")
+	_assert_inside_viewport(popup_panel.get_global_rect(), "死亡弹窗")
+	var popup_style := popup_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	assert(popup_style != null and popup_style.bg_color == settings.death_paper_color,
+		"死亡弹窗应实际使用配置里的浅宣纸底")
+	var popup_text := popup.get_node_or_null("Panel/Column/Text") as Label
+	assert(popup_text != null and popup_text.get_theme_color("font_color") == settings.death_ink_color,
+		"死亡弹窗正文应实际使用配置里的深墨色")
+	assert(popup_text.get_theme_constant("outline_size") == 0, "死亡弹窗正文不应使用粗黑描边")
+	var continue_button := popup.get_node_or_null("Panel/Column/Buttons/ContinueButton") as Button
+	assert(continue_button != null and continue_button.text == settings.continue_button_text,
+		"继续按钮应实际读取配置文案")
+	_assert_button_states(continue_button)
 
 	# ---- 收尾：清掉内存覆盖（存档没被改过），退出 ----
 	saves.set_tutorial_seen(null)
 	print("Tutorial flow smoke test passed.")
 	quit()
+
+
+func _assert_inside_viewport(rect: Rect2, label: String) -> void:
+	assert(rect.size.x > 0.0 and rect.size.y > 0.0, "%s必须有尺寸：%s" % [label, rect])
+	assert(rect.position.x >= 0.0 and rect.position.y >= 0.0,
+		"%s左上角不该出屏：%s" % [label, rect])
+	assert(rect.end.x <= VIEWPORT.x and rect.end.y <= VIEWPORT.y,
+		"%s右下角不该出屏：%s" % [label, rect])
+
+
+func _assert_button_states(button: Button) -> void:
+	var normal := button.get_theme_stylebox("normal") as StyleBoxFlat
+	var hover := button.get_theme_stylebox("hover") as StyleBoxFlat
+	var pressed := button.get_theme_stylebox("pressed") as StyleBoxFlat
+	assert(normal != null and hover != null and pressed != null,
+		"%s 应配置 normal / hover / pressed 三态" % button.name)
+	assert(normal.bg_color != hover.bg_color and normal.bg_color != pressed.bg_color
+		and hover.bg_color != pressed.bg_color, "%s 的三态应有可区分的反馈" % button.name)
 
 
 ## 地图配置里 level_number == number 的关卡。

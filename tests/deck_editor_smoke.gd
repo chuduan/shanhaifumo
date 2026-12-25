@@ -42,7 +42,16 @@ func _run_test() -> void:
 	assert(editor.selected_active_count() == 0, "取消后应一张都不选")
 	assert(editor.selected_passive_card() == null, "取消后不该有被动卡")
 	var settings := editor.deck_editor_settings
-	assert(settings.cards.size() == 68)
+	assert(settings.cards.size() == 72)
+	assert(settings.card_columns == 5, "卡面放大后卡组编辑应改为 5 列（决策 #288）")
+	assert(settings.card_display_size == Vector2(242, 372),
+		"卡组编辑单卡显示尺寸应为 242×372")
+	assert(is_equal_approx(settings.card_scale, 1.0),
+		"卡组编辑单卡应按 1.0 倍铺满显示尺寸")
+	var grid_width := float(settings.card_columns) * settings.card_display_size.x \
+		+ float(settings.card_columns - 1) * settings.card_gap
+	assert(grid_width <= settings.viewport_rect.size.x,
+		"5 列卡牌网格应落在 1300px 视口内（实际 %.1f）" % grid_width)
 	var expected_descriptions := {
 		"qi_body_origin_flow": "被动；玩家每持有4点炁减少1点受到的伤害，每持有5点炁增加1点造成的伤害。",
 		"five_calamities_of_malignant_qi": "被动；每使用5点炁对随机敌人造成5点伤害。",
@@ -190,6 +199,55 @@ func _run_test() -> void:
 	await process_frame
 	assert(current_scene != null and current_scene.name == "RoleSelect")
 	assert(session.deck_for_role(role) == saved_deck, "取消不能覆盖已保存卡组")
+
+	# ---- 一念：确认被动卡才写入路线选择；取消不覆盖 ----
+	var yinian: RoleDefinition
+	var yinian_index := -1
+	for index in role_settings.roles.size():
+		if role_settings.roles[index].role_id == "yinian":
+			yinian = role_settings.roles[index]
+			yinian_index = index
+	assert(yinian != null and yinian_index >= 0)
+	session.clear_level()
+	session.select_role(yinian)
+	var yinian_role_screen := current_scene as Control
+	yinian_role_screen.call("select_role", yinian_index)
+	await process_frame
+	assert(session.selected_passive_card(yinian) == null, "测试前不应有一念已确认被动卡")
+	yinian_role_screen.call("_on_deck_edit_pressed")
+	await process_frame
+	editor = current_scene as DeckEditor
+	assert(editor != null, "一念应能进入卡组编辑")
+	var fati_passive := _card(settings, "yinian_passive_fati")
+	var luocha_passive := _card(settings, "yinian_passive_luocha")
+	assert(fati_passive != null and luocha_passive != null)
+	assert(editor.toggle_card(fati_passive), "应能为神路线选择法天象地")
+	assert(editor.is_selection_complete(), "一念选定被动卡后应可确认")
+	assert(editor.confirm_selection(), "确认应保存一念卡组并返回")
+	await process_frame
+	assert(current_scene != null and current_scene.name == "RoleSelect")
+	assert(session.selected_passive_card(yinian) == fati_passive,
+		"点击确定后才应写入路线被动卡")
+	assert(session.deck_for_role(yinian).passive_card == fati_passive,
+		"保存的一念卡组应携带法天象地")
+	assert(session.can_select_ultimate(yinian), "确认被动卡后应开放秘技选择")
+	var yinian_returned := current_scene as Control
+	yinian_returned.call("select_role", yinian_index)
+	await process_frame
+	yinian_returned.call("_on_deck_edit_pressed")
+	await process_frame
+	editor = current_scene as DeckEditor
+	assert(editor != null)
+	assert(editor.selected_passive_card() == fati_passive,
+		"再次打开应读回已确认的被动卡")
+	assert(editor.toggle_card(luocha_passive), "应能改选伏魔罗刹")
+	assert(editor.selected_passive_card() == luocha_passive)
+	assert(editor.cancel_selection(), "取消应返回角色选择界面")
+	await process_frame
+	assert(session.selected_passive_card(yinian) == fati_passive,
+		"取消编辑不得改写已确认的路线被动卡")
+	assert(session.deck_for_role(yinian).passive_card == fati_passive,
+		"取消编辑不得覆盖已保存的一念卡组")
 
 	current_scene.queue_free()
 	await process_frame

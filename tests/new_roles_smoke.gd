@@ -17,9 +17,17 @@ func _run_test() -> void:
 	assert(teen.pollution_max == 100)
 	assert(teen.draw_count == 5)
 	assert(teen.max_cards_per_turn == 0, "网瘾少年应可无限出牌")
+	assert(teen.intro_text == "山海误入者", "网瘾少年应使用文档中的称号")
+	assert(teen.tagline_text == "“鼠起墨鸢，键开剑匣，屏悬妖镜”",
+		"网瘾少年应使用文档中的称号短句")
+	assert(teen.description_text.contains("山海无存档，步步皆因果"),
+		"网瘾少年应使用文档中的新角色介绍")
+	assert(teen.required_active_card_count == 13, "三套网瘾牌组应各含 13 张主动卡")
+	assert(teen.ability_text == "电量掌控：出牌不限次数，优先消耗回合电量；总电量低于 20 时，主动与持续伤害减半（最低 1）。三套卡组分别绑定电子包浆、断网重连、弹幕护体。",
+		"网瘾少年应显示主人确认的能力文案")
 	assert(teen.deck_options.size() == 3, "网瘾少年应提供三套绑定被动的固定卡组")
 	for deck in teen.deck_options:
-		assert(deck.total_count() == 12, "每套网瘾少年卡组应有12张")
+		assert(deck.total_count() == 13, "每套网瘾少年卡组应有 13 张")
 		assert(deck.passive_card != null and deck.passive_card.is_passive)
 
 	var yinian := _role_by_id("yinian")
