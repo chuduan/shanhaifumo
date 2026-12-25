@@ -9,24 +9,24 @@
 
 ## 实施步骤
 
-1. **合并 fix 分支**  
-   - 当前 `main` 处于 `2018f35` 且工作区干净。  
-   - 执行 `git merge --no-ff --no-commit origin/fix/wuji-bug-list-20261225`。  
+1. **合并 fix 分支**
+   - 当前 `main` 处于 `2018f35` 且工作区干净。
+   - 执行 `git merge --no-ff --no-commit origin/fix/wuji-bug-list-20261225`。
    - `readme.md` 冲突时保留 `main` 版本；提交合并提交，标题沿用现有风格：`merge: 合并 fix/wuji-bug-list-20261225（无极 bug 单 7 条）`。
-2. **合并 idle 分支**  
-   - 执行 `git merge --no-ff --no-commit origin/feature/enemy-idle-motion`。  
+2. **合并 idle 分支**
+   - 执行 `git merge --no-ff --no-commit origin/feature/enemy-idle-motion`。
    - 该分支会无冲突地把 `readme.md` 改成 `20:45`，合并后恢复为 `main` 的 `17:34`；提交合并提交：`merge: 合并 feature/enemy-idle-motion（全部敌人待机动态）`。
-3. **决策收口**  
-   - 将 fix 的分支决策原样移入 `99` 作为 `#292`，idle 的作为 `#293`（只改编号，不改原决策内容）。  
-   - 在 `98` 删除两条分支决策，并在合并记录追加两行（分别 `#1 → #292` / `#1 → #293`）。  
+3. **决策收口**
+   - 将 fix 的分支决策原样移入 `99` 作为 `#292`，idle 的作为 `#293`（只改编号，不改原决策内容）。
+   - 在 `98` 删除两条分支决策，并在合并记录追加两行（分别 `#1 → #292` / `#1 → #293`）。
    - 单独提交文档改动。
-4. **验证**  
-   - 创建 `.plan-mode/merge_acceptance.ps1`（PowerShell 5.1、UTF-8 BOM）并执行静态检查：两分支已合入、pollution 未合入、决策与合并记录存在、`98` 已清空、`readme` 保持 `17:34`、无未解决冲突、工作区干净。  
-   - 运行 Godot `--import`，确认退出码 0、无 `ERROR:` 行。  
-   - 运行全量 `tools/run_smoke_tests.ps1`，预期 **52 项全部 PASS**（现有 50 + idle 新增 2）。  
+4. **验证**
+   - 创建 `.plan-mode/merge_acceptance.ps1`（PowerShell 5.1、UTF-8 BOM）并执行静态检查：两分支已合入、pollution 未合入、决策与合并记录存在、`98` 已清空、`readme` 保持 `17:34`、无未解决冲突、工作区干净。
+   - 运行 Godot `--import`，确认退出码 0、无 `ERROR:` 行。
+   - 运行全量 `tools/run_smoke_tests.ps1`，预期 **52 项全部 PASS**（现有 50 + idle 新增 2）。
    - 若合并顺序产生额外冲突或测试失败，先修复并重跑，不跳过失败项。
-5. **收尾**  
-   - 将本次 `.plan-mode` 计划、证据、P0/P1 和验收结果更新为实测值并提交。  
+5. **收尾**
+   - 将本次 `.plan-mode` 计划、证据、P0/P1 和验收结果更新为实测值并提交。
    - 确认本地 `main` 未推送（`origin/main` 仍为 `2018f35`），保留远程未合并的 `feature/pollution-orb`。
 
 ## 验收检查
