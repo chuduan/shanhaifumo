@@ -164,10 +164,10 @@ git diff --cached --name-only   # 已暂存
 | `data/deck_editor_settings.tres`（卡池 / 数量要求 / 文案） | `deck_editor` | `role_select`（`is_deck_ready` 读同一份数量要求）、`card_view`、`card_effects` |
 | `data/in_game_settings.tres`（HUD / 血条 / 状态图标 / 弃牌界面） | `in_game` | `enemy_health_bar`、`combat_indicators`、`discard_phase`、`ultimate` |
 | `data/combat_rules.tres`（战斗数值） | `enemy_combat` | `battle`、`card_effects`、`encounter_integration`、`ultimate`（`Battle` / `GameSession` 都 `preload` 它） |
-| `data/roles/<id>.tres`、`data/deck*.tres` | `role_select` | `battle`、`in_game`、`deck_editor` |
+| `data/roles/<id>.tres`、`data/deck*.tres` | `role_select` | `battle`、`in_game`、`deck_editor`、`yinian_form_visual`、`yinian_yunlan_card_face_layout` |
 | `data/map_settings.tres`、`data/levels*` | `map_switch`、`map_screen` | `encounter_integration`、`enemy_combat`（关卡阶段配置） |
 | `data/role_select_settings.tres` | `role_select` | **所有读角色 / 卡组的测试 → 直接按 §5.6 跑全量** |
-| `scripts/card_view.gd` + `data/card_settings.tres` | `card_view` | `deck_editor`、`in_game` |
+| `scripts/card_view.gd` + `data/card_settings.tres` | `card_view`、`yinian_yunlan_card_face_layout` | `deck_editor`、`in_game`、`wuji_card_face_layout` |
 | `scripts/card_pile.gd` / `card_piles.gd` | `card_piles` | `battle`、`discard_phase`、`card_effects` |
 | `scripts/battle.gd` 的**单个功能方法**（如弃牌、某条效果） | `battle` | 对应功能测试：弃牌 → `discard_phase`；卡牌效果 → `card_effects`；秘技 → `ultimate` |
 | `scripts/battle.gd` 的**阶段机 / 信号 / 公共字段 / 结算顺序 / 胜负 / 牌堆守恒** | 见 §5.6 → **全量 18** | — |
@@ -323,6 +323,8 @@ assert(session.save_deck_for_role(role, TEST_DECK.thunder_deck(10)))
 | 30 | `yunliu_jueqi` | 云流绝炁 30% 最大生命伤害、10% 生机断绝叠加/不衰减、10% 属性增强、敌回合开始直接扣血与击杀结算 | `data/ultimates/yunliu_jueqi.tres`、`battle.gd`、`battle_enemy_state.gd`、`data/status_catalog.tres`、`data/in_game_settings.tres`、`card_effect_definition.gd` |
 | 31 | `wangyin_ultimate` | 新秘技 200 支付电量解锁、0 电量可用、16/8 均摊、麻痹封顶、立即结束回合、跳过敌方、敌方持续伤害仍结算且污染不增 | `data/ultimates/wangyin_duanwang.tres`、`data/ultimate_conditions/wangyin_paid_200.tres`、`battle.gd`、`card_effect_definition.gd`、`ultimate_condition_definition.gd` |
 | 32 | `ultimate_play_fx` | 四张全屏秘技图数据、按钮图标不变、`CardPlayFx.play_texture`、InGame z=65 特写层与释放播放 | `card_play_fx.gd`、`ultimate_play_fx_settings.tres`、`ultimate_definition.gd`、`in_game.gd`、`assets/textures/effects/ultimate/` |
+| 33 | `yinian_form_visual` | 一念三态立绘 / 能量 / 轨道 / 紫金卡框在 49%→50% 的切换 | `Battle.current_form_id()`、`data/roles/yinian.tres`、`CardSettings.role_title_rects` |
+| 34 | `yinian_yunlan_card_face_layout` | 一念 44 张 / 云岚 13 张卡牌全部文案的真实卡面排版、安全区、字号与 3px 描边 | `CardSettings` 按角色安全区、`data/card_settings.tres`、四张角色卡框贴图 |
 
 两套对照关系（便于反查）：
 
@@ -418,8 +420,8 @@ func _init() -> void:
 ### 加 / 改卡面（一张卡的图像）
 
 - 卡面是组件 `Card.tscn` / `CardView`，**五层自下而上**：内部底色 `Background`（按角色可选）→ 外框 `Frame` → 五行大字 `ElementGlyph`（仅无极）→ 名称 `Title` → 描述 `Description`；网瘾卡最后由 `BatteryCost` 画耗电数字。布局与外观**全在** `data/card_settings.tres`（卡面尺寸 242×372、各文字区坐标与尺寸、字号、颜色、按角色覆盖），别改脚本里的数字。
-- **外框按角色与状态取图**：`RoleDefinition.card_frame_textures`（状态 → 贴图）；战斗内先由 `Battle.card_display_mode()` + `CardDefinition.frame_state_for_mode()` 取当前阴阳，局外按 `card.frame_state()`；留空时回落共用外框 `CardSettings.default_frame_texture`。
-- **贴图尺寸必须等于显示尺寸**：外框贴图 = 卡面尺寸 242×372。贴图平铺放 `assets/textures/cards/<role_id>_cardframe_<状态>.png`（**没有角色子目录、也没有插画区**）；共用兜底卡面是 `default_cardframe_default.png`。无极三态卡框外侧白底为透明、内部不透明；未配描边色的角色不描边。
+- **外框按角色与状态取图**：`RoleDefinition.card_frame_textures`（状态 → 贴图）；战斗内先由 `Battle.card_display_mode()` + `CardDefinition.frame_state_for_mode()` 取当前阴阳；另有形态卡框的角色（一念觉醒 50% 后的 `god` / `demon`）由 `InGame` 优先取当前形态框，局外按 `card.frame_state()`；留空时回落共用外框 `CardSettings.default_frame_texture`（决策 #291）。
+- **贴图尺寸必须等于显示尺寸**：外框贴图 = 卡面尺寸 242×372。贴图平铺放 `assets/textures/cards/<role_id>_cardframe_<状态>.png`（**没有角色子目录、也没有插画区**）；共用兜底卡面是 `default_cardframe_default.png`。无极三态卡框外侧白底为透明、内部不透明；一念三态与云岚卡框是不透明正式美术（原件归档 `已加入/角色卡面/`，处理脚本 `tools/process_role_card_frames.py`），一念魔化框文字配 3px 浅色描边；未配描边色的角色不描边（决策 #291）。
 - 卡面**不自带交互**（各绘制节点都 `MOUSE_FILTER_IGNORE`）；悬停与点击由手牌区实现（`InGame._on_hand_card_hover` / `_on_hand_card_input`）。想单看卡面跑 `godot --path . --script res://tools/card_preview.gd`（截图输出到用户数据目录）。完整约定见 [`bible/05_ui_hud/card.md`](bible/05_ui_hud/card.md) 的「卡面约定」。
 
 ### 改战斗场景的布局 / HUD

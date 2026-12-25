@@ -124,6 +124,10 @@ project/
 │       │       （{关卡号}_{阶段号}_{变体键}.png：九尾狐三阶段 / 蜚三场地 / 马腹两形态 / 诸怀）
 │       ├── cards/
 │       │   ├── default_cardframe_default.png
+│       │   ├── wangyin_cardframe_default.png
+│       │   ├── yinian_cardframe_default.png
+│       │   ├── yinian_cardframe_god.png
+│       │   ├── yinian_cardframe_demon.png
 │       │   ├── yunlan_cardframe_default.png
 │       │   ├── wuji_cardframe_yin.png
 │       │   ├── wuji_cardframe_yang.png
@@ -255,6 +259,7 @@ project/
 │   ├── card_preview.gd
 │   ├── hit_region_debug.gd
 │   ├── list_enemies.gd
+│   ├── process_role_card_frames.py
 │   └── scene_preview.gd
 └── .vscode/
     └── mcp.json
@@ -277,7 +282,7 @@ Godot 可能为脚本生成 `.uid` 文件，并会为每张贴图生成 `.png.im
 | `data/` | 集中存放可调数值、文案与外观配置资源；`card_choice_settings.tres` 管理选卡覆盖层的标题/确认文案、遮罩、卡牌排布与选中/确认外观；新增 `event_popup_settings.tres` 管理奇遇叠层外观（底图铺满、底部渐变、卡片四态、字号与尺寸），`data/events/<event_id>.tres` 保存事件叙事、整场共用底图（`background_texture`）、分支与选项；地图配置的 `LevelButtonDefinition.encounters` 与 `events` 分别保存战斗遭遇和非战斗奇遇阶段。 |
 | `docs/` | 文档根目录。`bible/` 是长期有效的设计约束、领域定义、数值基线与决策记录（模块清单见 [`_index.md`](_index.md)，奇遇 UI 规范见 [`15_event_ui.md`](15_event_ui.md)，资源文件清单见 [`11_assets.md`](11_assets.md)）；`prompt/` 存放协作流程提示；`setting/` 是**手写的设定草稿**，奇遇事件文档统一放在 `setting/events/`，作为需求输入而非权威定义；`setting/index.md` 是本目录入口，写明各文件的用途与**内容更新规范**（AI 不改写已有文字、新增条目先给草案并确认）；根目录的 `handoff.md` 是**给人看的协作者交接单**。 || `docs/bible/98_branch_decisions.md` | **分支决策日志**。在分支上改动时，决策记录**只写这里**；合并回 `main` 时由 main 分支的操作者把它并进 [`99_decisions.md`](99_decisions.md)。**两个文件都在 `bible/` 里、格式完全一致**，方便直接搬。编号规则：**清空后从 `#1` 重新开始，没清空就接着最新号往后排**（与 99 的最大号无关）。 |
 | `tests/` | 无窗口冒烟测试（`*_smoke.gd`）；以 `godot --headless --script res://tests/<name>.gd` 运行。当前 39 个测试覆盖主界面、地图界面与切换、角色选择、局内界面、敌人血条与状态 / 意图图标、小怪受击表现与灵炁特效、状态特效、卡牌打出书法特效、山海录书本、角色秘技、敌人交付与战斗行为、遭遇推进、奇遇弹窗、ESC 菜单、牌堆、卡面及战斗模块。 |
-| `tools/` | **只给开发期用的调试工具，不参与游戏运行、不被打包**。`hit_region_debug.gd`：把每个可交互控件的**命中区**描边画在屏幕上（绿=真命中区、品红=节点矩形、黄十字=引擎鼠标），用来核对「可点击区域」与「可见图形」是否一致；`list_enemies.gd`：列出 `enemies/` 里识别到的敌人并跑 4 个回合，供交付方自检；`card_preview.gd`：把三张示例卡面画在窗口里并截图；`scene_preview.gd`：把整个场景按 **1:1 设计分辨率**截图（默认截战斗场景），用来核对静态布局。以 `godot --path <工程> --headless --script res://tools/<name>.gd` 运行（两个截图工具要开窗口）；不需要时整个目录删掉即可，游戏不受影响。 |
+| `tools/` | **只给开发期用的调试工具，不参与游戏运行、不被打包**。`hit_region_debug.gd`：把每个可交互控件的**命中区**描边画在屏幕上（绿=真命中区、品红=节点矩形、黄十字=引擎鼠标），用来核对「可点击区域」与「可见图形」是否一致；`list_enemies.gd`：列出 `enemies/` 里识别到的敌人并跑 4 个回合，供交付方自检；`card_preview.gd`：把三张示例卡面画在窗口里并截图；`scene_preview.gd`：把整个场景按 **1:1 设计分辨率**截图（默认截战斗场景），用来核对静态布局。`process_role_card_frames.py`：把待加入的四张角色卡面居中裁切为 242×372，归档原件并写处理报告。以 `godot --path <工程> --headless --script res://tools/<name>.gd` 运行（两个截图工具要开窗口）；不需要时整个目录删掉即可，游戏不受影响。 |
 | `.vscode/` | VS Code 工作区配置，包括项目级 MCP 配置。 |
 | `.gitignore` | 忽略引擎生成物（`.godot/` 等）与**本机私有标识**（`.main_operator`）。**不要把 `.godot/` 提交进仓库**——它是各机器各自生成的导入/编辑器缓存；**`.main_operator` 同理，它是身份标识、不是工程内容**。 |
 | `.main_operator` | **本机私有、不上传**（已进 `.gitignore`，各机器各自一份、**目录树里没有它**）：文件存在即表示**当前工作区属于 main 分支操作者**。存在 → 决策写 `99_decisions.md`；不存在、或当前不在 `main` → 决策只写 [`98_branch_decisions.md`](98_branch_decisions.md)。换人 / 换机器时删掉即可，下次会重新询问。**判断结果不写进任何上传的文件。** |

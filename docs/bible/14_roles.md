@@ -51,7 +51,7 @@
 | `ultimates` | 角色可选秘技的 `UltimateDefinition` 资源列表；每项含稳定 ID、名称、图案、释放全屏插画（`ultimate_art`）、效果说明、解封描述、释放条件（`release_conditions`）、路线限制（`route_id`）、是否需能量（`requires_energy`）、使用后是否结束回合（`ends_turn_after_use`）与结算配置 | `yunlan_ultimate`：无尽炁海；`yunliu_jueqi`：云流绝炁；`wangyin_duanwang`：断网重连·全服掉线 | `baguaguidao`：八卦归道；`yinyang_daozhuan`：阴阳倒转 |
 | `energy_texture` | **能量图标**：战斗场景手牌区左下角圆圈里的图案；留空则回落到配置里的占位圆圈。无极用它当**整条旋转的阴阳鱼**（决策 #151） | `yunlan_energy.png` | 空（回落占位圆圈） |
 | `energy_pair_halves` | 无极旧方案：两半鱼贴图（决策 #150）。**现在不再使用**（能量改成单按钮旋转整鱼，决策 #151），字段保留以便回退 | 空 | 空 |
-| `card_frame_textures` | 该角色的**卡面**：**卡面状态 → 贴图**的字典，用 `card_frame_texture_for(state)` 查（查不到回落 `default`）。固有状态来自卡自己的 `polarity`；战斗内当前路另按 `Battle.card_display_mode()` + `CardDefinition.frame_state_for_mode()` 取图（决策 #287）：云岚只有 `default`；无极有 `yin` / `yang` / `neutral`（决策 #112）。字典为空时用兜底卡面 `CardSettings.default_frame_texture` | `{ "default": cards/yunlan_cardframe_default.png }` | 空（回落到兜底卡面） |
+| `card_frame_textures` | 该角色的**卡面**：**卡面状态 → 贴图**的字典，用 `card_frame_texture_for(state)` 查（查不到回落 `default`）。固有状态来自卡自己的 `polarity`；战斗内当前路另按 `Battle.card_display_mode()` + `CardDefinition.frame_state_for_mode()` 取图（决策 #287）：云岚只有 `default`；无极有 `yin` / `yang` / `neutral`（决策 #112）；一念有 `default` / `god` / `demon`，战斗内觉醒达到 50% 后按当前形态优先取 `god` / `demon`（决策 #291）。字典为空时用兜底卡面 `CardSettings.default_frame_texture` | `{ "default": cards/yunlan_cardframe_default.png }` | 空（回落到兜底卡面） |
 | `deck` | 该角色的**默认卡组**（`DeckDefinition`，放 `data/decks/<role_id>.tres`）。**云岚的默认卡组是已有 10 张主动卡 + 被动「煞炁五劫」**（决策 #255 修订 #95）；运行期在卡组编辑里确认过的卡组会覆盖它；战斗开始时主动卡全部进抽牌堆（见 [`09_cards.md`](09_cards.md)） | `decks/yunlan.tres`（10 + 1） | 空（还没有卡组） |
 
 - **秘技选择与结算**：角色定义以 `ultimates` 列表提供可选项；`GameSession` 按 `role_id` 保存本次运行选择，未选择时默认当前路线可用列表第一项。带 `route_id` 的秘技受路线过滤与「先确认被动卡」门控（见下），其他角色仍维持原行为。角色选择界面点击秘技按钮展开选择框，选择后装备到该角色本次运行战斗；局内 HUD 图案、说明与 `Battle` 结算读取同一项 `UltimateDefinition`。云岚「无尽炁海」按当前未消耗的非临时炁生成临时炁；「云流绝炁」按秘技效果列表结算 30% 最大生命值伤害、10% 最大生命值生机断绝与自身 10% 本回合属性增强；无极「八卦归道」按本关八卦形态解封进度结算。具体角色效果见各自的资源与 [`03_rules.md`](03_rules.md)。
@@ -93,7 +93,7 @@
 - 每个角色的**起始卡组**见下方「卡组初始化」与 [`09_cards.md`](09_cards.md)。
 - 角色贴图里 `yunlan_energy.png`（与秘技图案不同的另一个螺旋）**已作为「能量」图标接入**——战斗场景手牌区左下角的圆圈显示它（`energy_texture`）。`yunlan_ingame.png` 已作为**局内形象**接入（`ingame_texture`），`yunlan_ultimate.png` 同时用于角色选择界面的秘技按钮与战斗场景的秘技圆圈。
 - 卡组编辑入口已接通；无极秘技按 `ultimate_effects` 结算，解封与重新封印进度由 `RunSession` 管理。角色选择与局内界面的细节见 [`05_ui_hud.md`](05_ui_hud.md) 的对应子文档。
-- **角色专属卡牌外框**：机制与接线都已就绪（`card_frame_textures` + `card_frame_texture_for()` + 兜底卡面 `default_cardframe_default.png`）；云岚是 `{"default": yunlan_cardframe_default.png}`，无极是 `{"yin" / "yang" / "neutral": ...}` 三张，网瘾少年与一念各一张 `default`（`wangyin_cardframe_default.png` / `yinian_cardframe_default.png`）。四套外框连同兜底卡面共 7 张 PNG，实测**全部为 242×372**，与 `CardSettings.card_size` 及「贴图尺寸 = 显示尺寸」一致（决策 #254 复核，尺寸在决策 #288 更新）。`default` 是**卡面状态**，后续一个角色可以有多套卡面（`<role_id>_cardframe_<状态>.png`），见 [`05_ui_hud/card.md`](05_ui_hud/card.md)。无极的**固有**阴阳仍由每张卡的 `polarity` 决定（决策 #112 / #113）；战斗内卡框按当前阴阳动态选三态，局外按固有阴阳（决策 #287）。
+- **角色专属卡牌外框**：机制与接线都已就绪（`card_frame_textures` + `card_frame_texture_for()` + 兜底卡面 `default_cardframe_default.png`）；云岚是 `{"default": yunlan_cardframe_default.png}`（2026-12-25 换成正式插画卡框），无极是 `{"yin" / "yang" / "neutral": ...}` 三张，网瘾少年是 `default`（`wangyin_cardframe_default.png`），一念是 `{"default" / "god" / "demon": ...}` 三张正式卡框。四名角色的外框共 8 张，连同兜底卡面共 9 张 PNG，实测**全部为 242×372**，与 `CardSettings.card_size` 及「贴图尺寸 = 显示尺寸」一致（决策 #254 / #288 复核；2026-12-25 新增两张后共 9 张，决策 #291）。`default` 是**卡面状态**，后续一个角色可以有多套卡面（`<role_id>_cardframe_<状态>.png`），见 [`05_ui_hud/card.md`](05_ui_hud/card.md)。无极的**固有**阴阳仍由每张卡的 `polarity` 决定（决策 #112 / #113）；战斗内卡框按当前阴阳动态选三态，局外按固有阴阳（决策 #287）。一念局内觉醒 50% 后按 `god` / `demon` 切换整套卡框，局外仍 `default`（决策 #291）。
 
 ## 卡组初始化（两套机制）
 
@@ -142,7 +142,7 @@
 - **阶段**：25% 属性增幅；50% 全卡组进化 + 解锁奥义；75% 额外增幅（神路线每回合对敌 20% 属性削减）；100% 终极形态（神：全体攻击、单体 +50%；魔：无视护盾、25% 吸血）。
 - **卡牌文案**：`description_yang`=神、`description_yin`=魔、`description_short`=基础/神/魔三行简版；局内按路线取单形态。
 - **奥义**：九转轮回身（9 回合防御累积）、罗刹焚世炎（释放瞬间生命快照计算）、净世无量劫（20% 最大生命值全体伤害 + 梵音翻倍，至少施加 5 层；释放后三项进度清零）。
-- **三态外观（决策 #286）**：`form_awakening_percent = 50`；`Battle.current_form_id()` 在 50% 前返回 `default`，达到后按路线返回 `god` / `demon`。普通态立绘沿用现有 `yinian_ingame.png`；神 / 魔态用新 600×1000 图（`ingame_form_textures`）。能量主图由 `energy_texture_for_form()` 取：普通 `yinian_energy.png`，神 / 魔对应能量1；`energy_orbit_count = 3`，用能量2 绕主图旋转（`energy_orbit_form_textures`）。所有查询缺失时回落到旧字段，不改变能量与卡牌规则。
+- **三态外观（决策 #286）**：`form_awakening_percent = 50`；`Battle.current_form_id()` 在 50% 前返回 `default`，达到后按路线返回 `god` / `demon`。普通态立绘沿用现有 `yinian_ingame.png`；神 / 魔态用新 600×1000 图（`ingame_form_textures`）。能量主图由 `energy_texture_for_form()` 取：普通 `yinian_energy.png`，神 / 魔对应能量1；`energy_orbit_count = 3`，用能量2 绕主图旋转（`energy_orbit_form_textures`）。所有查询缺失时回落到旧字段，不改变能量与卡牌规则。卡框同样随 50% 切换：一念 `card_frame_textures` 的 `default` / `god` / `demon` 三张，战斗内达到 50% 后按 `Battle.current_form_id()` 优先取形态框，局外与 50% 前用 `default`；魔化框深紫火焰上的文字配 3px 浅色描边（决策 #291）。
 - **路线标记**：觉醒达到 50% 后，局内才显示「神化 / 魔化」状态标签（决策 #286）；仅用于标明本局路线，无数值效果。
 - **能量**：`uses_energy = false`；不能提取，开局与跨战斗能量恒为 0，能量圆钮只显示觉醒程度（决策 #290）。
 
