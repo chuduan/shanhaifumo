@@ -1127,6 +1127,12 @@ func _run_test() -> void:
 	var wuji_ultimate_button := screen.get_node("HUD/HandArea/UltimateButton") as TextureButton
 	assert(wuji_ultimate_button != null and wuji_ultimate_button.disabled,
 		"八卦归道未解封时秘技按钮应禁用")
+	# 系统 tooltip 不自动换行：无极解封条件要按标点切成短行（Bug7）。
+	assert(wuji_ultimate_button.tooltip_text.contains("解封条件："),
+		"封印中的无极秘技提示应显示解封条件")
+	for tooltip_line in wuji_ultimate_button.tooltip_text.split("\n"):
+		assert(tooltip_line.length() <= screen.ULTIMATE_TOOLTIP_LINE_CHARS,
+			"秘技提示单行过长会在屏幕边缘被截断：%s" % tooltip_line)
 	var ultimate_disabled_mask := wuji_ultimate_button.get_node_or_null("DisabledMask") as TextureRect
 	assert(ultimate_disabled_mask != null and ultimate_disabled_mask.visible,
 		"禁用的秘技按钮应只盖住图标区域")

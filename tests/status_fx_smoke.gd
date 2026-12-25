@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## 状态特效冒烟测试：验证
-## 1. status_fx_settings 能加载，五个持续状态绑定与回血脚本可实例化，感电未绑定；
+## 1. status_fx_settings 能加载，五个持续状态绑定、惊雷启蛰的感电绑定与回血脚本可实例化；
 ## 2. 玩家状态（中毒 / 属性增幅）出现特效，位置在脚底、缩放按显示高度换算；
 ## 3. 敌人状态（灼烧 / 流血）出现特效；流血 show_wound=false 且缺少 wound.png 不报错；
 ## 4. 状态归零、敌人死亡、战斗结束都会释放对应节点；
@@ -33,6 +33,11 @@ func _run_test() -> void:
 		assert(binding.effect_script.resource_path.begins_with("res://scripts/status_"),
 			"状态特效脚本应放在 scripts/status_*_fx.gd（实际 %s）" % binding.effect_script.resource_path)
 	assert(settings.binding_for("shock") == null, "感电本期不接入状态映射")
+	var thunder_binding := settings.binding_for("thunder_dormancy")
+	assert(thunder_binding != null, "惊雷启蛰应接入感电特效（Bug3）")
+	assert(thunder_binding.effect_script != null
+		and thunder_binding.effect_script.resource_path.ends_with("status_shock_fx.gd"),
+		"惊雷启蛰应使用感电特效脚本")
 	assert(settings.heal_effect_script != null and settings.heal_effect_script.can_instantiate(),
 		"回血特效脚本应能实例化")
 	assert(ResourceLoader.exists("res://scripts/status_shock_fx.gd"), "感电脚本应作为备用保留在工程里")
@@ -46,6 +51,12 @@ func _run_test() -> void:
 	var bleed_binding := settings.binding_for("bleed")
 	assert(bleed_binding.parameter_overrides.get("show_wound", true) == false,
 		"流血应通过配置关闭伤口贴图（素材未提供 wound.png）")
+	assert(is_equal_approx(float(bleed_binding.parameter_overrides.get("drop_radius", 0.0)), 2.4)
+		and is_equal_approx(float(bleed_binding.parameter_overrides.get("drop_highlight_radius", 0.0)), 0.7)
+		and is_equal_approx(float(bleed_binding.parameter_overrides.get("pool_radius", 0.0)), 2.8),
+		"流血血珠 / 高光 / 血泊应通过参数覆盖缩小（Bug4）")
+	assert(is_equal_approx(settings.min_scale, 0.3),
+		"状态特效最小缩放应允许小体型怪物（Bug4）")
 	assert(settings.reference_body_height == 150.0)
 	assert(settings.min_scale < settings.max_scale)
 

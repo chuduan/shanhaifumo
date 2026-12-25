@@ -3,6 +3,10 @@ extends StatusFxNode
 ## 伤口用贴图（art/wound.png），血珠仍为代码绘制
 
 @export var drop_color := Color(0.62, 0.05, 0.07, 1.0)
+## 血珠 / 高光 / 落地血点半径（像素，基准身高 150 时；小怪还会按身高整体缩放）
+@export var drop_radius := 4.0
+@export var drop_highlight_radius := 1.1
+@export var pool_radius := 4.5
 ## 伤口图案默认关闭（纯代码画的撕裂口不够像伤口）；需要时置 true
 @export var show_wound := true
 @export var rate := 0.3          # 每秒滴数
@@ -99,12 +103,13 @@ func _random_wound_point() -> Vector2:
 func _draw() -> void:
 	# 地上的血点
 	for p in _pool:
-		draw_circle(Vector2(p.x, 0), 4.5, Color(drop_color.r, drop_color.g, drop_color.b, 0.5))
+		draw_circle(Vector2(p.x, 0), pool_radius, Color(drop_color.r, drop_color.g, drop_color.b, 0.5))
 	# 飞行中的血珠
 	for d in _drops:
 		var p: Vector2 = d.pos
 		var stretch := clampf(d.vy / 900.0, 0.0, 1.6)
 		draw_set_transform(p, 0.0, Vector2(1.0, 1.0 + stretch))
-		draw_circle(Vector2.ZERO, 4.0, drop_color)
-		draw_circle(Vector2(0, -1.2), 1.1, Color(1.0, 0.42, 0.36, 0.55))
+		draw_circle(Vector2.ZERO, drop_radius, drop_color)
+		draw_circle(Vector2(0, -1.2 * drop_highlight_radius / 1.1), drop_highlight_radius,
+			Color(1.0, 0.42, 0.36, 0.55))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

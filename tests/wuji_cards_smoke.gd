@@ -105,12 +105,17 @@ func _run_test() -> void:
 		"阳路应只结算伤害（8 + 4×1）")
 	assert(yang_battle.enemy_state(0).damage_reduction_percent == 0,
 		"阳路不该触发阴路的减伤")
+	assert(yang_battle.yin_yang_state == 0, "阳路出牌后应保持阳状态")
 
 	# ---- 阴路：震·雷鸣 给敌人挂减伤与护盾削减 ----
 	var yin_battle := _new_battle(role, zhen)
 	assert(yin_battle.extract_point(0), "应能提取 1 点阴")
 	assert(yin_battle.begin_aim(zhen))
 	assert(yin_battle.release_aim(null, 0))
+	assert(yin_battle.yin_yang_state == 1,
+		"阴路出牌后当前阴阳状态应延续为阴，而不是默认回阳")
+	assert(yin_battle.card_display_mode(zhen) == "yin",
+		"出牌后未提取新能量时，手牌应继续显示上一次出牌的阴路")
 	assert(yin_battle.enemy_state(0).damage_reduction_percent == 15,
 		"阴路：10 + 5×1 = 15% 减伤")
 	assert(yin_battle.enemy_state(0).shield_reduction_percent == 50,

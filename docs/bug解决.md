@@ -260,3 +260,12 @@
   - 新增 `tests/wuji_card_face_layout_smoke.gd` 覆盖所有无极卡牌的三路线与短描述。
 - **验证**：`--import` 退出码 0、错误行 0；定向 14 项 PASS（日志 `ce5581ae`）；全量 **49 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 `7b0204bf`）；新布局测试 **40 条用例**（三路 30 + 短描述 10），最长 **266.0px / 266px**（`gen/short`）；7 张卡框均 242×372，无极三态四角 alpha 0、中心 alpha 255；`readme.md` 未改。截图 `.plan-mode/screenshots/visual_wuji_deck_editor_large.png`、`visual_wuji_cards_large.png`、`visual_wuji_hand_viewer_large.png`。详见决策 #288。
 
+## BUG-32 无极 bug 单：意图数字遮挡、格挡数字重叠、感电 / 流血特效、伤害预览、阴阳状态与秘技解封提示
+
+- **现象**：① 怪物有附加意图且攻击为多段时，攻击数值被 AdditionalIntent 图标遮住；② 同一次承伤的「格挡」与伤害数字重叠，伤害数字用的是红色；③ 震·阴阳的惊雷启蛰没有给怪物上感电特效；④ 流血特效血珠相对小体型怪物过大；⑤ 敌人属性降低 / 减伤后意图伤害数字不刷新；⑥ 出牌后阴阳状态总是回到阳；⑦ 秘技悬浮提示看不到解封条件。
+- **解决状态**：已解决
+- **猜测原因（1）**：`Value` 标签写多段文本后没有按 `get_minimum_size()` 量宽，右移后落到了右侧 `ExtraIntentN` 下方；格挡数字与伤害数字使用同一公式 `local_center - Vector2(w/2, 40)`；`thunder_dormancy` 没有绑定 `status_shock_fx.gd`；`status_bleed_fx.gd` 的 4.0 / 1.1 / 4.5 半径写死在 `_draw()` 且 `min_scale = 0.5`；`_enemy_damage_after_modifiers()` 没算属性降低 / 减伤，这两项只加在 `_apply_enemy_action()` 里，预览链看不到；`_apply_card_state_markers()` 定义了却从没被调用；`_ultimate_dynamic_tooltip()` 输出超过一行的长句，而系统 tooltip 的 Label 不自动换行，文本被屏幕边缘裁掉。
+  - 检测：**已证实**（逐条读码；真窗口探测到的秘技 tooltip 宽 1312px 超出屏幕）
+  - 处理：`_refresh_enemy_intent_display()` 在设置文本后按最小尺寸量宽并把 `Value` 右下角贴主图标右下角；伤害 / 格挡 / 回血颜色与 `combat_number_block_vertical_offset = -42` 进 `InGameSettings` 与 `data/in_game_settings.tres`，格挡固定上移；`data/status_fx_settings.tres` 新增 `thunder_dormancy` → `status_shock_fx.gd` 绑定；流血 `drop_radius` / `drop_highlight_radius` / `pool_radius` 提为导出并以 `parameter_overrides` 取 2.4 / 0.7 / 2.8，`min_scale` 0.5 → 0.3；把属性降低 / 减伤移入 `_enemy_damage_after_modifiers()` 使预览与结算共用；在 `play_card()`、`release_aim()` 的目标路和三选一路调用 `_apply_card_state_markers(card)`；`_wrap_ultimate_tooltip()` 按 28 字折行（优先标点），静态与动态 tooltip 都走它。
+- **回归断言**：`tests/combat_indicators_smoke.gd`、`tests/in_game_smoke.gd`、`tests/status_fx_smoke.gd`、`tests/wuji_cards_smoke.gd` 均补了对应断言。
+- **验证**：全量 `tools/run_smoke_tests.ps1` **49 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**；`git diff --check` 通过；`readme.md` 未改。详见分支决策 98 #1。

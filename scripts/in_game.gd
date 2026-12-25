@@ -824,6 +824,13 @@ func _refresh_enemy_intent_display(enemy: Control, enemy_state: BattleEnemyState
 		description = definition.description
 	value.text = _battle.enemy_intent_display_value(enemy_index) \
 		if action.intent_type == EnemyCombatAction.IntentType.ATTACK else ""
+	# 多段攻击的数字（如「8（3*4）」）比原矩形宽：保持右下角对齐重新量宽，
+	# 让它向左伸展，避免被右侧的附加意图图标遮住。
+	if not value.text.is_empty():
+		var natural := value.get_minimum_size()
+		value.size = Vector2(maxf(icon.size.x * 0.56, natural.x),
+			maxf(icon.size.y * 0.52, natural.y))
+		value.position = Vector2(icon.size.x - value.size.x, icon.size.y - value.size.y)
 	# 多意图：主图标右侧依次追加附加意图图标。
 	for child in intent.get_children():
 		if String(child.name).begins_with("ExtraIntent"):
@@ -3272,7 +3279,7 @@ func _ultimate_tooltip(role: RoleDefinition) -> String:
 		description += "\n" + ultimate.ultimate_description
 	if not ultimate.unlock_description.is_empty():
 		description += "\n解封条件：" + ultimate.unlock_description
-	return description
+	return _wrap_ultimate_tooltip(description)
 
 
 ## 局内秘技计数 + 悬浮：条件进度来自 Battle；按钮只负责文本。
@@ -3324,7 +3331,28 @@ func _ultimate_dynamic_tooltip(ultimate: UltimateDefinition) -> String:
 	var hint := _battle.ultimate_availability_hint(ultimate)
 	if not hint.is_empty():
 		lines.append("当前不可用：" + hint)
-	return "\n".join(lines)
+	return _wrap_ultimate_tooltip("\n".join(lines))
+
+
+## 系统 tooltip 的 Label 不自动换行：整段压在一条超长行上会在屏幕边缘被截掉
+## （尤其无极「八卦归道」的卦象进度）。按标点切成短行，确保解封条件能完整读到。
+const ULTIMATE_TOOLTIP_LINE_CHARS := 28
+
+
+func _wrap_ultimate_tooltip(text: String) -> String:
+	var wrapped: Array[String] = []
+	for raw_line in text.split("\n"):
+		var line: String = raw_line
+		while line.length() > ULTIMATE_TOOLTIP_LINE_CHARS:
+			var cut := ULTIMATE_TOOLTIP_LINE_CHARS
+			for i in range(ULTIMATE_TOOLTIP_LINE_CHARS, 8, -1):
+				if "，。；：、）".find(line[i - 1]) >= 0:
+					cut = i
+					break
+			wrapped.append(line.substr(0, cut))
+			line = line.substr(cut)
+		wrapped.append(line)
+	return "\n".join(wrapped)
 
 
 func _selected_ultimate(role: RoleDefinition) -> UltimateDefinition:
@@ -5251,7 +5279,10 @@ func _spawn_combat_number(kind: String, target: String, index: int, amount: int,
 	label.add_theme_constant_override("outline_size", 4)
 	label.size = Vector2(180, 42)
 	label.pivot_offset = label.size * 0.5
-	label.position = local_center - Vector2(label.size.x * 0.5, 40.0)
+	# 同一次承伤会先后弹「格挡」和「伤害」两个数字：格挡固定上移一段，避免叠在一起。
+	var vertical_offset := in_game_settings.combat_number_block_vertical_offset \
+		if kind == "block" else 0.0
+	label.position = local_center - Vector2(label.size.x * 0.5, 40.0 - vertical_offset)
 	label.z_index = 50
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(label)

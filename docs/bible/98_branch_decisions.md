@@ -60,6 +60,13 @@
 | 2026-12-13 | `feature/enemy-hit-fx` | 决策 #1–#3（小怪受击程序化表现、小怪/精英按关卡阶段判定、灵炁命中特效第一阶段） | #1 → #260、#2 → #261、#3 → #262 |
 | 2026-12-15 | `feature/jiuweihu-fallen-art` | 决策 #1（九尾狐三尾/六尾倒地立绘与受击表现复位） | #1 → #271 |
 
+## 决策 #1 — 2026-12-25
+
+- **决策内容：**按 `无极bug.txt` 修复局内 7 条问题：(1) 敌人意图 `Value` 按文本最小尺寸自动量宽、保持右下对齐，多段伤害数字不再被附加意图图标遮住；(2) 伤害数字改为亮金 `#FFD966`，格挡数字按 `combat_number_block_vertical_offset`（-42px）与伤害数字错开；(3) `thunder_dormancy`（惊雷启蛰）绑定 `status_shock_fx.gd` 的感电循环特效；(4) 流血特效把血珠 / 高光 / 血池半径提为导出参数并调小、`min_scale` 0.5 → 0.3；(5) 敌人属性降低 / 减伤纳入 `_enemy_damage_after_modifiers()`，意图预览与实际结算共用同一段计算；(6) 在 `play_card` / `release_aim` 结算后调用 `_apply_card_state_markers(card)`，让阴阳状态按本次注入更新并延续到下一次改变；(7) 秘技 tooltip 用 `_wrap_ultimate_tooltip()` 按 28 字折行（优先标点），解封条件不再被屏幕裁掉。
+- **理由：**用户提交 `无极bug.txt`：「1 怪物多种意图且攻击为多段伤害时，其他状态给攻击数值遮住了。2 怪物攻击时格挡和造成的伤害重叠了，造成的伤害字体颜色应改为黄色。3 震的惊雷启蛰应该给怪物上个感电特效。4 流血特效的血珠太大了，部分怪物模型太小。5 怪物属性降低后伤害数值没有动态变化。6 每次打完牌后状态就默认回到阳了，应该是延续上一次出牌的状态，直到改变。7 秘技无法查看解封条件，不知道还缺什么没完成。」
+- **影响：**`scripts/in_game.gd`、`scripts/in_game_settings.gd`、`scripts/battle.gd`、`scripts/status_bleed_fx.gd`、`data/in_game_settings.tres`、`data/status_fx_settings.tres`；回归断言补进 `tests/combat_indicators_smoke.gd`、`tests/in_game_smoke.gd`、`tests/status_fx_smoke.gd`、`tests/wuji_cards_smoke.gd`。文档同步 `03_rules.md`、`09_cards.md`、`11_assets.md`、`05_ui_hud/index.md`、`05_ui_hud/battle.md`、`_index.md`。
+- **验证：**全量 `tools/run_smoke_tests.ps1` **49 项 `test passed`**（PASS 49 / FAIL 0 / TIMEOUT 0 / NOT_RUN 0）；`git diff --check` 通过。
+
 ## 待确认
 
 - 暂无。（原「编号撞车」与「清空时机」两个问题已由 2026-10-20 的规则确定，见上方规则 2 与规则 4。）
