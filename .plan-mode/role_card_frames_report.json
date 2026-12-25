@@ -1,0 +1,74 @@
+[
+  {
+    "source": "一念卡面.png",
+    "source_size": [
+      1280,
+      1920
+    ],
+    "source_mode": "RGB",
+    "source_format": "PNG",
+    "output": "assets/textures/cards/yinian_cardframe_default.png",
+    "output_size": [
+      242,
+      372
+    ],
+    "archived": "D:\\Program Files (x86)\\godot\\山海伏魔录_素材原件\\已加入\\角色卡面\\一念卡面.png",
+    "source_hash_path": "角色卡面\\一念卡面.png",
+    "source_sha256": "5DE4D794C08A8E7F1143FFBBD7A54F2A8A7C880605E6C1B982798717FAC275D3",
+    "output_sha256": "7C7FF5B2B9FE3FCCD201671960B5854DA491950CABAA268B1A5547D6F1A6E585"
+  },
+  {
+    "source": "一念神化卡面.png",
+    "source_size": [
+      1280,
+      1920
+    ],
+    "source_mode": "RGB",
+    "source_format": "PNG",
+    "output": "assets/textures/cards/yinian_cardframe_god.png",
+    "output_size": [
+      242,
+      372
+    ],
+    "archived": "D:\\Program Files (x86)\\godot\\山海伏魔录_素材原件\\已加入\\角色卡面\\一念神化卡面.png",
+    "source_hash_path": "角色卡面\\一念神化卡面.png",
+    "source_sha256": "26DB791604946E28C20E637A21B4D30C6A38BD86D5CFF2EC577F1890A3607C27",
+    "output_sha256": "F08DE3D5CF09AD672347C3CED91738B4CE43D73EEC34EA5D0430F2EF8EA253B8"
+  },
+  {
+    "source": "一念魔化卡面.png",
+    "source_size": [
+      1280,
+      1920
+    ],
+    "source_mode": "RGB",
+    "source_format": "PNG",
+    "output": "assets/textures/cards/yinian_cardframe_demon.png",
+    "output_size": [
+      242,
+      372
+    ],
+    "archived": "D:\\Program Files (x86)\\godot\\山海伏魔录_素材原件\\已加入\\角色卡面\\一念魔化卡面.png",
+    "source_hash_path": "角色卡面\\一念魔化卡面.png",
+    "source_sha256": "CCE96F8C9F6A5FCC1E23A87EA26AF5CAABC1B23D21393B4D15B5F701F97D7042",
+    "output_sha256": "947379B45D817449659A367A1E9DCC544891D9A08ACE4520E397504BE7D17568"
+  },
+  {
+    "source": "云岚卡面.png",
+    "source_size": [
+      1024,
+      1536
+    ],
+    "source_mode": "RGB",
+    "source_format": "PNG",
+    "output": "assets/textures/cards/yunlan_cardframe_default.png",
+    "output_size": [
+      242,
+      372
+    ],
+    "archived": "D:\\Program Files (x86)\\godot\\山海伏魔录_素材原件\\已加入\\角色卡面\\云岚卡面.png",
+    "source_hash_path": "角色卡面\\云岚卡面.png",
+    "source_sha256": "15C156D2D6E95B0B4D865A617CFEB1AD582BBC5C70409B7FCD8DB425385415B5",
+    "output_sha256": "DD5109F1923ADE8275B2530B678408BFFEEA44BD07EED58EDED18784B83E4C91"
+  }
+]

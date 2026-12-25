@@ -1,2 +1,16 @@
 version: 1
-targets: []
+targets:
+  - id: V1
+    assert: "四张新卡面的真实 CardView 渲染：卡框无裁切、标题避开顶部徽记；魔化框深紫火焰上的文字以 3px 浅色描边保持可读"
+    source: "EVIDENCE F9/F10/F13"
+    run: '& "D:\rj\godot\Godot_v4.7.2-stable_win64_console.exe" --path "D:\Program Files (x86)\godot\山海伏魔录" --script "res://.plan-mode/role_card_frames_preview.gd"'
+    expect: "生成 .plan-mode/screenshots/visual_role_cardframes.png（1620×660），目视四张卡面通过"
+    measured: "SHOT visual_role_cardframes.png 1620x660 err=0；含一念 default/god/demon 与云岚 default 四张卡（1.5x），标题避开顶部徽记；魔化框深色区域文字以 3px 浅色描边清晰可读"
+    result: pass
+  - id: V2
+    assert: "真实对局中一念 50% 前手牌为 default 卡框，达到 50% 后整套切换为 god / demon 卡框"
+    source: "EVIDENCE F5/F9"
+    run: '& "D:\rj\godot\Godot_v4.7.2-stable_win64_console.exe" --path "D:\Program Files (x86)\godot\山海伏魔录" --script "res://.plan-mode/yinian_form_preview.gd"'
+    expect: "生成 visual_yinian_normal.png / visual_yinian_god.png / visual_yinian_demon.png 三张 1920×1080 截图，目视卡框切换通过"
+    measured: "三张 1920x1080 截图均保存成功（err=0）；normal 手牌为新的默认竹简框，god 为金框，demon 为紫框；50% 边界由 yinian_form_visual PASS 同时断言"
+    result: pass

@@ -1,59 +1,45 @@
 version: 1
-summary: { total: 8, passed: 8, failed: 0 }
+summary: { total: 6, passed: 6, failed: 0 }
 checks:
   - id: C1
-    assert: "一念先确认被动卡才能选秘技；魔/神路线只接受对应秘技，按钮锁定与过滤图标生效，卡组编辑确认才写入已确认被动卡"
-    source: "EVIDENCE F1/F4/F5/F7"
-    run: 'powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_smoke_tests.ps1" -Only ultimate,ultimate_play_fx,role_select,deck_editor,yinian_form_visual,dev_console,tutorial -GodotPath "D:\rj\godot\Godot_v4.7.2-stable_win64_console.exe" -TimeoutSeconds 240 -KeepLogs'
-    expect: "这 7 项均 PASS"
-    measured: "7 项 PASS / 0 FAIL（日志 f1ed2a42）：ultimate 2.2s、ultimate_play_fx 3.6s、role_select 1.3s、deck_editor 1.3s、yinian_form_visual 2.5s、dev_console 2.1s、tutorial 3.4s；其中 gate / 过滤 / 确认写入断言全部通过"
+    assert: "四张卡面已导出为 242×372，一念配置 default/god/demon、云岚配置 default；原件已归档、待加入不再保留；两个角色的文字安全区已写入"
+    source: "EVIDENCE F1/F2/F3/F4/F6/F7/F8"
+    run: 'powershell -NoProfile -ExecutionPolicy Bypass -File ".plan-mode\acceptance_check.ps1"'
+    expect: "FRAMES_OK=True; YINIAN_STATES=default,god,demon; YUNLAN_STATES=default; TEXT_RECTS_OK=True; ARCHIVE_OK=True; PENDING_FRAMES=0"
+    measured: "FRAMES_OK=True（4 张均 242×372）；YINIAN_STATES=default,god,demon；YUNLAN_STATES=default；TEXT_RECTS_OK=True；OUTLINE_OK=True；ARCHIVE_OK=True；PENDING_FRAMES=0；REPORT_OK=True"
     result: pass
   - id: C2
-    assert: "八个秘技都有 1920×1080 全屏特写；补齐的罗刹焚世炎、九转轮回身、净世无量劫、阴阳倒转走真实 InGame 特写层并拿到各自 ultimate_art"
-    source: "EVIDENCE F2/F3/F5/F7"
-    run: 'powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_smoke_tests.ps1" -Only ultimate,ultimate_play_fx,role_select,deck_editor,yinian_form_visual,dev_console,tutorial -GodotPath "D:\rj\godot\Godot_v4.7.2-stable_win64_console.exe" -TimeoutSeconds 240 -KeepLogs'
-    expect: "ultimate_play_fx PASS，四个新增特写全部播放并比对纹理"
-    measured: "ultimate_play_fx 3.6s PASS；8 个秘技全有 ultimate_art（1920×1080）；四个新增秘技的 InGame 特写层纹理断言全部通过（日志 f1ed2a42）"
+    assert: "一念/云岚卡面布局测试、原有卡面与卡组编辑测试均通过；三态卡框在 50% 边界正确切换"
+    source: "EVIDENCE F4/F5/F6"
+    run: 'powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_smoke_tests.ps1" -Only yinian_form_visual,yinian_yunlan_card_face_layout,card_view,deck_editor -GodotPath "D:\rj\godot\Godot_v4.7.2-stable_win64_console.exe" -TimeoutSeconds 240 -KeepLogs'
+    expect: "这 4 项均 PASS"
+    measured: "4 项 PASS / 0 FAIL（日志 14a4ef00）：card_view 1.0s、deck_editor 1.2s、yinian_form_visual 2.3s、yinian_yunlan_card_face_layout 4.6s；布局测试一念 44 张 / 222 用例、云岚 13 张 / 14 用例，最大内容高度 242.0px / 90.0px"
     result: pass
   - id: C3
-    assert: "一念不能提取能量、开局与后续战斗能量恒为 0，能量按钮提示显示觉醒程度"
-    source: "EVIDENCE F4/F7"
-    run: 'powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_smoke_tests.ps1" -Only ultimate,ultimate_play_fx,role_select,deck_editor,yinian_form_visual,dev_console,tutorial -GodotPath "D:\rj\godot\Godot_v4.7.2-stable_win64_console.exe" -TimeoutSeconds 240 -KeepLogs'
-    expect: "yinian_form_visual PASS，能量点击不扣除且提示为觉醒程度"
-    measured: "yinian_form_visual 2.5s PASS；uses_energy=false、Battle.start 能量归零、extract_point=false、按钮点击无效果和提示断言全部通过；ultimate 2.2s 亦 PASS（日志 f1ed2a42）"
-    result: pass
-  - id: C4
-    assert: "路线 / 名称 / 特写引用 / 无能量字段、四张新图尺寸与文档关键条目全部核对通过，历史决策外旧名残留为 0"
-    source: "EVIDENCE F2/F3/F7/F9"
-    run: 'powershell -NoProfile -ExecutionPolicy Bypass -File ".plan-mode\acceptance_check.ps1"'
-    expect: "四个 ULTIMATE 均 art=True 且名称 / 路线 / requires_energy 正确；两根 PASSIVE 路线正确；YINIAN uses_energy=false；4 张图 1920×1080；DOC 关键条目 True；OLD_NAME_HITS=0"
-    measured: "ULTIMATE: 罗刹焚世炎/demon/requires_energy=false、九转轮回身/god/false、净世无量劫/god/false、阴阳倒转/art=True；PASSIVE route=demon/god；YINIAN uses_energy=false；4 张新图均 1920×1080；5 个 DOC 关键条目 present=True；OLD_NAME_HITS=0"
-    result: pass
-  - id: C5
-    assert: "全部现有冒烟测试无回归（修改测试文件后跑全量）"
-    source: "EVIDENCE F8"
-    run: 'powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_smoke_tests.ps1" -GodotPath "D:\rj\godot\Godot_v4.7.2-stable_win64_console.exe" -TimeoutSeconds 300 -KeepLogs'
-    expect: "49 项：PASS 49 / FAIL 0 / TIMEOUT 0 / NOT_RUN 0"
-    measured: "49 项：PASS 49 / FAIL 0 / TIMEOUT 0 / NOT_RUN 0（日志 1ae96183）"
-    result: pass
-  - id: C6
-    assert: "新增贴图与修改后的资源可被 Godot 正常导入"
-    source: "EVIDENCE F8"
-    run: '& "D:\rj\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path "D:\Program Files (x86)\godot\山海伏魔录" --import'
-    expect: "退出码 0，错误行 0"
+    assert: "新增/替换的四张贴图与 yinian.tres、card_settings.tres 可被 Godot 正常导入"
+    source: "EVIDENCE F1/F2/F7"
+    run: '$out = & "D:\rj\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path "D:\Program Files (x86)\godot\山海伏魔录" --import 2>&1; $code = $LASTEXITCODE; Write-Output "IMPORT_EXIT=$code"; Write-Output ("ERROR_LINES=" + @($out | Select-String -Pattern "ERROR:").Count)'
+    expect: "IMPORT_EXIT=0; ERROR_LINES=0"
     measured: "IMPORT_EXIT=0；ERROR_LINES=0"
     result: pass
-  - id: C7
-    assert: "补丁无空白错误，readme 未改"
-    source: "EVIDENCE F8"
-    run: 'powershell -NoProfile -ExecutionPolicy Bypass -File ".plan-mode\acceptance_check.ps1"'
-    expect: "DIFF_CHECK_EXIT=0；README_UNCHANGED"
-    measured: "DIFF_CHECK_EXIT=0；README_UNCHANGED（仅既有 CRLF 提示）"
+  - id: C4
+    assert: "全量冒烟测试无回归（新增 1 个卡面布局测试后应为 50 项）"
+    source: "EVIDENCE F7"
+    run: 'powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_smoke_tests.ps1" -GodotPath "D:\rj\godot\Godot_v4.7.2-stable_win64_console.exe" -TimeoutSeconds 300 -KeepLogs'
+    expect: "50 项：PASS 50 / FAIL 0 / TIMEOUT 0 / NOT_RUN 0"
+    measured: "50 项：PASS 50 / FAIL 0 / TIMEOUT 0 / NOT_RUN 0（日志 b6cd00ae）"
     result: pass
-  - id: C8
-    assert: "Bible / handoff 已同步决策 #290、路线门控、命名与素材清单"
-    source: "EVIDENCE F9"
+  - id: C5
+    assert: "Bible 已同步四张卡面的资产清单、文字安全区、形态规则与决策 #291"
+    source: "EVIDENCE F7/F8/F9/F10"
     run: 'powershell -NoProfile -ExecutionPolicy Bypass -File ".plan-mode\acceptance_check.ps1"'
-    expect: "五个 DOC 关键条目均 present=True；DECISION_290 与路线门控条目存在"
-    measured: "DOC[docs/bible/99_decisions.md] key=## 决策 #290 present=True；DOC[docs/bible/03_rules.md] present=True；DOC[docs/bible/05_ui_hud/role_select.md] present=True；DOC[docs/bible/11_assets.md] present=True；DOC[docs/handoff.md] present=True"
+    expect: "DOCS_OK=True; DECISION_291=True"
+    measured: "DOCS_OK=True（10 个文档条目均 present=True）；DECISION_291=True"
+    result: pass
+  - id: C6
+    assert: "改动无空白错误，readme.md 未被本次任务改动"
+    source: "EVIDENCE F12"
+    run: 'powershell -NoProfile -ExecutionPolicy Bypass -File ".plan-mode\acceptance_check.ps1"'
+    expect: "DIFF_CHECK_EXIT=0; README_UNCHANGED"
+    measured: "DIFF_CHECK_EXIT=0（仅既有 CRLF 提示）；README_UNCHANGED"
     result: pass
