@@ -2627,3 +2627,57 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **理由：**用户原话「将“网瘾少年”更名为“荧惑”」「“待加入”中有钟山极境按钮和荧惑的海报，将其接入到游戏中」「终山极境按钮改到海经地图中央区域」。用户确认改名只改显示的「名字」。
 - **影响：**`data/roles/wangyinshaonian.tres`、`data/tutorial_settings.tres`、`data/decks/tutorial/wangyinshaonian.tres`、`data/map_settings.tres`、`assets/textures/roles/wangyin_poster.png`（替换）、新增 `assets/textures/map/level_button_level5.png`、`tests/shanhai_lu_smoke.gd`；Bible `12_levels.md`（按钮位置/贴图）、`11_assets.md`（两张贴图条目）、`14_roles.md`（角色名与海报）、`07_file_layout.md`（文件树）；探针 `.plan-mode/bugfix315_preview.gd` + 截图 `fix315_yinghuo_role_select.png` / `fix315_zhongshan_sea_map.png`。
 - **验证：**`--import` 退出码 0（首轮因新贴图未入缓存报 1 行 load 错，第二次 0 错）；受影响 `map_screen` / `map_switch` / `level_unlock` / `new_roles` / `tutorial` / `shanhai_lu` / `enemy_combat` 均 PASS；`role_select` 超时（`role_select_smoke.gd:99` 「一念海报应为 1920×1080（实际 1672×941）」——来自另一窗口未提交的 `yinian_poster.png`，与本次无关，未运行通过）；探针输出 ROLE name=荧惑 poster=true、SEA button size=(420,148) center=(960,540) hide_label=true texture=true，截图确认。
+
+
+## 决策 #317 — 2026-12-26
+
+- **决策内容：**按《一念技能卡牌数值平衡文档（最终版）》对「一念」**只改数值**（按用户选择保留 25/50/75/100 阶段阈值、全部现有机制与卡名）：(1) 10 张基础卡与 20 张进化卡的数值下调：金钟罩护盾 10→6、减伤 20%→12%（金刚身 15→10 / 20%→12%）、罗刹身增伤 20→12、吸血 10→6；守心护盾 5→3、明心 10→6、焚心增伤 30→20、反噬 10%→12%；法相真身 50→30、佛陀真身 100→60、罗刹真身增伤 20→12 与灼烧 30%→20%；崩山拳 10→6 / 防御减少 20→12，渡厄掌 10→6 / 6%，业火拳 10→6 / 12%；心莲净世 5→3、佛莲/魔莲 50%→30% 与 10%→6%；抱元守御 10→6、菩提固御 10→6、泣血屏障 50%→30%；劈山掌 15→10、慈悲渡 10→6 / 3→2 梵音、幽冥火 10→6 / 5→3 灼烧；禅经 20%→12%、九霄 20%→12% / 3→1 梵音、黄泉讼 20%→12%；来生预取 / 往生溯回候选抽牌数 3→2（保持现行「选 1 张加入手牌 / 选中打出」机制）。(2) 两张被动卡与禅心悟道觉醒 5%→3%，`_yinian_add` 每 10 点 +3%；`_yinian_apply_stage()` 改为按 25/50/75/100 阈值判定，避免 3% 步进在 21/45/72/96 提前触发。(3) 硬编码同步：菩提固御每回合 10→6、泣血屏障 50%→30%、黄泉讼 20%→12%、罗刹真身 30%→20%；`_start_play_choice()` 由写死 3 张改为读取卡牌效果 amount。(4) 状态词条、局内图标描述与教程文本同步。不实现文档中的新机制（现世本我置抽牌堆底、来生 / 往生效果 -20% 与不计出牌数、道化菩提 / 阎罗每 2 / 3 张触发、被动「回血」），`docs/setting/*` 人写文本未改。
+- **理由：**用户原话「@C:\Users\Administrator\Desktop\一念技能卡牌数值平衡文档（最终版）.md 按这个方案修改数值」；并在范围确认中选择「只改数值」。焚心反噬目前无结算逻辑，仅同步词条与卡面数字。
+- **影响：**`data/cards/yinian_*.tres`（30 张基础 / 进化 / 被动卡）、`scripts/battle.gd`、`data/status_catalog.tres`、`data/in_game_settings.tres`、`data/tutorial_settings.tres`、`tests/{tutorial,yinian_form_visual,choice_cards,card_choice_ui}_smoke.gd`；Bible `16_cards_implementation.md`（由生成器重生成，138 张卡）、本决策。
+- **验证：**`--import` 退出码 0；`generate_card_implementation.gd` 输出 138 cards；定向冒烟 `battle` / `card_effects` / `card_view` / `choice_cards` / `card_choice_ui` / `deck_editor` / `enemy_combat` / `in_game` / `tutorial` / `tutorial_flow` / `yinian_form_visual` / `role_select_tutorial` 均 `test passed`；`role_select` 超时（`role_select_smoke.gd:103`「一念海报应为 1920×1080（实际 1672×941）」，来自其他窗口未提交的 `yinian_poster.png`，与本次数值无关，未运行通过）。
+
+## 决策 #318 — 2026-12-26
+
+- **决策内容：**按用户提供的《山海伏魔_云岚数值削弱方案》调整云岚：
+  1. **必改三处**：云露凝炁 → 基础临时炁 `1`、每注入 `2` 点额外 `3`（`amount=1`、`inject_threshold=2`、`inject_bonus=3`）；无尽炁海冷却 `0 → 3` 回合；云流绝炁改为「本场累计打出 3 张注入 5 点及以上的主动卡牌」条件充能（`ultimate_cooldown_rounds` 保持 0，释放后计数清零，需重新累计），新增 `UltimateConditionDefinition.Kind.YUNLAN_HIGH_INJECTION_PLAYS`（追加在枚举末尾）与 `injection_threshold = 5` 字段；`Battle` 在 `play_card()` / `release_aim()` 两条玩家出牌路径计数（只计玩家实际打出的主动卡；不经过 `_apply_effects()`，残影 / 额外打出 / 强制牌不重复计），条件行显示「已打出 X/3 张注入 5 点及以上的卡牌」。
+  2. **其他数值**：万炁归元每注入 `+10%`（原 30）；吐纳术回复 `2`、每注入 `+2`（原 3 / 3）；静炁凝神每注入 `2` 点 `+1` 层（原每 1 点）；源流护体每注入 `+3`（原 4）；化劲·卸力 `15%`、每注入 `+3%`（原 20 / 5）；煞炁五劫每 `6` 点炁造成 `4` 伤害（原 5 / 5）；炁体源流每持有 `5` 炁减伤 1、每持有 `6` 炁增伤 1（原 4 / 5）。
+  3. **保持不动**：掌心雷、炁灵风刃、炁刃·无形、炁行丹田的系数；抽牌 4、开局 3 炁、每回合 +1 炁、每 10 进度换 1 炁；10 张主动卡组；云岚 `energy_max` 保持 0（无上限）；减伤叠加沿用既有 100% 夹取。
+- **理由：**用户原话「按这个方案修改数值」；方案目标为「云岚整体强度与无极接近，单卡不要明显亏模，重点压掉炁太容易获得 → 临时炁堆叠 → 万炁归元乘算的爆发链条」。用户确认：云流绝炁只改条件充能（不叠加固定 3 回合冷却），并同意同步 `docs/setting/cards.md` 的数字。
+- **影响：**`data/cards/{cloud_dew_condense_qi,myriad_qi_return_to_origin,breathing_technique,origin_flow_protection,neutralizing_force_unloading_power,calming_qi_focusing_spirit,five_calamities_of_malignant_qi,qi_body_origin_flow}.tres`；`data/combat_rules.tres`（`origin_flow_qi_per_damage_bonus` 5→6、`origin_flow_qi_per_damage_reduction` 4→5、`calamities_qi_per_strike` 5→6、`calamities_strike_damage` 5→4）；`data/roles/yunlan.tres`（无尽炁海冷却 3、说明）；`data/ultimates/yunliu_jueqi.tres`（新增条件与解封说明）；新增 `data/ultimate_conditions/yunlan_high_injection_3.tres`；`data/status_catalog.tres` 与 `data/in_game_settings.tres`（煞炁五劫文案 6/4）；`data/tutorial_settings.tres`（煞炁五劫、无尽炁海教程文案）；`scripts/ultimate_condition_definition.gd`（枚举末尾 + `injection_threshold`）；`scripts/battle.gd`（`_yunlan_high_injection_plays`、`_note_yunlan_high_injection_play()`、`_yunlan_high_injection_threshold()`、`_uses_yunlan_high_injection_condition()`、条件行与释放清零）；测试 `tests/{card_effects_smoke,deck_editor_smoke,battle_smoke,ultimate_smoke,ultimate_play_fx_smoke,yunliu_jueqi_smoke}.gd`（`yunliu_jueqi_smoke` 增加「3 张注入 ≥5 的出牌 → 解封 → 释放后清零 → 再 3 张再解封」断言）；Bible `03_rules.md`（云岚数值表与两秘技说明）、`09_cards.md`、`16_cards_implementation.md`（用 `tools/generate_card_implementation.gd` 重新生成）；`docs/setting/cards.md`（云岚 8 处数字）。无新场景 / 节点 / 信号。
+- **验证：**`--import` 退出码 0；先跑直接相关的 7 项（`battle`、`card_effects`、`deck_editor`、`ultimate`、`ultimate_play_fx`、`wuji_cards`、`yunliu_jueqi`）全部 `test passed`；全量冒烟 **61 项 PASS 60 / FAIL 0 / TIMEOUT 1**。唯一超时 `role_select`：日志为 `role_select_smoke.gd` 的「一念海报应为 1920×1080（实际 (1672.0, 941.0)）」断言，来自另一窗口已提交的 `assets/textures/roles/yinian_poster.png`（1672×941），与本次云岚数值无关；本次直接相关项均 `test passed`。
+
+
+## 决策 #319 — 2026-12-26
+
+- **决策内容：**应玩家要求提供并落盘“无极数值削减版”：8 张主动卡（乾/坤/巽/震/坎/离/艮/兑）的基础伤害、护盾、减伤、控制/召唤与额外注入成长整体下调；2 张被动卡「阴阳无极」「道合五行」同步下调（相合 25%→15%，相反返还 50%→25%；道合五行木 3→2、火 5→3、土 5→3、金/水 5%→3%、持续 2→1 回合）。不改动无极的卡牌机制与卡池数量。
+- **理由：**玩家消息 m11002：“给我一版无极各卡牌数值削减后的版本”。此前平衡评估显示无极 5+5 形态下乾阴阳可到 40% 最大生命并全额返还进度、满额艮/坎/坤减伤叠到 50%~60%，与其他角色差距明显；本版先把单卡数值与被动收益整体降档，作为可回退的版本。
+- **影响：**`data/cards/{qian,kun,xun,zhen,kan,li,gen,dui,yinyangwuji,daohewuxing}.tres`（effects 与五种描述）、`data/combat_rules.tres`（阴阳相合/返还与五行数值）、`docs/bible/03_rules.md`（无极八卦表、两张被动）、`docs/bible/09_cards.md`（被动说明）、`tests/wuji_cards_smoke.gd`、`tests/deck_editor_smoke.gd`；`docs/bible/16_cards_implementation.md` 已用 `tools/generate_card_implementation.gd` 重新生成。未修改 `docs/setting/cards.md`（设定草稿仍为旧数值，待人工确认后再同步）。验证：`tools/run_smoke_tests.ps1 -Only wuji_cards,deck_editor,wuji_card_state,ultimate,card_play_fx,battle,card_effects,in_game`，8 项受影响冒烟全部通过。
+
+
+## 决策 #320 — 2026-12-26
+
+- **决策内容：**按玩家反馈把无极削减版数值回拉为“中间版”：防御/属性降低/护盾与伤害均上调，但仍低于最初版本。乾：属性增幅 25%+14%/点、回响 22%+8%/点、最大生命伤害 6%+2%/点、减属性 8%+3%/点；坤：阳/阴阳减伤 8%+3%/点、养息 22%+8%/点、厚土回血 8%+3%/点、护盾 8%+3%/点；巽：罡风 3+2/点、残影 9%+2%/点生命与 16%+4%/点效能；震：雷罚 7+3/点、雷鸣减伤 8%+3%/点与护盾削减 32%+7%/点、惊雷 3%+1%/点（1 回合）；坎：壁海 5+3/点、水镜 4+2/点、玄渊 22%+4%/点与每回合 4%+1%/点；离恢复原版伤害数值；艮：五岳/闭阙 26%+4%/点、护盾 5+1/点、艮岳 16%+4%/点；兑：夺取 16%+7%/点、泽困 8%+3%/点；被动：阴阳无极相合 20%、相反返还 35%，道合五行木 3、火 4、土 4、金/水 4% 持续 2 回合。
+- **理由：**玩家消息 m11384：“属性削太多了，有点防不住，伤害也差一些”。上一版（决策 #1）对坎/艮/坤护盾与减伤削得过重，离与兑等输出牌也偏弱，需要在不恢复原超模配方的条件下补回防御与伤害手感。
+- **影响：**`data/cards/{qian,kun,xun,zhen,kan,li,gen,dui,yinyangwuji,daohewuxing}.tres`、`data/combat_rules.tres`、`docs/bible/03_rules.md`、`docs/bible/09_cards.md`、`tests/wuji_cards_smoke.gd`、`tests/deck_editor_smoke.gd`，以及重新生成的 `docs/bible/16_cards_implementation.md`。未改 `docs/setting/cards.md`。验证：同一组 8 项受影响冒烟测试全部 PASS。
+
+
+## 决策 #321 — 2026-12-26
+
+- **决策内容：**按玩家反馈把「阴阳无极」的相反返还从 `35%` 调回 `50%`（与原始设定一致），相合增幅仍保持 `20%`。同步更新卡牌描述、`data/combat_rules.tres` 的 `yinyang_refund_percent`、规则/卡牌文档与测试断言。
+- **理由：**玩家消息 m11417：“阴阳无极的返还就别削了吧，50%就行，不然感觉很难返还”。削减版把返还降到 35% 后，低注入量时向下取整损失过大，反过来削弱了卡牌本身的循环手感。
+- **影响：**`data/cards/yinyangwuji.tres`、`data/combat_rules.tres`、`docs/bible/03_rules.md`、`docs/bible/09_cards.md`、`tests/wuji_cards_smoke.gd`、`tests/deck_editor_smoke.gd`、重新生成的 `docs/bible/16_cards_implementation.md`。验证：8 项受影响冒烟测试全部 PASS。
+
+
+## 决策 #322 — 2026-12-26
+
+- **决策内容：**接入护盾存在时的视觉特效：新增 `ShieldFxSettings` / `ShieldFxController` 与 `data/shield_fx_settings.tres`，按角色 / 形态 / 单位类型选择护盾样式——怪物与武僧普通形态使用白色 `jinguang_white`，武僧魔形态使用紫色 `jinguang_purple`，武僧神形态使用金色 `jinguang`；云岚使用气流屏障 `qi_barrier`，无极使用八卦 `bagua_shield`，网瘾少年使用立方体 `cube_shield`。护盾值 > 0 时显示，归零时淡出释放；受击时同步播放对应模块的 `hit()` 反馈；6 套素材已复制到 `res://shields/` 并把内部资源路径改为新目录。
+- **理由：**玩家消息 m11752：“帮我把护盾特效做进去，每当角色或怪物存在护盾时就加入护盾特效……”；让护盾状态在战场上有辨识度，同时按角色/形态区分视觉风格。
+- **影响：**新增 `scripts/shield_fx_settings.gd`、`scripts/shield_fx_controller.gd`、`data/shield_fx_settings.tres`、`shields/{jinguang,jinguang_white,jinguang_purple,qi_barrier,bagua_shield,cube_shield}/`、`tests/shield_fx_smoke.gd`；改 `scripts/in_game.gd`（`Battlefield/ShieldEffects` 层、控制器接线与受击/换形态同步）。验证：`shield_fx`、`status_fx`、`battle`、`enemy_hit_feedback`、`enemy_hit_visual`、`yinian_form_visual` 冒烟通过；`in_game` 冒烟因两处既有测试问题超时（`20%：` 未转义、以及测试按 `definition.max_health=25` 断言而实际难度倍率 1.25 显示 31/31），与本改动无关。
+
+
+## 决策 #323 — 2026-12-26
+
+- **决策内容：**云岚气流屏障改用亮色白气贴图：为 `qi_barrier` 新增亮色素材 `shields/qi_barrier/art/qi_barrier_bright.png`（由 `qi_barrier_light.png` 的透明度 ×1.8 生成，均值 alpha 85→146），`QiBarrier` 的 `_tex_light` 改用该贴图；`ShieldFxSettings` 新增 `qi_barrier_use_light = true`，控制器在 `qi_barrier` 样式上使用它，其他护盾仍走全局 `use_light`。同步更新 `data/shield_fx_settings.tres`、`shield_fx_smoke` 断言、`05_ui_hud/battle.md`、`08_naming.md`、`qi_barrier/README.md`。
+- **理由：**玩家消息 m12187：“云岚角色的盾有点太暗了，太淡了，其他都还好”。原墨色贴图在浅色战斗底上对比不足，改亮色并提高不透明度，其他角色样式不动。
+- **影响：**`shields/qi_barrier/qi_barrier.gd`、`shields/qi_barrier/art/qi_barrier_bright.png`、`scripts/shield_fx_settings.gd`、`scripts/shield_fx_controller.gd`、`data/shield_fx_settings.tres`、`tests/shield_fx_smoke.gd` 与上述文档。验证：`--import` 后 `shield_fx_smoke` 通过；临时预览截图 `shield_shots/yunlan_bright.png` 人工核对，白色气盘比原墨色盘明显更亮、更实。
+
