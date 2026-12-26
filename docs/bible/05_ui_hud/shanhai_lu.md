@@ -35,7 +35,7 @@
 | 后记 | 标题 `后记` + `epilogue_text`（现为空） | 空 |
 
 - 关卡标题由 `LevelButtonDefinition.scripture_name` 去掉末尾「经」后加 `-` + `display_name`；没有分卷名时只用 `display_name`（如 `钟山极境`）。
-- 生物顺序：先按 `encounters` 数组顺序、敌人 id 去重，再接 `events` 中的奇遇生物。奇遇生物有 `background_texture` 用其缩略图；缺图（当前 `longchi` 蠪蚳、`qitu` 鵸鵌）用 `assets/textures/enemies/enemy_placeholder.png`。
+- 生物顺序：先按 `encounters` 数组顺序、敌人 id 去重，再接 `events` 中的奇遇生物。奇遇生物有 `background_texture` 用其缩略图（六个关卡的奇遇现已全部接入）；缺图时用 `assets/textures/enemies/enemy_placeholder.png`。
 - 敌人贴图优先 `EnemyBehavior.art_texture_candidates()` 中第一个存在的路径，其次该敌人目录下第一张 PNG，仍无则用占位图；名称取 `EnemyBehavior.get_display_name()`。
 - **生物详情正文**（决策 #274）：文本来自 `图鉴(2).docx`，逐字照抄并按空行分块：`【原文】`、`【注释】`、`【译文】`（有出处时最前加一行 `（…经）`）。已写入 29 个实际遭遇 / 奇遇生物；`event:longchi`（蠪蚳）、`event:qitu`（鵸鵌）与诸怀三器官（`enemy:zhuhuai_horn/eye/ear`）没有对应图鉴条目，详情页只显示标题；图鉴中与当前游戏对不上的「鸣蛇」「橐蜚」不写入。缺字占位按注释 / 通行本补全（如猾褢、钦䲹、鱃鱼、山挥、鳛鳛、无䏿、歍）。
 - **自动分页**：`ShanhaiLuCatalog` 用与详情正文相同的 `Label` 配置（`body_font_size`、自动换行、行距 0）量高，把空行分隔的块贪心装入当前页；单块仍超页时按句末标点切分。每只生物仍从新的左页开始，续页标题为 `名字（续）`；`entity_pages[key]` 记录第一页（左页）。

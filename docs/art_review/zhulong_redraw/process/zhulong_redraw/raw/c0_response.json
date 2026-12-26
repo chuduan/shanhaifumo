@@ -1,0 +1,28 @@
+{
+  "request_id": "5a9b42b9-b362-987d-a196-8f9340a8186f",
+  "output": {
+    "choices": [
+      {
+        "message": {
+          "content": [
+            {
+              "type": "image",
+              "image": "https://dashscope-a717.oss-accelerate.aliyuncs.com/1d/48/20261226/226a5cb9/5a9b42b9-b362-987d-a196-8f9340a8186f.png?Expires=1798345638&OSSAccessKeyId=LTAI5tPxpiCM2hjmWrFXrym1&Signature=c3hjRBVDg3BxpSyfO0U2cxbAvf4%3D"
+            }
+          ],
+          "role": "assistant"
+        },
+        "finish_reason": "stop"
+      }
+    ],
+    "rewrite_status": "not_use"
+  },
+  "usage": {
+    "output_height": 1328,
+    "output_width": 1328,
+    "input_image_count": 0,
+    "input_image_type": "qima_input_1k",
+    "output_image_count": 1,
+    "output_image_type": "qima_output_1k"
+  }
+}

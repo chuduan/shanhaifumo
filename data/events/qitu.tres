@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="EventDefinition" load_steps=15 format=3]
+[gd_resource type="Resource" script_class="EventDefinition" load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/event_definition.gd" id="1_event"]
 [ext_resource type="Script" path="res://scripts/event_branch_definition.gd" id="2_branch"]
 [ext_resource type="Script" path="res://scripts/event_option_definition.gd" id="3_option"]
+[ext_resource type="Texture2D" path="res://assets/textures/events/qitu/background.png" id="4_background"]
 
 [sub_resource type="Resource" id="Option_three_laugh"]
 script = ExtResource("3_option")
@@ -75,4 +76,5 @@ script = ExtResource("1_event")
 event_id = "qitu"
 display_name = "鵸鵌"
 event_text = "翼望山无草木，只有金玉碎光。一只三首六尾的乌鸦立在石上，三个头轮流发出笑声，像在拆解你心头的重压。它不逃，只把尾羽垂向你。"
+background_texture = ExtResource("4_background")
 branches = Array[ExtResource("2_branch")]([SubResource("Branch_listen"), SubResource("Branch_break_tail")])

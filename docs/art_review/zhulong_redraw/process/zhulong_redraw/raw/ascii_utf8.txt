@@ -1,0 +1,115 @@
+﻿
+=== .\raw\c0.png ===
+                           ,,,,RRRRRR####Xx.,  ,,                       
+                    ,,   ,,RRRRRRRRRR########Xx.,                       
+                     ,R,,RRRRO,,,,YRR##XXXXBX###X,     ,                
+                   ,,R,,RRRR,,,,,YYY.#X#####.B###X.,   ,,               
+                   ,,RRRRRRR,,,,,,,,.X#####X,x####X,.,,,                
+                 ,,, RRRRRRRRRY,YYORO#X#XXBBX####XXx.,,..,              
+                 ,RR,,RRRRRRRxXxX#################XXXxx.,,              
+               ,,,,RRRRRRRRXX#X###################XXXX,,,               
+                  ,,,RRRXXX######################XXXXx.,,               
+                 ,,,.RRRxX######x.......X########XXxx.,,                
+                  ,,....x######XOOO.,....X#########Xxx.,,,,             
+           ,, ,, ,..xX#########xOOOY..xXxX######XXXXXxR,,,              
+              ,,,.,XXXXX########x...,,,.xX######XxRORRRRRR,,            
+              ,,,...xx..XXXXXXX##Y...,,Y###XOxOxxORRRRRRRR,,,           
+            ,,,,,,,,,..,,.,.,.xxX#x.,.xXOYY,,,,,,,,YRRRRR,,,            
+             ,,,,,,,,,,,,,,..X####XxxxxX##XxOORRRRRRR,,,,               
+              ,,,,,,,....xXXX###XXxxxYYxXXXXXXXXxxxx.,,,  ,             
+                   ,,,,..xYxxxxxxxxxxxxxxxxXXXXXXXxx...,  ,             
+                  ,,.xXxxxxxRRRRRRRRRRRxxxxxxxxxxxXXxx,,,               
+               ,.xXXxxxxxxxxxRRRRRR#XxRRRRRRRxxxxxxxxXx.                
+              ,xXXxxxxROY..,,,,,,.X###Xxxxxxx....YRxxxXX.               
+             .XXXxxOY.,,        ,x#####x,  ,.,,,,,,YxxxXx,,,            
+            ,XXXxRY,   ,,...xxx.x#######,  ,,     ,,xxxXX.  ,,          
+            xXXxO.,,.xxxxxxxxxxX#########.,,   ...,.xxXXX,  ,,,         
+           ,xXxxY.xXxxxxxxxxxxx##########XXxx.,...RxxXXx.,  ,,,         
+            xxxxxxXxxxxxY.,,,.X########X##XxxxXXXxxxXXx.,,,,,           
+            ,xxxXxxxxx.,   ,,##X########XXXXxxxxxxxXXx,  ,              
+              .XXxxxx.,,, ,#XXX##########XXXX..YYRxxxXX.,,,             
+           ..,xXXXxxx.,,,.xXXX###X##########Xx,,,..RxxxXx,,,.,,,        
+        ,..XXxxXXXXxxxx.xxXXXX#XX##XX#XXX###Xxx.....RxxXXxx.,,,         
+        .xX##XXXXXXXXxxxxxxxxXXXX##X###XX##XXxxx.xx.RxxXXXxxx, ,        
+         .xxxXXXX#X###XXXXXxxXXXXXX######XXXXXXxxxOxxXXXX#XXx.,         
+             ,xXxxXXXXXXXXXXXXXXXX#XXXXXXXXXXXXxxxXXXXXXx.xx. ,         
+               ,,XXXXX##X#XXXX#XXXXXXXXXXXXXXXXXXXXXXXXXx.,             
+                ,xX..,.xxX#X#X##XXXXXXXX##XXX###XXxx, ..,               
+                    ,,xxxxXXXXXXXXX###XXXXXx.XXx.,,,,                   
+
+=== .\raw\c1.png ===
+        ,.xxX#XXxXXXXXXXxxxY...x..,,x,,xX,.,XXXXXXXX#########Xx,        
+       ..xXX##XXXXXXOYY,..X..,.xXXXXXxxX#x.x#XXXXX#XXXxXX####xXx        
+        ,.##XX##XROY,,,,,,.xXYX############X####XXXXXXXBBX###x,         
+          .X##XxORO,,,,,..,X#X############X#####XXXXXXXx,XXXx.,,,,      
+        ,,,.X#XxOY,,,,,,.XX##XX####################XXXXB.XXXXXxx.       
+      ,xxXXXXXXRR,,,,,.,,YX####X########X########XBBB.BBXXXXXXXx,       
+      ,xXXXXXXXxOY,,,,,OXX#####XX######XX#########XXXXXX######X#X.,     
+       ,..xXXXXxOYYYY,,,xX######XXxxxxxxX#########XXXXX####X##XXXX.     
+         ,.X####XxYYYYY.OX###XXXXxxxRxxxxXX#######XXX####XxXXXXXXX,     
+         ,.xxxXXXXxXXXXXXX###XXxROxXxXRORxXX#####XX#XXXXxxRRxXx,,,      
+         ,,,,.xxxXXXXXXxXXX####XxRxxxxRRRxX####X#XXXXXRxRRRxxXxx,       
+       ,, ,,,,,.xxxxxXxxXxxXXxX#XxxxxxRRxXXXXXXXxRRRRRRRRxxxx.x,        
+        ,,,,,,,.,,,xxx....,,,.,,..xXXxRY,,,,,YYRY,,RRRRRRRR.,,,,,       
+         ,,..x.,,,,..,,,,,,..xXXX#XxxxXXxxxRR,,,,YRYRRRYx..,,,,,        
+         ,,.....,,,,,....xxxxxXXX#XXXXxxxxXXXYYYRYOY....,,,, ,          
+         ,,...,.......xxxXXXXXXXXXXxxRRRxXX#XXXXxxxxxxxxx.,,            
+            ,,,,,.xxxxxxxxxxxxxxxRRRxxXXXXXXXXXXXXXXXxxxxxXY,           
+         ,    .xxxxRRRxxxxRRxxxxxXXXXXXXXXXXxxxx...xxXXXXxxXx,          
+          ,,,xXxxxxxXXXXxxxXXXX#XXXxXxxxxxxxxxxxxY.,,,.XXxxXX.,         
+          ,,xXxxxxXX.,, ,,,.xXxxxxRRRRxxxxxxxxxxRxxxxY.xxxxXX.,         
+        ...,XXxxxXX, ,,.xxxxxxxxxXXXXXXXxxxxXXXXxxxxxxxxxxXXx.,.,       
+      ,.x,  xXXxxxXx.xXXxxxxXXXXxx..XX. ,,..xxxXXXxxxxXXxxxxxx.,,       
+      ,xXX.,,xXXXxxXXXxxxXXXX.,  ,.####XxxOxxxxxxXXxxxXXXx...,          
+       ,..Xx,,,.xxXXXxxXXXXxxxRx.#######Xxxxx..,,,XXxxxXXx,,.,,..,,     
+           ,,.x.,.XXxxXXX...xxxxX########x.,,,,..xXxxxXXXx,, ,,.x..     
+              ,,,,XXXxXXXx.....####X######.xxxxxxxxxxXXXx,,..xXXx,      
+          ,,,.x,,,,xXXXXXXXXXX#####X######XXXXXxxxXXXXX.,.x....,        
+         ,,   .X,,  ,.xxXxxxX####X#X#######XXXXxxxxXx.,,,xx..x,         
+            .x..,  ,.xxxxXXX#####XXX#######Xx.xXXxxxx,....,...,         
+           xXx.,,,.XXxxXXxxx#####XX##########...XxxxX.,,,,..,           
+          ,xXXXxx.XXxxXX,,XX###########X###XXXXxxxXXx,  ,               
+             ,,.,,xXXXXXxX#####XXXxxxXXXXXXXXXXXXXX., ,,,               
+               ,,,,xXXXX#####XXXXXX#################.,                  
+            ,xx, , ,..x#####XXX######################Xx,..,             
+         ,,xXxx..,XX#X######X##########################X..,,            
+      ,,,,....xX##XX#XXXXX#######################XXXXXXXXxxx.,          
+
+=== .\raw\c2.png ===
+                              x      , ,, ..                            
+                              x,,,,,.XxX.,x, .,,   ,,                   
+                         ,, , .x.xX######XX..x,,, x,                    
+                 , ,     ,....xx#######Xx##XXx,x.x.,    ,,,, ,,         
+              ,,,,,,,,,,   ,xXXXx#####Xx######XXx.,.xx..xxXXXXX.,       
+             ,,,,,RRRRR,,,,.xXXXXX###XXXX#####XxxXXXXXXX#######x        
+             ,,,RRRRRRRR,,,.X#XXXxRxRRxXXXXX######X##########Xx.,,      
+            ,,,,RRRR,,,,,,,.xXXXXXxRRXXXXX######XX###XxxxYX###XX#Xx,    
+             ,,,,,,,,,,,Y..xXXXXXxxxxxxX#######XX#X##XXx.,.##XX###Xx    
+            ,,,,,,,,,,,,,,,..XXXXXRxxOxXX#######XX#X#Xxx,XXXX#X##Xx,    
+        ,,,,,.,,,,,,, ,,,,.xxXX###XxxX########XXXXXX##XXXXx..XXx,,      
+         ,,...,,,,,   ,,,,,,,..xXX###########XXXXXX#XXXXXXXxxx.,        
+         ,,..,,,,,,..RR.RxxxxxxxxXX####XXXXXXXXXX#XxxXXXxXXX#XX.        
+      ,,,,,,,,.RRRRxxxxxxXXXXXXXXXxxxxxxxXXXXXXXxBxxX#XXXXXX#Xx.        
+      ,,,,,,.RRRRRxXXXXXXXXXXxxRRRRRxxxXXX##XXXxxxXXXXXXX.X##XXXx.      
+        ,,,RRRRxXXXXXXxxxRRRRRRRxxxXXX#####X###XXXXXXXxxxX##XXXXX.      
+         .xRRRxXXXx..RRRRRRxxxxxX##############XXxXXXXX####XXXx,,       
+        .xRRRxXXXXxRRRRxxxXXX######XXX#XX#XXXx....xxXXXXXXXXx..,        
+        .xRRxXXXXXxRRxXXX#######XXxXX###Xxx....,,xxXXXXXxxx.x.,,        
+       ,xxRRxXXXXXxXXXXX####XX##XXxXX####x.....xxxxxxx......xxx..       
+       .xxxRRxXx.XXXXXX####X###X#XXX######XXXXXxxxxxxxxx........,       
+      ,,xXXxxxxx.xXXXXXXXXXXXXXxX##xX#####XXXXXXXXXxxxxxXXx...,,        
+   ,,,,,.XXXxxxxxxXXXXXXXXXXXXXxX##xX##############XXXxxxXXXx..,,       
+   ,,,,,,.xXXXXXXXXXXXXxxxxxXXxxX##XX#############XXXXXxxXXXX....,,     
+        ,,,.XXXXXXXxxxxXXXXXXXXXX###X########XX#XXXXxXXRRxXXXxx..,      
+     ,   ,,,,.xXXXXXX##XXxxXXX#X################xx.x.xxRRxXXXx,, ,      
+     ,,,,,....xXX##Xxxx.xXXX#X#XXX###############XXxxxRRxXXXXx.,,       
+      ,..,,,.xxX#Xx..x..XXX####xX##################XRRxXXXXXXxxx,       
+      ,......XxXXXxxxXXXX#####Xx##############XXXxxxXXX#XXXXxxx..,,     
+    ,,,,,.xxxXxXXXXXXXXXX####XXX##########XXXXxxXXX######XXx.......     
+      ,xXXx.xxXXXXXXXX#####XX#X###########XX###########XXxxxxx,.xx.     
+     ,xXXXXxXxxXXXXXX####XXX#X#######################XXXXXXXXXXXx.,     
+     ,.xxXXX#XXXXX##X#XXXXX#XX#####################XXXXXxXxxx..,,       
+         ..xxXX##XXXXXXXXX#########X#################XXXXx..,,,         
+         ...xxxXXX####XXX######XX#################XxxXXxx.,,            
+         ,,,,,.xxXXXXXX#####XXXX##X##XXXXX######Xx., ,,,,,              
+

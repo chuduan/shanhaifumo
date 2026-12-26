@@ -43,6 +43,8 @@ func _run_test() -> void:
 				var label := "%s / 第%d关 / 阶段%d / %s" % [
 					map_definition.map_id, level.level_number,
 					event_stage.stage_number, event.event_id]
+				assert(event.background_texture != null,
+					"%s：六个关卡的奇遇都应接入全屏底图" % label)
 
 				var popup := popup_scene.instantiate() as EventPopup
 				assert(popup != null, "%s：弹窗场景根节点类型不对" % label)
@@ -98,6 +100,20 @@ func _run_test() -> void:
 					assert(not fill.visible, "%s：有底图时不该再叠一层兜底色" % label)
 					assert(background.visible and background.texture != null,
 						"%s：有底图时应当显示底图" % label)
+					assert(background.texture == event.background_texture,
+						"%s：显示的底图应来自该事件的 background_texture" % label)
+
+				# 底图全部接入后仍保留宣纸兜底的回归：去掉底图的副本必须回退到浅色宣纸。
+				var bare_event := event.duplicate(false) as EventDefinition
+				assert(bare_event != null, "%s：复制事件定义失败" % label)
+				bare_event.background_texture = null
+				popup.present_event(bare_event, event_stage.stage_number, 0, 100)
+				await process_frame
+				await process_frame
+				assert(fill.visible, "%s：缺底图时应显示宣纸兜底层" % label)
+				assert(fill.color.get_luminance() > 0.5,
+					"%s：缺底图的兜底色必须是浅色（实际 %s）" % [label, fill.color])
+				assert(not background.visible, "%s：缺底图时不该再显示空的底图层" % label)
 
 				checked.append("%s（%d 个分支）" % [label, event.branches.size()])
 				popup.queue_free()

@@ -40,7 +40,7 @@
 | `skip_discard_phase` | **跳过弃牌阶段**（决策 #116）：为真时点「回合结束」直接进入敌人回合，不停在弃牌选择界面 | `false`（云岚保留弃牌） | `true`（无极） |
 | `intro_text` | 简介 | 气功师 | 空 |
 | `ability_text` | 能力 | 能量灌注：能将能量注入卡牌引发特殊效果 | 空 |
-| `poster_texture` | 角色海报，选中时作整屏背景；留空则用 `RoleSelectSettings.poster_fallback_texture` 兜底 | `yunlan_poster.png` | `wuji_poster.png` / `wangyin_poster.png` / `yinian_poster.png`（2026-12-26 起无极与一念已换正式海报；网瘾仍为占位） |
+| `poster_texture` | 角色海报，选中时作整屏背景；留空则用 `RoleSelectSettings.poster_fallback_texture` 兜底 | `yunlan_poster.png` | `wuji_poster.png` / `wangyin_poster.png` / `yinian_poster.png`（2026-12-26 起四名角色均已换为 1920×1080 选角底片，分支决策 #5） |
 | `silhouette_texture` | 角色剪影，显示在下方方框里 | `yunlan_cut.png` | 空（方框内为空） |
 | `ingame_texture` | 角色在**局内界面**的形象（屏幕左侧那一个） | `yunlan_ingame.png` | 空（局内角色区留空） |
 | `form_awakening_percent` | 进入路线形态（`god` / `demon`）所需的觉醒百分比；0 = 不按觉醒门控 | `0` | `0` |
@@ -68,7 +68,7 @@
 | 4 | `yinian` | 一念 | **已接入界面、固定卡池与三秘技**（决策 #201）：文案、海报 / 剪影 / 局内形象与卡面齐备；抽牌数 4、出牌数 3、非被动卡 10 种（`fixed_active_cards = true`，卡池 12 张 `card_pool`）；**卡牌无费用**，以觉醒值 0–100% 表现（`uses_energy = false`，无能量池），25 / 50 / 75 / 100% 四阶段已接入；路线由被动卡决定（伏魔罗刹 = 魔 / 法天象地 = 神）；必须先确认被动卡才可选秘技，且只能选当前路线（净世无量劫归神，决策 #290）；三秘技「九转轮回身」「罗刹焚世炎」「净世无量劫」（`data/ultimates/yinian_{jiushi,luocha,jingshi_wuliangjie}.tres`）；罗刹 / 九转冷却 3 回合、觉醒 50% 解封，净世无量劫需造成伤害 75、格挡伤害 75、觉醒后梵音 20，冷却 3 回合，释放后清零三项进度；罗刹焚世炎的伤害按当前累计污染值（已损失污染值）计算，开局满血只造成基础 20 点；实际释放会执行各秘技自身效果，三秘技 `requires_energy = false`（决策 #277 / #290）；**不需先编辑卡组即可开打**。海报已换 `yinian_poster.png`（2026-12-26），三秘技图标 `yinian_luocha.png` / `yinian_jiushi.png` / `yinian_jingshi_wuliangjie.png` 已接入。**进化禅心悟道打出后「消失」**（决策 #305）：道化菩提 / 道化阎罗（`chanxin_skip`）结算后从弃牌堆搬进**消耗牌堆**（`CardPiles.exhaust_from_discard`），本场不再回到抽牌堆 / 弃牌堆；基础禅心悟道无消失条款，保留循环提供觉醒。三选一选中的卡按其自身效果完整结算（决策 #305，见 [`09_cards.md`](09_cards.md)）。`ability_text` 仍为空，由项目所有者提供。 |
 
 - 四个角色（云岚 / 无极 / 网瘾少年 / 一念）的设定草案在 [`../setting/roles.md`](../setting/roles.md)（**需求输入**，权威定义以本表与 `data/roles/<role_id>.tres` 为准）。
-- 云岚的海报文件目前内容与占位底图相同（纯色），换正式美术只需替换 `yunlan_poster.png`，不用改配置。
+- 四名角色的选角海报已于 2026-12-26 统一换为 1920×1080 选角底片（分支决策 #5）：`yunlan_poster.png`、`wuji_poster.png`、`yinian_poster.png`、`wangyin_poster.png`（网瘾少年沿用原有 `wangyin_` 前缀）；由 `RoleSelect/Background` 按 `STRETCH_SCALE` 铺满。审阅存档在 `docs/art_review/role_plates/`。
 - **切换是循环的**：首尾相接，所以第 1 位的「上一个」是最后一个；两个切换箭头永远可用，不做禁用态。
 - **界面呈现**（布局、方框淡化、秘技明暗变化等）见 [`05_ui_hud.md`](05_ui_hud.md) 的「角色选择界面约定」。
 - **下方三个方框不是角色数**：`role_select.gd` 的 `SLOT_COUNT = 3` 是「上一个 / 当前 / 下一个」的**循环窗口**，四名角色共用这三个方框，与角色数量无关（决策 #254）。
@@ -79,9 +79,10 @@
 
 | 待补 | 现在的表现 |
 |---|---|
-| 海报 | `poster_texture` 空 → 用 `RoleSelectSettings.poster_fallback_texture` 兜底底图 |
 | 能量图案（阴 / 阳） | `energy_texture` 已接入整鱼旋转图（`assets/textures/roles/energy.png`，1280×1280 透明底）；战斗只显示一个 `EnergyButton`，`SecondaryEnergyButton` 隐藏 |
 | 卡牌与卡组 | **已补齐（决策 #114）**：卡池有 8 张八卦主动卡（`qian` / `kun` / `xun` / `zhen` / `kan` / `li` / `gen` / `dui`，正好等于要求的 8 种）与 2 张被动卡（`yinyangwuji` / `daohewuxing`），卡组编辑可以正常选满。两张被动的效果已接入战斗（决策 #115）；`is_deck_ready()` 只解决「能不能组出卡组」 |
+
+> 无极的选角海报已由分支决策 #5 补齐（`wuji_poster.png`，1920×1080），不再属于待补项。
 
 ## 待定
 
@@ -161,4 +162,3 @@
 布局偏移与字号在 `data/role_select_settings.tres`：`intro_offset`(44,150)、`tagline_offset`(44,196)、`description_offset`(44,236)、`ability_offset`(44,368)、`ability_font_size` 20（为网瘾少年长文案留足高度）。
 
 - **四名角色的填写现状（决策 #254、#276 核对）**：`intro_text` / `tagline_text` / `description_text` 四个角色都已填；`ability_text` 已填云岚、无极、**网瘾少年**，只有**一念为空**（`ROLE-7`）。
-
