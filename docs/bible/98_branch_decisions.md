@@ -41,12 +41,6 @@
 
 - **尚未决定的事项**不要写成决策，放在对应模块的「待定 / 待确认」小节，或本文件下方的「待确认」。
 
-## 决策 #1 — 2026-12-15
-
-- **决策内容：**战斗场景左上角的污染值指示，从「44×44 静态图标 + 悬浮才显示的数值」改为**程序化污染灵核**：新增 `assets/shaders/pollution_orb.gdshader`、`scripts/pollution_orb.gd`、`scripts/pollution_orb_settings.gd`、`scenes/PollutionOrb.tscn`、`data/pollution_orb_settings.tres`；徽章从 `108×56` 改为 `320×112`，内部排「角色剪影 64×64 + 灵核 96×96 + 常显的『污染』与『当前/上限』」。
-- **理由：**需求原话「只做污染值的灵核美术就行，其他的你自己弄」，目标是让污染值成为一件随战斗推进变化的「法器」，而不是一个数字图标：0 是青玉灵珠 + 8 段金色封印弧，污染升高时暗紫从一侧侵蚀、出现裂纹、金环闪烁断裂，100 时崩坏一次并停在黑紫吞没态。用着色器**连续**驱动（不是几张图切换），任何一格变化都看得见，窗口放大也不糊。
-- **影响：**新增上述 5 个文件；`scripts/in_game.gd`（`_build_pollution_badge()` 重写、`_refresh_pollution_value()` 接灵核、删 `_on_badge_hover()`）、`scripts/in_game_settings.gd` 与 `data/in_game_settings.tres`（删 `pollution_icon_texture/offset/size`，加灵核配置引用、剪影 offset、标题与常显数字 + 轻描边）；`tests/in_game_smoke.gd`（徽章改为常显 / 灵核 / 不吃鼠标断言）；文档 [`05_ui_hud/battle.md`](05_ui_hud/battle.md)（新增「污染灵核」+ 徽章行 + 鼠标规则）、[`11_assets.md`](11_assets.md)（着色器与配置表）、[`07_file_layout.md`](07_file_layout.md)。验证：`--import` 通过；0/25/50/75/100 五档离屏渲染（`_event_ui_preview/orb_states.png`，含 96px 行）+ 实机徽章截图；视觉模型当轮不可用，改用像素统计（无死白过曝、内部有球面明暗渐变、数字与背景对比足够）核对；按用户要求跳过冒烟测试。
-
 ## 合并记录
 
 每次把本文件并进 `99_decisions.md` 之后，在下面追加一行，便于追溯哪批条目是从哪个分支来的。
@@ -67,6 +61,7 @@
 | 2026-12-15 | `feature/jiuweihu-fallen-art` | 决策 #1（九尾狐三尾/六尾倒地立绘与受击表现复位） | #1 → #271 |
 | 2026-12-25 | `fix/wuji-bug-list-20261225` | 决策 #1（无极 bug 单 7 条修复） | #1 → #292 |
 | 2026-12-25 | `feature/enemy-idle-motion` | 决策 #1（全部敌人接入待机动态） | #1 → #293 |
+| 2026-12-26 | `feature/pollution-orb` | 决策 #1（污染值灵核：程序化两仪灵珠） | #1 → #307 |
 
 ## 待确认
 
