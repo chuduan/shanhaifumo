@@ -16,6 +16,8 @@ class_name MenuSettings
 @export var button_font_size: int = 32
 ## 按钮文字颜色。
 @export var button_text_color: Color = Color.WHITE
+## 是否显示 `ButtonLabel`；当前按钮贴图已烘焙「开始游戏」，关闭以免重复。
+@export var button_label_visible: bool = true
 ## 按钮之间的垂直间距，单位：像素。
 @export var button_separation: int = 28
 

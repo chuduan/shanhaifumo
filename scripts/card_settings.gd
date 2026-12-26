@@ -26,12 +26,13 @@ class_name CardSettings
 ## 名称区（卡面内坐标）。文字在其中横向与纵向都居中；默认框收进外框内沿，不压顶。
 @export var title_rect: Rect2 = Rect2(16, 10, 210, 38)
 ## 按角色覆盖标题框：网瘾卡左上角有耗电圆圈、标题需要让位；无极卡框顶部有日月 / 太极装饰，
-## 一念三态卡框顶部中央有“禅 / 佛 / 魔”徽记，标题下移避开（决策 #291）；云岚插画标题收进内框。
+## 一念三态卡框顶部中央有“禅 / 佛 / 魔”徽记，标题下移避开（决策 #291）；云岚卡框的标题与描述
+## 整体比无极再低 20px，让开顶部云纹横条（决策 #302）。
 @export var role_title_rects: Dictionary[String, Rect2] = {
 	"wangyinshaonian": Rect2(37, 79, 167, 34),
 	"wuji": Rect2(44, 20, 154, 34),
 	"yinian": Rect2(44, 32, 154, 34),
-	"yunlan": Rect2(44, 20, 154, 34),
+	"yunlan": Rect2(44, 40, 154, 34),
 }
 ## 标题过长时允许缩到的最小字号。
 @export var title_min_font_size: int = 14
@@ -45,12 +46,13 @@ class_name CardSettings
 @export var description_rect: Rect2 = Rect2(18, 52, 206, 282)
 ## 按角色覆盖描述区：网瘾卡顶部被耗电徽章与手柄图案占住，文字区整体下移；
 ## 无极三态卡框有侧边云纹与底部菱形，描述收进内框安全区（决策 #288）；
-## 一念三态与云岚卡框同样按装饰内框留出安全区，不缩小字号（决策 #291）。
+## 一念三态与云岚卡框同样按装饰内框留出安全区，不缩小字号（决策 #291）；
+## 云岚描述区随标题整体下移 20px、底边不动（决策 #302）。
 @export var role_description_rects: Dictionary[String, Rect2] = {
 	"wangyinshaonian": Rect2(37, 118, 167, 195),
 	"wuji": Rect2(24, 54, 194, 266),
 	"yinian": Rect2(31, 68, 180, 250),
-	"yunlan": Rect2(24, 54, 194, 266),
+	"yunlan": Rect2(24, 74, 194, 246),
 }
 ## 按角色覆盖描述字号（深色底、字号小的时候看不清，网瘾卡放大到 18）。
 @export var role_description_font_sizes: Dictionary[String, int] = {

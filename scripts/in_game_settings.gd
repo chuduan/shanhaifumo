@@ -105,13 +105,17 @@ class_name InGameSettings
 ## 它整块落在屏幕右半边，且**不把常驻 UI 放进中央战场**（400–1500 × 180–680）。
 @export var enemy_area_rect: Rect2 = Rect2(1060, 446, 820, 300)
 ## 单个敌人的落位框最大尺寸（**前排**；后排按 `enemy_depth_scale` 缩小）。
-@export var enemy_max_size: Vector2 = Vector2(220, 330)
+## 2026-12-26：整体放大 20%（220×330 → 264×396）。
+@export var enemy_max_size: Vector2 = Vector2(264, 396)
 ## 相邻两个敌人之间的横向间距。数量多时列宽自动压缩，间距保持这个值。
 @export var enemy_spacing: float = 16.0
 ## 后排相对前排的缩小比例（1.0 = 不缩小）。
 @export var enemy_depth_scale: float = 0.86
 ## 后排相对前排的脚底上移像素：越往后越靠画面上方，形成纵深错位。
 @export var enemy_depth_rise: float = 46.0
+## 只有两只敌人时，左侧（index 0）敌人额外上移的像素：
+## 让它的名称 / 血条 / 状态图标底部（脚底 + 86）停在手牌区顶边 770 之上。
+@export var enemy_two_left_rise: float = 70.0
 ## 直接打开战斗场景时的占位敌人数量；地图遭遇使用关卡配置的阵容。
 @export var enemy_default_count: int = 3
 
@@ -396,6 +400,10 @@ func enemy_layout(count: int) -> Array[Dictionary]:
 		var foot := Vector2(
 			column_center,
 			enemy_area_rect.position.y + enemy_area_rect.size.y - enemy_depth_rise * float(depth))
+		# 两只敌人时左侧那只（index 0）额外上移：它落在手牌区横向范围内，
+		# 必须让名 / 血条 / 状态图标底部停在手牌区顶边（770）之上。
+		if count == 2 and index == 0:
+			foot.y -= enemy_two_left_rise
 		slots.append({
 			"foot": foot.round(),
 			"max_size": (enemy_max_size * depth_scale * column_scale).round(),

@@ -111,11 +111,15 @@ var stage_healths: PackedInt32Array = PackedInt32Array()
 ## 当前阶段血量归零、等待重生的「倒地」状态：
 ## 倒地期间不行动、不可被选为目标、也不能被施加任何状态。
 var stage_down: bool = false
+## 难度提供的生命倍率（开战时由 Battle 传入；1.0 = 普通）。
+var health_multiplier: float = 1.0
 
 
-func _init(new_behavior: EnemyBehavior, new_definition: EnemyCombatDefinition) -> void:
+func _init(new_behavior: EnemyBehavior, new_definition: EnemyCombatDefinition,
+		new_health_multiplier: float = 1.0) -> void:
 	behavior = new_behavior
 	definition = new_definition
+	health_multiplier = new_health_multiplier
 	stage_healths = new_definition.stage_healths
 	health = current_max_health()
 
@@ -125,10 +129,14 @@ func is_alive() -> bool:
 
 
 ## 本阶段的生命上限；单阶段敌人就是 `max_health`。
+## 难度倍率在这里统一生效：生命条、按最大生命结算的伤害 / 回血都读这个函数。
 func current_max_health() -> int:
+	var base := definition.max_health
 	if stage >= 0 and stage < stage_healths.size():
-		return stage_healths[stage]
-	return definition.max_health
+		base = stage_healths[stage]
+	if base <= 0:
+		return base
+	return maxi(roundi(float(base) * health_multiplier), 1)
 
 
 ## 阶段总数；没有配置阶段生命时为 1。

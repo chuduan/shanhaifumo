@@ -41,6 +41,11 @@ func _ready() -> void:
 	_build_fish()
 	_set_map_content(0)
 	_apply_closed_layout()
+	var saves := get_node_or_null("/root/SaveManager")
+	if saves != null and saves.has_signal("save_slots_changed") \
+			and not saves.is_connected("save_slots_changed",
+				Callable(self, "_on_save_slots_changed")):
+		saves.connect("save_slots_changed", _on_save_slots_changed)
 
 
 ## 当前是否处于「开卷」状态。
@@ -267,10 +272,31 @@ func _create_level_button(definition: LevelButtonDefinition) -> TextureButton:
 		button.tooltip_text = "%s【%s】" % [definition.display_name,
 			definition.scripture_name] if not definition.scripture_name.is_empty() \
 			else definition.display_name
+	if not _is_level_unlocked(definition.level_number):
+		# SmartButton 的 disabled 会自动把按钮压暗；这里补一句解锁条件。
+		button.disabled = true
+		button.tooltip_text = "%s\n通关上一关后解锁" % (
+			button.tooltip_text if not button.tooltip_text.is_empty() \
+			else "关卡%d" % definition.level_number)
 	button.pressed.connect(_on_level_button_pressed.bind(definition))
 	if not definition.hide_number:
 		button.add_child(_create_button_label(definition))
 	return button
+
+
+## 当前存档是否已解锁该关卡；没有 SaveManager 时按全部解锁处理（兼容旧测试）。
+func _is_level_unlocked(level_number: int) -> bool:
+	var saves := get_node_or_null("/root/SaveManager")
+	if saves == null or not saves.has_method("is_level_unlocked"):
+		return true
+	return bool(saves.is_level_unlocked(level_number))
+
+
+## 当前存档切换 / 通关进度变化时重建当前地图按钮（未解锁状态跟着变）。
+func _on_save_slots_changed() -> void:
+	if map_settings == null:
+		return
+	_set_map_content(maxi(_current_map_index, 0))
 
 
 func _create_button_label(definition: LevelButtonDefinition) -> Label:
@@ -288,6 +314,8 @@ func _create_button_label(definition: LevelButtonDefinition) -> Label:
 
 
 func _on_level_button_pressed(definition: LevelButtonDefinition) -> void:
+	if not _is_level_unlocked(definition.level_number):
+		return
 	if definition.target_scene_path.is_empty():
 		push_warning("Level button \"%s\" has no target scene yet." % definition.button_id)
 		return

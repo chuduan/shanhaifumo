@@ -76,10 +76,11 @@ func _create_button(definition: MenuButtonDefinition) -> TextureButton:
 
 
 func _create_button_label(definition: MenuButtonDefinition) -> Label:
-	# 贴图是纯色块、不带字，按钮文字由这个 Label 渲染；它必须忽略鼠标，否则会吃掉按钮的点击。
+	# 文字是否由 Label 渲染由 `MenuSettings.button_label_visible` 决定；它必须忽略鼠标，否则会吃掉按钮的点击。
 	var label := Label.new()
 	label.name = "ButtonLabel"
 	label.text = definition.text
+	label.visible = menu_settings.button_label_visible
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

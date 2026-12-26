@@ -14,6 +14,15 @@ const TRACKS := {
 	"haijing_ui": "res://assets/audio/music/haijing_ui.mp3",
 }
 
+## 音效事件：id -> 资源路径。文件名与 id 一致（资源命名见 08_naming.md）。
+const SFX := {
+	"menu_button": "res://assets/audio/sfx/menu_button.wav",
+	"start_battle": "res://assets/audio/sfx/start_battle.wav",
+	"ultimate_click": "res://assets/audio/sfx/ultimate_click.wav",
+	"gain_shield": "res://assets/audio/sfx/gain_shield.wav",
+	"attack_hit": "res://assets/audio/sfx/attack_hit.wav",
+}
+
 ## 环境音乐目录；下列 id 即目录内的文件名（不含扩展名），按序号排列。
 const AMBIENT_DIR := "res://assets/audio/music/ambient/"
 const AMBIENT_TRACK_IDS := [
@@ -41,6 +50,16 @@ const BOSS_TRACK := "res://assets/audio/music/boss_battle.ogg"
 
 const FADE_SECONDS := 0.8
 
+## 音效播放池大小：多段攻击与连续按钮可以同时发声，互不打断。
+const SFX_VOICE_COUNT := 8
+
+## 设置存档里的音量键 → 总线名（与 SettingsOverlay.DEFAULT_VOLUMES / BUS_BY_KEY 同口径）。
+const VOLUME_BUSES := {
+	"master": "Master",
+	"music": MUSIC_BUS,
+	"sfx": SFX_BUS,
+}
+
 ## 界面音乐播放器（山经 / 海经）。
 var _music: AudioStreamPlayer
 var _current_track: String = ""
@@ -61,6 +80,12 @@ var _ambient_track: String = ""
 var _boss: AudioStreamPlayer
 var _boss_fade: Tween
 
+## 音效播放池（SFX 总线）与已缓存音效。
+var _sfx_players: Array[AudioStreamPlayer] = []
+var _sfx_streams: Dictionary = {}
+var _sfx_cursor: int = 0
+var _last_sfx_id: String = ""
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -69,6 +94,10 @@ func _ready() -> void:
 	_ambient = _create_player("AmbientMusicPlayer")
 	_boss = _create_player("BossMusicPlayer")
 	_ambient.finished.connect(_on_ambient_finished)
+	for index in SFX_VOICE_COUNT:
+		_sfx_players.append(_create_sfx_player("SfxPlayer%d" % index))
+	# 统一监听场景里新加入的按钮；按钮也可以自己带 `sfx_id` 元数据覆盖默认音效。
+	get_tree().node_added.connect(_on_node_added)
 	_apply_bus_volumes()
 
 
@@ -76,6 +105,15 @@ func _create_player(node_name: String) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
 	player.name = node_name
 	player.bus = MUSIC_BUS
+	player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(player)
+	return player
+
+
+func _create_sfx_player(node_name: String) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.name = node_name
+	player.bus = SFX_BUS
 	player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(player)
 	return player
@@ -144,6 +182,98 @@ func _fade_to(target_db: float, duration: float, stop_after: bool = false) -> vo
 	_fade_tween.tween_property(_music, "volume_db", target_db, duration)
 	if stop_after:
 		_fade_tween.tween_callback(_music.stop)
+
+
+# ---------------------------------------------------------------- 音效（SFX）
+
+## 一个音效事件对应的资源路径；未知 id 返回空串。
+func sfx_path(sfx_id: String) -> String:
+	return str(SFX.get(sfx_id, ""))
+
+
+## 全部音效事件 id（按 SFX 常量顺序）。
+func sfx_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for key in SFX:
+		ids.append(str(key))
+	return ids
+
+
+## 最近一次成功播放的音效 id（供测试与调试）。
+func last_sfx_id() -> String:
+	return _last_sfx_id
+
+
+## 音效播放池大小。
+func sfx_voice_count() -> int:
+	return _sfx_players.size()
+
+
+## 播放一次音效；未知 id 或资源缺失只告警并返回 false。
+## 多个音效可以同时播放（轮转使用播放池），不打断正在播的另一个音效。
+func play_sfx(sfx_id: String) -> bool:
+	var path := sfx_path(sfx_id)
+	if path.is_empty() or not ResourceLoader.exists(path):
+		push_warning("音效资源不存在：%s" % sfx_id)
+		return false
+	if _sfx_players.is_empty():
+		return false
+	var stream := _sfx_streams.get(sfx_id) as AudioStream
+	if stream == null:
+		stream = load(path) as AudioStream
+		if stream == null:
+			push_warning("音效加载失败：%s" % path)
+			return false
+		_sfx_streams[sfx_id] = stream
+	var player := _sfx_players[_sfx_cursor]
+	_sfx_cursor = (_sfx_cursor + 1) % _sfx_players.size()
+	player.stream = stream
+	player.play()
+	_last_sfx_id = sfx_id
+	return true
+
+
+## 按钮在按下时该播哪个音效：
+## - `sfx_id` 元数据优先（空串表示显式静音）；
+## - 其余按钮在界面里默认播 `menu_button`；
+## - `InGame` 内的战斗操作按钮静默，但事件 / 选卡 / 牌组查看 / 教学浮层算菜单。
+func button_sfx_id(button: BaseButton) -> String:
+	if not is_instance_valid(button):
+		return ""
+	if button.has_meta("sfx_id"):
+		return str(button.get_meta("sfx_id"))
+	var inside_in_game := false
+	var inside_menu_overlay := false
+	var node: Node = button
+	while node != null:
+		if node is InGame:
+			inside_in_game = true
+		if node is EventPopup or node is CardChoiceOverlay \
+				or node is CardCollectionViewer or node is TutorialPopup \
+				or node is TutorialOverlay:
+			inside_menu_overlay = true
+		node = node.get_parent()
+	if inside_in_game and not inside_menu_overlay:
+		return ""
+	return "menu_button"
+
+
+func _on_node_added(node: Node) -> void:
+	if not node is BaseButton:
+		return
+	var button := node as BaseButton
+	if button.has_meta("_audio_button_hooked"):
+		return
+	button.set_meta("_audio_button_hooked", true)
+	button.pressed.connect(_on_button_pressed.bind(button))
+
+
+func _on_button_pressed(button: BaseButton) -> void:
+	if not is_instance_valid(button):
+		return
+	var sfx_id := button_sfx_id(button)
+	if not sfx_id.is_empty():
+		play_sfx(sfx_id)
 
 
 # ---------------------------------------------------------------- 环境音乐队列
@@ -333,19 +463,20 @@ func _set_stream_loop(stream: AudioStream, loop: bool) -> void:
 		(stream as AudioStreamMP3).loop = loop
 
 
-## 音量来自「设置 · 音效设置」写入的总线音量，这里只负责让总线遵循存档。
+## 音量来自「设置 · 音效设置」写入的总线音量，这里负责启动时让三条总线都遵循存档。
 func _apply_bus_volumes() -> void:
 	var store := get_node_or_null("/root/SaveManager")
 	if store == null:
 		return
 	var config: ConfigFile = store.load_settings()
-	var music_percent := float(config.get_value(store.SECTION_AUDIO, "music", 100.0))
-	var index := AudioServer.get_bus_index(MUSIC_BUS)
-	if index < 0:
-		return
-	var linear := clampf(music_percent / 100.0, 0.0, 1.0)
-	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(linear, 0.0001)))
-	AudioServer.set_bus_mute(index, linear <= 0.001)
+	for key in VOLUME_BUSES:
+		var index := AudioServer.get_bus_index(str(VOLUME_BUSES[key]))
+		if index < 0:
+			continue
+		var percent := float(config.get_value(store.SECTION_AUDIO, str(key), 100.0))
+		var linear := clampf(percent / 100.0, 0.0, 1.0)
+		AudioServer.set_bus_volume_db(index, linear_to_db(maxf(linear, 0.0001)))
+		AudioServer.set_bus_mute(index, linear <= 0.001)
 
 
 ## 供测试：界面音乐当前是否在播。

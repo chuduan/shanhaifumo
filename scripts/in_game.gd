@@ -1,4 +1,5 @@
 extends Control
+class_name InGame
 
 ## 战斗场景（局内界面）：背景 + 地面 + 左侧玩家 + 右侧敌群 + 底部手牌区 + HUD。
 ##
@@ -82,8 +83,8 @@ var _card_choice_overlay: CardChoiceOverlay
 var _show_all_enemy_health_bars: bool = false
 var _badge: Control
 ## 状态图标悬停简介（圆角矩形，决策 #139）。
-## 无极：阴 / 阳**各一个能量按钮**，分别用分色贴图显示自己那条鱼（决策 #140）。
-## 该标记只表示「这个角色的能量有阴 / 阳分色贴图」——已提取的炁图标要按 kind 换成对应的鱼。
+## 只有无极使用的整鱼阴阳模式：旋转能量按钮、5+5 圆点与按红 / 深色分区提取。
+## 该标记同时让已提取的炁图标按 kind 换成对应分色贴图；其它双池角色（如网瘾）不进入此模式。
 var _energy_pair_mode: bool = false
 ## 无极能量按钮当前旋转角度（弧度）。
 var _energy_spin_angle: float = 0.0
@@ -357,10 +358,15 @@ func start_battle(role: RoleDefinition,
 		run_burn_per_hit = session.run_burn_per_hit
 	# 教程关：固定牌序与固定种子必须在 `_battle.start()` **之前**决定，start() 会带进牌堆。
 	_apply_tutorial_battle_rules(session)
+	# 难度：开战时读取一次当前档位；局内设置里该项是只读的，因此本场不会中途变化。
+	var difficulty_override: DifficultyLevelDefinition = null
+	var saves := get_node_or_null("/root/SaveManager")
+	if saves != null and saves.has_method("get_difficulty"):
+		difficulty_override = saves.get_difficulty()
 	var deck_override := session.deck_for_role(role) if session != null else null
 	if not _battle.start(role, enemy_ids, starting_energy_override, deck_override,
 			starting_pollution_override, pending_battle_option, run_burn_per_hit,
-			starting_event_strength_override):
+			starting_event_strength_override, difficulty_override):
 		return
 	if session != null and pending_battle_option != null:
 		session.consume_pending_battle_option()
@@ -391,6 +397,13 @@ func _refresh_battle_music() -> void:
 		audio.play_boss_music()
 	else:
 		audio.play_ambient_queue()
+
+
+## 局内播放一次音效：统一经 AudioManager，不直接操作 AudioStreamPlayer。
+func _play_sfx(sfx_id: String) -> void:
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio != null:
+		audio.play_sfx(sfx_id)
 
 
 ## 本场是否含 Boss（`enemies/*.tres` 的 `tier`；0=普通 / 1=精英 / 2=领主）。
@@ -672,7 +685,8 @@ func _create_enemy_status_icons(enemy: Control) -> void:
 		bar.position.y + bar.size.y + in_game_settings.enemy_status_vertical_gap)
 	status_icons.size = Vector2(bar.size.x, in_game_settings.status_icon_size.y)
 	status_icons.visible = false
-	status_icons.z_index = 1
+	# 悬浮手牌在 z=1 与状态图标同层，会把后来的状态压住；状态图标提高一层。
+	status_icons.z_index = 2
 	enemy.add_child(status_icons)
 
 
@@ -1799,6 +1813,7 @@ func _connect_ultimate_button() -> void:
 	if button == null:
 		push_warning("战斗场景缺少秘技圆圈（slot_id = %s）。" % ULTIMATE_SLOT_ID)
 		return
+	button.set_meta("sfx_id", "ultimate_click")
 	button.pressed.connect(_on_ultimate_pressed)
 
 
@@ -1831,6 +1846,8 @@ func _connect_viewer_button(slot_id: String, callback: Callable) -> void:
 	if button == null:
 		push_warning("战斗场景缺少卡牌查看按钮（slot_id = %s）。" % slot_id)
 		return
+	# 打开只读查看弹层，属于菜单入口，给统一的菜单点击音。
+	button.set_meta("sfx_id", "menu_button")
 	button.pressed.connect(callback)
 
 
@@ -3175,6 +3192,8 @@ func _create_hud_button(definition: HudSlotDefinition) -> TextureButton:
 		button.modulate = in_game_settings.disabled_modulate
 		button.disabled = true
 	if definition.opens_esc_menu:
+		# 打开 ESC 菜单属于菜单入口；其余 HUD 战斗操作按钮保持静默。
+		button.set_meta("sfx_id", "menu_button")
 		button.pressed.connect(_open_esc_menu)
 	if definition.role_icon != HudSlotDefinition.RoleIcon.NONE:
 		# 角色图案的明暗反馈由 `_refresh_icon_modulate()` 用 modulate 负责
@@ -3239,7 +3258,8 @@ func _open_esc_menu() -> void:
 ## （`character_ultimate_texture` / `character_energy_texture`）；
 ## 再没有就回落到该元素自己的普通态贴图（占位圆圈）。
 func _apply_role_icons(role: RoleDefinition) -> void:
-	_energy_pair_mode = role != null and not role.secondary_energy_name.is_empty()
+	# 无极专属的整鱼模式；Wanyin 的「电量 / 回合电量」仍走普通双能量显示。
+	_energy_pair_mode = role != null and role.role_id == "wuji"
 	for definition in in_game_settings.hud_slots:
 		if definition == null or definition.role_icon == HudSlotDefinition.RoleIcon.NONE:
 			continue
@@ -3532,8 +3552,7 @@ func _apply_energy_spin_layout(role: RoleDefinition) -> void:
 	_energy_spin_image = null
 	var energy_button := _hud_buttons.get(ENERGY_SLOT_ID) as SmartButton
 	var secondary_button := _hud_buttons.get(SECONDARY_ENERGY_SLOT_ID) as SmartButton
-	_energy_spin_ready = role != null and not role.secondary_energy_name.is_empty() \
-		and role.energy_texture != null
+	_energy_spin_ready = role != null and _energy_pair_mode and role.energy_texture != null
 	if energy_button == null:
 		return
 	var definition := _hud_slot_definition(ENERGY_SLOT_ID)
@@ -3700,7 +3719,7 @@ func _refresh_energy_tip_text() -> void:
 	if _battle.role != null and not _battle.role.uses_energy:
 		_energy_tip_label.text = "觉醒程度 %d%%" % _battle.awaken_percent()
 		return
-	if _energy_pair_mode:
+	if _battle.has_secondary_energy():
 		_energy_tip_label.text = "%s：%d　%s：%d" % [
 			_battle.energy_name_of_kind(0), _battle.energy,
 			_battle.energy_name_of_kind(1), _battle.secondary_energy]
@@ -3708,6 +3727,18 @@ func _refresh_energy_tip_text() -> void:
 		var energy_name := _battle.role.energy_name if _battle.role != null \
 			and not _battle.role.energy_name.is_empty() else "能量"
 		_energy_tip_label.text = "%s：%d" % [energy_name, _battle.energy]
+
+
+## 能量悬浮提示的锚点：按钮旋转 / 悬浮缩放不应让提示框跟着偏移。
+## 用父控件的全局变换乘按钮本地矩形，而不是 `button.get_global_rect()`（旋转后左上角会移动）。
+func _energy_tip_anchor_rect(button: TextureButton) -> Rect2:
+	var parent_item := button.get_parent() as CanvasItem
+	if parent_item == null:
+		return button.get_global_rect()
+	var local_rect := Rect2(button.position, button.size)
+	var transform := parent_item.get_global_transform()
+	var origin := transform * local_rect.position
+	return Rect2(origin, transform * local_rect.end - origin)
 
 
 func _show_energy_tip(button: TextureButton) -> void:
@@ -3718,7 +3749,7 @@ func _show_energy_tip(button: TextureButton) -> void:
 	_energy_tip.visible = true
 	_energy_tip.move_to_front()
 	_energy_tip.reset_size()
-	var rect := button.get_global_rect()
+	var rect := _energy_tip_anchor_rect(button)
 	_energy_tip.global_position = Vector2(
 		rect.position.x + (rect.size.x - _energy_tip.size.x) / 2.0,
 		rect.position.y + rect.size.y + in_game_settings.energy_tip_offset)
@@ -3995,6 +4026,8 @@ func _setup_battle() -> void:
 	_battle.xianshi_choice_required.connect(_show_xianshi_choice)
 	_battle.combat_number.connect(_on_combat_number)
 	_battle.enemy_hit_visual.connect(_on_enemy_hit_visual)
+	_battle.player_hit_visual.connect(_on_player_hit_visual)
+	_battle.player_shield_gained.connect(_on_player_shield_gained)
 	_battle.card_resolved.connect(_on_card_resolved)
 	_battle.logged.connect(_on_battle_logged)
 	_battle.play_choice_required.connect(_show_play_choice)
@@ -4046,6 +4079,14 @@ func _on_combat_ended(victory: bool) -> void:
 	if session != null:
 		_completed_stage_number = session.current_stage_number()
 		session.record_combat_result(victory, _battle.energy, _battle.pollution)
+	# 闯关制：最终阶段（第 5 阶段）胜利即记为通关当前存档，解锁下一关。
+	# 必须在 `session.clear_level()` 之前读 selected_level；这里先记，避免玩家
+	# 胜利后直接退出导致进度丢失。
+	if victory and _completed_stage_number == 5 and session != null \
+			and session.selected_level != null:
+		var saves := get_node_or_null("/root/SaveManager")
+		if saves != null and saves.has_method("mark_level_cleared"):
+			saves.mark_level_cleared(session.selected_level.level_number)
 	if not victory:
 		_set_slot_label(END_TURN_SLOT_ID, in_game_settings.defeat_return_text)
 		_set_end_turn_button_state(false)
@@ -5339,6 +5380,8 @@ func _play_enemy_hit_feedback(index: int, tier: String) -> void:
 ## 门控只在小怪关（阶段 1、2）；精英与领主保持原表现。
 func _on_enemy_hit_visual(index: int, amount: int, absorbed: int, health_loss: int,
 		hit_index: int, hit_total: int) -> void:
+	# 命中音效独立于受击演出：小怪关的演出门控不会把声音一起关掉。
+	_play_sfx("attack_hit")
 	if not _hit_feedback_enabled():
 		return
 	if index < 0 or index >= _enemies.get_child_count():
@@ -5346,6 +5389,18 @@ func _on_enemy_hit_visual(index: int, amount: int, absorbed: int, health_loss: i
 	var tier := _hit_visual_tier(amount, health_loss, absorbed, hit_total)
 	_play_enemy_hit_feedback(index, tier)
 	_play_enemy_hit_fx(index, tier, hit_index, hit_total)
+
+
+## 敌人攻击命中玩家：护盾完全吸收也算命中，每段播一次命中音。
+func _on_player_hit_visual(_index: int, _amount: int, _absorbed: int, _health_loss: int,
+		_hit_index: int, _hit_total: int) -> void:
+	_play_sfx("attack_hit")
+
+
+## 玩家实际获得护盾时播放护盾音；`amount` 由 Battle 的同一信号传入。
+func _on_player_shield_gained(amount: int) -> void:
+	if amount > 0:
+		_play_sfx("gain_shield")
 
 
 ## 攻击分级（顺序固定，见需求文档）：完全被护盾吸收 → 护盾档；

@@ -245,6 +245,7 @@ func _build_buttons() -> void:
 		role_select_settings.start_battle_button_size,
 		role_select_settings.start_battle_texture_normal)
 	_start_battle_button.pressed.connect(_on_start_battle_pressed)
+	_start_battle_button.set_meta("sfx_id", "start_battle")
 	_add_button_label(_start_battle_button, role_select_settings.start_battle_label_text)
 	# 它会被禁用（卡组没编辑完成 / 角色或关卡未配置），届时悬浮显示一行小字说明缺什么。
 	ButtonHint.attach(_start_battle_button, role_select_settings.button_hint_font_size,
@@ -263,6 +264,7 @@ func _build_buttons() -> void:
 	_ultimate_button.button_down.connect(_update_ultimate_modulate)
 	_ultimate_button.button_up.connect(_update_ultimate_modulate)
 	_ultimate_button.pressed.connect(_on_ultimate_pressed)
+	_ultimate_button.set_meta("sfx_id", "ultimate_click")
 	_add_button_label(_ultimate_button, role_select_settings.ultimate_label_text)
 	_update_ultimate_modulate()
 

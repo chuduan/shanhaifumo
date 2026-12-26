@@ -53,6 +53,12 @@ signal combat_number(kind: String, target: String, index: int, amount: int, inte
 ## 持续伤害（流血、灼烧、旱兆等）不发。`amount` 是护盾扣除前的原始伤害，
 ## `health_loss` 是实际掉血，`hit_index/hit_total` 由多段攻击循环传入，供连击档位判定。
 signal enemy_hit_visual(index: int, amount: int, absorbed: int, health_loss: int, hit_index: int, hit_total: int)
+## 敌人攻击命中玩家的一次完整结算（视觉 / 音效层专用）。
+## 每次 `_apply_enemy_action()` 的伤害段发一次；护盾完全吸收也算命中，多段攻击每段一次。
+## 持续伤害（流血、中毒、缠绞等）不发；`index` 是攻击者下标。
+signal player_hit_visual(index: int, amount: int, absorbed: int, health_loss: int, hit_index: int, hit_total: int)
+## 玩家实际获得护盾时发出；实际增加量 > 0 才发。
+signal player_shield_gained(amount: int)
 ## 一张卡真正打出并完成结算后发出；只供视觉层使用，不改结算。
 signal card_resolved(card: CardDefinition)
 ## 「进度」变化（造成 / 受到伤害累积、或攒够阈值换能量）时发出，界面据此刷新 HUD。
@@ -99,6 +105,10 @@ var defeat_interceptor: Callable
 
 ## 当前角色（取自它的抽牌数、能量、卡组）。
 var role: RoleDefinition
+## 本场难度（开战时传入）；null = 普通（倍率 1.0）。
+var difficulty: DifficultyLevelDefinition
+var _difficulty_damage_multiplier: float = 1.0
+var _difficulty_health_multiplier: float = 1.0
 
 ## 当前能量。开局 = `RoleDefinition.starting_energy`，此后每个玩家回合开始时 +`energy_per_turn`；
 ## 成功释放目标卡时会扣除已提取并注入的炁，普通出牌不另收费用。
@@ -423,7 +433,13 @@ func start(new_role: RoleDefinition,
 		starting_pollution_override: int = -1,
 		event_option: EventOptionDefinition = null,
 		new_run_burn_per_hit: int = 0,
-		starting_event_strength_override: int = -1) -> bool:
+		starting_event_strength_override: int = -1,
+		new_difficulty: DifficultyLevelDefinition = null) -> bool:
+	difficulty = new_difficulty
+	_difficulty_damage_multiplier = difficulty.enemy_damage_multiplier \
+		if difficulty != null else 1.0
+	_difficulty_health_multiplier = difficulty.enemy_health_multiplier \
+		if difficulty != null else 1.0
 	var starting_deck := deck_override
 	if starting_deck == null and new_role != null:
 		starting_deck = new_role.deck
@@ -441,7 +457,8 @@ func start(new_role: RoleDefinition,
 		var definition := behavior.get_combat_definition()
 		if definition == null:
 			return false
-		new_enemy_states.append(BattleEnemyState.new(behavior, definition))
+		new_enemy_states.append(BattleEnemyState.new(behavior, definition,
+			_difficulty_health_multiplier))
 
 	role = new_role
 	enemy_states = new_enemy_states
@@ -1187,6 +1204,9 @@ func _pay_wangyin_card_cost(card: CardDefinition) -> bool:
 	var turn_spent := mini(secondary_energy, remaining_cost)
 	secondary_energy -= turn_spent
 	remaining_cost -= turn_spent
+	# 主电量池内的临时电量优先消耗，再消耗永久电量。
+	var temporary_spent := mini(temporary_energy, remaining_cost)
+	temporary_energy -= temporary_spent
 	energy -= remaining_cost
 	var cooldown_rounds := maxi(int(card.get("cooldown_rounds")), 0)
 	if cooldown_rounds > 0:
@@ -1253,13 +1273,15 @@ func _consume_energy_depletion() -> bool:
 	player_energy_depletion = maxi(player_energy_depletion - 1, 0)
 	player_status_changed.emit()
 	if overplayed:
-		_log("能量枯竭：层数为 0，本张牌结算后会受到最大污染值 %d%% 的伤害。" % [
+		_log("能量枯竭：层数为 0，本张牌需先承受最大污染值 %d%% 的反噬。" % [
 			COMBAT_RULES.energy_depletion_overplay_damage_percent])
 	elif player_energy_depletion == 0:
 		_log("能量枯竭：本回合已用尽；仍可出牌，但每张非被动牌都会受伤。")
 	return overplayed
 
 
+## 超额出牌反噬：最大污染值 5%，护盾先吸收。
+## 返回 true 表示这次反噬结束了战斗（战败或已无敌人）；未结束时牌面效果应继续结算。
 func _apply_energy_depletion_overplay_damage() -> bool:
 	var damage := _event_modify_damage(floori(float(pollution_max)
 		* float(maxi(COMBAT_RULES.energy_depletion_overplay_damage_percent, 0)) / 100.0),
@@ -1277,7 +1299,9 @@ func _apply_energy_depletion_overplay_damage() -> bool:
 	_gain_progress(pollution_damage)
 	if pollution_damage > 0:
 		_notify_player_damaged(pollution_damage)
-	return true
+	# 反噬可能直接打满污染值；只有战斗真的结束才让调用方中止牌面效果，
+	# 否则（含护盾完全吸收）必须继续结算 `_apply_effects()`。
+	return _check_combat_end()
 
 
 func can_use_ultimate() -> bool:
@@ -3907,6 +3931,8 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 				stored_blood += actual_pollution_damage
 			if actual_pollution_damage > 0:
 				_notify_player_damaged(actual_pollution_damage)
+			player_hit_visual.emit(enemy_states.find(enemy), hit_damage, absorbed,
+				actual_pollution_damage, _hit + 1, hit_total)
 			if _check_combat_end():
 				return true
 		if event_thorns > 0 and action.intent_type == EnemyCombatAction.IntentType.ATTACK \
@@ -4035,7 +4061,7 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 			enemy.behavior.get_display_name(), action.self_thorns, enemy.thorns])
 	if action.self_heal > 0:
 		var old_health := enemy.health
-		enemy.health = mini(enemy.definition.max_health, enemy.health + action.self_heal)
+		enemy.health = mini(enemy.current_max_health(), enemy.health + action.self_heal)
 		if enemy.health != old_health:
 			_log("%s 恢复 %d 点生命（%d → %d）。" % [
 				enemy.behavior.get_display_name(), enemy.health - old_health,
@@ -4044,7 +4070,7 @@ func _apply_enemy_action(enemy: BattleEnemyState, action: EnemyCombatAction) -> 
 	if action.heal_per_player_bleed > 0:
 		var healed := player_bleed * action.heal_per_player_bleed
 		var old_health := enemy.health
-		enemy.health = mini(enemy.definition.max_health, enemy.health + healed)
+		enemy.health = mini(enemy.current_max_health(), enemy.health + healed)
 		_log("%s 按玩家当前 %d 层流血恢复 %d 点生命（%d → %d）。" % [
 			enemy.behavior.get_display_name(), player_bleed,
 			enemy.health - old_health, old_health, enemy.health])
@@ -4113,6 +4139,11 @@ func _enemy_damage_per_hit(action: EnemyCombatAction, enemy: BattleEnemyState = 
 func _enemy_damage_after_modifiers(action: EnemyCombatAction,
 		enemy: BattleEnemyState = null) -> int:
 	var damage_per_hit := _enemy_damage_per_hit(action, enemy)
+	# 难度：先乘敌人伤害倍率，再结算玩家 / 奇遇 / 减伤等修正。
+	# 意图预览与实际结算共用本函数。
+	if damage_per_hit > 0 and _difficulty_damage_multiplier != 1.0:
+		damage_per_hit = maxi(roundi(float(damage_per_hit)
+			* _difficulty_damage_multiplier), 1)
 	if damage_per_hit > 0:
 		damage_per_hit = maxi(damage_per_hit - passive_damage_reduction(), 0)
 		if event_double_opening_attacks and round_number == 1 \
@@ -4372,7 +4403,7 @@ func _thunder_tick_enemy(index: int) -> void:
 	var enemy := enemy_state(index)
 	if enemy == null or not enemy.is_alive() or enemy.thunder_percent <= 0:
 		return
-	var damage := maxi(ceili(float(enemy.definition.max_health) * float(enemy.thunder_percent) / 100.0), 1)
+	var damage := maxi(ceili(float(enemy.current_max_health()) * float(enemy.thunder_percent) / 100.0), 1)
 	_damage_enemy(index, damage, true)
 
 
@@ -5029,7 +5060,8 @@ func summon_enemy(enemy_id: String, limit: int = 4, owner_index: int = -1) -> bo
 	if definition == null:
 		return false
 	behavior.on_combat_start(definition)
-	var summoned_state := BattleEnemyState.new(behavior, definition)
+	var summoned_state := BattleEnemyState.new(behavior, definition,
+		_difficulty_health_multiplier)
 	summoned_state.summon_owner = owner_index
 	_apply_starting_statuses(summoned_state)
 	enemy_states.append(summoned_state)
@@ -5056,6 +5088,8 @@ func _gain_player_shield(base: int, retained: bool = false) -> int:
 	if retained:
 		retained_shield = mini(retained_shield + amount, player_shield)
 	player_status_changed.emit()
+	if amount > 0:
+		player_shield_gained.emit(amount)
 	return amount
 
 

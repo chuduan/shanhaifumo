@@ -268,6 +268,8 @@ func _open_settings() -> void:
 	if _settings_overlay == null:
 		_settings_overlay = SettingsOverlay.new()
 		add_child(_settings_overlay)
+	# 局内只读：难度与存档管理不能从战斗中修改。
+	_settings_overlay.set_in_game(get_tree().current_scene is InGame)
 	_settings_overlay.open()
 
 ## 山海录入口（决策 #269）：在当前场景上方以全屏覆盖层打开书本，保留当前场景与暂停状态；
