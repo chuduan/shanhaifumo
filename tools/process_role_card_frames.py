@@ -3,9 +3,11 @@
 源目录：``../山海伏魔录_素材原件/待加入``；已归档的原件在
 ``../山海伏魔录_素材原件/已加入/角色卡面``，因此脚本可以重复运行。
 
-卡面统一为中心裁切到 242:372 的比例后缩放到 242×372（不拉伸），
-保留完整的不透明画面。输出到 ``assets/textures/cards/``，同时写
-``.plan-mode/role_card_frames_report.json`` 并登记 ``source_hashes.csv``。
+先在原图分辨率用 ``card_frame_alpha.remove_edge_background`` 去掉四周的底色
+（**几何不变，只加 alpha**：内部高光保留、边缘连通的底色变透明、过渡带柔和），
+再中心裁切到 242:372 的比例后缩放到 242×372（不拉伸）。输出到
+``assets/textures/cards/``，同时写 ``.plan-mode/role_card_frames_report.json``
+并登记 ``source_hashes.csv``。
 """
 
 from __future__ import annotations
@@ -17,6 +19,8 @@ import shutil
 from pathlib import Path
 
 from PIL import Image, ImageOps
+
+from card_frame_alpha import remove_edge_background
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE_ROOT = ROOT.parent / "山海伏魔录_素材原件"
@@ -82,8 +86,11 @@ def _process_frame(spec: dict[str, str]) -> dict[str, object]:
         source_mode = image.mode
         source_format = image.format
         converted = image.convert("RGB")
+        # 先在原图分辨率去底（几何不变，只加 alpha），再裁切缩放；
+        # 透明像素带着最近的不透明色，LANCZOS 缩放时不会在边缘渗出白边。
+        with_alpha, alpha_info = remove_edge_background(converted)
         processed = ImageOps.fit(
-            converted, TARGET_SIZE, method=Image.Resampling.LANCZOS,
+            with_alpha, TARGET_SIZE, method=Image.Resampling.LANCZOS,
             centering=(0.5, 0.5))
 
     output = CARD_DIR / spec["output"]
@@ -101,6 +108,8 @@ def _process_frame(spec: dict[str, str]) -> dict[str, object]:
         "source_format": source_format,
         "output": "assets/textures/cards/" + spec["output"],
         "output_size": list(processed.size),
+        "output_mode": processed.mode,
+        "alpha": alpha_info,
         "archived": str(archived),
         "source_hash_path": hash_path,
         "source_sha256": _file_sha256(archived),
@@ -113,9 +122,10 @@ def main() -> None:
     for spec in FRAME_SPECS:
         item = _process_frame(spec)
         report.append(item)
-        print("FRAME %s -> %s (%sx%s)" % (
+        print("FRAME %s -> %s (%sx%s %s) alpha=%s" % (
             item["source"], item["output"],
-            item["output_size"][0], item["output_size"][1]))
+            item["output_size"][0], item["output_size"][1], item["output_mode"],
+            json.dumps(item["alpha"], ensure_ascii=False)))
 
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
     REPORT_PATH.write_text(
