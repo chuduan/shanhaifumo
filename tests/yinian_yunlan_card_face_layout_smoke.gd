@@ -3,7 +3,7 @@ extends SceneTree
 ## 一念 / 云岚卡面文字安全区回归（决策 #291）。
 ## 逐张加载两个角色的卡牌，用真实 CardView 对所有实际文案排版，断言：
 ## 标题 / 描述框落在装饰内框安全区、描述内容高度不超过框高、字号保持 24 / 17；
-## 同时核对两个角色配置的卡框都存在且为 242×372。
+## 同时核对两个角色配置的卡框都存在且为 242×372，四周底色已去掉（四角透明、中心不透明，决策 #302）。
 ## 运行：godot --headless --script res://tests/yinian_yunlan_card_face_layout_smoke.gd
 
 const CARD_SCENE := "res://scenes/Card.tscn"
@@ -26,8 +26,8 @@ const ROLE_SPECS := {
 		"frames": {
 			"default": "res://assets/textures/cards/yunlan_cardframe_default.png",
 		},
-		"title": Rect2(44, 20, 154, 34),
-		"description": Rect2(24, 54, 194, 266),
+		"title": Rect2(44, 40, 154, 34),
+		"description": Rect2(24, 74, 194, 246),
 		"safe": Rect2(20, 18, 202, 304),
 	},
 }
@@ -140,6 +140,24 @@ func _run_test() -> void:
 				% [role_id, frame_state, str(texture.get_size())])
 			assert(role.card_frame_texture_for(frame_state) == texture,
 				"%s 的 %s 卡框应正确挂到角色数据" % [role_id, frame_state])
+			# 卡框四周的底色已去掉（决策 #302）：四角透明、画面中心不透明、四角区域至少两成透明。
+			var image := texture.get_image()
+			for corner in [Vector2i(1, 1), Vector2i(240, 1), Vector2i(1, 370), Vector2i(240, 370)]:
+				assert(image.get_pixelv(corner).a < 0.2,
+					"%s %s 卡框四角应透明（%s alpha=%.2f）"
+					% [role_id, frame_state, corner, image.get_pixelv(corner).a])
+			assert(image.get_pixelv(Vector2i(121, 186)).a > 0.95,
+				"%s %s 卡框中心应不透明" % [role_id, frame_state])
+			for box in [Rect2i(0, 0, 12, 12), Rect2i(230, 0, 12, 12),
+					Rect2i(0, 360, 12, 12), Rect2i(230, 360, 12, 12)]:
+				var transparent := 0
+				for py in range(box.position.y, box.end.y):
+					for px in range(box.position.x, box.end.x):
+						if image.get_pixel(px, py).a < 0.05:
+							transparent += 1
+				assert(transparent >= 28,
+					"%s %s 卡框四角区域应至少约两成透明（%s 只有 %d/144）"
+					% [role_id, frame_state, box, transparent])
 
 		var cards := _cards_for_role(role_id)
 		assert(cards.size() > 0, "%s 应至少有一张卡牌" % role_id)

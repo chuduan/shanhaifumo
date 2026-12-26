@@ -11,8 +11,28 @@ const CARD := "res://data/cards/hand_thunder.tres"
 const TEST_DECK := preload("res://tests/test_deck.gd")
 
 
+var _shield_events: Array[int] = []
+var _hit_events: Array = []
+
+
 func _initialize() -> void:
 	call_deferred("_run_test")
+
+
+func _on_test_shield_gained(amount: int) -> void:
+	_shield_events.append(amount)
+
+
+func _on_test_player_hit_visual(index: int, amount: int, absorbed: int, health_loss: int,
+		hit_index: int, hit_total: int) -> void:
+	_hit_events.append({
+		"index": index,
+		"amount": amount,
+		"absorbed": absorbed,
+		"health_loss": health_loss,
+		"hit_index": hit_index,
+		"hit_total": hit_total,
+	})
 
 
 func _yunlan() -> RoleDefinition:
@@ -309,6 +329,64 @@ func _run_test() -> void:
 		% dual.player_energy_depletion)
 	assert(dual.can_play_more_cards(), "新回合又可以出牌了")
 
+	# ---- 能量枯竭：超额出牌反噬后仍应结算牌面效果（BUG-34）----
+	var overplay_effect_battle := Battle.new()
+	assert(overplay_effect_battle.start(_role("wuji"), PackedStringArray(["changyou"]),
+		-1, TEST_DECK.thunder_deck(20)))
+	for effect_step in 3:
+		var effect_normal_card: CardDefinition = overplay_effect_battle.piles.hand.get_cards()[0]
+		assert(overplay_effect_battle.begin_aim(effect_normal_card))
+		assert(overplay_effect_battle.release_aim(null, 0))
+	assert(overplay_effect_battle.player_energy_depletion == 0,
+		"前三张牌打完能量枯竭应归零")
+	var effect_enemy := overplay_effect_battle.enemy_state(0)
+	var effect_enemy_health := effect_enemy.health
+	var effect_pollution_before := overplay_effect_battle.pollution
+	var overplay_card: CardDefinition = overplay_effect_battle.piles.hand.get_cards()[0]
+	assert(overplay_effect_battle.begin_aim(overplay_card),
+		"能量枯竭归零后仍应能拿起下一张牌")
+	assert(overplay_effect_battle.release_aim(null, 0),
+		"能量枯竭归零后仍应能打出下一张牌")
+	assert(overplay_effect_battle.pollution - effect_pollution_before == 5,
+		"超额出牌应先受到最大污染值 5% 的反噬")
+	assert(effect_enemy.health == effect_enemy_health - 4,
+		"反噬后仍应结算牌面伤害（生命 %d → %d）" % [
+			effect_enemy_health, effect_enemy.health])
+	assert(overplay_effect_battle.phase == Battle.Phase.PLAYER_PLAY,
+		"反噬未致死时应继续留在出牌阶段")
+	# 反噬被护盾完全吸收时也不能跳过牌面效果。
+	overplay_effect_battle.player_shield = 10
+	var shielded_pollution_before := overplay_effect_battle.pollution
+	var shielded_enemy_health := effect_enemy.health
+	var shielded_card: CardDefinition = overplay_effect_battle.piles.hand.get_cards()[0]
+	assert(overplay_effect_battle.begin_aim(shielded_card))
+	assert(overplay_effect_battle.release_aim(null, 0))
+	assert(overplay_effect_battle.player_shield == 5
+			and overplay_effect_battle.pollution == shielded_pollution_before,
+		"超额反噬应优先由护盾吸收")
+	assert(effect_enemy.health == shielded_enemy_health - 4,
+		"反噬被护盾完全吸收时仍应结算牌面伤害")
+	# 反噬直接打死玩家：结束战斗并中止牌面效果。
+	var overplay_lethal_battle := Battle.new()
+	assert(overplay_lethal_battle.start(_role("wuji"), PackedStringArray(["changyou"]),
+		-1, TEST_DECK.thunder_deck(20)))
+	for lethal_step in 3:
+		var lethal_normal_card: CardDefinition = overplay_lethal_battle.piles.hand.get_cards()[0]
+		assert(overplay_lethal_battle.begin_aim(lethal_normal_card))
+		assert(overplay_lethal_battle.release_aim(null, 0))
+	var lethal_enemy := overplay_lethal_battle.enemy_state(0)
+	overplay_lethal_battle.pollution = overplay_lethal_battle.pollution_max - 4
+	var lethal_enemy_health := lethal_enemy.health
+	var lethal_card: CardDefinition = overplay_lethal_battle.piles.hand.get_cards()[0]
+	assert(overplay_lethal_battle.begin_aim(lethal_card))
+	assert(overplay_lethal_battle.release_aim(null, 0))
+	assert(overplay_lethal_battle.is_defeat(),
+		"超额反噬把污染打满时应判负")
+	assert(overplay_lethal_battle.phase == Battle.Phase.FINISHED,
+		"反噬致死后战斗应结束")
+	assert(lethal_enemy.health == lethal_enemy_health,
+		"反噬致死时不应再结算牌面效果")
+
 	# ---- 「进度」（03_rules.md）：造成伤害 1:1 累积，攒够阈值换能量、余数保留 ----
 	var progress_battle := Battle.new()
 	assert(progress_battle.start(_yunlan(), PackedStringArray(["changyou"]), -1, test_deck))
@@ -449,6 +527,34 @@ func _run_test() -> void:
 	shield_battle.round_number += 1
 	shield_battle._enemy_turn_start()
 	assert(shield_enemy.shield == 0, "下一回合的敌人回合开始时，上一回合的护盾应清除")
+
+	# ---- 音效信号：玩家实际获得护盾、敌人攻击命中玩家 ----
+	var audio_battle := Battle.new()
+	assert(audio_battle.start(role, PackedStringArray(["changyou"]), -1,
+		TEST_DECK.thunder_deck()))
+	audio_battle.player_shield_gained.connect(_on_test_shield_gained)
+	var gained := audio_battle._gain_card_shield(3)
+	assert(gained >= 3, "3 点基础护盾至少应得到 3 点（实际 %d）" % gained)
+	assert(_shield_events.size() == 1 and _shield_events[0] > 0,
+		"实际获得护盾应发一次 player_shield_gained（实际 %s）" % [_shield_events])
+	var zero_before := _shield_events.size()
+	assert(audio_battle._gain_player_shield(0) == 0)
+	assert(_shield_events.size() == zero_before,
+		"护盾没有增加时不应发 player_shield_gained")
+
+	audio_battle.player_hit_visual.connect(_on_test_player_hit_visual)
+	var enemy_attack := EnemyCombatAction.new()
+	enemy_attack.intent_name = "smoke_test_attack"
+	enemy_attack.damage_per_hit = 5
+	audio_battle._apply_enemy_action(audio_battle.enemy_state(0), enemy_attack)
+	assert(_hit_events.size() == 1, "敌人一段攻击应发一次 player_hit_visual（实际 %d 次）"
+		% _hit_events.size())
+	var hit_event: Dictionary = _hit_events[0]
+	assert(hit_event["index"] == 0, "命中信号的敌人下标应为 0（实际 %s）" % hit_event["index"])
+	assert(hit_event["amount"] > 0, "命中信号的原始伤害应大于 0")
+	assert(hit_event["hit_index"] == 1 and hit_event["hit_total"] == 1,
+		"单段攻击的段序号 / 总段数应为 1/1（实际 %s/%s）" % [
+			hit_event["hit_index"], hit_event["hit_total"]])
 
 	print("Battle smoke test passed.")
 	quit()

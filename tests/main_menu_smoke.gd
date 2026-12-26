@@ -38,6 +38,10 @@ func _run_test() -> void:
 	# ---- 预留带：位置与尺寸来自配置，且位于画面下方、水平居中 ----
 	var area_rect := settings.button_area_rect
 	assert(area_rect.size.x > 0.0 and area_rect.size.y > 0.0, "预留带不能是空矩形")
+	assert(area_rect.size == Vector2(436, 124),
+		"开始游戏按钮已加高到 436×124（实际 %s）" % str(area_rect.size))
+	assert(is_equal_approx(area_rect.get_center().y, 852.0),
+		"按钮加高后应保持中心 y=852（实际 %.1f）" % area_rect.get_center().y)
 	assert(absf(area_rect.get_center().x - 960.0) <= 30.0,
 		"预留带应大致居中于 1920 设计空间（背景美术里那块横匾本身略偏右，实测中心 969，故留 30px 容差；实际中心 x=%.1f）"
 		% area_rect.get_center().x)
@@ -79,6 +83,11 @@ func _run_test() -> void:
 	assert(start_button != null, "缺少「开始游戏」按钮")
 	assert(start_button is SmartButton, "「开始游戏」应是单贴图 SmartButton")
 	assert(start_button.texture_normal == settings.button_texture_normal)
+	assert(settings.button_texture_normal != null)
+	assert(settings.button_texture_normal.get_size() == Vector2(436, 98),
+		"开始按钮应使用 436×98 的新贴图（实际 %s）" % str(settings.button_texture_normal.get_size()))
+	assert(not settings.button_label_visible,
+		"开始按钮文字已烘焙进贴图，应关闭 ButtonLabel 显示")
 	assert(start_button.texture_hover == null and start_button.texture_pressed == null,
 		"不该再设悬停 / 按下态贴图（由 SmartButton 程序化表态）")
 	assert(start_button.size.is_equal_approx(area_rect.size),
@@ -90,6 +99,7 @@ func _run_test() -> void:
 	var label := start_button.get_node_or_null("ButtonLabel") as Label
 	assert(label != null)
 	assert(label.text == "开始游戏")
+	assert(not label.visible, "ButtonLabel 应隐藏，避免与贴图内「开始游戏」重复")
 	assert(label.mouse_filter == Control.MOUSE_FILTER_IGNORE)
 	assert(label.get_theme_font_size("font_size") == settings.button_font_size)
 	assert(label.get_theme_color("font_color") == settings.button_text_color)

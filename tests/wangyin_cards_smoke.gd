@@ -22,6 +22,7 @@ func _run_test() -> void:
 	for deck_index in role.deck_options.size():
 		_run_deck(role, role.deck_options[deck_index], deck_index)
 	_test_cache_passive(role)
+	_test_temporary_energy_priority(role)
 	print("wangyin_cards_smoke: test passed")
 	quit()
 
@@ -121,6 +122,33 @@ func _test_cache_passive(role: RoleDefinition) -> void:
 	battle._player_take_damage(5)
 	assert(battle.pollution == 4,
 		"缓存应减免 1 点伤害（实际污染 %d，期望 4）" % battle.pollution)
+
+
+## 主电量池：先扣临时电量，临时电量耗尽后再扣永久电量；回合电量仍优先。
+func _test_temporary_energy_priority(role: RoleDefinition) -> void:
+	var card := _make_cost_card("smoke_temp_priority", 5)
+	var deck := DeckDefinition.new()
+	deck.deck_id = "wangyin_temp_priority_smoke"
+	var entry := DeckEntryDefinition.new()
+	entry.card = card
+	entry.count = 1
+	deck.entries.append(entry)
+
+	var battle := Battle.new()
+	assert(battle.start(role, PackedStringArray(["changyou"]), -1, deck))
+	battle.secondary_energy = 2
+	battle.energy = 10
+	battle.temporary_energy = 4
+	assert(battle.call("_pay_wangyin_card_cost", card), "测试耗电卡应可支付")
+	assert(battle.secondary_energy == 0, "应先扣回合电量")
+	assert(battle.energy == 7, "再扣 3 点主电量（实际 %d）" % battle.energy)
+	assert(battle.temporary_energy == 1,
+		"临时电量应先被消耗 3 点（实际 %d）" % battle.temporary_energy)
+	assert(battle.call("_pay_wangyin_card_cost", card), "剩余电量应足够第二次支付")
+	assert(battle.energy == 2, "第二次支付后主电量应为 2（实际 %d）" % battle.energy)
+	assert(battle.temporary_energy == 0,
+		"第二次支付应先用完剩余 1 点临时电量（实际 %d）" % battle.temporary_energy)
+	assert(battle.energy >= 0 and battle.temporary_energy >= 0, "支付后电量不应为负")
 
 
 func _make_cost_card(card_id: String, cost: int) -> CardDefinition:

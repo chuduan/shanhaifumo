@@ -24,7 +24,10 @@ func _run_test() -> void:
 	var ultimate := wangyin.ultimate_for("wangyin_duanwang")
 	assert(ultimate != null, "网瘾秘技应可按 ID 查找")
 	assert(ultimate.ultimate_name == "断网重连·全服掉线")
-	assert(ultimate.ultimate_texture == null, "新秘技按钮图标应保持原占位，不新增圆形图标")
+	assert(ultimate.ultimate_texture != null, "新秘技按钮图标应已接入")
+	assert(ultimate.ultimate_texture
+		== load("res://assets/textures/roles/wangyin_duanwang.png"),
+		"全服掉线应使用新接入的秘技图标")
 	assert(ultimate.ultimate_art != null, "新秘技应有释放全屏插画")
 	assert(ultimate.requires_energy == false, "新秘技不应要求可用电量")
 	assert(ultimate.ends_turn_after_use == true, "新秘技使用后应立即结束当前回合")

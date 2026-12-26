@@ -160,8 +160,11 @@ func _run_test() -> void:
 	health_button.set_pressed_no_signal(true)
 	health_button.pressed.emit()
 	for enemy in enemies.get_children():
-		assert(enemy.get_node("StatusIcons").visible,
+		var enemy_status_icons := enemy.get_node("StatusIcons") as Control
+		assert(enemy_status_icons.visible,
 			"敌人状态图标应与血条同步显示")
+		assert(enemy_status_icons.z_index > 1,
+			"敌人状态图标应高于悬浮手牌，避免被手牌遮挡")
 
 	var changyou_behavior := battle.enemy_state(0).behavior
 	changyou_behavior.prepare_enemy_intent(2)

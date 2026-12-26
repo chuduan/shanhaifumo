@@ -72,10 +72,14 @@ func _run_test() -> void:
 	assert(wuji.description_text == "身为符宗天骄，他的符道根植八卦、阴阳、五行之理。以阴阳分判炁机消长，八卦推演万象变化，五行流转调和生克，将天地本源道理刻入符纸纹络之间。一纸符箓便是一套小天地法则，可引五行之力、布阴阳卦阵，借卦象之变拘御灵息，是符宗里精通易理符文的传人。")
 	assert(wuji.silhouette_texture != null, "无极缺少剪影")
 	assert(wuji.ingame_texture != null, "无极缺少局内形象贴图")
-	# 秘技效果已配置，但无极图案、海报与部分能量美术仍回落到占位。
-	assert(wuji.poster_texture == null, "无极还没有海报，应回落到兜底底图")
+	assert(wuji.poster_texture != null, "无极海报应已接入")
+	assert(wuji.poster_texture.get_size() == Vector2(1920, 1080),
+		"无极海报应为 1920×1080（实际 %s）" % wuji.poster_texture.get_size())
 	var wuji_ultimate := wuji.ultimate_for("baguaguidao")
-	assert(wuji_ultimate.ultimate_texture == null, "无极暂时没有秘技图案，应回落到圆形底衬")
+	assert(wuji_ultimate.ultimate_texture != null, "无极秘技图标应已接入")
+	assert(wuji_ultimate.ultimate_texture
+		== load("res://assets/textures/roles/baguaguidao.png"),
+		"八卦归道应使用新接的秘技图标")
 	assert(wuji_ultimate.ultimate_name == "八卦归道", "无极的秘技名称应已配置")
 	assert(wuji_ultimate.ultimate_effects.size() == 5, "八卦归道应配置五项结算效果")
 	assert(wuji_ultimate.unlock_description.contains("所有卦的阴形态与阳形态各使用1次"),
@@ -91,6 +95,9 @@ func _run_test() -> void:
 		"网瘾少年能力文案应与确认稿一致")
 	assert(settings.roles[3].role_id == "yinian")
 	var yinian := settings.roles[3]
+	assert(yinian.poster_texture != null, "一念海报应已接入")
+	assert(yinian.poster_texture.get_size() == Vector2(1920, 1080),
+		"一念海报应为 1920×1080（实际 %s）" % yinian.poster_texture.get_size())
 	assert(yinian.intro_text == "武僧｜禅院天骄")
 	assert(yinian.tagline_text == "“一念神魔，斩妄渡生”")
 	assert(yinian.description_text == "他于禅院修行，同修佛法与罗刹法门。佛法修慈悲定力，守本心澄明，持禅念以渡迷途；罗刹法承杀伐道果，燃嗔怒之力，斩世间顽妄。佛性安住灵台，罗刹藏于骨血，一念之间，慈悲与凶煞共生，他不执单一善恶，以佛心驾驭罗刹之力，诛恶而存善，在两种相悖的修行里寻自己的禅道。")
@@ -214,6 +221,14 @@ func _run_test() -> void:
 	assert(deck != null)
 	assert(start_battle != null)
 	assert(ultimate != null)
+	var audio := root.get_node_or_null("AudioManager")
+	assert(audio != null, "项目应注册 AudioManager 单例")
+	assert(audio.button_sfx_id(back) == "menu_button",
+		"返回按钮应播默认菜单音（实际 %s）" % audio.button_sfx_id(back))
+	assert(audio.button_sfx_id(start_battle) == "start_battle",
+		"开始战斗按钮应播 start_battle（实际 %s）" % audio.button_sfx_id(start_battle))
+	assert(audio.button_sfx_id(ultimate) == "ultimate_click",
+		"角色选择秘技按钮应播 ultimate_click（实际 %s）" % audio.button_sfx_id(ultimate))
 	assert(ultimate.tooltip_text.contains(yunlan.ultimate_for("yunlan_ultimate").ultimate_name),
 		"秘技按钮提示应包含默认选择的秘技名称")
 	var ultimate_chooser := screen.get_node_or_null("UltimateChooserPanel") as Panel
@@ -328,10 +343,11 @@ func _run_test() -> void:
 		"秘技掩码尺寸应等于按钮尺寸，否则命中区会错位")
 	# 图案确实用的是云岚自己的贴图，而不是圆形底衬
 	assert(ultimate.texture_normal == yunlan_ultimate.ultimate_texture, "秘技按钮应显示当前角色的秘技图案")
-	# 云岚的秘技图案 alpha 全 255（完全不透明方块），所以整个按钮都可点
+	# 云岚的秘技图案是圆形透明边：掩码应接近圆面积 / 正方形面积（π/4 ≈ 0.785），
+	# 四角空白处不应响应点击。
 	var yunlan_ratio := float(ultimate_mask.get_true_bit_count()) / float(ultimate_side * ultimate_side)
-	assert(is_equal_approx(yunlan_ratio, 1.0),
-		"云岚的秘技图案完全不透明，掩码应整块为真（实测 %.3f）" % yunlan_ratio)
+	assert(yunlan_ratio > 0.74 and yunlan_ratio < 0.81,
+		"云岚的秘技图案是圆形透明边，掩码应接近圆面积（实测 %.3f）" % yunlan_ratio)
 
 	# 返回 / 切换 / 卡组编辑 / 开始战斗是图标按钮：贴图透明边距**有意**保留为额外的点击余量
 	# （它们不与任何控件相邻重叠，放大一点更好点），所以这几类不加掩码。

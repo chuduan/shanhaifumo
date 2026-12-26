@@ -116,7 +116,10 @@ func _run_test() -> void:
 	assert(wangyin_ultimate != null, "网瘾秘技应可按 ID 查找")
 	assert(wangyin_ultimate.ultimate_name == "断网重连·全服掉线")
 	assert(wangyin_ultimate.ultimate_art != null, "网瘾秘技应有全屏插画")
-	assert(wangyin_ultimate.ultimate_texture == null, "网瘾秘技按钮图标保持占位")
+	assert(wangyin_ultimate.ultimate_texture != null, "网瘾秘技按钮图标应已接入")
+	assert(wangyin_ultimate.ultimate_texture
+		== load("res://assets/textures/roles/wangyin_duanwang.png"),
+		"网瘾秘技应使用新接入的秘技图标")
 
 	print("Secret technique smoke test passed.")
 	quit()

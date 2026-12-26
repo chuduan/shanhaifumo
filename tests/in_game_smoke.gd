@@ -96,9 +96,12 @@ func _run_test() -> void:
 	assert(settings.enemy_area_rect.position.x > VIEWPORT.x / 2.0, "敌群应在屏幕右半边")
 	assert(settings.enemy_area_rect.end.x <= VIEWPORT.x - MIN_MARGIN, "敌群不该贴到屏幕右边缘")
 	assert(settings.enemy_default_count >= 2, "默认应有多个敌人（验证多敌人布局）")
+	assert(settings.enemy_max_size == Vector2(264, 396),
+		"敌人整体放大 20%：落位框应为 264×396（实际 %s）" % str(settings.enemy_max_size))
 	assert(settings.enemy_health_bar_size.x > 0.0 and settings.enemy_health_bar_size.y > 0.0,
 		"敌人血条尺寸应为正数")
 	assert(settings.enemy_health_bar_gap >= 0.0, "敌人血条与贴图间隔不能为负")
+	assert(settings.enemy_two_left_rise > 0.0, "两只敌人时左侧应有一个上移量")
 	for count in [1, 2, 3, 5, 7]:
 		var layout := settings.enemy_layout(count)
 		assert(layout.size() == count, "敌群落位数量应等于请求数量")
@@ -108,7 +111,18 @@ func _run_test() -> void:
 			var foot: Vector2 = slot["foot"]
 			var max_size: Vector2 = slot["max_size"]
 			assert(foot.x > VIEWPORT.x / 2.0, "%d 个敌人时第 %d 个应在右半边" % [count, index])
-			assert(foot.y >= FOOT_MIN_Y and foot.y <= FOOT_MAX_Y,
+			# 两只敌人时左侧（index 0）允许低于旧的 700 下限：为避开手牌区故意上移。
+			var min_foot_y := FOOT_MIN_Y
+			if count == 2 and index == 0:
+				min_foot_y = settings.enemy_area_rect.end.y - settings.enemy_two_left_rise
+				var status_bottom := foot.y + settings.enemy_health_bar_gap \
+					+ settings.enemy_health_bar_size.y \
+					+ settings.enemy_status_vertical_gap \
+					+ settings.status_icon_size.y
+				assert(status_bottom <= settings.hand_area_rect.position.y,
+					"两只敌人时左侧敌人的名 / 血条 / 状态图标不应压进手牌区（底 %.1f > 顶 %.1f）"
+					% [status_bottom, settings.hand_area_rect.position.y])
+			assert(foot.y >= min_foot_y and foot.y <= FOOT_MAX_Y,
 				"%d 个敌人时第 %d 个脚底 y=%.1f 超出设计范围" % [count, index, foot.y])
 			assert(foot.y <= settings.enemy_area_rect.end.y, "脚底不该低于敌群区域底边")
 			# 用真实贴图算出显示尺寸，验证横向不重叠、不越界
@@ -406,6 +420,7 @@ func _run_test() -> void:
 	assert(not value_label.visible, "移出应重新隐藏")
 
 	# ---- HUD：按钮 / 牌堆 / 圆圈 ----
+	var audio_manager := root.get_node_or_null("AudioManager")
 	for definition in settings.hud_slots:
 		var parent_path := "HUD/%s/%s" % [definition.group, definition.slot_id]
 		var button := screen.get_node_or_null(parent_path) as TextureButton
@@ -431,26 +446,34 @@ func _run_test() -> void:
 		# 除了设置按钮复用 ESC 菜单、能量 / 秘技接明暗表态、「回合结束」驱动阶段机、
 		# 「卡组」与三个牌堆打开只读查看弹层（决策 #265），其余按钮都没有接任何逻辑
 		var handlers := button.pressed.get_connections()
+		# 统一按钮音效监听会给每个按钮挂一条 pressed 连接；它不是战斗逻辑，计数时排除。
+		var logic_handlers := 0
+		for connection in handlers:
+			var listener: Callable = connection.callable
+			if audio_manager != null and listener.get_object() == audio_manager \
+					and listener.get_method() == "_on_button_pressed":
+				continue
+			logic_handlers += 1
 		if definition.opens_esc_menu:
-			assert(handlers.size() == 1, "%s 应只连着 ESC 菜单" % definition.slot_id)
+			assert(logic_handlers == 1, "%s 应只连着 ESC 菜单" % definition.slot_id)
 		elif definition.slot_id == "EndTurnButton":
 			# 「回合结束」驱动阶段机（见 `Battle.end_turn()`）
-			assert(handlers.size() == 1, "「回合结束」应连着战斗模块")
+			assert(logic_handlers == 1, "「回合结束」应连着战斗模块")
 		elif definition.slot_id == "EnergyButton":
 			# 能量圆圈不用 pressed 信号，改由 gui_input 收手势（单击 / 按住 / 双击）
-			assert(handlers.is_empty(), "能量圆圈不该再连 pressed 信号")
+			assert(logic_handlers == 0, "能量圆圈不该再连 pressed 信号")
 			assert(button.gui_input.get_connections().size() == 1,
 				"能量圆圈应连着提取 / 放回的手势处理")
 		elif definition.slot_id == "UltimateButton":
-			assert(handlers.size() == 1, "秘技圆圈应连接角色秘技")
+			assert(logic_handlers == 1, "秘技圆圈应连接角色秘技")
 		elif definition.slot_id == "EnemyHealthBarButton":
-			assert(handlers.size() == 1, "血条按钮应连接显示切换")
+			assert(logic_handlers == 1, "血条按钮应连接显示切换")
 			assert(button.toggle_mode, "血条按钮应能保持开关状态")
 		elif definition.slot_id in ["DeckButton", "DrawPile", "DiscardPile", "ExhaustPile"]:
-			assert(handlers.size() == 1,
+			assert(logic_handlers == 1,
 				"%s 应连接卡牌查看弹层（决策 #265）" % definition.slot_id)
 		else:
-			assert(handlers.is_empty(),
+			assert(logic_handlers == 0,
 				"%s 还不该接任何战斗逻辑（占位阶段）" % definition.slot_id)
 		if definition.slot_id == "EndTurnButton":
 			# 「回合结束」的悬停 / 按下由 SmartButton 表态，另外挂一条悬浮提示
@@ -812,6 +835,11 @@ func _run_test() -> void:
 	var energy_button := screen.get_node_or_null("HUD/HandArea/EnergyButton") as TextureButton
 	var ultimate_button := screen.get_node_or_null("HUD/HandArea/UltimateButton") as TextureButton
 	assert(energy_button != null and ultimate_button != null)
+	var deck_button := screen.get_node_or_null("HUD/HUDTopRight/DeckButton") as TextureButton
+	assert(deck_button != null, "缺少局内右上角卡组按钮")
+	assert(deck_button.texture_normal != null
+			and deck_button.texture_normal.resource_path.ends_with("hud_deck_button.png"),
+		"局内卡组按钮应使用新卡牌图标贴图")
 	# 能量 / 第二能量 / 秘技角标：暖金高对比 + 深色描边。
 	var ultimate_caption := ultimate_button.get_node_or_null("Caption") as Label
 	var energy_caption := energy_button.get_node_or_null("Caption") as Label
@@ -1108,6 +1136,42 @@ func _run_test() -> void:
 	assert(slot_after != null and slot_after.visible, "换了被动卡也不该把槽位整个藏起来")
 	assert(not passive_state.visible, "电子包浆的层数走状态图标，不该再占状态行")
 
+	# ---- 网瘾少年：电量按钮不旋转，电量 / 回合电量按普通双能量显示；提示框居中 ----
+	var wangyin_ui_battle: Battle = screen.battle()
+	assert(wangyin_ui_battle != null)
+	var wangyin_energy := screen.get_node("HUD/HandArea/EnergyButton") as TextureButton
+	var wangyin_secondary := screen.get_node(
+		"HUD/HandArea/SecondaryEnergyButton") as TextureButton
+	assert(wangyin_energy != null and wangyin_secondary != null)
+	assert(not bool(screen.get("_energy_spin_ready")),
+		"网瘾少年的能量按钮不应进入无极的旋转模式")
+	assert(wangyin_secondary.visible, "网瘾少年应显示回合电量按钮")
+	var wangyin_energy_caption := wangyin_energy.get_node("Caption") as Label
+	var wangyin_secondary_caption := wangyin_secondary.get_node("Caption") as Label
+	assert(wangyin_energy_caption.visible, "网瘾少年应显示电量数字角标")
+	assert(wangyin_secondary_caption.visible, "网瘾少年应显示回合电量角标")
+	assert(wangyin_energy_caption.text == str(wangyin_ui_battle.energy))
+	assert(wangyin_secondary_caption.text == str(wangyin_ui_battle.secondary_energy))
+	assert(wangyin_energy.get_node_or_null("EnergyDots") == null,
+		"网瘾少年不应显示无极的 5+5 圆点")
+	assert(is_zero_approx(wangyin_energy.rotation), "网瘾少年能量按钮角度应为 0")
+	await create_timer(0.25).timeout
+	assert(is_zero_approx(wangyin_energy.rotation), "网瘾少年能量按钮不应旋转")
+	assert(wangyin_energy.tooltip_text.contains("临时电量"),
+		"电量 tooltip 应显示临时电量")
+	screen.call("_show_energy_tip", wangyin_energy)
+	var energy_tip := screen.get_node_or_null("EnergyTip") as PanelContainer
+	assert(energy_tip != null and energy_tip.visible, "悬浮应显示电量提示框")
+	var energy_tip_label := energy_tip.get_child(0) as Label
+	assert(energy_tip_label != null)
+	assert(energy_tip_label.text.contains("电量：") and energy_tip_label.text.contains("回合电量："),
+		"电量提示框应同时显示电量与回合电量")
+	var wangyin_tip_center_x := energy_tip.global_position.x + energy_tip.size.x / 2.0
+	var wangyin_energy_center_x := wangyin_energy.global_position.x + wangyin_energy.size.x / 2.0
+	assert(absf(wangyin_tip_center_x - wangyin_energy_center_x) <= 0.5,
+		"电量提示框应水平居中在能量按钮下方")
+	screen.call("_hide_energy_tip")
+
 	# ---- 无极：一整条缓慢旋转的阴阳鱼，点红区=阳、点深色区=阴（决策 #151）----
 	var wuji: RoleDefinition = null
 	for role in role_settings.roles:
@@ -1116,6 +1180,16 @@ func _run_test() -> void:
 	assert(wuji != null, "角色列表里应有无极")
 	assert(wuji.energy_texture != null, "无极应有整条阴阳鱼贴图")
 	assert(wuji.energy_kind_textures.size() >= 2, "无极应有阴 / 阳两张提取图标")
+	# 2026-12-26：能量图标统一可见大小——裁掉透明边后漩涡应填满贴图画布，
+	# 否则在 118×118 按钮里会比其他角色的能量图标小一圈。
+	var wuji_energy_image := wuji.energy_texture.get_image()
+	assert(wuji_energy_image != null, "无极能量贴图应可读取图像")
+	var wuji_energy_used := wuji_energy_image.get_used_rect()
+	assert(wuji_energy_used.size.x >= int(wuji_energy_image.get_width() * 0.98) \
+		and wuji_energy_used.size.y >= int(wuji_energy_image.get_height() * 0.98),
+		"无极能量图案应填满画布（实际可见 %s / %s）" % [
+			wuji_energy_used.size,
+			Vector2i(wuji_energy_image.get_width(), wuji_energy_image.get_height())])
 	var wuji_ui_deck := TEST_DECK.thunder_deck(10)
 	wuji_ui_deck.passive_card = load("res://data/cards/yinyangwuji.tres") as CardDefinition
 	assert(wuji_ui_deck.passive_card != null, "测试卡组应带「阴阳无极」被动")
@@ -1259,6 +1333,35 @@ func _run_test() -> void:
 	assert(fallback_texture == settings.background_texture, "未选关时应回退到设置里的默认背景")
 	var fallback_ground: Texture2D = screen._stage_ground_texture()
 	assert(fallback_ground == settings.ground_texture, "未选关时地面应回退到设置里的默认图")
+
+	# ---- 音效接线：HUD 按钮分类、Battle 新信号与局内播放 ----
+	var audio := root.get_node_or_null("AudioManager")
+	assert(audio != null, "项目应注册 AudioManager 单例")
+	assert(audio.button_sfx_id(ultimate_button) == "ultimate_click",
+		"局内奥义按钮应播 ultimate_click（实际 %s）" % audio.button_sfx_id(ultimate_button))
+	assert(audio.button_sfx_id(energy_button) == "",
+		"能量按钮是战斗操作，不应播菜单音（实际 %s）" % audio.button_sfx_id(energy_button))
+	assert(audio.button_sfx_id(settings_button) == "menu_button",
+		"打开 ESC 菜单的设置按钮应播菜单音（实际 %s）" % audio.button_sfx_id(settings_button))
+	assert(audio.button_sfx_id(deck_button) == "menu_button",
+		"打开卡组查看的按钮应播菜单音（实际 %s）" % audio.button_sfx_id(deck_button))
+	var audio_battle: Battle = screen.battle()
+	assert(audio_battle != null, "局内应有战斗实例")
+	assert(audio_battle.player_shield_gained.is_connected(
+		Callable(screen, "_on_player_shield_gained")),
+		"局内应监听 player_shield_gained")
+	assert(audio_battle.player_hit_visual.is_connected(
+		Callable(screen, "_on_player_hit_visual")),
+		"局内应监听 player_hit_visual")
+	audio_battle._gain_card_shield(1)
+	assert(audio.last_sfx_id() == "gain_shield",
+		"获得护盾应播放 gain_shield（实际 %s）" % audio.last_sfx_id())
+	screen._on_enemy_hit_visual(999, 1, 0, 1, 1, 1)
+	assert(audio.last_sfx_id() == "attack_hit",
+		"玩家攻击命中应播放 attack_hit（实际 %s）" % audio.last_sfx_id())
+	screen._on_player_hit_visual(999, 1, 0, 1, 1, 1)
+	assert(audio.last_sfx_id() == "attack_hit",
+		"敌人攻击命中应播放 attack_hit（实际 %s）" % audio.last_sfx_id())
 
 	print("In game smoke test passed.")
 	quit()

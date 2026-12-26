@@ -45,19 +45,26 @@ func _run_test() -> void:
 		assert(ultimate.ultimate_art != null,
 			"%s 应有释放全屏插画" % ultimate.ultimate_name)
 	assert(yunlan_ultimate.ultimate_texture == load(OLD_YUNLAN_ICON),
-		"无尽炁海按钮图标不应被全屏插画替换")
-	assert(yunliu.ultimate_texture == load(OLD_YUNLAN_ICON),
-		"云流绝炁按钮图标应保持原图标")
-	assert(baguaguidao.ultimate_texture == null,
-		"八卦归道按钮图标应保持原占位")
-	assert(wangyin_ultimate.ultimate_texture == null,
-		"网瘾秘技按钮图标应保持原占位")
-	assert(yinian_luocha.ultimate_texture == null
-		and yinian_jiushi.ultimate_texture == null
-		and yinian_jingshi.ultimate_texture == null,
-		"一念三个秘技按钮图标应保持原占位")
-	assert(yinyang_daozhuan.ultimate_texture == null,
-		"阴阳倒转按钮图标应保持原占位")
+		"无尽炁海按钮图标应是新接入的 无尽炁海 图标，且不应被全屏插画替换")
+	assert(yunliu.ultimate_texture
+		== load("res://assets/textures/roles/yunliu_jueqi.png"),
+		"云流绝炁应使用新接入的秘技图标")
+	assert(baguaguidao.ultimate_texture
+		== load("res://assets/textures/roles/baguaguidao.png"),
+		"八卦归道应使用新接入的秘技图标")
+	assert(wangyin_ultimate.ultimate_texture
+		== load("res://assets/textures/roles/wangyin_duanwang.png"),
+		"网瘾秘技应使用新接入的秘技图标")
+	assert(yinian_luocha.ultimate_texture
+		== load("res://assets/textures/roles/yinian_luocha.png")
+		and yinian_jiushi.ultimate_texture
+		== load("res://assets/textures/roles/yinian_jiushi.png")
+		and yinian_jingshi.ultimate_texture
+		== load("res://assets/textures/roles/yinian_jingshi_wuliangjie.png"),
+		"一念三个秘技应使用各自新接入的秘技图标")
+	assert(yinyang_daozhuan.ultimate_texture
+		== load("res://assets/textures/roles/yinyang_daozhuan.png"),
+		"阴阳倒转应使用新接入的秘技图标")
 	for ultimate in all_ultimates:
 		assert(ultimate.ultimate_art.get_width() == 1920
 			and ultimate.ultimate_art.get_height() == 1080,
