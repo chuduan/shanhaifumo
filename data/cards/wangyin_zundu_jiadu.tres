@@ -5,7 +5,7 @@
 
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
-kind = 46
+kind = 48
 amount = 1
 status_id = "zundu|jiadu"
 
@@ -16,6 +16,6 @@ role_id = "wangyinshaonian"
 display_name = "尊嘟假嘟·屋楼感"
 description = "抛硬币：正面获得尊嘟（额外回合）；反面获得假嘟（敌人额外行动一次）。"
 description_short = "抛硬币：正面获得尊嘟（额外回合）；反面获得假嘟（敌人额外行动一次）。"
-battery_cost = 30
+battery_cost = 15
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
 target = 0

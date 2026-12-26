@@ -11,7 +11,7 @@ status_id = "hold"
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
-kind = 40
+kind = 42
 amount = 1
 
 [resource]
@@ -21,6 +21,6 @@ role_id = "wangyinshaonian"
 display_name = "背手负鼠·窗边硬撑"
 description = "获得1层硬撑，抽1张牌。"
 description_short = "获得1层硬撑，抽1张牌。"
-battery_cost = 10
+battery_cost = 5
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 target = 0

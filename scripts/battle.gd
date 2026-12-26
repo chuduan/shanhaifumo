@@ -412,6 +412,8 @@ var _extracted_energy_temporary_flags: Array[bool] = []
 ## 每个已提取点来自哪一池能量（0 = 主能量，1 = 第二种能量），与提取顺序一一对应。
 var _extracted_energy_kinds: Array[int] = []
 var _ultimate_used_round: int = -1
+## 本场战斗已使用过的「每场一次」秘技 ID（`UltimateDefinition.once_per_battle`）。
+var _ultimate_used_once_ids: Dictionary = {}
 ## 开发者控制台临时解锁的秘技 ID；只在本场战斗绕过解封条件，不改真实进度。
 var _dev_unlocked_ultimate_id: String = ""
 ## 瞄准态开始的时刻（`Time.get_ticks_msec()`），供看门狗判断是否卡在「举着一张牌」。
@@ -564,6 +566,7 @@ func start(new_role: RoleDefinition,
 	cards_played_this_turn = 0
 	player_energy_depletion = _cards_per_turn()
 	_ultimate_used_round = -1
+	_ultimate_used_once_ids.clear()
 	_dev_unlocked_ultimate_id = ""
 	_active_target_index = -1
 	_aim_started_msec = 0
@@ -1233,9 +1236,9 @@ func _pay_wangyin_card_cost(card: CardDefinition) -> bool:
 		# 每张牌单独计「本次技能获得了几层」，不能沿用上一张牌结算后的残留值。
 		_wy_skill_cache = 0
 		_wy_spent_accum += _last_paid_amount
-		while _wy_spent_accum >= 20 and _wy_cache < 3 and _wy_skill_cache < 2 \
+		while _wy_spent_accum >= 25 and _wy_cache < 3 and _wy_skill_cache < 2 \
 				and _wy_cache_gained_this_turn < 2:
-			_wy_spent_accum -= 20
+			_wy_spent_accum -= 25
 			_wy_skill_cache += 1
 			_wy_cache += 1
 			_wy_cache_gained_this_turn += 1
@@ -1324,6 +1327,8 @@ func can_use_ultimate() -> bool:
 	var ultimate := _selected_ultimate()
 	if ultimate == null:
 		return false
+	if _ultimate_is_used_up(ultimate):
+		return false
 	if ultimate.requires_energy and _current_non_temporary_energy() <= 0:
 		return false
 	if ultimate.ultimate_id == "yinyang_daozhuan" and _extracted_points <= 0:
@@ -1375,6 +1380,7 @@ func activate_ultimate() -> bool:
 				_apply_effect(effect, 0)
 		if not run_session.consume_wuji_secret_technique():
 			return false
+		_mark_ultimate_used_once(ultimate)
 		_ultimate_used_round = round_number
 		player_status_changed.emit()
 		ultimate_progress_changed.emit()
@@ -1384,6 +1390,7 @@ func activate_ultimate() -> bool:
 		for effect in ultimate.ultimate_effects:
 			if effect != null:
 				_apply_effect(effect, 0)
+		_mark_ultimate_used_once(ultimate)
 		_ultimate_used_round = round_number
 		player_status_changed.emit()
 		ultimate_progress_changed.emit()
@@ -1395,6 +1402,11 @@ func activate_ultimate() -> bool:
 				_apply_effect(effect, 0)
 		if ultimate.ultimate_id == "yinian_jingshi_wuliangjie":
 			_reset_jingshi_progress()
+		elif ultimate.ultimate_id == "yinian_luocha":
+			# 罗刹焚世炎：释放后累计造成伤害清零，需重新累计 200 才能再次解锁。
+			# 放在效果结算之后，本次释放自身造成的伤害不计入下一轮充能。
+			_jingshi_damage_dealt = 0
+		_mark_ultimate_used_once(ultimate)
 		_ultimate_used_round = round_number
 		player_status_changed.emit()
 		ultimate_progress_changed.emit()
@@ -1405,6 +1417,7 @@ func activate_ultimate() -> bool:
 		for effect in ultimate.ultimate_effects:
 			if effect != null:
 				_apply_effect(effect, 0)
+		_mark_ultimate_used_once(ultimate)
 		_ultimate_used_round = round_number
 		if _uses_yunlan_high_injection_condition(ultimate):
 			_yunlan_high_injection_plays = 0
@@ -1418,6 +1431,7 @@ func activate_ultimate() -> bool:
 	var gained_energy := base_energy * ultimate.ultimate_temporary_energy_multiplier
 	energy += gained_energy
 	temporary_energy += gained_energy
+	_mark_ultimate_used_once(ultimate)
 	_ultimate_used_round = round_number
 	ultimate_progress_changed.emit()
 	_log("%s：获得 %d 点临时%s。" % [ultimate.ultimate_name, gained_energy, _energy_name()])
@@ -1427,6 +1441,17 @@ func activate_ultimate() -> bool:
 ## 最近一次打出的牌所用形态；卡牌特效按它取形态名。
 func last_resolved_cast_mode() -> String:
 	return _last_resolved_cast_mode
+
+
+## 该秘技是否已在本场战斗用完（仅 `once_per_battle` 秘技会进入此状态）。
+func _ultimate_is_used_up(ultimate: UltimateDefinition) -> bool:
+	return ultimate != null and ultimate.once_per_battle \
+		and _ultimate_used_once_ids.has(ultimate.ultimate_id)
+
+
+func _mark_ultimate_used_once(ultimate: UltimateDefinition) -> void:
+	if ultimate != null and ultimate.once_per_battle:
+		_ultimate_used_once_ids[ultimate.ultimate_id] = true
 
 
 ## 还要等几回合才能再次使用该秘技；有效冷却至少 1 回合（每回合最多一次）。
@@ -1601,6 +1626,7 @@ func ultimate_cooldown_state(ultimate: UltimateDefinition) -> Dictionary:
 		"elapsed": elapsed,
 		"remaining": remaining,
 		"active": _ultimate_used_round >= 0 and remaining > 0,
+		"used_up": _ultimate_is_used_up(ultimate),
 	}
 
 
@@ -1612,6 +1638,8 @@ func ultimate_availability_hint(ultimate: UltimateDefinition) -> String:
 		return "只能在出牌阶段使用。"
 	if _aimed_card != null:
 		return "瞄准卡牌时不能使用。"
+	if _ultimate_is_used_up(ultimate):
+		return "本场已使用，无法再次使用。"
 	if ultimate.requires_energy and _current_non_temporary_energy() <= 0:
 		return "当前没有可用的非临时能量。"
 	if ultimate.ultimate_id == "yinyang_daozhuan" and _extracted_points <= 0:
@@ -2465,16 +2493,25 @@ func _enemy_turn_end() -> void:
 ## 一点没注则按玩家当前的阴阳状态走。`CardEffectDefinition.mode` 不是这一路的效果会被跳过。
 ## 一键三连：按档位三段伤害；低电先折半再分段，每段最低 1。
 func _apply_sanjian(card: CardDefinition) -> void:
-	var total: int = 6 if player_status_bag.value_of("yanglongxia") > 0 else [3, 6, 12][sanjian_tier(card)]
+	# 三档总伤害走卡牌配置 `role_action_values`（0/20/40 电档）；有养龙虾时锁定 20 电档并免费。
+	var tier_values := _card_action_values(card)
+	var tier := 1 if player_status_bag.value_of("yanglongxia") > 0 else sanjian_tier(card)
+	var total: int = 0
+	if not tier_values.is_empty():
+		total = tier_values[clampi(tier, 0, tier_values.size() - 1)]
 	if _wangyin_low_battery_resolution and total > 0:
 		total = maxi(floori(float(total) * 0.5), 1)
-	var each := maxi(floori(float(total) / 3.0), 1)
+	# 三段均分总伤害；余数依次加到前几段，保证三段合计正好等于总伤害。
+	var each := total / 3
+	var remainder := total % 3
 	for i in 3:
+		var hit_damage := each + (1 if i < remainder else 0)
 		var target := _effect_target_indices()
 		if target.is_empty():
 			break
-		_damage_enemy(target[0], each, true)
-	_log("一键三连：档位 %d，总伤害 %d，每段 %d。" % [sanjian_tier(card), total, each])
+		if hit_damage > 0:
+			_damage_enemy(target[0], hit_damage, true)
+	_log("一键三连：档位 %d，总伤害 %d，每段 %d（余数 %d）。" % [tier, total, each, remainder])
 
 
 ## 每次主动技能开始前重置「单技能」计数。
@@ -2565,14 +2602,14 @@ func _apply_exorcism_step(card: CardDefinition) -> void:
 	enemy_states_changed.emit()
 
 
-## 滤芯回田·包浆归种：降污 10；清空时按溢出提高本回合种子伤害，并每回合最多叠 1 层包浆。
+## 滤芯回田·包浆归种：降污 12；清空时按溢出提高本回合种子伤害，并每回合最多叠 1 层包浆。
 func _apply_lvxin_huitian(_card: CardDefinition) -> void:
 	var before := pollution
-	_reduce_pollution(10)
+	_reduce_pollution(12)
 	if before <= 0 or pollution > 0:
-		_log("滤芯回田：降低污染值 10 点（当前 %d）。" % pollution)
+		_log("滤芯回田：降低污染值 12 点（当前 %d）。" % pollution)
 		return
-	var overflow := maxi(10 - before, 0)
+	var overflow := maxi(12 - before, 0)
 	var seed_gain := mini(floori(float(overflow) / 3.0), 2)
 	_wy_seed_bonus_this_turn = mini(_wy_seed_bonus_this_turn + seed_gain, 2)
 	if not _wy_lvxin_baojang_this_turn:
@@ -2582,16 +2619,16 @@ func _apply_lvxin_huitian(_card: CardDefinition) -> void:
 		seed_gain, _wy_seed_bonus_this_turn])
 
 
-## 缓存清道·断网排污：降污 20；清空时返还 5 电并抽 1，溢出每 5 点再回 1 电（最多 +3、总上限 8）。
+## 缓存清道·断网排污：降污 22；清空时返还 6 电并抽 1，溢出每 5 点再回 1 电（最多 +3、总上限 9）。
 func _apply_huancun_qingdao(_card: CardDefinition) -> void:
 	var before := pollution
-	_reduce_pollution(20)
+	_reduce_pollution(22)
 	if before <= 0 or pollution > 0:
-		_log("缓存清道：降低污染值 20 点（当前 %d）。" % pollution)
+		_log("缓存清道：降低污染值 22 点（当前 %d）。" % pollution)
 		return
-	var overflow := maxi(20 - before, 0)
+	var overflow := maxi(22 - before, 0)
 	var extra_refund := mini(floori(float(overflow) / 5.0), 3)
-	var refund := mini(5 + extra_refund, 8)
+	var refund := mini(6 + extra_refund, 9)
 	var before_energy := energy
 	energy = mini(energy + refund,
 		role.energy_max if role != null and role.energy_max > 0 else energy + refund)
@@ -2602,19 +2639,19 @@ func _apply_huancun_qingdao(_card: CardDefinition) -> void:
 		overflow, actually_refunded])
 
 
-## 弹幕除污·净屏护体：降污 15；清空时获得 2 护盾，溢出每 6 点获得 1 点弹幕（最多 2、上限 4）。
+## 弹幕除污·净屏护体：降污 18；清空时获得 3 护盾，溢出每 5 点获得 1 点弹幕（最多 2、上限 4）。
 func _apply_danmu_chuwu(_card: CardDefinition) -> void:
 	var before := pollution
-	_reduce_pollution(15)
+	_reduce_pollution(18)
 	if before <= 0 or pollution > 0:
-		_log("弹幕除污：降低污染值 15 点（当前 %d）。" % pollution)
+		_log("弹幕除污：降低污染值 18 点（当前 %d）。" % pollution)
 		return
-	_gain_card_shield(2)
-	var overflow := maxi(15 - before, 0)
-	var barrage_gain := mini(floori(float(overflow) / 6.0), 2)
+	_gain_card_shield(3)
+	var overflow := maxi(18 - before, 0)
+	var barrage_gain := mini(floori(float(overflow) / 5.0), 2)
 	if barrage_gain > 0:
 		_wy_gain_barrage(barrage_gain)
-	_log("弹幕除污：清空污染，获得 2 护盾；溢出 %d，获得 %d 点弹幕。" % [
+	_log("弹幕除污：清空污染，获得 3 护盾；溢出 %d，获得 %d 点弹幕。" % [
 		overflow, barrage_gain])
 
 
@@ -3146,7 +3183,7 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 				var extra: int = maxi(effect.amount2, 0) if target_value.shield > 0 else 0
 				_damage_enemy(index, base + extra + maxi(_card_stored_charge_bonus, 0), true)
 				if extra > 0:
-					target_value.shield = maxi(target_value.shield - 2, 0)
+					target_value.shield = maxi(target_value.shield - maxi(effect.amount3, 0), 0)
 					enemy_states_changed.emit()
 		CardEffectDefinition.Kind.DAMAGE_BY_STATUS_LAYERS:
 			for index in _effect_target_indices():
@@ -3571,16 +3608,16 @@ func wangyin_cache_layers() -> int:
 	return _wy_cache if has_wangyin_cache_passive() else 0
 
 
-## 断网重连：距离下一层缓存还差多少电（0–19，满 20 换成 1 层）。
+## 断网重连：距离下一层缓存还差多少电（0–24，满 25 换成 1 层）。
 func wangyin_cache_progress() -> int:
 	if not has_wangyin_cache_passive():
 		return 0
-	return clampi(_wy_spent_accum, 0, 19)
+	return clampi(_wy_spent_accum, 0, 24)
 
 
 ## 断网重连：每层需要消耗多少电。
 func wangyin_cache_step() -> int:
-	return 20
+	return 25
 
 
 ## 断网重连：缓存层数上限。
@@ -4686,7 +4723,7 @@ func _tick_omen_status(enemy: BattleEnemyState) -> void:
 			STATUS_CATALOG.find(status_id).display_name if STATUS_CATALOG.find(status_id) else status_id])
 
 
-## 弹幕点数的唯一写入入口；满 4 点清空并触发 20 电 + 4 护盾。
+## 弹幕点数的唯一写入入口；满 4 点清空并触发 20 电 + 5 护盾。
 func _wy_gain_barrage(layers: int) -> int:
 	if layers <= 0:
 		return 0
@@ -4697,8 +4734,8 @@ func _wy_gain_barrage(layers: int) -> int:
 	if _wy_barrage >= 4:
 		_wy_barrage = 0
 		energy = mini(energy + 20, role.energy_max if role != null and role.energy_max > 0 else energy + 20)
-		_gain_player_shield(4)
-		_log("弹幕护体满 4 点：获得 20 电与 4 护盾。")
+		_gain_player_shield(5)
+		_log("弹幕护体满 4 点：获得 20 电与 5 护盾。")
 	player_status_changed.emit()
 	return added
 

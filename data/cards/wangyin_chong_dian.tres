@@ -10,7 +10,7 @@ amount = 20
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
-kind = 40
+kind = 42
 amount = 1
 
 [resource]

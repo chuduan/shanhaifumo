@@ -70,8 +70,8 @@ func _test_xiangliu_bind(role: RoleDefinition) -> void:
 	assert(battle.begin_aim(card), "相柳缠身应能拿起")
 	assert(battle.release_aim(null, 0), "相柳缠身应能释放")
 	_assert_playable(battle, "相柳缠身")
-	assert(enemy.health == health_before - 2,
-		"相柳缠身应造成 2 点伤害（实际 %d → %d）" % [health_before, enemy.health])
+	assert(enemy.health == health_before - 3,
+		"相柳缠身应造成 3 点伤害（实际 %d → %d）" % [health_before, enemy.health])
 	assert(enemy.status_bag.value_of("paralysis") == 1,
 		"相柳缠身应施加 1 层麻痹（实际 %d）" % enemy.status_bag.value_of("paralysis"))
 
@@ -85,9 +85,9 @@ func _test_exorcism_step(role: RoleDefinition) -> void:
 		assert(battle.begin_aim(card), "却邪步第 %d 次应能拿起" % (cast_index + 1))
 		assert(battle.release_aim(null, 0), "却邪步第 %d 次应能释放" % (cast_index + 1))
 		_assert_playable(battle, "却邪步第 %d 次" % (cast_index + 1))
-		assert(enemy.health == health_before - 2 * (cast_index + 1),
-			"却邪步每张应造成 2 点伤害")
-	assert(enemy.stat_reduction_percent >= 10,
+		assert(enemy.health == health_before - 3 * (cast_index + 1),
+			"却邪步每张应造成 3 点伤害")
+	assert(enemy.stat_reduction_percent >= 15,
 		"却邪步应叠加伤害降低（实际 %d%%）" % enemy.stat_reduction_percent)
 	assert(enemy.status_bag.value_of("silence") > 0,
 		"叠到 3 层应附加沉默（实际 %d）" % enemy.status_bag.value_of("silence"))

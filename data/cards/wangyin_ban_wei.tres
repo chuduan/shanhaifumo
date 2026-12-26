@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 11
-amount = 1
+amount = 2
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
@@ -19,8 +19,8 @@ script = ExtResource("1_card")
 card_id = "ban_wei"
 role_id = "wangyinshaonian"
 display_name = "班味·浊气缠身"
-description = "对全体造成1点伤害并施加班味。"
-description_short = "对全体造成1点伤害并施加班味。"
+description = "对全体造成2点伤害并施加班味。"
+description_short = "对全体造成2点伤害并施加班味。"
 battery_cost = 20
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 target = 0

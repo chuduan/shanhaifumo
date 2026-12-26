@@ -16,6 +16,6 @@ role_id = "wangyinshaonian"
 display_name = "我的刀盾·空耳防御"
 description = "获得1层刀盾。"
 description_short = "获得1层刀盾。"
-battery_cost = 10
+battery_cost = 5
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
 target = 0

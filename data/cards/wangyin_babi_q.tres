@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 11
-amount = 5
+amount = 6
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
@@ -24,8 +24,8 @@ script = ExtResource("1_card")
 card_id = "babi_q"
 role_id = "wangyinshaonian"
 display_name = "芭比Q·祝融焚"
-description = "对全体造成5点伤害并施加红温；污染值+1。"
-description_short = "对全体造成5点伤害并施加红温；污染值+1。"
+description = "对全体造成6点伤害并施加红温；污染值+1。"
+description_short = "对全体造成6点伤害并施加红温；污染值+1。"
 battery_cost = 30
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")])
 target = 0

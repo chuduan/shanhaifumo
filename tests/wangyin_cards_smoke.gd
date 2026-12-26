@@ -85,16 +85,17 @@ func _pile_total(battle: Battle) -> int:
 	return total
 
 
-## 第二套卡组（断网重连）：每消耗 20 电攒 1 层缓存、层数减伤、进度可读。
+## 第二套卡组（断网重连）：每消耗 25 电攒 1 层缓存、层数减伤、进度可读。
 func _test_cache_passive(role: RoleDefinition) -> void:
 	var passive: CardDefinition = load("res://data/cards/wangyin_passive_duanwang.tres")
 	assert(passive != null)
 	var first := _make_cost_card("smoke_cache_1", 10)
 	var second := _make_cost_card("smoke_cache_2", 10)
+	var third := _make_cost_card("smoke_cache_3", 10)
 	var deck := DeckDefinition.new()
 	deck.deck_id = "wangyin_cache_smoke"
 	deck.passive_card = passive
-	for card in [first, second]:
+	for card in [first, second, third]:
 		var entry := DeckEntryDefinition.new()
 		entry.card = card
 		entry.count = 1
@@ -108,14 +109,20 @@ func _test_cache_passive(role: RoleDefinition) -> void:
 	battle.piles.hand.add_card(first)
 	assert(battle.begin_aim(first) and battle.release_aim(null, 0))
 	assert(battle.wangyin_cache_progress() == 10,
-		"打完 10 电后应攒到 10/20（实际 %d）" % battle.wangyin_cache_progress())
-	assert(battle.wangyin_cache_layers() == 0, "没攒满 20 电不该有缓存")
+		"打完 10 电后应攒到 10/25（实际 %d）" % battle.wangyin_cache_progress())
+	assert(battle.wangyin_cache_layers() == 0, "没攒满 25 电不该有缓存")
 
 	battle.piles.hand.add_card(second)
 	assert(battle.begin_aim(second) and battle.release_aim(null, 0))
+	assert(battle.wangyin_cache_layers() == 0,
+		"累计 20 电仍未满 25 电，不该有缓存")
+	assert(battle.wangyin_cache_progress() == 20, "应攒到 20/25 电")
+
+	battle.piles.hand.add_card(third)
+	assert(battle.begin_aim(third) and battle.release_aim(null, 0))
 	assert(battle.wangyin_cache_layers() == 1,
-		"攒满 20 电应获得 1 层缓存（实际 %d）" % battle.wangyin_cache_layers())
-	assert(battle.wangyin_cache_progress() == 0, "满 20 后进度归零")
+		"攒满 25 电应获得 1 层缓存（实际 %d）" % battle.wangyin_cache_layers())
+	assert(battle.wangyin_cache_progress() == 5, "满 25 后进度应为 5")
 
 	# 每层缓存减 1 点受到的伤害：5 点伤害只掉 4 点污染。
 	battle.pollution = 0

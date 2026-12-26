@@ -1,9 +1,10 @@
-[gd_resource type="Resource" script_class="UltimateDefinition" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="UltimateDefinition" load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/ultimate_definition.gd" id="1_ult"]
 [ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
 [ext_resource type="Script" path="res://scripts/ultimate_condition_definition.gd" id="3_condition_script"]
 [ext_resource type="Resource" path="res://data/ultimate_conditions/awakening_50.tres" id="4_condition"]
+[ext_resource type="Resource" path="res://data/ultimate_conditions/damage_dealt_200.tres" id="7_damage_dealt"]
 [ext_resource type="Texture2D" path="res://assets/textures/effects/ultimate/yinian_luocha.png" id="5_art"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_luocha.png" id="6_icon"]
 
@@ -19,8 +20,8 @@ ultimate_texture = ExtResource("6_icon")
 ultimate_art = ExtResource("5_art")
 route_id = "demon"
 ultimate_description = "对全体敌人造成（20 + 已损失污染值 + 敌人已损失生命值）点无视护盾伤害，并施加 5 + floor(已损失污染值/5) + floor(敌人已损失生命值/5) 层灼烧。"
-unlock_description = "觉醒值达到 50%；冷却 3 回合。"
+unlock_description = "觉醒值达到 50%；累计造成伤害达到 200；释放后累计清零并重新累计。"
 requires_energy = false
-ultimate_cooldown_rounds = 3
+ultimate_cooldown_rounds = 0
 ultimate_effects = Array[ExtResource("2_effect")]([SubResource("UltEffect")])
-release_conditions = Array[ExtResource("3_condition_script")]([ExtResource("4_condition")])
+release_conditions = Array[ExtResource("3_condition_script")]([ExtResource("4_condition"), ExtResource("7_damage_dealt")])

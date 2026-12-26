@@ -11,15 +11,15 @@ amount = 1
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
 kind = 5
-amount = 1
+amount = 3
 
 [resource]
 script = ExtResource("1_card")
 card_id = "huo_ren"
 role_id = "wangyinshaonian"
 display_name = "活人感·去模板化"
-description = "清除1个负面并获得1点护盾。"
-description_short = "清除1个负面并获得1点护盾。"
+description = "清除1个负面并获得3点护盾。"
+description_short = "清除1个负面并获得3点护盾。"
 battery_cost = 10
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 target = 0

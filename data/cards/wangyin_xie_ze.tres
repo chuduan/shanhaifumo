@@ -20,6 +20,6 @@ role_id = "wangyinshaonian"
 display_name = "我真的会谢·谢泽咒"
 description = "污染值+1，清除自身1个负面状态。"
 description_short = "污染值+1，清除自身1个负面状态。"
-battery_cost = 10
+battery_cost = 0
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 target = 0

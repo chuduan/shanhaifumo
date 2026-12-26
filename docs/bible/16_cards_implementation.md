@@ -15,7 +15,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
-- `wangyinshaonian·通用`：对全体敌人造成伤害，5 | amount=5
+- `wangyinshaonian·通用`：对全体敌人造成伤害，6 | amount=6
 - `wangyinshaonian·通用`：对敌人施加状态，`red_heat` × 1 | amount=1
 - `wangyinshaonian·通用`：对自己造成伤害，1 点（负数为回复） | amount=1
 
@@ -23,7 +23,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
-- `wangyinshaonian·通用`：对全体敌人造成伤害，1 | amount=1
+- `wangyinshaonian·通用`：对全体敌人造成伤害，2 | amount=2
 - `wangyinshaonian·通用`：对敌人施加状态，`banwei` × 1 | amount=1
 
 ## 抱元守御（baoyuan）
@@ -37,7 +37,7 @@
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
 - `wangyinshaonian·通用`：施加状态，`hold` × 1 | amount=1
-- `wangyinshaonian·通用`：抽牌后选择弃牌，1 | amount=1
+- `wangyinshaonian·通用`：抽牌，1 | amount=1
 
 ## 崩山拳（bengshan）
 
@@ -50,7 +50,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
-- `wangyinshaonian·通用`：获得护盾，3 | amount=3
+- `wangyinshaonian·通用`：获得护盾，5 | amount=5
 - `wangyinshaonian·通用`：对敌人施加状态，`taunt` × 1 | amount=1
 - `wangyinshaonian·通用`：施加状态，`counter` × 1 | amount=1
 
@@ -71,7 +71,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
 
-- `wangyinshaonian·通用`：抽牌，2，第二数值 1 | amount=2 amount2=1
+- `wangyinshaonian·通用`：条件伤害，4，第二数值 2 | amount=4 amount2=2
 
 ## 弹幕护体（bullet_barrage_passive）
 
@@ -108,7 +108,7 @@
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
 - `wangyinshaonian·通用`：施加状态，`dodge` × 1 | amount=1
-- `wangyinshaonian·通用`：抽牌后选择弃牌，1 | amount=1
+- `wangyinshaonian·通用`：抽牌，2 | amount=2
 
 ## 偷感很重·魑魅潜行（chimei_stealth）
 
@@ -121,7 +121,7 @@
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
 - `wangyinshaonian·通用`：获得能量，20 点（常驻 / 主池） | amount=20
-- `wangyinshaonian·通用`：抽牌后选择弃牌，1 | amount=1
+- `wangyinshaonian·通用`：抽牌，1 | amount=1
 
 ## 慈悲渡（cibei）
 
@@ -176,7 +176,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
-- `wangyinshaonian·通用`：抛硬币伤害或护盾，20，第二数值 10 | amount=20 amount2=10
+- `wangyinshaonian·通用`：低能量时获得能量，20，第二数值 10 | amount=20 amount2=10
 
 ## 电子榨菜·餐餐宴（dianzizhacai）
 
@@ -324,7 +324,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
-- `wangyinshaonian·通用`：对全体敌人造成伤害，3 | amount=3
+- `wangyinshaonian·通用`：对全体敌人造成伤害，4 | amount=4
 - `wangyinshaonian·通用`：对敌人施加状态，`confusion` × 1 | amount=1
 
 ## 搞抽象·混沌开天（hundun_open_sky）
@@ -338,7 +338,7 @@
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
 - `wangyinshaonian·通用`：随机清除自身负面状态，1 | amount=1
-- `wangyinshaonian·通用`：获得护盾，1 | amount=1
+- `wangyinshaonian·通用`：获得护盾，3 | amount=3
 
 ## 金刚身（jingangshen）
 
@@ -403,7 +403,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
 
-- `wangyinshaonian·通用`：抛硬币施加状态，2，第二数值 3 | amount=2 amount2=3
+- `wangyinshaonian·通用`：目标带负面时额外伤害，2，第二数值 3 | amount=2 amount2=3
 
 ## 离（li）
 
@@ -503,7 +503,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
 
-- `wangyinshaonian·通用`：直接造成伤害，3 | amount=3
+- `wangyinshaonian·通用`：直接造成伤害，4 | amount=4
 - `wangyinshaonian·通用`：对自己造成伤害，1 点（负数为回复） | amount=1
 - `wangyinshaonian·通用`：对敌人施加状态，`break_defense` × 1 | amount=1
 
@@ -576,7 +576,7 @@
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
 - `wangyinshaonian·通用`：随机清除自身负面状态，1 | amount=1
-- `wangyinshaonian·通用`：获得伤害减免，10，持续 2 回合 | amount=10 duration_turns=2
+- `wangyinshaonian·通用`：获得伤害减免，15，持续 2 回合 | amount=15 duration_turns=2
 
 ## 已老实·求放过（qiu_fang）
 
@@ -600,7 +600,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
 
-- `wangyinshaonian·通用`：生命高于敌方时全体伤害，4，第二数值 2 | amount=4 amount2=2
+- `wangyinshaonian·通用`：抛硬币伤害或护盾，4，第二数值 2 | amount=4 amount2=2
 
 ## 一键三连·三山印（sanjian）
 
@@ -656,7 +656,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
 
-- `wangyinshaonian·通用`：造成伤害，2 点 | amount=2
+- `wangyinshaonian·通用`：造成伤害，3 点 | amount=3
 - `wangyinshaonian·通用`：对敌人施加状态，`electronic_baojang` × 1 | amount=1
 
 ## 往生溯回（wangsheng）
@@ -763,7 +763,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`敌人`；被动：否
 
-- `wangyinshaonian·通用`：直接造成伤害，4 | amount=4
+- `wangyinshaonian·通用`：直接造成伤害，5 | amount=5
 - `wangyinshaonian·通用`：对敌人施加状态，`break_defense` × 1 | amount=1
 
 ## 那咋了·刑天问天（xingtian_ask）
@@ -824,8 +824,8 @@
 
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
-- `wangyinshaonian·通用`：按状态层数造成伤害，1 | amount=1
-- `wangyinshaonian·通用`：造成伤害，0 点 | amount=0
+- `wangyinshaonian·通用`：抽牌，1 | amount=1
+- `wangyinshaonian·通用`：对全体敌人造成伤害，1 | amount=1
 
 ## 遥遥领先·应龙御风（yinglong_wind）
 
@@ -907,7 +907,7 @@
 
 - 归属角色：`wangyinshaonian`；目标：`无`；被动：否
 
-- `wangyinshaonian·通用`：改变本回合出牌数，1 | amount=1
+- `wangyinshaonian·通用`：抛硬币施加状态，1 | amount=1
 <!-- AUTO-GENERATED:END -->
 
 ## 人工补充

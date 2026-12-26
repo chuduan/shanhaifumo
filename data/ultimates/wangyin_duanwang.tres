@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="UltimateDefinition" load_steps=10 format=3]
+[gd_resource type="Resource" script_class="UltimateDefinition" load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/ultimate_definition.gd" id="1_ult"]
 [ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
@@ -6,22 +6,6 @@
 [ext_resource type="Resource" path="res://data/ultimate_conditions/wangyin_paid_200.tres" id="4_condition"]
 [ext_resource type="Texture2D" path="res://assets/textures/effects/ultimate/wangyin_duanwang.png" id="5_art"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/wangyin_duanwang.png" id="6_icon"]
-
-[sub_resource type="Resource" id="UltSplitDamage"]
-script = ExtResource("2_effect")
-apply_to_all = true
-kind = 60
-amount = 16
-amount2 = 8
-
-[sub_resource type="Resource" id="UltParalysis"]
-script = ExtResource("2_effect")
-apply_to_all = true
-kind = 61
-amount = 1
-duration_turns = 2
-amount2 = 2
-status_id = "paralysis"
 
 [sub_resource type="Resource" id="UltSkipEnemy"]
 script = ExtResource("2_effect")
@@ -33,9 +17,9 @@ ultimate_id = "wangyin_duanwang"
 ultimate_name = "断网重连·全服掉线"
 ultimate_texture = ExtResource("6_icon")
 ultimate_art = ExtResource("5_art")
-ultimate_description = "当己方本场累计实际支付电量达到200点后解锁，每回合限1次。使用时不消耗电量，占用当前行动，对敌方全体存活单位造成总伤害16点并由其均摊；若使用时总可用电量低于20，则总伤害减半为8点后再均摊。随后对敌方全体施加1层麻痹，已有麻痹者叠至最多2层。最后自身立即跳过敌方行动回合，进入自己回合（与正常回合相同，有弃牌摸牌等操作及敌方debuff扣血判定，但是因为跳过地方回合，不增加污染值），麻痹本身仍可被净化。"
+ultimate_description = "当己方本场累计实际支付电量达到200点后解锁。使用时不消耗电量，占用当前行动，立即获得1个正常的己方弃牌摸排回合（有弃牌摸牌等操作及敌方减益扣血判定；跳过敌方行动，不增加污染值）。"
 unlock_description = "当己方本场累计实际支付电量达到200点后解锁。"
-ultimate_effects = Array[ExtResource("2_effect")]([SubResource("UltSplitDamage"), SubResource("UltParalysis"), SubResource("UltSkipEnemy")])
+ultimate_effects = Array[ExtResource("2_effect")]([SubResource("UltSkipEnemy")])
 release_conditions = Array[ExtResource("3_condition_script")]([ExtResource("4_condition")])
 ultimate_cooldown_rounds = 0
 requires_energy = false

@@ -177,6 +177,7 @@ git diff --cached --name-only   # 已暂存
 | `scripts/enemy_behavior.gd` / `enemy_combat_action.gd` / `enemy_combat_definition.gd` | `enemy_combat`、`enemy_library` | `battle`、`encounter_integration`、`enemy_health_bar`、`combat_indicators` |
 | `enemies/<id>.gd`、`data/enemies/<id>.tres` | `enemy_combat`、`enemy_library` | `encounter_integration`、`combat_indicators`（意图图标） |
 | `scripts/in_game.gd`（战斗界面 / 手牌 / 瞄准 / 弃牌 UI；含 `PlayerClone` 残影显示、提取后秘技按钮刷新） | `in_game` | `card_choice_ui`、`discard_phase`、`enemy_health_bar`、`combat_indicators`、`ultimate` |
+| `scripts/{ending_cinematic,ending_settings,ending_act_definition}.gd`、`data/ending_settings.tres`、`assets/textures/ending/**`、`assets/audio/voice/ending/**`（终章结局演出，决策 #326） | `ending_cinematic`、`in_game` | `opening_cinematic`、`audio_manager` |
 | `scripts/{sinan_compass,sinan_compass_settings}.gd`、`data/sinan_compass_settings.tres`、`assets/textures/ui_hud/sinan_{disc,handle}.png`（污染司南，决策 #308） | `in_game`、`role_select` | `combat_indicators`、`tutorial_flow` |
 | `scripts/opening_cinematic.gd`、`assets/audio/voice/`（开场演出 / 旁白，决策 #306） | `opening_cinematic`、`main_menu` | `settings_layout`、`audio_manager` |
 | `scripts/{audio_manager,save_manager,settings_overlay,main_menu}.gd`（旁白通道 / 开场与教程标志 / 设置重播，决策 #306） | `opening_cinematic`、`main_menu`、`settings_layout`、`audio_manager` | `role_select_tutorial`、`tutorial` |

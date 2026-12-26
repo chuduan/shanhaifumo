@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="EndingSettings" load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scripts/ending_settings.gd" id="1_settings"]
+[ext_resource type="Script" path="res://scripts/ending_act_definition.gd" id="2_act"]
+[ext_resource type="Texture2D" path="res://assets/textures/ending/ending_1.png" id="3_ending_1"]
+[ext_resource type="Texture2D" path="res://assets/textures/ending/ending_2.png" id="3_ending_2"]
+[ext_resource type="Texture2D" path="res://assets/textures/ending/ending_3.png" id="3_ending_3"]
+[ext_resource type="Texture2D" path="res://assets/textures/ending/ending_4.png" id="3_ending_4"]
+
+[sub_resource type="Resource" id="Act_1"]
+script = ExtResource("2_act")
+heading = "上古太平景·异兽渡人"
+image = ExtResource("3_ending_1")
+lines = PackedStringArray("最古老的岁月缓缓浮现。", "彼时山海清朗，万物同源。万千山海瑞兽居于大荒山川，与人族世代相伴，不曾索取分毫，岁岁为人降下无尽福泽。", "白鹿踏过山野，衔来灵草仙芝，治愈人间疾苦顽疾；灵鱼游于江河，净化浊水灾秽，保一方水土安康；鸾鸟栖于檐上，鸣啼镇煞，护村落岁岁平安；白泽游走四野，避凶化吉，为迷途凡人指引归途。", "温顺的异兽奔走山林河泽，以自身灵气滋养大地、丰润五谷。每逢旱涝之年，异兽引山川灵气流转，调和风雨，让人间五谷丰登、岁岁无灾。", "那时的人族，淳朴知善、心怀敬畏。", "他们依山而居、傍水而生，从不惊扰兽巢、从不冒犯灵物。孩童追着瑞兽嬉跑，农人感恩异兽庇佑，人敬兽性、兽渡人安。", "山海异兽，本是人族万世福泽的源头。", "人与兽阴阳相济，共生共存，大荒太平无事，天地秩序稳固千万年。")
+
+[sub_resource type="Resource" id="Act_2"]
+script = ExtResource("2_act")
+heading = "贪念初生·乱世之始"
+image = ExtResource("3_ending_2")
+lines = PackedStringArray("画面流转，岁月更迭。", "长久的安稳岁月，慢慢磨去了人族的感恩与敬畏。", "一名山野凡人，亲眼目睹异兽神通广大、百病不侵、寿元无尽，又亲见异兽随身便能消灾避祸、调和地气。他怔怔望着往来自在的灵兽，眼底的感激慢慢褪去，悄然滋生出可怖的私欲。", "他低头沉吟，心底生出世间第一个妄念：", "“异兽身负如此通天福泽、天地灵元。", "若是将其捕杀食之……我是不是也能百病不生、超脱凡俗、得无尽长生？”", "一念起，万恶生。", "这道隐秘的贪念如同毒种，悄然在人间蔓延、发酵。人们渐渐发现，寻常异兽血肉能强身健体、祛除小病小痛，珍稀异兽的灵核与精血，更是能断灾绝厄、延年益寿。", "曾经庇佑人间的福泽，转眼变成了人族觊觎的珍宝。")
+
+[sub_resource type="Resource" id="Act_3"]
+script = ExtResource("2_act")
+heading = "大肆捕杀·山海浩劫"
+image = ExtResource("3_ending_3")
+lines = PackedStringArray("欲望彻底冲破了人心底线。", "凡人开始自发结队进山，不再感恩、不再敬畏。", "大量性情温顺、实力微弱、本无半点杀伤力的异兽，仅凭凡人围捕便惨遭屠戮。人们捣毁兽巢、追杀幼兽、剥皮取元，只为一己长生私欲。", "昔日渡世瑞兽，尽数沦为人类刀下猎物。", "万千异兽流离失所，族群凋零、血脉断绝，山海灵元被肆意掠夺，天地阴阳平衡彻底崩碎。")
+
+[sub_resource type="Resource" id="Act_4"]
+script = ExtResource("2_act")
+heading = "烛龙降浊·制衡天道"
+image = ExtResource("3_ending_4")
+lines = PackedStringArray("目睹人间屠戮不休、万灵濒临覆灭，镇守山海时序、执掌天地阴阳的烛龙，终于动念。", "为挽回崩坏的天道、护住即将灭绝的山海万灵、重稳世间阴阳，烛龙遍洒大荒浊气。", "此浊气无恶、无煞、无妄。", "它只滋养山海异兽，增幅生灵本源力量，唤醒异兽守护家园的本能，让原本温顺可欺、任人宰杀的异兽，拥有自保之力。", "浊气绝不催生杀意、绝不操控兽心，更不会驱使异兽离开固有领地主动屠戮人间。", "此后世间所有的“异兽伤人、妖乱大荒”，皆是世人自编的谎言。", "所有死于异兽爪牙之下的凡人，无一无辜。", "皆是心生贪妄，主动闯入兽域、掠夺灵元、屠戮瑞兽，最终死于自己的贪婪。")
+
+[sub_resource type="Resource" id="Act_5"]
+script = ExtResource("2_act")
+heading = "终章真相·烛龙道白"
+lines = PackedStringArray("万古光影缓缓消散，世间重回寂静。", "烛龙亘古低沉的神音响彻天地，震彻主角心神：", "“异兽本为渡世福泽，人间本是岁岁太平。", "天下浩劫，非兽作乱，唯人心贪妄作祟。", "吾降浊气，非造乱世，只为存万灵、衡阴阳。", "无贪，则无杀；无妄，则无乱。", "你一路斩妖伏魔，诛的从来不是恶煞——", "你诛的，是曾庇佑人间、被逼自保的山海灵泽。", "世间本无魔，魔自人心生。”")
+
+[resource]
+script = ExtResource("1_settings")
+title_text = "山海伏魔录·终章：烛龙映世，贪妄破太平"
+prologue_text = "（终战落幕，天地肃静。\n巨大的烛龙悬于钟山穹顶，双目开合之间，流转万古光阴。层层金色光幕铺展天地，无数被岁月掩埋的上古画面，缓缓在主角眼前苏醒、放映。）"
+title_image = ExtResource("3_ending_1")
+acts = Array[ExtResource("2_act")]([SubResource("Act_1"), SubResource("Act_2"), SubResource("Act_3"), SubResource("Act_4"), SubResource("Act_5")])

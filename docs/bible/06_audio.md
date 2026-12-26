@@ -63,8 +63,17 @@
 - `player_shield_gained(amount)`（新增）→ `InGame._on_player_shield_gained()` 播 `gain_shield`。只在 `_gain_player_shield()` 的实际增加量 > 0 时发出；卡牌「蓄势」在基础护盾之后追加的奖励不再重复发声（一次获得护盾播一次）。
 - 局内新增音效统一经 `InGame._play_sfx()` 调 `AudioManager`，业务脚本不得直接创建或操作 `AudioStreamPlayer`。
 
+## 旁白朗读
+
+- `AudioManager.NARRATION`（id → 路径）是唯一映射；接口：`play_narration(id)`、`stop_narration()`、`is_narration_playing()`、`current_narration_id()`、`last_narration_id()`、`narration_length(id)`、`narration_path(id)`、`narration_ids()`。
+- 旁白走独立的 `NarrationPlayer`（SFX 总线，`PROCESS_MODE_ALWAYS`），不参与音效 8 路播放池轮转；播放新旁白会先停掉上一条。
+- 开场演出：`opening` → `assets/audio/voice/opening_narration.mp3`（决策 #306）。
+- 终章结局演出：`ending_title` / `ending_prologue` / `ending_<幕>_heading` / `ending_<幕>_<行>` → `assets/audio/voice/ending/*.mp3`，共 46 条（决策 #326，edge-tts `zh-CN-YunjianNeural` 男声，rate -8% / pitch -12Hz）。
+- 结局演出开始前会 `stop_boss_music(false)` / `stop_ambient_queue()` / `stop_music()` 静场，避免音乐压过旁白。
+
 ## 验证
 
 - `tests/audio_manager_smoke.gd`：5 个事件映射 / 文件、SFX 总线、8 路播放池、`play_sfx`、`last_sfx_id`、三条总线按存档恢复、按钮默认 / 元数据 / 显式静音规则。
 - 关联：`tests/role_select_smoke.gd`（开始战斗 / 奥义 / 菜单按钮事件）、`tests/battle_smoke.gd`（护盾与敌人命中信号）、`tests/in_game_smoke.gd`（局内 HUD 按钮分类与新信号接线）。
 - 听感（音色、响度、与事件的匹配度）由用户在编辑器中试听确认；自动化测试只验证资源可加载、非静音、可播放和接线正确。
+- `tests/ending_cinematic_smoke.gd`：结局 46 条旁白 id 全部登记且能加载出时长。

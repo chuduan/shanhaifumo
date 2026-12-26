@@ -121,7 +121,7 @@ func _run_test() -> void:
 	var luocha_passive := load("res://data/cards/yinian_passive_luocha.tres") as CardDefinition
 	var fati_passive := load("res://data/cards/yinian_passive_fati.tres") as CardDefinition
 	assert(luocha_passive != null and fati_passive != null)
-	await _assert_ultimate_play(session, yinian, "yinian_luocha", luocha_passive, "awaken")
+	await _assert_ultimate_play(session, yinian, "yinian_luocha", luocha_passive, "luocha")
 	await _assert_ultimate_play(session, yinian, "yinian_jiushi", fati_passive, "awaken")
 	await _assert_ultimate_play(session, yinian, "yinian_jingshi_wuliangjie",
 		fati_passive, "jingshi")
@@ -151,6 +151,10 @@ func _assert_ultimate_play(session: GameSession, role: RoleDefinition,
 		"awaken":
 			battle.pollution = 80
 			battle.set("_yinian_awaken", 50)
+		"luocha":
+			battle.pollution = 80
+			battle.set("_yinian_awaken", 50)
+			battle.set("_jingshi_damage_dealt", 200)
 		"jingshi":
 			battle.pollution = 80
 			battle.set("_yinian_awaken", 60)

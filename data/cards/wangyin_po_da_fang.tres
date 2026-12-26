@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 13
-amount = 3
+amount = 4
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
@@ -24,8 +24,8 @@ script = ExtResource("1_card")
 card_id = "po_da_fang"
 role_id = "wangyinshaonian"
 display_name = "破大防·栲机咆哮"
-description = "造成3点真实伤害，自身受1点反噬，施加1层破防。"
-description_short = "造成3点真实伤害，自身受1点反噬，施加1层破防。"
+description = "造成4点真实伤害，自身受1点反噬，施加1层破防。"
+description_short = "造成4点真实伤害，自身受1点反噬，施加1层破防。"
 battery_cost = 30
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")])
 target = 1

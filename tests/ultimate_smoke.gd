@@ -335,6 +335,11 @@ func _test_yinian_secret_techniques(role_settings: RoleSelectSettings) -> bool:
 	assert(not run_session.select_ultimate(yinian, "yinian_jingshi_wuliangjie"),
 		"魔路线不能选净世无量劫")
 	assert(run_session.select_ultimate(yinian, "yinian_luocha"))
+	var luocha_def := yinian.ultimate_for("yinian_luocha")
+	assert(luocha_def.release_conditions.size() == 2,
+		"罗刹焚世炎应同时要求觉醒 50% 与累计造成 200 伤害")
+	assert(luocha_def.ultimate_cooldown_rounds == 0,
+		"罗刹焚世炎应取消固定回合冷却，改为释放后清零累计伤害")
 	var raksha := Battle.new()
 	assert(raksha.start(yinian, PackedStringArray(["zhuhuai"]), -1, deck))
 	raksha.set("_yinian_awaken", 49)
@@ -344,7 +349,9 @@ func _test_yinian_secret_techniques(role_settings: RoleSelectSettings) -> bool:
 	raksha.pollution = 0
 	var raksha_enemy := raksha.enemy_state(0)
 	var raksha_max_health := raksha_enemy.current_max_health()
-	assert(raksha.can_use_ultimate(), "觉醒 50% 后不应再要求普通能量")
+	assert(not raksha.can_use_ultimate(), "累计造成伤害未满 200 时罗刹焚世炎仍应封印")
+	raksha.set("_jingshi_damage_dealt", 200)
+	assert(raksha.can_use_ultimate(), "觉醒 50% 且累计造成 200 伤害后应可释放")
 	assert(raksha.activate_ultimate(), "罗刹焚世炎应能真正释放")
 	assert(raksha_enemy.health == raksha_max_health - 20,
 		"污染值 0 时应只造成基础 20 点直接伤害（实际 %d → %d）" % [
@@ -353,15 +360,18 @@ func _test_yinian_secret_techniques(role_settings: RoleSelectSettings) -> bool:
 		"污染值 0、敌人未掉血时应为基础 5 层灼烧（实际 %d）" % raksha_enemy.burn)
 	assert(raksha.energy == 0 and raksha.temporary_energy == 0,
 		"一念秘技不应走云岚的临时能量复制")
+	assert(raksha.get("_jingshi_damage_dealt") == 0,
+		"罗刹焚世炎释放后累计造成伤害应清零（本次释放伤害不计入下一轮）")
 	assert(not raksha.activate_ultimate(), "同一回合不能重复释放一念秘技")
-	raksha.round_number += 2
-	assert(not raksha.can_use_ultimate(), "冷却 3 回合内仍应禁用")
+	raksha.set("_jingshi_damage_dealt", 200)
+	assert(not raksha.can_use_ultimate(), "同一回合即使重新累计 200 伤害也不能再次释放")
 	raksha.round_number += 1
-	assert(raksha.can_use_ultimate(), "累计等待满 3 回合时应重新可用")
+	assert(raksha.can_use_ultimate(), "下一回合重新累计 200 伤害后应恢复可用")
 	# 已损失污染值 30：伤害 = 20 + 30 = 50，灼烧 = 5 + floor(30/5) = 11。
 	var raksha_mid := Battle.new()
 	assert(raksha_mid.start(yinian, PackedStringArray(["zhuhuai"]), -1, deck))
 	raksha_mid.set("_yinian_awaken", 50)
+	raksha_mid.set("_jingshi_damage_dealt", 200)
 	raksha_mid.pollution = 30
 	var raksha_mid_enemy := raksha_mid.enemy_state(0)
 	var raksha_mid_max := raksha_mid_enemy.current_max_health()
@@ -380,6 +390,9 @@ func _test_yinian_secret_techniques(role_settings: RoleSelectSettings) -> bool:
 	assert(not run_session.select_ultimate(yinian, "yinian_luocha"),
 		"神路线不能选罗刹焚世炎")
 	assert(run_session.select_ultimate(yinian, "yinian_jiushi"))
+	var jiushi_def := yinian.ultimate_for("yinian_jiushi")
+	assert(jiushi_def.once_per_battle and jiushi_def.ultimate_cooldown_rounds == 0,
+		"九转轮回身应设为本场战斗只能使用一次（不再用固定回合冷却）")
 	var nine_lives := Battle.new()
 	assert(nine_lives.start(yinian, PackedStringArray(["changyou"]), -1, god_deck))
 	nine_lives.set("_yinian_awaken", 50)
@@ -389,6 +402,13 @@ func _test_yinian_secret_techniques(role_settings: RoleSelectSettings) -> bool:
 		"九转轮回身应启动 9 回合防御累积")
 	assert(nine_lives.get("_nine_lives_bonus") == 0,
 		"九转轮回身初始递增值应为 0")
+	assert(not nine_lives.can_use_ultimate(), "九转轮回身本场已使用后不应再次可用")
+	nine_lives.round_number += 20
+	assert(not nine_lives.can_use_ultimate(), "推进回合也不能恢复本场一次的秘技")
+	var nine_lives_next := Battle.new()
+	assert(nine_lives_next.start(yinian, PackedStringArray(["changyou"]), -1, god_deck))
+	nine_lives_next.set("_yinian_awaken", 50)
+	assert(nine_lives_next.can_use_ultimate(), "新一场战斗应重置九转轮回身的一次限制")
 
 	assert(yinian.ultimates.size() == 3, "一念应有三个可选秘技")
 	var jingshi := yinian.ultimate_for("yinian_jingshi_wuliangjie")

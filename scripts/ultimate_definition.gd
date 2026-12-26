@@ -20,6 +20,8 @@ class_name UltimateDefinition
 @export var requires_energy: bool = true
 ## 使用后立即结束当前玩家回合（随后仍按正常的跳过敌方 / 新回合流程推进）。
 @export var ends_turn_after_use: bool = false
+## 每场战斗只能使用一次；使用后本场不可再用，新战斗（Battle.start）重置。
+@export var once_per_battle: bool = false
 
 
 ## 当前路线是否可以选这项秘技（空路线限制表示任何路线都可用）。

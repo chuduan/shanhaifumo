@@ -23,9 +23,57 @@ const SFX := {
 	"attack_hit": "res://assets/audio/sfx/attack_hit.wav",
 }
 
-## 旁白朗读：id -> 资源路径（开场演出等；男声合成配音，可替换为正式配音）。
+## 旁白朗读：id -> 资源路径（开场演出、终章结局等；男声合成配音，可替换为正式配音）。
+## 结局旁白（决策 #326）：题头 `ending_title`、引子 `ending_prologue`、
+## 每幕幕名 `ending_<幕>_heading`、每行字幕 `ending_<幕>_<行>`（幕 / 行从 1 起）。
 const NARRATION := {
 	"opening": "res://assets/audio/voice/opening_narration.mp3",
+	"ending_title": "res://assets/audio/voice/ending/ending_title.mp3",
+	"ending_prologue": "res://assets/audio/voice/ending/ending_prologue.mp3",
+	"ending_1_heading": "res://assets/audio/voice/ending/ending_1_heading.mp3",
+	"ending_1_1": "res://assets/audio/voice/ending/ending_1_1.mp3",
+	"ending_1_2": "res://assets/audio/voice/ending/ending_1_2.mp3",
+	"ending_1_3": "res://assets/audio/voice/ending/ending_1_3.mp3",
+	"ending_1_4": "res://assets/audio/voice/ending/ending_1_4.mp3",
+	"ending_1_5": "res://assets/audio/voice/ending/ending_1_5.mp3",
+	"ending_1_6": "res://assets/audio/voice/ending/ending_1_6.mp3",
+	"ending_1_7": "res://assets/audio/voice/ending/ending_1_7.mp3",
+	"ending_1_8": "res://assets/audio/voice/ending/ending_1_8.mp3",
+	"ending_2_heading": "res://assets/audio/voice/ending/ending_2_heading.mp3",
+	"ending_2_1": "res://assets/audio/voice/ending/ending_2_1.mp3",
+	"ending_2_2": "res://assets/audio/voice/ending/ending_2_2.mp3",
+	"ending_2_3": "res://assets/audio/voice/ending/ending_2_3.mp3",
+	"ending_2_4": "res://assets/audio/voice/ending/ending_2_4.mp3",
+	"ending_2_5": "res://assets/audio/voice/ending/ending_2_5.mp3",
+	"ending_2_6": "res://assets/audio/voice/ending/ending_2_6.mp3",
+	"ending_2_7": "res://assets/audio/voice/ending/ending_2_7.mp3",
+	"ending_2_8": "res://assets/audio/voice/ending/ending_2_8.mp3",
+	"ending_2_9": "res://assets/audio/voice/ending/ending_2_9.mp3",
+	"ending_3_heading": "res://assets/audio/voice/ending/ending_3_heading.mp3",
+	"ending_3_1": "res://assets/audio/voice/ending/ending_3_1.mp3",
+	"ending_3_2": "res://assets/audio/voice/ending/ending_3_2.mp3",
+	"ending_3_3": "res://assets/audio/voice/ending/ending_3_3.mp3",
+	"ending_3_4": "res://assets/audio/voice/ending/ending_3_4.mp3",
+	"ending_3_5": "res://assets/audio/voice/ending/ending_3_5.mp3",
+	"ending_4_heading": "res://assets/audio/voice/ending/ending_4_heading.mp3",
+	"ending_4_1": "res://assets/audio/voice/ending/ending_4_1.mp3",
+	"ending_4_2": "res://assets/audio/voice/ending/ending_4_2.mp3",
+	"ending_4_3": "res://assets/audio/voice/ending/ending_4_3.mp3",
+	"ending_4_4": "res://assets/audio/voice/ending/ending_4_4.mp3",
+	"ending_4_5": "res://assets/audio/voice/ending/ending_4_5.mp3",
+	"ending_4_6": "res://assets/audio/voice/ending/ending_4_6.mp3",
+	"ending_4_7": "res://assets/audio/voice/ending/ending_4_7.mp3",
+	"ending_4_8": "res://assets/audio/voice/ending/ending_4_8.mp3",
+	"ending_5_heading": "res://assets/audio/voice/ending/ending_5_heading.mp3",
+	"ending_5_1": "res://assets/audio/voice/ending/ending_5_1.mp3",
+	"ending_5_2": "res://assets/audio/voice/ending/ending_5_2.mp3",
+	"ending_5_3": "res://assets/audio/voice/ending/ending_5_3.mp3",
+	"ending_5_4": "res://assets/audio/voice/ending/ending_5_4.mp3",
+	"ending_5_5": "res://assets/audio/voice/ending/ending_5_5.mp3",
+	"ending_5_6": "res://assets/audio/voice/ending/ending_5_6.mp3",
+	"ending_5_7": "res://assets/audio/voice/ending/ending_5_7.mp3",
+	"ending_5_8": "res://assets/audio/voice/ending/ending_5_8.mp3",
+	"ending_5_9": "res://assets/audio/voice/ending/ending_5_9.mp3",
 }
 
 ## 环境音乐目录；下列 id 即目录内的文件名（不含扩展名），按序号排列。

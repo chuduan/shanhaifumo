@@ -5,11 +5,13 @@
 
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
-kind = 45
+kind = 42
 amount = 1
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
+kind = 11
+amount = 1
 
 [resource]
 script = ExtResource("1_card")

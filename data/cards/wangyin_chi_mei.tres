@@ -11,16 +11,16 @@ status_id = "dodge"
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
-kind = 40
-amount = 1
+kind = 42
+amount = 2
 
 [resource]
 script = ExtResource("1_card")
 card_id = "chi_mei"
 role_id = "wangyinshaonian"
 display_name = "偷感很重·魑魅潜行"
-description = "获得1层闪避，抽1张牌。"
-description_short = "获得1层闪避，抽1张牌。"
+description = "获得1层闪避，抽2张牌。"
+description_short = "获得1层闪避，抽2张牌。"
 battery_cost = 20
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 target = 0

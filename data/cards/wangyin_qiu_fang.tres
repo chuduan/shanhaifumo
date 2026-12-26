@@ -11,7 +11,7 @@ amount = 1
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
 kind = 6
-amount = 10
+amount = 15
 duration_turns = 2
 
 [resource]
@@ -19,8 +19,8 @@ script = ExtResource("1_card")
 card_id = "qiu_fang"
 role_id = "wangyinshaonian"
 display_name = "已老实·求放过"
-description = "清除1个负面并获得减伤10%持续2回合。"
-description_short = "清除1个负面并获得减伤10%持续2回合。"
+description = "清除1个负面并获得减伤15%持续2回合。"
+description_short = "清除1个负面并获得减伤15%持续2回合。"
 battery_cost = 10
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 target = 0

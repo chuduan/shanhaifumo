@@ -123,8 +123,9 @@ func _test_wangyin_cards(role: RoleDefinition, catalog: StatusCatalog) -> void:
 		blocked.piles.hand.add_card(card)
 		assert(not blocked.can_play_card(card), "污染值为 0 时 %s 不能使用" % card.card_id)
 
-	# 滤芯回田：污染 5 → 清空，溢出 5 使种子本回合 +1，获得 1 层包浆。
+	# 滤芯回田：污染 7 → 清空，溢出 5 使种子本回合 +1，获得 1 层包浆。
 	var lvxin_battle := _wangyin_battle(role, 0)
+	lvxin_battle.pollution = 7
 	lvxin_battle.piles.hand.add_card(cards[0])
 	var baojang_before := int(lvxin_battle.get("_wy_baojang"))
 	assert(lvxin_battle.play_card(cards[0]))
@@ -135,13 +136,13 @@ func _test_wangyin_cards(role: RoleDefinition, catalog: StatusCatalog) -> void:
 	assert(lvxin_battle.player_status_bag.value_of("baojang") == baojang_before + 1,
 		"包浆状态应与内部层数同步")
 
-	# 溢出 9 点：每 3 点 +1，上限 +2。
+	# 溢出 11 点：每 3 点 +1，上限 +2。
 	var overflow_battle := _wangyin_battle(role, 0)
 	overflow_battle.pollution = 1
 	overflow_battle.piles.hand.add_card(cards[0])
 	assert(overflow_battle.play_card(cards[0]))
 	assert(int(overflow_battle.get("_wy_seed_bonus_this_turn")) == 2,
-		"污染 1 时清空溢出 9 点，种子伤害加成应封顶 +2")
+		"污染 1 时清空溢出 11 点，种子伤害加成应封顶 +2")
 
 	# 每回合通过此卡最多获得 1 层包浆。
 	var lvxin_cap_battle := _wangyin_battle(role, 0)
@@ -162,18 +163,20 @@ func _test_wangyin_cards(role: RoleDefinition, catalog: StatusCatalog) -> void:
 		"无灼烧的息壤种应造成 1 + 加成 1 = 2 点伤害（实际 %d）" %
 			(seed_health - seed_enemy.health))
 
-	# 缓存清道：支付 20 电触发 1 层缓存；清空污染返还 8 电并抽 1。
+	# 缓存清道：支付 20 电（25 电才换 1 层缓存）；清空污染返还 9 电并抽 1。
 	var cache_battle := _wangyin_battle(role, 1)
 	cache_battle.piles.hand.add_card(cards[1])
 	var draw_before := cache_battle.piles.draw_pile.size()
 	assert(cache_battle.play_card(cards[1]))
 	assert(cache_battle.pollution == 0)
-	assert(cache_battle.energy == 88, "支付 20 电后返还 8，应剩 88（实际 %d）" % cache_battle.energy)
-	assert(int(cache_battle.get("_wy_cache")) == 1, "支付 20 电应触发 1 层缓存")
+	assert(cache_battle.energy == 89, "支付 20 电后返还 9，应剩 89（实际 %d）" % cache_battle.energy)
+	assert(int(cache_battle.get("_wy_cache")) == 0, "20 电不足 25 电，不应触发缓存")
+	assert(cache_battle.wangyin_cache_progress() == 20, "应累计到 20/25 电")
 	assert(cache_battle.piles.draw_pile.size() == draw_before - 1,
 		"清空污染后应抽 1 张")
 
 	var cache_cap_battle := _wangyin_battle(role, 1)
+	cache_cap_battle.set("_wy_spent_accum", 5)
 	cache_cap_battle.set("_wy_cache_gained_this_turn", 2)
 	cache_cap_battle.set("_wy_cache", 0)
 	cache_cap_battle.piles.hand.add_card(cards[1])
@@ -181,7 +184,7 @@ func _test_wangyin_cards(role: RoleDefinition, catalog: StatusCatalog) -> void:
 	assert(int(cache_cap_battle.get("_wy_cache")) == 0,
 		"单回合已获得 2 层缓存后，再支付不应增加缓存")
 
-	# 弹幕除污：清空时先获得 2 护盾；已有 3 弹幕再加 1，满 4 清空并回 20 电 + 4 护盾。
+	# 弹幕除污：清空时先获得 3 护盾；已有 3 弹幕再加 1，满 4 清空并回 20 电 + 5 护盾。
 	var barrage_battle := _wangyin_battle(role, 2)
 	barrage_battle.set("_wy_barrage", 3)
 	barrage_battle.piles.hand.add_card(cards[2])
@@ -190,8 +193,8 @@ func _test_wangyin_cards(role: RoleDefinition, catalog: StatusCatalog) -> void:
 	assert(int(barrage_battle.get("_wy_barrage")) == 0, "满 4 点弹幕应清空")
 	assert(barrage_battle.energy == 100,
 		"支付 15 电后满弹幕回 20 电，应封顶到 100（实际 %d）" % barrage_battle.energy)
-	assert(barrage_battle.player_shield == 6,
-		"弹幕除污 2 护盾 + 满弹幕 4 护盾应共 6（实际 %d）" % barrage_battle.player_shield)
+	assert(barrage_battle.player_shield == 8,
+		"弹幕除污 3 护盾 + 满弹幕 5 护盾应共 8（实际 %d）" % barrage_battle.player_shield)
 
 
 func _role_by_id(role_id: String) -> RoleDefinition:

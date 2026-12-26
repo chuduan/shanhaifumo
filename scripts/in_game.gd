@@ -61,6 +61,10 @@ const CARD_MOTION_SETTINGS_PATH := "res://data/card_motion_settings.tres"
 const DEV_CONSOLE_SETTINGS_PATH := "res://data/dev_console_settings.tres"
 ## 非战斗奇遇弹窗。
 const EVENT_POPUP_SCENE := "res://scenes/EventPopup.tscn"
+## 终章结局演出（击败烛龙后播放，决策 #326）。
+const ENDING_CINEMATIC_SCRIPT := preload("res://scripts/ending_cinematic.gd")
+## 结局播完回主菜单。
+const MAIN_MENU_SCENE := "res://scenes/MainMenu.tscn"
 
 var _player: StandingSprite
 ## 风像残影的可见化身：半透明立绘 + 血条（数值来自 Battle.clone_health / clone_max_health）。
@@ -135,6 +139,8 @@ var _status_tip_desc: Label
 var _badge_silhouette: TextureRect
 var _badge_value: Label
 var _pollution_sinan: SinanCompass
+## 结局演出覆层（击败烛龙后创建；没有则为 null）。
+var _ending_cinematic: EndingCinematic
 ## HUD 上的「进度」文字（角色属性，见 `03_rules.md`）；阈值为 0 的角色整条隐藏。
 var _progress_label: Label
 ## 被动卡槽（常驻 UI，屏幕左下角）：缩略卡 + 短状态行，悬停弹出 1:1 卡面与说明。
@@ -3482,7 +3488,9 @@ func _refresh_ultimate_counter() -> void:
 			caption = "%d/%d" % [int(row.get("current", 0)), int(row.get("required", 1))]
 			break
 	var cooldown := _battle.ultimate_cooldown_state(ultimate)
-	if caption == "就绪" and bool(cooldown.get("active", false)):
+	if bool(cooldown.get("used_up", false)):
+		caption = "已用"
+	elif caption == "就绪" and bool(cooldown.get("active", false)):
 		caption = "%d/%d" % [int(cooldown.get("elapsed", 0)), int(cooldown.get("required", 1))]
 	_set_slot_caption(ULTIMATE_SLOT_ID, caption)
 	var button := _hud_buttons.get(ULTIMATE_SLOT_ID) as TextureButton
@@ -3507,15 +3515,18 @@ func _ultimate_dynamic_tooltip(ultimate: UltimateDefinition) -> String:
 				line += "（%s）" % detail
 			lines.append(line)
 	var cooldown := _battle.ultimate_cooldown_state(ultimate)
+	var used_up := bool(cooldown.get("used_up", false))
+	if used_up:
+		lines.append("本场已使用，无法再次使用。")
 	if bool(cooldown.get("active", false)):
 		lines.append("冷却：还需等待 %d 回合（%d/%d）" % [
 			int(cooldown.get("remaining", 0)), int(cooldown.get("elapsed", 0)),
 			int(cooldown.get("required", 1))])
 	# 冷却型秘技即使没有解封条件，也把当前可释放状态写出来。
-	if rows.is_empty() and not bool(cooldown.get("active", false)):
+	if not used_up and rows.is_empty() and not bool(cooldown.get("active", false)):
 		lines.append("冷却：已就绪")
 	var hint := _battle.ultimate_availability_hint(ultimate)
-	if not hint.is_empty():
+	if not hint.is_empty() and not used_up:
 		lines.append("当前不可用：" + hint)
 	return _wrap_ultimate_tooltip("\n".join(lines))
 
@@ -4260,6 +4271,10 @@ func _on_combat_ended(victory: bool) -> void:
 		var saves := get_node_or_null("/root/SaveManager")
 		if saves != null and saves.has_method("mark_level_cleared"):
 			saves.mark_level_cleared(session.selected_level.level_number)
+	# 终章：击败烛龙后直接播结局演出（决策 #326），不再走「胜利 · 返回地图」。
+	if victory and _battle_defeated_zhulong():
+		call_deferred("_play_ending_cinematic")
+		return
 	if not victory:
 		_set_slot_label(END_TURN_SLOT_ID, in_game_settings.defeat_return_text)
 		_set_end_turn_button_state(false)
@@ -4274,6 +4289,49 @@ func _on_combat_ended(victory: bool) -> void:
 	else:
 		var missing_stage_number := _completed_stage_number + 1
 		_show_unconfigured_stage(missing_stage_number)
+
+
+## 本场战斗打的是不是烛龙（终章 Boss）。在 `_on_combat_ended` 里调用时 `_battle.enemy_states` 仍在。
+func _battle_defeated_zhulong() -> bool:
+	if _battle == null:
+		return false
+	for state in _battle.enemy_states:
+		if state != null and state.definition != null \
+				and state.definition.enemy_id == "zhulong":
+			return true
+	return false
+
+
+## 播放终章结局演出（决策 #326）：全屏覆层，盖住 HUD；等「继续」后回主菜单。
+func _play_ending_cinematic() -> void:
+	if _ending_cinematic != null and is_instance_valid(_ending_cinematic):
+		return
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio != null:
+		# 结局期间静场：Boss 曲淡出，不恢复环境队列；界面曲也停。
+		audio.stop_boss_music(false)
+		audio.stop_ambient_queue()
+		audio.stop_music()
+	_ending_cinematic = ENDING_CINEMATIC_SCRIPT.new()
+	_ending_cinematic.name = "EndingCinematic"
+	add_child(_ending_cinematic)
+	_ending_cinematic.finished.connect(_on_ending_cinematic_finished)
+	_ending_cinematic.start()
+
+
+## 结局演出播完（玩家在黑屏点了「继续」）：清掉本关运行状态，回主菜单。
+func _on_ending_cinematic_finished() -> void:
+	_ending_cinematic = null
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if session != null:
+		session.clear_level()
+	var audio := get_node_or_null("/root/AudioManager")
+	if audio != null:
+		audio.stop_narration()
+		audio.stop_boss_music()
+	var error := get_tree().change_scene_to_file(MAIN_MENU_SCENE)
+	if error != OK:
+		push_error("结局结束后无法返回主菜单：%s（错误 %d）" % [MAIN_MENU_SCENE, error])
 
 
 ## 显示第 `stage_number` 阶段的奇遇。
@@ -4931,6 +4989,9 @@ func _cancel_aim() -> void:
 
 ## 拿起卡牌后按鼠标：右键取消；左键释放（带目标的卡要先吸附到敌人，不带目标的卡直接释放）。
 func _input(event: InputEvent) -> void:
+	# 结局演出期间，局内输入全部让位（不可跳过，也不该误触发战斗操作）。
+	if _ending_cinematic != null and is_instance_valid(_ending_cinematic):
+		return
 	if _dev_console != null and _dev_console.visible:
 		var console_key := event as InputEventKey
 		if console_key != null and console_key.pressed and not console_key.echo \

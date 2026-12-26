@@ -166,3 +166,7 @@ enum Mode {
 
 ## `amount2` 每注入 1 点能量的线性加成。
 @export var inject_bonus2: int = 0
+
+## **第三条数值**：给需要三个参数的效果用（目前是 `CONDITIONAL_DAMAGE` 的破盾量）。
+## 不用的效果留 0。
+@export var amount3: int = 0

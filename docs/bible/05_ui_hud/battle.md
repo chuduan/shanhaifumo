@@ -59,7 +59,7 @@
 - **三个牌堆是小型图标**（`72×100`），不展开成大面板：**抽牌 + 弃牌贴住屏幕左下角**（彼此间距 12px），**消耗牌堆单独放在屏幕右下角**。三个都**贴屏幕底部**（底边留 16px），不要悬在手牌中间的高度。它们的**短标签画在图标上方**——放到下面会被屏幕底边裁掉。
 - **右下角有两个元素**：回合结束按钮在消耗牌堆**正上方**（两者不相撞，中间留出短标签的高度）。
 - **能量与秘技是小圆圈**（`118×118`，正方形画布上的圆），不许变成矩形大面板。
-  - `UltimateButton` 在玩家出牌阶段调用 `Battle.activate_ultimate()`；角色说明与按钮提示来自 `RoleDefinition.ultimate_*`。能量提示同时显示当前临时炁，临时炁在玩家回合结束时清除。全屏特写由 `UltimateDefinition.ultimate_art` 驱动，当前 8 个秘技均有特写（决策 #290）。秘技圆钮的系统 tooltip 由 `_ultimate_dynamic_tooltip()` 生成，并经 `_wrap_ultimate_tooltip()` 按最多 28 字切行（优先在标点处断行）；系统 tooltip 的 Label 不自动换行，不切行时「解封条件」会被屏幕裁掉（98 #1）。
+  - `UltimateButton` 在玩家出牌阶段调用 `Battle.activate_ultimate()`；角色说明与按钮提示来自 `RoleDefinition.ultimate_*`。能量提示同时显示当前临时炁，临时炁在玩家回合结束时清除。全屏特写由 `UltimateDefinition.ultimate_art` 驱动，当前 8 个秘技均有特写（决策 #290）。秘技圆钮的系统 tooltip 由 `_ultimate_dynamic_tooltip()` 生成，并经 `_wrap_ultimate_tooltip()` 按最多 28 字切行（优先在标点处断行）；系统 tooltip 的 Label 不自动换行，不切行时「解封条件」会被屏幕裁掉（98 #1）。`once_per_battle` 秘技用完后按钮禁用、角标显示「已用」，tooltip 追加「本场已使用，无法再次使用。」（决策 #324）。
   - **无极的阴 / 阳两池**：只显示 `EnergyButton` 一条旋转整鱼，`SecondaryEnergyButton` 隐藏；两池**分开计数**，点击 / 长按 / 双击 / 右键都按阴阳鱼落点只操作对应那一池。**网瘾少年的电量 / 回合电量**不是阴阳整鱼：两个普通能量按钮都显示，主按钮静止并显示数字角标。**只有一个能量的角色（云岚）时第二个圆圈一直隐藏**（`Battle.has_secondary_energy()` 决定），主能量仍是完整圆圈。
 - **能量与秘技显示"角色图案"**：两个圆圈里的图案不是固定的占位图，而是**当前角色的** `energy_texture` / `ultimate_texture`（见 [`../14_roles.md`](../14_roles.md)），由 `HudSlotDefinition.role_icon`（`ULTIMATE` / `ENERGY`）声明，`InGame.show_role()` 时替换。取图顺序：**角色图案 → 配置里的暂定图案（`InGameSettings.character_energy_texture` / `character_ultimate_texture`）→ 该元素自己的占位圆圈贴图（只取 `texture_normal`）**。无极只显示一个 `EnergyButton`，直接取 `energy_texture` 整鱼；旧的两半 `energy_pair_halves` 已停用。
   - 角色图案是**单态贴图**，按钮只设 `texture_normal`，**悬停 / 按下的反馈靠 `modulate` 明暗**（`hud_icon_hover_modulate` / `hud_icon_pressed_modulate`；`SmartButton` 的亮度设 `1.0` 避免叠加），与角色选择界面的秘技按钮同一套做法。禁用时角色图案按钮只给**图标区域**盖 `DisabledMask`（`icon_disabled_overlay_color`），不压暗下方计数文字；`SmartButton` 的禁用亮度补偿设 `1.0`。
@@ -273,3 +273,13 @@
 - 候选牌在屏幕中央高亮展示、其余画面压暗；点击只切换选中高亮，确认按钮在未选时禁用，点击后只提交一次。具体布局与文案见 [`05_ui_hud/index.md`](index.md) 的「选卡覆盖层」。
 - 确认回调分别走既有 `Battle.resolve_xianshi()` 与 `Battle.resolve_play_choice()`；本层不直接移动牌堆。打开新层前关闭旧层，`start_battle()`、战斗结束、`_exit_tree()` 清理。
 - 专项测试：`tests/card_choice_ui_smoke.gd`（`card_choice_ui`）覆盖 2 选 1、3 选 1、选中/确认分离、按钮禁用、重开替换与清理。
+
+## 终章结局演出（决策 #326）
+
+- **触发**：击败第 5 关（钟山极境）第 5 阶段的烛龙后，`InGame._on_combat_ended()` 里的 `_battle_defeated_zhulong()` 命中（`_battle.enemy_states` 含 `enemy_id == "zhulong"`）→ `_play_ending_cinematic()`：创建 `InGame/EndingCinematic`（`scripts/ending_cinematic.gd`，z=200，盖住 HUD 与战场），并静场（`stop_boss_music(false)` / `stop_ambient_queue()` / `stop_music()`）。不再出现「胜利 · 返回地图」。
+- **数据**：`data/ending_settings.tres`（`EndingSettings`，决策 #326）——`title_text`（题头大标题）、`prologue_text`（引子）、`acts`（5 个 `EndingActDefinition`：`heading` / `image` / `lines`），以及字幕条字体、颜色、高度、停顿时长等可调项。前四幕配 `assets/textures/ending/ending_1..4.png`；第五幕 `image = null` 走黑屏。
+- **播放顺序**（每一步都有旁白）：题头（`ending_title`）→ 引子（`ending_prologue`）→ 第 1 幕幕名（`ending_1_heading`）→ 第 1 幕逐行（`ending_1_1` …）→ … → 第 5 幕。旁白 id 规则见 `EndingSettings.heading_narration_id()` / `line_narration_id()`，全部登记在 `AudioManager.NARRATION`。
+- **字幕**：屏幕下方字幕条 `EndingCinematic/SubtitleBand/SubtitleLabel`（锚底、半透明暗底）；每条字幕的显示时长 = 对应旁白音频时长（缺失时按字数 × `fallback_seconds_per_char` 估算），显示完再进下一条。幕名另显示在顶部 `HeadingLabel`（`【…】`），题头大标题在 `TitleLabel`（题头 / 引子两步显示）。
+- **不可跳过**：没有跳过按钮；`EndingCinematic._input()` 吞掉 `ui_cancel`（Esc）防止打开全局 Esc 菜单；`InGame._input()` 在结局期间直接 return。
+- **播完**：最后一幕结束 → 停在黑屏，显示 `ContinueHint`（「点击继续」）与 `ContinueButton`（「继续」）；点击 / 按 Enter / 点空白 → `finished` → `InGame._on_ending_cinematic_finished()`：`session.clear_level()` → `change_scene_to_file(MainMenu.tscn)`。
+- **测试**：`tests/ending_cinematic_smoke.gd`（`ending_cinematic`）覆盖：题头 / 引子 / 五幕结构与字幕行数、46 条旁白登记且可加载出时长、逐步流程、Esc 不可跳过、「继续」发出 `finished`、局内击败烛龙后自动起结局覆层。

@@ -16,7 +16,7 @@ const ROLE_STEP_COUNTS := {
 }
 const COMMON_EVENT_TEXT := "第 4 小关是奇遇：先选择遭遇分支，再选择一项效果；确认后进入首领战。"
 const YINIAN_AWAKEN_SOURCE_TEXT := "神路线按卡牌直接伤害与实际格挡累计，魔路线按卡牌直接伤害与实际生命损失累计；每 10 点 +3%。持续伤害、反噬与自伤不计。"
-const YINIAN_ULTIMATE_TEXT := "觉醒达到 50% 后解锁秘技；秘技只能选择与路线对应的类别：伏魔罗刹（魔）对应罗刹焚世炎，法天象地（神）对应九转轮回身 / 净世无量劫。前两者冷却 3 回合，净世无量劫释放后清零三项进度并重新累计。"
+const YINIAN_ULTIMATE_TEXT := "觉醒达到 50% 后解锁秘技；秘技只能选择与路线对应的类别：伏魔罗刹（魔）对应罗刹焚世炎，法天象地（神）对应九转轮回身 / 净世无量劫。九转轮回身每场战斗只能使用一次；罗刹焚世炎需觉醒达到 50% 且本场累计造成 200 伤害，释放后累计伤害清零并重新累计；净世无量劫释放后清零三项进度并重新累计。"
 const RETIRED_COPY := ["两个选项代价不同", "觉醒不是靠输出", "需要当前有炁"]
 const ANCHORS := ["pollution", "pollution_value", "progress", "piles", "draw_pile",
 	"discard_pile", "exhaust_pile", "hand", "hand_card", "energy", "secondary_energy",
