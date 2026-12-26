@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="InGameSettings" load_steps=275 format=3]
+[gd_resource type="Resource" script_class="InGameSettings" load_steps=276 format=3]
 
 [ext_resource type="Script" path="res://scripts/in_game_settings.gd" id="1_settings"]
 [ext_resource type="Script" path="res://scripts/hud_slot_definition.gd" id="2_hud_slot"]
@@ -17,6 +17,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_end_turn_normal.png" id="18_end_turn_normal"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hand_slot_placeholder.png" id="21_hand_slot"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_settings_button.png" id="200_settings_button"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_deck_button.png" id="201_deck_button"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/crosshair_placeholder.png" id="25_crosshair"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/crosshair_snap_placeholder.png" id="26_crosshair_snap"]
 [ext_resource type="Script" path="res://scripts/combat_indicator_definition.gd" id="28_indicator"]
@@ -155,7 +156,7 @@
 script = ExtResource("2_hud_slot")
 slot_id = "DeckButton"
 group = "HUDTopRight"
-texture_normal = ExtResource("9_square_normal")
+texture_normal = ExtResource("201_deck_button")
 position = Vector2(1680, 20)
 size = Vector2(64, 64)
 caption_text = "卡组"
@@ -1313,10 +1314,11 @@ character_ultimate_texture = ExtResource("23_ultimate_icon")
 character_role = ExtResource("24_character_role")
 enemy_texture = ExtResource("6_enemy")
 enemy_area_rect = Rect2(1060, 446, 820, 300)
-enemy_max_size = Vector2(220, 330)
+enemy_max_size = Vector2(264, 396)
 enemy_spacing = 16.0
 enemy_depth_scale = 0.86
 enemy_depth_rise = 46.0
+enemy_two_left_rise = 70.0
 enemy_default_count = 3
 enemy_health_bar_size = Vector2(150, 28)
 enemy_health_bar_gap = 6.0

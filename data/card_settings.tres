@@ -38,7 +38,7 @@ role_title_rects = {
 "wangyinshaonian": Rect2(37, 79, 167, 34),
 "wuji": Rect2(44, 20, 154, 34),
 "yinian": Rect2(44, 32, 154, 34),
-"yunlan": Rect2(44, 20, 154, 34)
+"yunlan": Rect2(44, 40, 154, 34)
 }
 title_font_size = 24
 title_color = Color(0.184314, 0.168627, 0.14902, 1)
@@ -47,7 +47,7 @@ role_description_rects = {
 "wangyinshaonian": Rect2(37, 118, 167, 195),
 "wuji": Rect2(24, 54, 194, 266),
 "yinian": Rect2(31, 68, 180, 250),
-"yunlan": Rect2(24, 54, 194, 266)
+"yunlan": Rect2(24, 74, 194, 246)
 }
 role_description_font_sizes = {
 "wangyinshaonian": 18

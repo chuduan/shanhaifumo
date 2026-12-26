@@ -17,5 +17,6 @@ script = ExtResource("1_menu_settings")
 background_texture = ExtResource("3_menu_background")
 button_texture_normal = ExtResource("4_menu_button_normal")
 button_text_color = Color(0.929412, 0.901961, 0.839216, 1)
-button_area_rect = Rect2(754, 803, 436, 98)
+button_label_visible = false
+button_area_rect = Rect2(754, 790, 436, 124)
 buttons = Array[ExtResource("2_menu_button_definition")]([SubResource("MenuButtonDefinition_start")])

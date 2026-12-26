@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="DifficultySettings" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/difficulty_settings.gd" id="1_settings"]
+[ext_resource type="Script" path="res://scripts/difficulty_level_definition.gd" id="2_level"]
+
+[sub_resource type="Resource" id="Difficulty_easy"]
+script = ExtResource("2_level")
+difficulty_id = "easy"
+display_name = "简单"
+enemy_damage_multiplier = 0.8
+enemy_health_multiplier = 0.9
+
+[sub_resource type="Resource" id="Difficulty_normal"]
+script = ExtResource("2_level")
+difficulty_id = "normal"
+display_name = "普通"
+enemy_damage_multiplier = 1.0
+enemy_health_multiplier = 1.0
+
+[sub_resource type="Resource" id="Difficulty_hard"]
+script = ExtResource("2_level")
+difficulty_id = "hard"
+display_name = "困难"
+enemy_damage_multiplier = 1.25
+enemy_health_multiplier = 1.1
+
+[sub_resource type="Resource" id="Difficulty_hell"]
+script = ExtResource("2_level")
+difficulty_id = "hell"
+display_name = "地狱"
+enemy_damage_multiplier = 1.5
+enemy_health_multiplier = 1.25
+
+[resource]
+script = ExtResource("1_settings")
+levels = Array[ExtResource("2_level")]([SubResource("Difficulty_easy"), SubResource("Difficulty_normal"), SubResource("Difficulty_hard"), SubResource("Difficulty_hell")])
+default_difficulty_id = "normal"

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="UltimateDefinition" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="UltimateDefinition" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/ultimate_definition.gd" id="1_ult"]
 [ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://data/ultimate_conditions/damage_blocked_75.tres" id="5_damage_blocked"]
 [ext_resource type="Resource" path="res://data/ultimate_conditions/fanin_after_awakening_20.tres" id="6_fanin"]
 [ext_resource type="Texture2D" path="res://assets/textures/effects/ultimate/yinian_jingshi_wuliangjie.png" id="7_art"]
+[ext_resource type="Texture2D" path="res://assets/textures/roles/yinian_jingshi_wuliangjie.png" id="8_icon"]
 
 [sub_resource type="Resource" id="UltDamage"]
 script = ExtResource("2_effect")
@@ -24,6 +25,7 @@ amount = 5
 script = ExtResource("1_ult")
 ultimate_id = "yinian_jingshi_wuliangjie"
 ultimate_name = "净世无量劫"
+ultimate_texture = ExtResource("8_icon")
 ultimate_art = ExtResource("7_art")
 route_id = "god"
 ultimate_description = "对所有敌人造成20%最大生命值伤害，并使目标身上的梵音层数翻倍（最少施加5层）。释放后，造成伤害、格挡伤害与梵音进度清零并重新累计。"
