@@ -49,6 +49,8 @@ const MAP_SCENE := "res://scenes/MapScreen.tscn"
 const CIRCULAR_MASK_SHADER := "res://assets/shaders/circular_mask.gdshader"
 ## 地面顶部羽化（见 `assets/shaders/ground_feather.gdshader`）：柔化前景与背景的横向接缝。
 const GROUND_FEATHER_SHADER := "res://assets/shaders/ground_feather.gdshader"
+## 污染值灵核场景（见 `scripts/pollution_orb.gd`）。
+const POLLUTION_ORB_SCENE := "res://scenes/PollutionOrb.tscn"
 ## 卡面场景（提前放到手牌里的那张卡）。
 const CARD_SCENE := "res://scenes/Card.tscn"
 ## 选卡覆盖层配置（现世本我 / 来生预取 / 往生溯回共用）。
@@ -129,6 +131,7 @@ var _status_tip_name: Label
 var _status_tip_desc: Label
 var _badge_silhouette: TextureRect
 var _badge_value: Label
+var _pollution_orb: PollutionOrb
 ## HUD 上的「进度」文字（角色属性，见 `03_rules.md`）；阈值为 0 的角色整条隐藏。
 var _progress_label: Label
 ## 被动卡槽（常驻 UI，屏幕左下角）：缩略卡 + 短状态行，悬停弹出 1:1 卡面与说明。
@@ -2056,15 +2059,16 @@ func _set_end_turn_button_state(disabled: bool, tooltip_text: String = "") -> vo
 	_refresh_icon_modulate(button)
 
 
-## 左上角的污染值面板：角色剪影 + 污染值标识，**鼠标悬浮才显示具体数值**。
+## 左上角的污染值面板：角色头像 + 灵核 + **常显**的污染数字。
 ## 它与人物完全分离（不贴在人物头顶），也不显示敌人血条。
+## 灵核是唯一玉器元素（不变量 3），外框仍是宣纸墨线风格。
 func _build_pollution_badge(parent: Node) -> void:
 	_badge = Control.new()
 	_badge.name = "PollutionBadge"
 	_badge.position = in_game_settings.pollution_badge_position
 	_badge.size = in_game_settings.pollution_badge_size
-	# 面板本身要收鼠标，才能做「悬浮显示数值」
-	_badge.mouse_filter = Control.MOUSE_FILTER_STOP
+	# 面板不再需要悬浮，放行鼠标，免得挡住下面的点击。
+	_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(_badge)
 
 	var silhouette := TextureRect.new()
@@ -2073,35 +2077,38 @@ func _build_pollution_badge(parent: Node) -> void:
 	silhouette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	silhouette.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	silhouette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	silhouette.position = in_game_settings.pollution_silhouette_offset
 	silhouette.size = in_game_settings.pollution_silhouette_size
+	silhouette.modulate = in_game_settings.pollution_silhouette_modulate
 	_badge.add_child(silhouette)
 	_badge_silhouette = silhouette
 	_refresh_badge_silhouette(_current_role)
 
-	var icon := TextureRect.new()
-	icon.name = "Icon"
-	icon.texture = in_game_settings.pollution_icon_texture
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.position = in_game_settings.pollution_icon_offset
-	icon.size = in_game_settings.pollution_icon_size
-	_badge.add_child(icon)
+	var orb_scene := load(POLLUTION_ORB_SCENE) as PackedScene
+	if orb_scene != null:
+		_pollution_orb = orb_scene.instantiate() as PollutionOrb
+	if _pollution_orb != null:
+		_pollution_orb.name = "Orb"
+		_pollution_orb.position = in_game_settings.pollution_orb_offset
+		_pollution_orb.setup(in_game_settings.pollution_orb_settings)
+		_badge.add_child(_pollution_orb)
+	else:
+		push_warning("找不到灵核场景 %s，左上角只显示数字。" % POLLUTION_ORB_SCENE)
 
-	# 污染值数值默认隐藏，悬浮后显示；状态详情由面板提示展示。
+	var caption := _create_label("Caption", in_game_settings.pollution_caption_text,
+		Rect2(in_game_settings.pollution_caption_offset, Vector2(160, 20)),
+		in_game_settings.pollution_caption_font_size, in_game_settings.pollution_caption_color)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_badge.add_child(caption)
+
+	# 数字常显：教程让玩家「看左上角的数字」，就不该悬浮才出现。
 	_badge_value = _create_label("Value", in_game_settings.pollution_value_text,
-		Rect2(in_game_settings.pollution_value_offset, Vector2(160, 32)),
+		Rect2(in_game_settings.pollution_value_offset, Vector2(160, 44)),
 		in_game_settings.pollution_value_font_size, in_game_settings.pollution_value_color)
-	_badge_value.visible = false
+	_badge_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_badge_value.add_theme_color_override("font_outline_color", in_game_settings.pollution_value_outline_color)
+	_badge_value.add_theme_constant_override("outline_size", in_game_settings.pollution_value_outline_size)
 	_badge.add_child(_badge_value)
-
-	_badge.mouse_entered.connect(_on_badge_hover.bind(true))
-	_badge.mouse_exited.connect(_on_badge_hover.bind(false))
-
-
-func _on_badge_hover(hovered: bool) -> void:
-	if _badge_value != null:
-		_badge_value.visible = hovered
 
 
 ## 手牌区：摆**真实卡面**（`Card.tscn`）——鼠标悬浮上浮、左键使用、右键取消，
@@ -4311,6 +4318,8 @@ func _show_unconfigured_stage(stage_number: int) -> void:
 func _refresh_pollution_value() -> void:
 	if _badge_value != null and _battle != null:
 		_badge_value.text = "%d/%d" % [_battle.pollution, _battle.pollution_max]
+		if _pollution_orb != null:
+			_pollution_orb.set_pollution(_battle.pollution, _battle.pollution_max)
 		_refresh_player_status_icons()
 		if _enemies != null:
 			for index in mini(_enemy_states.size(), _enemies.get_child_count()):

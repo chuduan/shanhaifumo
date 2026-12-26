@@ -20,7 +20,7 @@
 | 风像残影 | `Battlefield/PlayerClone` | 角色右侧的半透明立绘（复用当前角色 `ingame_texture`，位置 / 尺寸 / 透明度由 `InGameSettings.clone_shade_*` 配置）；头顶 `HealthBar` 显示名称「风像残影」与「生命 X/Y」（当前 / 最大来自 `Battle.clone_health` / `clone_max_health`）。残影生命 > 0 才显示，召唤 / 替玩家受伤 / 归零随 `player_status_changed` 刷新 |
 | 敌群 | `Battlefield/Enemies/Enemy0…N` | 区域 `(1060, 446) 820×300`（脚底线 = 区域底边），单敌落位框上限 `264×396`（2026-12-26 整体放大 20%；决策 #299）；默认 3 个，前后错位；多敌人时按列宽缩小（4 个约 193×290、5 个约 151×227）；**只有两只敌人时左侧（index 0）额外上移 `enemy_two_left_rise = 70`（脚底 676）**，使名 / 血条 / 状态图标（底部 = 脚底 + 86）停在手牌区顶边 770 之上；每个敌人有 `Name` 与 `HealthBar` |
 | 状态特效 | `Battlefield/StatusEffects` | 纯显示层，位于 `Enemies` 之后、`EffectsBack` 之前；`StatusFxController` 按状态动态增删子节点（决策 #267） |
-| 左上角 | `HUD/HUDTopLeft/PollutionBadge` | `(24, 24) 108×56`：角色剪影 + 污染值标识 + 悬浮显示的数值 |
+| 左上角 | `HUD/HUDTopLeft/PollutionBadge` | `(24, 24) 320×112`：角色剪影 `(8, 24) 64×64` + **污染灵核** `(80, 8) 96×96`（程序化，见下「污染灵核」）+ 「污染」`(186, 22)` 与**常显**的「当前 / 上限」`(186, 42) 30px` |
 | 右上角 | `HUD/HUDTopRight/DeckButton`、`SettingsButton`、`EnemyHealthBarButton` | `(1680, 20)`、`(1760, 20)`、`(1840, 20)`，各 `64×64`，下方带短标签；**`DeckButton` 使用 `hud_deck_button.png`（从角色选择「卡组编辑」贴图裁出的卡牌图形，保留 64×64 与「卡组」标签），`SettingsButton` 使用齿轮图标 `hud_settings_button.png`**（单贴图 SmartButton，`EnemyHealthBarButton` 仍用 `hud_square_button_normal.png`）；点击 `DeckButton` 打开**开局卡组**只读查看弹层（决策 #265） |
 | 敌人血条 | `Battlefield/Enemies/Enemy0…N/HealthBar` | 位于敌人贴图正下方并横向居中；红色填充左边缘固定，生命降低时从右侧缩短，中央显示当前 / 最大生命 |
 | 敌人名称 | `Battlefield/Enemies/Enemy0…N/Name` | 位于血条正上方并居中；与对应血条同步显隐，文字来自敌人 `get_display_name()` |
@@ -69,8 +69,8 @@
 - **悬浮手牌时邻居向外让开**（决策 #137）：鼠标停在哪张手牌上，它就上浮并**提到最上层**，左右两侧的卡各自向边上平移（位移量 = 当前叠牌的遮挡宽度，封顶 96px，且不越过手牌带两端），移出后所有卡回到基准位置；位移用 0.12s 补间。
 - **无极的手牌描述按当前要打出的那一路显示**（决策 #137）：有已提取能量就按提取的种类（阴 / 阳 / 阴阳），没提取就按玩家当前的阴阳状态；云岚的卡始终显示唯一的一条描述。
 - **「能量枯竭」用满时手牌整体压淡**：角色配了出牌数（`RoleDefinition.max_cards_per_turn`，云岚与无极都是 3）就会常驻这个状态，本回合打满之后所有手牌按 `disabled_modulate` 压淡并**点不动**；「回合结束」仍然可点，下一回合开始（层数恢复为出牌数）手牌恢复原亮度。状态图标显示在玩家身上的状态行里，层数 = 还能打几张牌（决策 #105）。
-- **HUD 元素由配置驱动**：`InGameSettings.hud_slots` 是 `HudSlotDefinition` 数组（`slot_id` 即节点名、单张贴图（`texture_normal`；悬停 / 按下由 `SmartButton` 程序化表态，见 [`../05_ui_hud.md`](../05_ui_hud.md#按钮交互规范)）、位置尺寸、内部文字、下方短标签、`dimmed`、`opens_esc_menu`）。纯显示元素只改配置即可；需要交互行为的按钮还须在 `InGame` 接线。敌人血条的外观参数由 `enemy_health_bar_*` 配置。
-- **纯显示节点一律 `MOUSE_FILTER_IGNORE`**：背景、地面、容器、人物、敌人血条及其子节点、占位手牌槽都不吃鼠标；存活敌人本体接收鼠标以支持目标交互与悬浮提示；只有按钮与污染值面板处理 HUD 输入。
+- **HUD 元素由配置驱动**：`InGameSettings.hud_slots` 是 `HudSlotDefinition` 数组（`slot_id` 即节点名、单张贴图（`texture_normal`；`texture_hover` / `texture_pressed` 字段保留但不再赋给按钮，悬停 / 按下由 `SmartButton` 程序化表态，见 [`../05_ui_hud.md`](../05_ui_hud.md#按钮交互规范)）、位置尺寸、内部文字、下方短标签、`dimmed`、`opens_esc_menu`）。纯显示元素只改配置即可；需要交互行为的按钮还须在 `InGame` 接线。敌人血条的外观参数由 `enemy_health_bar_*` 配置。
+- **纯显示节点一律 `MOUSE_FILTER_IGNORE`**：背景、地面、容器、人物、敌人血条及其子节点、占位手牌槽都不吃鼠标；存活敌人本体接收鼠标以支持目标交互与悬浮提示；只有按钮处理 HUD 输入（污染值面板改成常显后也放行鼠标）。
 - **左上角污染值面板里的角色剪影跟着角色走**：取 `RoleDefinition.silhouette_texture`，角色没给（占位角色）才回落到 `InGameSettings.pollution_silhouette_texture`（决策 #116）。
 - **按钮的 `modulate` 只能由状态推导，不许零散赋值**：唯一入口是 `InGame._refresh_icon_modulate()`，输入只有三个——`disabled`（普通按钮按 `disabled_modulate`；角色图案按钮改用 `DisabledMask` 只压图标，计数文字保持高对比）、是否显示角色图案（是则按绘制状态叠悬停 / 按下明暗）、弃牌阶段是否压暗；由 `_refresh_hud_button_tints()` 在「禁用状态变化」与「压暗开关切换」两处统一调用。**悬停 / 按下的普通反馈不写这里**：普通按钮由 `SmartButton` 的 `self_modulate` 负责（见 [`../05_ui_hud.md`](../05_ui_hud.md#按钮交互规范)）。
   - 「回合结束」等普通按钮的悬停 / 按下由 `SmartButton` 用缩放 + `self_modulate` 表态，不再往 `modulate` 写悬停灰；只有角色图案按钮（能量 / 秘技）的明暗仍走 `modulate`，且把 `SmartButton` 的亮度设 `1.0` 避免叠加。
@@ -91,6 +91,23 @@
 - **状态标签**：`_refresh_player_status_icons()` 只在 `current_form_id()` 为 `god` / `demon` 时追加 `shenhua` / `mohua`；普通态不显示。
 - **清理**：普通态、换角色、清空角色或无形态配置时清掉轨道层并断开悬停连接；Wuji 的整鱼旋转、5+5 圆点、提取能量轨道走各自旧逻辑，不复用新字段。
 - **测试**：`tests/yinian_form_visual_smoke.gd`（资源、49/50/100 判定、真实场景 50% 切换、三个卫星、悬停暂停、换角色清理）、`tests/card_view_smoke.gd`（三张无极 242×372 卡面、五层结构与字号）与 `tests/wuji_card_state_smoke.gd`（当前阴阳联动、真实局内换框、局内弹层与局外静态）。
+## 污染灵核
+
+左上角徽章里的污染值不是静态图标，而是一颗**程序化灵珠**：`scenes/PollutionOrb.tscn` + `scripts/pollution_orb.gd`，
+着色器 `assets/shaders/pollution_orb.gdshader`，参数在 `data/pollution_orb_settings.tres`（`PollutionOrbSettings`）。
+需求（2026-12-15）：要「两仪封印、灵炁流动、污染侵蚀、金环断裂、崩坏」的**连续**变化，不接受几张图切换。
+
+- **连续驱动**：`corruption = 当前污染 / 上限` 直接喂给着色器（不是状态切换），任何一格变化都看得见；
+  显示尺寸 96×96（`orb_size`），画在 `PollutionBadge/Orb` 的 `(80, 8)`。
+- **图层**：外光晕 → 玉壳内阴影 → 两层反向旋转的灵炁流丝 → 中心核心 → 污染场（fbm 阈值从一侧咬进来）→
+  裂纹 → 8 段金色封印弧 → 100 时的崩坏冲击波。四组 `CPUParticles2D`（加法混合）分别是玉色灵气、污染紫雾、
+  金环碎屑与崩坏碎片，透明度随污染连续变化；粒子数量 / 颜色 / 速度都在配置里。
+- **封印随污染失效**：`seal_strength = 1 − 0.75 × corruption`，超过一半后弧段开始闪烁，接近 100 时几乎熄灭。
+- **100 的崩坏只播一次**：`corruption` 从 0 跨到 1 时 `_play_collapse()`，`collapse_duration`（0.55s）内冲击波 + 白闪，
+  之后停在「黑紫吞没、只剩微弱红光」的静置态；回到 0 时自动复原。
+- **数字常显**：`Value` 一直显示「当前 / 上限」，不再悬浮才出现（教程文案本来就要求玩家看左上角的数字）；
+  徽章不再吃鼠标（`MOUSE_FILTER_IGNORE`），删掉 `_on_badge_hover()` 与 `pollution_icon_*` 三个字段。
+- **性能**：一个 96×96 的 `canvas_item` 着色器 + 4 组 CPU 粒子（合计 74 个），对战斗帧率无影响；不依赖 Bloom 等后处理。
 
 ## 敌人受击表现（只对小怪）
 

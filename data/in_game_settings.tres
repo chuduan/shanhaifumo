@@ -10,7 +10,7 @@
 [ext_resource type="Resource" path="res://data/roles/yunlan.tres" id="24_character_role"]
 [ext_resource type="Texture2D" path="res://assets/textures/enemies/enemy_placeholder.png" id="6_enemy"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yunlan_cut.png" id="7_silhouette"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/pollution_icon.png" id="8_pollution_icon"]
+[ext_resource type="Resource" path="res://data/pollution_orb_settings.tres" id="60_pollution_orb"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_square_button_normal.png" id="9_square_normal"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_circle_normal.png" id="12_circle_normal"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/hud_pile_normal.png" id="15_pile_normal"]
@@ -1409,16 +1409,23 @@ aim_preview_offset = Vector2(40, 30)
 aim_preview_font_size = 26
 aim_preview_color = Color(0.184314, 0.168627, 0.14902, 1)
 pollution_badge_position = Vector2(24, 24)
-pollution_badge_size = Vector2(108, 56)
+pollution_badge_size = Vector2(320, 112)
+pollution_orb_settings = ExtResource("60_pollution_orb")
+pollution_orb_offset = Vector2(80, 8)
 pollution_silhouette_texture = ExtResource("7_silhouette")
-pollution_silhouette_size = Vector2(56, 56)
-pollution_icon_texture = ExtResource("8_pollution_icon")
-pollution_icon_offset = Vector2(64, 6)
-pollution_icon_size = Vector2(44, 44)
+pollution_silhouette_offset = Vector2(8, 24)
+pollution_silhouette_size = Vector2(64, 64)
+pollution_silhouette_modulate = Color(1, 1, 1, 1)
+pollution_caption_text = "污染"
+pollution_caption_offset = Vector2(186, 22)
+pollution_caption_font_size = 16
+pollution_caption_color = Color(0.36, 0.3, 0.24, 1)
 pollution_value_text = "100/100"
-pollution_value_offset = Vector2(116, 12)
-pollution_value_font_size = 24
+pollution_value_offset = Vector2(186, 42)
+pollution_value_font_size = 30
 pollution_value_color = Color(0.184314, 0.168627, 0.14902, 1)
+pollution_value_outline_color = Color(0.96, 0.93, 0.86, 0.55)
+pollution_value_outline_size = 1
 progress_label_rect = Rect2(300, 838, 220, 34)
 progress_label_font_size = 22
 progress_label_color = Color(0.83, 0.72, 0.52, 1)

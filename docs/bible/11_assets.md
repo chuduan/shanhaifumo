@@ -180,6 +180,7 @@
 | `circular_mask.gdshader` | 把**方形贴图裁成圆形**（四角透明、边缘羽化）。战斗场景的能量 / 秘技圆圈用它，因为角色图案是白底方图（见 [`05_ui_hud.md`](05_ui_hud.md) 的「战斗场景约定」） | 无对外参数；羽化范围写死在着色器里 | `InGame._icon_mask()` → `HUD/HandArea/EnergyButton`、`UltimateButton` 的 `material`（只在显示图案时套上） |
 | `enemy_hit_flash.gdshader` | 小怪受击**闪白**：把贴图 rgb 插值到纯色、**保留原 alpha**（透明区域不会变成白方块） | `flash_color`（默认白；格挡用冷白）、`flash_strength`（0–1，脚本驱动衰减） | `EnemyHitFeedback` → 敌人节点 `Enemy%d` 的 `material` |
 | `hit_ribbon_flow.gdshader` | 小怪受击**灵炁流带**：在贴图自身 alpha 上做小幅正弦 UV 扰动 + 采样偏移叠亮，制造流动感；不平铺、无接缝 | `tint`、`flow_speed`、`distort`、`brightness`、`phase` | `EnemyHitFx._ribbon_material()` → `EffectsBack` 里的流带 `Sprite2D` |
+| `pollution_orb.gdshader` | **污染值灵核**：全程序化的两仪灵珠（玉壳 / 灵炁流丝 / 污染侵蚀 / 裂纹 / 8 段金环 / 崩坏冲击波），不采样任何贴图，污染值连续驱动 | `corruption`、`seal_strength`、`crack_strength`、`collapse`、`flow_speed`、`halo_strength`、`orb_radius`、`seal_segments` + 9 个 `source_color`（`jade_deep` / `jade_mid` / `jade_light` / `jade_hi` / `core_color` / `cor_dark` / `cor_mid` / `cor_hot` / `seal_color`） | `PollutionOrb._build_visuals()` → `PollutionBadge/Orb` 的 `ColorRect.material` |
 
 **为什么用着色器而不是改图**：图案是角色自带的、每个角色都会不同（正式美术来了还是白底方图的可能性很高），
 裁一次图就要对每个角色重做一遍；着色器在运行时裁，**换任何角色的图案都自动生效，且不改动素材**。
@@ -196,7 +197,8 @@
 | `card_settings.tres` | `CardSettings` | **卡面**尺寸（242×372）、兜底卡面贴图、名称/描述两区的坐标与尺寸、名称与描述的字号与颜色、描述的**行距**与水平对齐 | [`05_ui_hud.md`](05_ui_hud.md)（「卡面约定」）、[`09_cards.md`](09_cards.md) |
 | `cards/*.tres` | `CardDefinition` | 云岚当前 13 张主动 / 被动卡牌的身份、描述与结构化效果；费用、类型与稀有度尚未定义 | [`09_cards.md`](09_cards.md) |
 | `difficulty_settings.tres` | `DifficultySettings` | 四档难度（简单 / 普通 / 困难 / 地狱）的 id、显示名、敌人伤害倍率与敌人生命倍率；默认 `normal`（决策 #300） | [`03_rules.md`](03_rules.md)（「难度倍率」） |
-| `in_game_settings.tres` | `InGameSettings` | **战斗场景**的全部布局：背景与地面贴图、玩家脚底中心与落位框、敌群区域 / 间距 / 纵深参数 / 默认数量、**双敌左移量 `enemy_two_left_rise`**、手牌区与占位卡槽、污染值面板、状态 / 意图图标定义与尺寸、**HUD 元素数组**（`HudSlotDefinition`：三态贴图、位置尺寸、文字、禁用观感），战斗结束文案与未配置阶段提示 | [`05_ui_hud.md`](05_ui_hud.md)（「战斗场景约定」） |
+| `in_game_settings.tres` | `InGameSettings` | **战斗场景**的全部布局：背景与地面贴图、玩家脚底中心与落位框、敌群区域 / 间距 / 纵深参数 / 默认数量、**双敌左移量 `enemy_two_left_rise`**、手牌区与占位卡槽、污染值面板（徽章与灵核配置引用）、状态 / 意图图标定义与尺寸、**HUD 元素数组**（`HudSlotDefinition`：三态贴图、位置尺寸、文字、禁用观感），战斗结束文案与未配置阶段提示 | [`05_ui_hud.md`](05_ui_hud.md)（「战斗场景约定」） |
+| `pollution_orb_settings.tres` | `PollutionOrbSettings` | **污染灵核**的外观参数：显示尺寸 96、光晕强度、球半径、封印段数、污染平滑速度、崩坏时长、9 个颜色，以及四组粒子的贴图 / 数量 / 颜色 / 速度 / 尺寸（决策 #1 / 合并后 #307） | [`05_ui_hud/battle.md`](05_ui_hud/battle.md) |
 | `shanhai_lu_settings.tres` | `ShanhaiLuSettings` | 山海录界面布局与样式：书桌底图、左右书页内容矩形、章节 / 翻页按钮区域与字号颜色、人物 / 妖兽 / 卡牌网格参数（含卡面场景引用；卡牌 2×2 大卡、妖兽 2×2 大剪影、按卡名去重开关，决策 #269 / #270） | [`05_ui_hud/shanhai_lu.md`](05_ui_hud/shanhai_lu.md) |
 | `shanhai_lu_content.tres` | `ShanhaiLuContent` | 山海录可编辑文字：四章节与翻页按钮文案、序章「序」/ 后记标题与正文（序章已接入开篇背景故事）、人物 / 妖兽标题、已补齐四名角色的 `character_intro_texts` 与 29 条 `beast_detail_texts` 字典（决策 #269 / #283） | [`05_ui_hud/shanhai_lu.md`](05_ui_hud/shanhai_lu.md) |
 | `status_fx_settings.tres` | `StatusFxSettings` | 状态特效总开关、基准身高、缩放上下限、持续状态绑定（`StatusFxBinding`：`status_id` / `effect_script` / `anchor_mode` / `scale_multiplier` / `parameter_overrides`）、回血一次性特效脚本与时长（决策 #267） | [`05_ui_hud/battle.md`](05_ui_hud/battle.md) |
