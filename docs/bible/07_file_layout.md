@@ -112,6 +112,17 @@ project/
 │   ├── shanhai_lu_settings.tres
 │   └── status_fx_settings.tres
 ├── assets/
+│   ├── audio/
+│   │   ├── music/
+│   │   │   ├── ambient/（16 首 .ogg）
+│   │   │   ├── haijing_ui.mp3
+│   │   │   └── shanjing_ui.mp3
+│   │   └── sfx/
+│   │       ├── menu_button.wav
+│   │       ├── start_battle.wav
+│   │       ├── ultimate_click.wav
+│   │       ├── gain_shield.wav
+│   │       └── attack_hit.wav
 │   ├── shaders/
 │   │   ├── circular_mask.gdshader
 │   │   ├── enemy_hit_flash.gdshader
@@ -194,6 +205,7 @@ project/
 │       │   ├── crosshair_snap_placeholder.png
 │       │   ├── hand_slot_placeholder.png
 │       │   ├── hud_circle_normal.png
+│       │   ├── hud_deck_button.png
 │       │   ├── hud_end_turn_normal.png
 │       │   ├── hud_pile_normal.png
 │       │   ├── hud_settings_button.png
@@ -237,6 +249,7 @@ project/
 │   │       └── lushu.md
 │   └── handoff.md
 ├── tests/
+│   ├── audio_manager_smoke.gd
 │   ├── battle_smoke.gd
 │   ├── card_piles_smoke.gd
 │   ├── card_view_smoke.gd
@@ -258,8 +271,15 @@ project/
 ├── tools/
 │   ├── card_preview.gd
 │   ├── hit_region_debug.gd
+│   ├── card_frame_alpha.py
 │   ├── list_enemies.gd
+│   ├── process_audio_sfx.py
+│   ├── process_map_scroll.py
 │   ├── process_role_card_frames.py
+│   ├── process_role_posters.py
+│   ├── process_ui_button_art.py
+│   ├── process_ultimate_icons.py
+│   ├── process_wuji_energy_icon.py
 │   └── scene_preview.gd
 └── .vscode/
     └── mcp.json
@@ -277,12 +297,12 @@ Godot 可能为脚本生成 `.uid` 文件，并会为每张贴图生成 `.png.im
 | `scripts/` | GDScript 行为脚本与资源类；脚本职责保持单一，场景实例通过明确引用挂载。`game_session.gd` 注册为 `/root/RunSession` Autoload，在局外场景间暂存所选地图、关卡、角色、遭遇进度与已完成奇遇阶段。 |
 | `assets/textures/` | 游戏内贴图（PNG），**按用途分子目录**：`mainmenu/` 主界面、`map/` 地图界面、`ui_hud/` 通用 UI、`events/common/` 奇遇共用 UI、`events/<event_id>/` 事件专属底图（`background.png`）、`battle/` 战斗场景地面、`cards/` 卡牌、`enemies/` 敌人、`effects/hit/` 小怪受击灵炁特效、`effects/status/` 状态特效粒子（含感电备用贴图）、`effects/card_play/` 卡牌打出书法名特效、`levels/` 关卡内场景、`roles/` 角色、`shanhai_lu/` 山海录书本底图、`state/` 状态与意图图标。由 `data/` 下的配置资源以 `Texture2D` 引用，**不在代码里生成**；逐个文件的用途、画布、颜色来源与引用者见 [`11_assets.md`](11_assets.md)。 |
 | `assets/shaders/` | 着色器（`.gdshader`）：`circular_mask.gdshader`（把方形贴图裁成圆形，战斗场景的能量 / 秘技圆圈用）、`enemy_hit_flash.gdshader`（小怪受击闪白，保留 alpha）、`hit_ribbon_flow.gdshader`（小怪受击灵炁流带流动扰动）。逐项说明见 [`11_assets.md`](11_assets.md)。 |
-| `audio/` | 后续新增的音乐与音效源资源；当前目录尚不存在。 |
+| `assets/audio/` | 音乐与音效：`music/`（界面曲 2 首、`ambient/` 16 首、Boss 曲待补）与 `sfx/`（5 个事件 WAV，文件名 = `AudioManager` 事件 id）。源资源处理与归档见 [`11_assets.md`](11_assets.md)，事件、按钮与战斗信号规则见 [`06_audio.md`](06_audio.md)。 |
 | `enemies/` | **敌人行为脚本目录**：一个敌人一个 `.gd`，**文件名即 `enemy_id`**。战斗可用敌人还必须有同名 `data/enemies/<enemy_id>.tres` 数值定义；基线在 [`../../scripts/enemy_behavior.gd`](../../scripts/enemy_behavior.gd)（行为引擎 + 基类 `EnemyBehavior`）。 |
 | `data/` | 集中存放可调数值、文案与外观配置资源；`card_choice_settings.tres` 管理选卡覆盖层的标题/确认文案、遮罩、卡牌排布与选中/确认外观；新增 `event_popup_settings.tres` 管理奇遇叠层外观（底图铺满、底部渐变、卡片四态、字号与尺寸），`data/events/<event_id>.tres` 保存事件叙事、整场共用底图（`background_texture`）、分支与选项；地图配置的 `LevelButtonDefinition.encounters` 与 `events` 分别保存战斗遭遇和非战斗奇遇阶段。 |
 | `docs/` | 文档根目录。`bible/` 是长期有效的设计约束、领域定义、数值基线与决策记录（模块清单见 [`_index.md`](_index.md)，奇遇 UI 规范见 [`15_event_ui.md`](15_event_ui.md)，资源文件清单见 [`11_assets.md`](11_assets.md)）；`prompt/` 存放协作流程提示；`setting/` 是**手写的设定草稿**，奇遇事件文档统一放在 `setting/events/`，作为需求输入而非权威定义；`setting/index.md` 是本目录入口，写明各文件的用途与**内容更新规范**（AI 不改写已有文字、新增条目先给草案并确认）；根目录的 `handoff.md` 是**给人看的协作者交接单**。 || `docs/bible/98_branch_decisions.md` | **分支决策日志**。在分支上改动时，决策记录**只写这里**；合并回 `main` 时由 main 分支的操作者把它并进 [`99_decisions.md`](99_decisions.md)。**两个文件都在 `bible/` 里、格式完全一致**，方便直接搬。编号规则：**清空后从 `#1` 重新开始，没清空就接着最新号往后排**（与 99 的最大号无关）。 |
-| `tests/` | 无窗口冒烟测试（`*_smoke.gd`）；以 `godot --headless --script res://tests/<name>.gd` 运行。当前 39 个测试覆盖主界面、地图界面与切换、角色选择、局内界面、敌人血条与状态 / 意图图标、小怪受击表现与灵炁特效、状态特效、卡牌打出书法特效、山海录书本、角色秘技、敌人交付与战斗行为、遭遇推进、奇遇弹窗、ESC 菜单、牌堆、卡面及战斗模块。 |
-| `tools/` | **只给开发期用的调试工具，不参与游戏运行、不被打包**。`hit_region_debug.gd`：把每个可交互控件的**命中区**描边画在屏幕上（绿=真命中区、品红=节点矩形、黄十字=引擎鼠标），用来核对「可点击区域」与「可见图形」是否一致；`list_enemies.gd`：列出 `enemies/` 里识别到的敌人并跑 4 个回合，供交付方自检；`card_preview.gd`：把三张示例卡面画在窗口里并截图；`scene_preview.gd`：把整个场景按 **1:1 设计分辨率**截图（默认截战斗场景），用来核对静态布局。`process_role_card_frames.py`：把待加入的四张角色卡面居中裁切为 242×372，归档原件并写处理报告。以 `godot --path <工程> --headless --script res://tools/<name>.gd` 运行（两个截图工具要开窗口）；不需要时整个目录删掉即可，游戏不受影响。 |
+| `tests/` | 无窗口冒烟测试（`*_smoke.gd`）；以 `godot --headless --script res://tests/<name>.gd` 运行。当前 57 个测试覆盖音频管理器（5 个音效 / 8 路播放池 / 三条总线 / 按钮规则）、主界面、地图界面与切换、关卡解锁、角色选择、局内界面、敌人血条与状态 / 意图图标、小怪受击表现与灵炁特效、状态特效、卡牌打出书法特效、山海录书本、角色秘技与秘技图标、难度倍率、多存档、敌人交付与战斗行为、遭遇推进、奇遇弹窗、ESC 菜单、牌堆、卡面及战斗模块。 |
+| `tools/` | **只给开发期用的调试工具，不参与游戏运行、不被打包**。`hit_region_debug.gd`：把每个可交互控件的**命中区**描边画在屏幕上（绿=真命中区、品红=节点矩形、黄十字=引擎鼠标），用来核对「可点击区域」与「可见图形」是否一致；`list_enemies.gd`：列出 `enemies/` 里识别到的敌人并跑 4 个回合，供交付方自检；`card_preview.gd`：把三张示例卡面画在窗口里并截图；`scene_preview.gd`：把整个场景按 **1:1 设计分辨率**截图（默认截战斗场景），用来核对静态布局。`process_role_card_frames.py`：把四张角色卡面（一念三态 / 云岚）先去掉四周底色、再居中裁切为 242×372，归档原件并写处理报告（去底算法在同目录的 `card_frame_alpha.py`，决策 #302）；`process_map_scroll.py`：把新卷轴处理成轴体 / 桌面并归档原件；`process_ui_button_art.py`：生成主菜单「开始游戏」按钮与局内「卡组」图标；`process_audio_sfx.py`：导入 5 个新音效、校验非静音并归档原件；`process_ultimate_icons.py`：把 8 张秘技图标裁圆、加透明边、缩到 512² 并归档；`process_role_posters.py`：一念 / 无极海报去水印并缩到 1920×1080；`process_wuji_energy_icon.py`：把无极 `energy.png` 裁掉透明留白并填满 512²。以 `godot --path <工程> --headless --script res://tools/<name>.gd` 运行（两个截图工具要开窗口）；Python 工具在项目根目录用 `python tools/<name>.py` 运行；不需要时整个目录删掉即可，游戏不受影响。 |
 | `.vscode/` | VS Code 工作区配置，包括项目级 MCP 配置。 |
 | `.gitignore` | 忽略引擎生成物（`.godot/` 等）与**本机私有标识**（`.main_operator`）。**不要把 `.godot/` 提交进仓库**——它是各机器各自生成的导入/编辑器缓存；**`.main_operator` 同理，它是身份标识、不是工程内容**。 |
 | `.main_operator` | **本机私有、不上传**（已进 `.gitignore`，各机器各自一份、**目录树里没有它**）：文件存在即表示**当前工作区属于 main 分支操作者**。存在 → 决策写 `99_decisions.md`；不存在、或当前不在 `main` → 决策只写 [`98_branch_decisions.md`](98_branch_decisions.md)。换人 / 换机器时删掉即可，下次会重新询问。**判断结果不写进任何上传的文件。** |
@@ -290,7 +310,7 @@ Godot 可能为脚本生成 `.uid` 文件，并会为每张贴图生成 `.png.im
 | `readme.md` | 仓库根的**版本时间戳**：整份文件只有一行 `版本：yyyy年mm月dd日 hh:mm`。**只在推送（上传）时改成推送那一刻的时间**，日常改动与合并都不动它。 |
 | `.godot/` | Godot 自动生成的缓存/导入数据（`.ctex` / `.oggvorbisstr` / `*.md5` 等）；不手动编辑或提交生成内容，除非项目另有约定。**纯派生、可整体删除后自动重建**；仓库变大或交接、打包之前可先删它（决策 #253）。 |
 | `.venv/` | **已删除**（2026-12-08，决策 #253）。原是本机 Python 3.13 虚拟环境（10.55 MB / 869 个文件），未入库、工程内零引用；需要时用 `python -m venv .venv` 重建。 |
-| `待加入/`、`已加入/` | **已迁出工程**（2026-12-08，决策 #253），现位于工程外的 `..\山海伏魔录_素材原件\`。接素材时从 `待加入/` 复制到 `assets/` 对应子目录，不要往工程里堆；已接入的原稿移入同目录下的 `已加入/`（按原相对路径，伴随 `.import` 一并移动），未接入素材继续留在 `待加入/`。截至决策 #290：待加入剩余 17 个未接入非导入文件，已加入 140 个；图集类素材归档在 `已加入/图集/秘技图` 与 `已加入/图集/网瘾少年图稿设计`。该路径仍在 `.gitignore` 里。 |
+| `待加入/`、`已加入/` | **已迁出工程**（2026-12-08，决策 #253），现位于工程外的 `..\山海伏魔录_素材原件\`。接素材时从 `待加入/` 复制到 `assets/` 对应子目录，不要往工程里堆；已接入的原稿移入同目录下的 `已加入/`（按原相对路径，伴随 `.import` 一并移动），未接入素材继续留在 `待加入/`。截至 2026-12-26（本轮接入 8 张秘技图标 + 2 张海报后）：待加入剩余 19 个未接入非导入文件，已加入 160 个；图集类素材归档在 `已加入/图集/秘技图`、`已加入/图集/网瘾少年图稿设计` 与 `已加入/秘技图标`，本轮两张海报归档在 `已加入/` 根目录。该路径仍在 `.gitignore` 里。 |
 
 ## 文件组织规则
 
@@ -305,8 +325,9 @@ Godot 可能为脚本生成 `.uid` 文件，并会为每张贴图生成 `.png.im
 ## 存档目录（决策 #230）
 
 - 运行期持久化统一放 **`user://save/`**（首次启动自动创建）。
-- 设置文件：`user://save/settings.cfg`，分区 `audio`（master/music/sfx）与 `video`（window_mode/resolution/fps_cap/vsync/fps_position）。
+- 设置文件：`user://save/settings.cfg`，分区 `audio`（master/music/sfx）、`video`（window_mode/resolution/fps_cap/vsync/fps_position）、`game`（difficulty：easy/normal/hard/hell，默认 normal）、`progress`（tutorial_seen）与 `shanhai_lu`（current_page）。
+- 多存档文件：`user://save/saves.json`（决策 #301），`{"version":1,"current":"save_1","saves":[{"id","name","cleared_levels"}]}`；可无限新建，删空自动重建「存档1」；损坏时备份为 `saves.json.corrupt` 并重建。
 - 旧版分散在 `user://` 根下的 `audio_settings.cfg`、`video_settings.cfg` 会在启动时自动合并进 `settings.cfg` 并删除。
-- 统一入口：autoload **`SaveManager`**（`scripts/save_manager.gd`），提供 `save_dir()`、`settings_path()`、`load_settings()`、`save_settings()`、`get_setting()`、`set_setting()`。
+- 统一入口：autoload **`SaveManager`**（`scripts/save_manager.gd`），提供 `save_dir()`、`settings_path()`、`load_settings()`、`save_settings()`、`get_setting()`、`set_setting()`，以及难度 / 多存档 / 通关解锁接口；测试通过内存覆盖或临时路径隔离，不碰真实存档。
 - 开发机实际路径：`%APPDATA%\Godot\app_userdata\山海伏魔录\save\`。
 

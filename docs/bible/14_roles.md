@@ -40,7 +40,7 @@
 | `skip_discard_phase` | **跳过弃牌阶段**（决策 #116）：为真时点「回合结束」直接进入敌人回合，不停在弃牌选择界面 | `false`（云岚保留弃牌） | `true`（无极） |
 | `intro_text` | 简介 | 气功师 | 空 |
 | `ability_text` | 能力 | 能量灌注：能将能量注入卡牌引发特殊效果 | 空 |
-| `poster_texture` | 角色海报，选中时作整屏背景；留空则用 `RoleSelectSettings.poster_fallback_texture` 兜底 | `yunlan_poster.png` | 空（回落兜底） |
+| `poster_texture` | 角色海报，选中时作整屏背景；留空则用 `RoleSelectSettings.poster_fallback_texture` 兜底 | `yunlan_poster.png` | `wuji_poster.png` / `wangyin_poster.png` / `yinian_poster.png`（2026-12-26 起无极与一念已换正式海报；网瘾仍为占位） |
 | `silhouette_texture` | 角色剪影，显示在下方方框里 | `yunlan_cut.png` | 空（方框内为空） |
 | `ingame_texture` | 角色在**局内界面**的形象（屏幕左侧那一个） | `yunlan_ingame.png` | 空（局内角色区留空） |
 | `form_awakening_percent` | 进入路线形态（`god` / `demon`）所需的觉醒百分比；0 = 不按觉醒门控 | `0` | `0` |
@@ -49,7 +49,7 @@
 | `energy_orbit_form_textures` | 形态 id → 环绕能量主图标的能量2 图标；普通态无此项 | 空 | 空 |
 | `energy_orbit_count` | 能量2 环绕数量；0 = 不环绕 | `0` | `0` |
 | `ultimates` | 角色可选秘技的 `UltimateDefinition` 资源列表；每项含稳定 ID、名称、图案、释放全屏插画（`ultimate_art`）、效果说明、解封描述、释放条件（`release_conditions`）、路线限制（`route_id`）、是否需能量（`requires_energy`）、使用后是否结束回合（`ends_turn_after_use`）与结算配置 | `yunlan_ultimate`：无尽炁海；`yunliu_jueqi`：云流绝炁；`wangyin_duanwang`：断网重连·全服掉线 | `baguaguidao`：八卦归道；`yinyang_daozhuan`：阴阳倒转 |
-| `energy_texture` | **能量图标**：战斗场景手牌区左下角圆圈里的图案；留空则回落到配置里的占位圆圈。无极用它当**整条旋转的阴阳鱼**（决策 #151） | `yunlan_energy.png` | 空（回落占位圆圈） |
+| `energy_texture` | **能量图标**：战斗场景手牌区左下角圆圈里的图案；留空则回落到配置里的占位圆圈。无极用 `energy.png` 当**整条旋转的阴阳鱼**（决策 #151；2026-12-26 裁掉透明留白并填满 512²，决策 #299） | `yunlan_energy.png` | `wuji`=`energy.png`；`wangyin`=`wangyin_energy.png`；`yinian` 用三形态能量图 |
 | `energy_pair_halves` | 无极旧方案：两半鱼贴图（决策 #150）。**现在不再使用**（能量改成单按钮旋转整鱼，决策 #151），字段保留以便回退 | 空 | 空 |
 | `card_frame_textures` | 该角色的**卡面**：**卡面状态 → 贴图**的字典，用 `card_frame_texture_for(state)` 查（查不到回落 `default`）。固有状态来自卡自己的 `polarity`；战斗内当前路另按 `Battle.card_display_mode()` + `CardDefinition.frame_state_for_mode()` 取图（决策 #287）：云岚只有 `default`；无极有 `yin` / `yang` / `neutral`（决策 #112）；一念有 `default` / `god` / `demon`，战斗内觉醒达到 50% 后按当前形态优先取 `god` / `demon`（决策 #291）。字典为空时用兜底卡面 `CardSettings.default_frame_texture` | `{ "default": cards/yunlan_cardframe_default.png }` | 空（回落到兜底卡面） |
 | `deck` | 该角色的**默认卡组**（`DeckDefinition`，放 `data/decks/<role_id>.tres`）。**云岚的默认卡组是已有 10 张主动卡 + 被动「煞炁五劫」**（决策 #255 修订 #95）；运行期在卡组编辑里确认过的卡组会覆盖它；战斗开始时主动卡全部进抽牌堆（见 [`09_cards.md`](09_cards.md)） | `decks/yunlan.tres`（10 + 1） | 空（还没有卡组） |
@@ -63,9 +63,9 @@
 | 位次 | `role_id` | 角色 | 状态 |
 |---|---|---|---|
 | 1 | `yunlan` | 云岚 | **已接入界面与战斗**：文案、海报 / 剪影 / 秘技图案、抽牌数、出牌数 3、能量与进度、卡牌外框齐备；「无尽炁海」与「云流绝炁」已作为可选秘技接入并可在角色选择界面切换；云流绝炁造成 30% 最大生命值群体伤害、施加 10% 最大生命值的生机断绝，并给予自身本回合 10% 属性增强（决策 #281）；**默认卡组为已有十张卡 + 被动「煞炁五劫」**（决策 #255），见下方「卡组初始化」 |
-| 2 | `wuji` | 无极 | **已接入界面、卡池与秘技结算**：文案、剪影、局内形象与卡面齐备；抽牌数 8、卡组数量 8、出牌数 3、阴 / 阳两池能量都已实现（上限各 5）；**8 张八卦主动卡 + 2 张被动卡已进卡池**（决策 #114），卡组编辑可用；八卦归道按各卦阴 / 阳形态进度解封，使用后重新封印，进度跨同关战斗保留、换关清零；2026-12-24 新增第二项「阴阳倒转」：无解封条件、冷却 1 回合，要求至少 1 个已提取能量，只交换已提取点的阴阳类型，不消耗提取点。海报仍未给；能量图案为整鱼旋转图。 |
-| 3 | `wangyinshaonian` | 网瘾少年 | **已接入界面、三套卡组与战斗**（决策 #201）：文案（`intro_text` / `tagline_text` / `description_text`）、海报 / 剪影 / 局内形象与卡面齐备；抽牌数 5、出牌数**不限**（`max_cards_per_turn = 0`）、非被动卡 13 种；能量「电量」初始 60 / 上限 100 / 每回合 +20，副能量「回合电量」上限 30、回合结束清零；低电（支付后总电量 < 20）时主动与持续伤害减半；三连档位 0 / 20 / 40 电；三个被动（电子包浆 / 断网重连 / 弹幕护体）已接入。卡组由 `deck_options` 三套（A 电子包浆 / B 断网重连 / C 弹幕护体，`data/decks/wangyin_{a,b,c}.tres`）选一套，**不需先编辑卡组即可开打**。**卡面已换正式美术**（决策 #256）：`wangyin_cardframe_default.png` 为霓虹紫外框 + 透明内部，左上角徽章由运行时 `BatteryCost` 显示该卡 `battery_cost`（0 也显示），内部底色与浅色文字按角色配在 `CardSettings`。`ability_text` 已填主人确认的「电量掌控」能力文案（决策 #276）。**新增唯一秘技「断网重连·全服掉线」**（决策 #282）：本场实际支付 200 电解锁、0 冷却、不耗电、使用后立即结束当前回合并跳过敌方；伤害 16（低电 8）均摊、全体麻痹最多 2 层；全屏特写 `ultimate_art` 已接，按钮图标保持原占位。`wangyin_ingame.png` 为去黑底的新全身立绘、`wangyin_cut.png` 为新头像。 |
-| 4 | `yinian` | 一念 | **已接入界面、固定卡池与三秘技**（决策 #201）：文案、海报 / 剪影 / 局内形象与卡面齐备；抽牌数 4、出牌数 3、非被动卡 10 种（`fixed_active_cards = true`，卡池 12 张 `card_pool`）；**卡牌无费用**，以觉醒值 0–100% 表现（`uses_energy = false`，无能量池），25 / 50 / 75 / 100% 四阶段已接入；路线由被动卡决定（伏魔罗刹 = 魔 / 法天象地 = 神）；必须先确认被动卡才可选秘技，且只能选当前路线（净世无量劫归神，决策 #290）；三秘技「九转轮回身」「罗刹焚世炎」「净世无量劫」（`data/ultimates/yinian_{jiushi,luocha,jingshi_wuliangjie}.tres`）；罗刹 / 九转冷却 3 回合、觉醒 50% 解封，净世无量劫需造成伤害 75、格挡伤害 75、觉醒后梵音 20，释放后清零三项进度；实际释放会执行各秘技自身效果，三秘技 `requires_energy = false`（决策 #277 / #290）；**不需先编辑卡组即可开打**。`ability_text` 仍为空，由项目所有者提供。 |
+| 2 | `wuji` | 无极 | **已接入界面、卡池与秘技结算**：文案、剪影、局内形象与卡面齐备；抽牌数 8、卡组数量 8、出牌数 3、阴 / 阳两池能量都已实现（上限各 5）；**8 张八卦主动卡 + 2 张被动卡已进卡池**（决策 #114），卡组编辑可用；八卦归道按各卦阴 / 阳形态进度解封，使用后重新封印，进度跨同关战斗保留、换关清零；2026-12-24 新增第二项「阴阳倒转」：无解封条件、冷却 1 回合，要求至少 1 个已提取能量，只交换已提取点的阴阳类型，不消耗提取点。海报 `wuji_poster.png` 与两项秘技图标（`baguaguidao.png` / `yinyang_daozhuan.png`）已接入；能量图案 `energy.png` 为整鱼旋转图（已裁透明留白填满按钮）。 |
+| 3 | `wangyinshaonian` | 网瘾少年 | **已接入界面、三套卡组与战斗**（决策 #201）：文案（`intro_text` / `tagline_text` / `description_text`）、海报 / 剪影 / 局内形象与卡面齐备；抽牌数 5、出牌数**不限**（`max_cards_per_turn = 0`）、非被动卡 13 种；能量「电量」初始 60 / 上限 100 / 每回合 +20，副能量「回合电量」上限 30、回合结束清零；低电（支付后总电量 < 20）时主动与持续伤害减半；三连档位 0 / 20 / 40 电；三个被动（电子包浆 / 断网重连 / 弹幕护体）已接入。卡组由 `deck_options` 三套（A 电子包浆 / B 断网重连 / C 弹幕护体，`data/decks/wangyin_{a,b,c}.tres`）选一套，**不需先编辑卡组即可开打**。**卡面已换正式美术**（决策 #256）：`wangyin_cardframe_default.png` 为霓虹紫外框 + 透明内部，左上角徽章由运行时 `BatteryCost` 显示该卡 `battery_cost`（0 也显示），内部底色与浅色文字按角色配在 `CardSettings`。`ability_text` 已填主人确认的「电量掌控」能力文案（决策 #276）。**新增唯一秘技「断网重连·全服掉线」**（决策 #282）：本场实际支付 200 电解锁、0 冷却、不耗电、使用后立即结束当前回合并跳过敌方；伤害 16（低电 8）均摊、全体麻痹最多 2 层；全屏特写 `ultimate_art` 已接，按钮图标已接入 `wangyin_duanwang.png`。`wangyin_ingame.png` 为去黑底的新全身立绘、`wangyin_cut.png` 为新头像。 |
+| 4 | `yinian` | 一念 | **已接入界面、固定卡池与三秘技**（决策 #201）：文案、海报 / 剪影 / 局内形象与卡面齐备；抽牌数 4、出牌数 3、非被动卡 10 种（`fixed_active_cards = true`，卡池 12 张 `card_pool`）；**卡牌无费用**，以觉醒值 0–100% 表现（`uses_energy = false`，无能量池），25 / 50 / 75 / 100% 四阶段已接入；路线由被动卡决定（伏魔罗刹 = 魔 / 法天象地 = 神）；必须先确认被动卡才可选秘技，且只能选当前路线（净世无量劫归神，决策 #290）；三秘技「九转轮回身」「罗刹焚世炎」「净世无量劫」（`data/ultimates/yinian_{jiushi,luocha,jingshi_wuliangjie}.tres`）；罗刹 / 九转冷却 3 回合、觉醒 50% 解封，净世无量劫需造成伤害 75、格挡伤害 75、觉醒后梵音 20，释放后清零三项进度；实际释放会执行各秘技自身效果，三秘技 `requires_energy = false`（决策 #277 / #290）；**不需先编辑卡组即可开打**。海报已换 `yinian_poster.png`（2026-12-26），三秘技图标 `yinian_luocha.png` / `yinian_jiushi.png` / `yinian_jingshi_wuliangjie.png` 已接入。`ability_text` 仍为空，由项目所有者提供。 |
 
 - 四个角色（云岚 / 无极 / 网瘾少年 / 一念）的设定草案在 [`../setting/roles.md`](../setting/roles.md)（**需求输入**，权威定义以本表与 `data/roles/<role_id>.tres` 为准）。
 - 云岚的海报文件目前内容与占位底图相同（纯色），换正式美术只需替换 `yunlan_poster.png`，不用改配置。
@@ -91,7 +91,7 @@
 - **两种能量的注入还没有消费者**：`Battle.extracted_points_of_kind()` 会分别记账（决策 #103），但现有卡牌只看注入**总点数**；无极的卡牌做出来时才会用到「注入的是阴还是阳」。
 - 角色名单与人数：**四名角色均已接入界面与战斗**（决策 #201、#254）；**正式名单与人数（`ROLE-6`）仍待定**。网瘾少年的 `ability_text` 已填（决策 #276），只有一念仍为空、选人界面「能力」行留白，文案由项目所有者提供（`ROLE-7`）。
 - 每个角色的**起始卡组**见下方「卡组初始化」与 [`09_cards.md`](09_cards.md)。
-- 角色贴图里 `yunlan_energy.png`（与秘技图案不同的另一个螺旋）**已作为「能量」图标接入**——战斗场景手牌区左下角的圆圈显示它（`energy_texture`）。`yunlan_ingame.png` 已作为**局内形象**接入（`ingame_texture`），`yunlan_ultimate.png` 同时用于角色选择界面的秘技按钮与战斗场景的秘技圆圈。
+- 角色贴图里 `yunlan_energy.png`（与秘技图案不同的另一个螺旋）**已作为「能量」图标接入**——战斗场景手牌区左下角的圆圈显示它（`energy_texture`）。`yunlan_ingame.png` 已作为**局内形象**接入（`ingame_texture`）；`yunlan_ultimate.png` 现为「无尽炁海」的正式秘技图标（512² 圆形透明），角色选择界面与战斗场景的秘技圆圈共用；「云流绝炁」改用 `yunliu_jueqi.png`（2026-12-26，决策 #297）。
 - 卡组编辑入口已接通；无极秘技按 `ultimate_effects` 结算，解封与重新封印进度由 `RunSession` 管理。角色选择与局内界面的细节见 [`05_ui_hud.md`](05_ui_hud.md) 的对应子文档。
 - **角色专属卡牌外框**：机制与接线都已就绪（`card_frame_textures` + `card_frame_texture_for()` + 兜底卡面 `default_cardframe_default.png`）；云岚是 `{"default": yunlan_cardframe_default.png}`（2026-12-25 换成正式插画卡框），无极是 `{"yin" / "yang" / "neutral": ...}` 三张，网瘾少年是 `default`（`wangyin_cardframe_default.png`），一念是 `{"default" / "god" / "demon": ...}` 三张正式卡框。四名角色的外框共 8 张，连同兜底卡面共 9 张 PNG，实测**全部为 242×372**，与 `CardSettings.card_size` 及「贴图尺寸 = 显示尺寸」一致（决策 #254 / #288 复核；2026-12-25 新增两张后共 9 张，决策 #291）。`default` 是**卡面状态**，后续一个角色可以有多套卡面（`<role_id>_cardframe_<状态>.png`），见 [`05_ui_hud/card.md`](05_ui_hud/card.md)。无极的**固有**阴阳仍由每张卡的 `polarity` 决定（决策 #112 / #113）；战斗内卡框按当前阴阳动态选三态，局外按固有阴阳（决策 #287）。一念局内觉醒 50% 后按 `god` / `demon` 切换整套卡框，局外仍 `default`（决策 #291）。
 
@@ -125,7 +125,8 @@
 ### 网瘾少年（`wangyinshaonian`）
 
 - **电量**：主能量=电量（初始 60 / 上限 100 / 每回合 +20）；副能量=本回合电量（上限 30 / 每回合 +20，回合结束清零）。
-- **消耗**：出牌先扣本回合电量，再扣普通电量；不足不可出牌。
+- **局内能量显示**：电量 / 回合电量两个普通能量按钮都显示并带数字角标；电量图标保持静止，不进入无极的旋转整鱼模式。
+- **消耗**：出牌先扣本回合电量，再扣普通电量；普通电量内临时电量优先于永久电量，不足不可出牌。
 - **低电**：支付后总电量 <20 时，主动伤害与**持续伤害**都 ×0.5 向下取整、最低 1。
 - **三连**：右键切档 0/20/40 电，对应三段总伤 3/6/12；低电先折半再分段，每段最低 1；有「养龙虾」时锁 20 档且免费。
 - **被动**：电子包浆（施加负面叠层，满 5 层强化下张主动并返 10 电）、断网重连（累计消耗 20 电得缓存减伤，首次致命保 1 血清负面；层数显示在 HUD 左下角被动卡槽的状态行上，决策 #259）、弹幕护体（命中带负面目标叠弹幕，满 4 回 20 电 + 4 护盾）。

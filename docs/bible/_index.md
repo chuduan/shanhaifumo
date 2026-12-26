@@ -26,7 +26,7 @@
 | [`03_rules.md`](03_rules.md) | 记录 P0–P3 规则分档、战斗胜负判定、猾褢 / 长右 / 蛊雕 / 朱獳 / 犨 / 飞鱼 / 犀渠 / 当扈 / 橐蜚 / 耳鼠 / 孟槐 / 山挥 / 猲狙 / 䖺䗤 / 三足鳖 / 凫徯 / 狰 / 天犬 / 兵犬 / 玄蛇 / 相繇 / 烛龙 / 九尾狐 / 蜚 / 马腹 / 鼓 / 钦䲹 / 诸怀数值、状态结算与云岚卡牌数值。 | 已建立 |
 | [`04_combat.md`](04_combat.md) | 描述一次战斗的流程与时序：战斗生命周期、阶段原子性、回合边界（含**回合结束的判定/消除两阶段**）、眩晕=意图、状态结算与善后。 | 已建立 |
 | [`05_ui_hud.md`](05_ui_hud.md) | 共通 UI 原则、1920×1080 设计空间与拉伸策略；含状态图标（121 个）、状态悬浮局内文案、description_at_zero 与不可叠加多行显示。 | 已建立 |
-| [`06_audio.md`](06_audio.md) | 描述音乐与音效：音频事件清单、总线约定与调用约定（统一走 AudioManager）。 | 骨架 |
+| [`06_audio.md`](06_audio.md) | 描述音乐与音效：资源与事件清单、总线与音量恢复、AudioManager 接口、统一按钮监听、战斗音效信号。 | 已建立 |
 | [`07_file_layout.md`](07_file_layout.md) | 规定工程目录结构与文件放置约定。 | 已建立 |
 | [`08_naming.md`](08_naming.md) | 规定变量、函数、节点与文件的命名约定。 | 已建立 |
 | [`09_cards.md`](09_cards.md) | 定义卡牌数据结构、**能量/伤害/状态三接口**、三形态文案与一念路线、每形态目标、白名单、四个牌堆与牌流转；实现核对见 16 号文件。 | 已建立 |
@@ -72,7 +72,7 @@
 | 改卡后核对实现、或怀疑「卡面描述与实际效果不一致」 | [`16_cards_implementation.md`](16_cards_implementation.md) 与 [`09_cards.md`](09_cards.md) | 实现方式由 `data/cards/*.tres` 自动生成（`godot --headless --path . --script res://tools/generate_card_implementation.gd`）；**改完卡必须重新生成并给所有者看**，再对照 `docs/setting/cards.md` 的卡面描述检查是否一致。 |
 | 给角色配专属卡牌外框 | [`05_ui_hud/card.md`](05_ui_hud/card.md)、[`11_assets.md`](11_assets.md) 与 [`14_roles.md`](14_roles.md) | 贴图平铺放 `assets/textures/cards/<role_id>_cardframe_<状态>.png`（默认状态 `default`），挂到角色的 `card_frame_texture`；**没有角色子目录、没有卡插画**。 |
 | 调整战斗场景地面、人物落位、敌群或血条显示 | [`05_ui_hud/battle.md`](05_ui_hud/battle.md) 与 `data/in_game_settings.tres` | 坐标 / 尺寸 / 纵深与血条外观都由配置驱动；人物脚底由 `character_foot` 贴地、敌群走 `enemy_layout()`；敌人名称与血条默认隐藏、悬停单体显示，右上角按钮切换全体，中央战场（400–1500 × 180–680）不放常驻 UI。 |
-| 调整战斗状态 / 意图图标或敌人行动预告 | [`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md)、[`04_combat.md`](04_combat.md)、[`05_ui_hud/battle.md`](05_ui_hud/battle.md)、[`09_cards.md`](09_cards.md)、[`10_enemy.md`](10_enemy.md) 与 `data/in_game_settings.tres` | 共用状态分类与效果看实体 / 规则模块，卡牌清除状态看卡牌模块；意图预选在玩家回合开始、行动在敌人行动阶段结算；意图数值随属性降低 / 减伤即时重算，多段数字自动量宽不遮挡；状态简介按战斗 HUD 约定显示。状态图标当前 `48×48`、带圆角深色底衬，角标字号 `20`，使用暖金 + 深色描边。**「能量枯竭」的层数来自角色的出牌数**（`RoleDefinition.max_cards_per_turn`），归零后可继续出牌但受到最大污染值 `5%` 的伤害；改出牌数要同时看 [`14_roles.md`](14_roles.md)。 |
+| 调整战斗状态 / 意图图标或敌人行动预告 | [`02_entities.md`](02_entities.md)、[`03_rules.md`](03_rules.md)、[`04_combat.md`](04_combat.md)、[`05_ui_hud/battle.md`](05_ui_hud/battle.md)、[`09_cards.md`](09_cards.md)、[`10_enemy.md`](10_enemy.md) 与 `data/in_game_settings.tres` | 共用状态分类与效果看实体 / 规则模块，卡牌清除状态看卡牌模块；意图预选在玩家回合开始、行动在敌人行动阶段结算；意图数值随属性降低 / 减伤即时重算，多段数字自动量宽不遮挡；状态简介按战斗 HUD 约定显示。状态图标当前 `48×48`、带圆角深色底衬，角标字号 `20`，使用暖金 + 深色描边。**「能量枯竭」的层数来自角色的出牌数**（`RoleDefinition.max_cards_per_turn`），归零后可继续出牌但受到最大污染值 `5%` 的反噬（伤害后牌面效果仍照常结算，只有反噬导致战败才中止）；改出牌数要同时看 [`14_roles.md`](14_roles.md)。 |
 | 增删战斗场景的 HUD 元素（按钮 / 牌堆 / 圆圈） | [`05_ui_hud/battle.md`](05_ui_hud/battle.md) 与 `data/in_game_settings.tres` 的 `hud_slots` | 加一个元素只加一条 `HudSlotDefinition`（`slot_id` 即节点名、`group` 决定挂在哪个 HUD 分区）；**单张贴图即可**，悬停 / 按下由 `SmartButton` 程序化表态（见 [`05_ui_hud.md`](05_ui_hud.md#按钮交互规范)）；`dimmed` 表示不可用；坐标是设计空间绝对值。 |
 | 调整战斗手牌、瞄准或炁注入流程 | [`01_core_loop.md`](01_core_loop.md)、[`03_rules.md`](03_rules.md)、[`05_ui_hud/battle.md`](05_ui_hud/battle.md) 与 [`09_cards.md`](09_cards.md) | 逐点提取 / 退款；悬停时炁吸附卡牌，选卡时卡与炁飞向屏幕中心，取消时各自飞回；目标卡成功释放或无目标卡实际打出时注入并消耗。 |
 | 调整关卡内的阶段构成、顺序或阶段背景 | [`12_levels.md`](12_levels.md) 与 [`11_assets.md`](11_assets.md) | 一关固定 5 个阶段（两次普通、一次精英、一次奇遇、一次领主），顺序不可调换；背景是 `level{关卡号}_{阶段号}_background.png`。 |
@@ -95,12 +95,14 @@
 | 新增或调整按钮的悬停 / 按下 / 禁用反馈 | [`05_ui_hud.md`](05_ui_hud.md)（「按钮交互规范」）与 `scripts/smart_button.gd` | 普通按钮只给一张 `texture_normal`，反馈由 `SmartButton` 用缩放 + `self_modulate` 实现、参数全部 `@export` 可调；不要覆盖业务 `modulate`；阴阳鱼 / 滚动条拇指 / 秘技 / 弃牌确认保留原处理。 |
 | 调整卡组编辑界面、卡池或选牌规则 | [`05_ui_hud/deck_editor.md`](05_ui_hud/deck_editor.md)、[`09_cards.md`](09_cards.md) 与 `data/deck_editor_settings.tres` | 卡池与界面参数由配置驱动；**必须**正好 1 张被动卡与 10 种主动卡，数量不符时「确定」变灰不可点；确认只保存到当前运行期。 |
 | 调整玩家角色名单、起始牌组或角色选择所需信息 | [`14_roles.md`](14_roles.md) 与 [`13_outer_flow.md`](13_outer_flow.md) | 加角色只需往 `role_select_settings.tres` 的 `roles` 数组加条目，不必改脚本；角色贴图以 `role_id` 为前缀放 `assets/textures/roles/`；共用实体约定在 [`02_entities.md`](02_entities.md)，不要给某个角色在公共流程里开分支。角色的**卡组数量 / 每回合出牌上限 / 第二种能量**都写在 `RoleDefinition` 上（`required_active_card_count` / `max_cards_per_turn` / `secondary_energy_*`），不要往公共流程里加按角色的分支（决策 #103）。 |
-| 调整地图界面的关卡解锁规则 | [`12_levels.md`](12_levels.md) 与 [`13_outer_flow.md`](13_outer_flow.md) | 解锁目前明确留待后续（按钮全都可点），别当成已有设定。 |
+| 调整地图界面的关卡解锁规则 | [`12_levels.md`](12_levels.md)、[`13_outer_flow.md`](13_outer_flow.md) 与 `scripts/save_manager.gd` | 已实现（决策 #301）：新档只解锁关卡 0，通关 N 解锁 N+1；进度按存档存 `user://save/saves.json` 的 `cleared_levels`；地图未解锁按钮置灰，切换 / 删除当前档会触发 `save_slots_changed` 重建。 |
+| 调整难度选项或敌人倍率 | [`03_rules.md`](03_rules.md)（「难度倍率」）、`data/difficulty_settings.tres` 与 `scripts/battle.gd` / `battle_enemy_state.gd` | 四档倍率在配置资源里；难度全局、开战时由 `InGame` 传入 `Battle.start`，生命走 `current_max_health()`、伤害走 `_enemy_damage_after_modifiers()`；局内设置只读置灰、局外可调；`roundi` 取整、生命最低 1、0 伤害保持 0。 |
+| 调整存档数量、存档界面或闯关进度 | [`13_outer_flow.md`](13_outer_flow.md)（「存档与闯关」）、[`05_ui_hud/index.md`](05_ui_hud/index.md)（设置浮层）、[`07_file_layout.md`](07_file_layout.md)（存档目录）与 `scripts/save_manager.gd` / `settings_overlay.gd` | 多存档在 `user://save/saves.json`；可无限新建、删空自动重建存档1；存档行显示下一个可挑战关卡（1 基）；删除有二次确认；**局内存档页只读**；测试用 `set_save_slots_override()` / 临时路径，不碰真实存档。 |
 | 调整关卡/章节的推进与通过条件 | [`12_levels.md`](12_levels.md)、[`13_outer_flow.md`](13_outer_flow.md) 与 [`03_rules.md`](03_rules.md) | 关卡名单与通过条件落在 12_levels.md，推进规则先落在 03_rules.md；一关的 5 个阶段属于**局内**，不新增局外界面（不变量 6）。 |
 | 修改主界面背景、按钮或按钮列表 | [`05_ui_hud/main_menu.md`](05_ui_hud/main_menu.md)、[`11_assets.md`](11_assets.md) 与 `data/menu_settings.tres` | 背景与按钮都是贴图；按钮列表在配置里增删条目即可，不要在脚本里写死按钮。 |
 | 新增或替换美术资源 | [`11_assets.md`](11_assets.md) 与相关的 [`05_ui_hud/`](05_ui_hud/index.md) 子文档 | 素材必须符合水墨调性（不变量 3）；贴图放进 `assets/textures/` 下对应的用途子目录，由 `data/` 以 `Texture2D` 引用，不在代码里生成。 |
 | 调整窗口尺寸、画布比例或拉伸设置 | [`05_ui_hud.md`](05_ui_hud.md) 与 [`11_assets.md`](11_assets.md) | 设计空间锁定 1920×1080（`stretch/aspect="keep"`）；所有界面坐标都是按它写死的绝对值，改成 `expand` 会让卷轴盖不住屏幕边缘。 |
-| 添加或修改音效、音乐及总线 | [`06_audio.md`](06_audio.md) | 音频调用统一遵循 AudioManager 约定与事件命名。 |
+| 添加或修改音效、音乐及总线 | [`06_audio.md`](06_audio.md) | 新增音效先登记 `AudioManager.SFX` 并校验非静音；界面按钮默认播 `menu_button`，用 `sfx_id` 元数据覆盖，局内战斗操作按钮静默；战斗音效走 `player_hit_visual` / `player_shield_gained` / `enemy_hit_visual` 信号；启动时按存档恢复 `master` / `music` / `sfx` 三条总线音量。 |
 | 新增、移动或整理项目文件 | [`07_file_layout.md`](07_file_layout.md) | 按目录职责放置文件，保持工程结构一致。 |
 | 修改节点、变量或信号命名 | [`08_naming.md`](08_naming.md) | 按统一命名约定命名，不要自造格式。 |
 | 改新手教程的提示文案 / 锚点 / 固定牌序范围 | [`12_levels.md`](12_levels.md) 的「关卡 0 = 新手教程关」与 [`05_ui_hud/index.md`](05_ui_hud/index.md) 的「新手教程提示」 | 文案、锚点、牌序阶段全在 `data/tutorial_settings.tres`；教程卡组在 `data/decks/tutorial/<role_id>.tres`（每张 `count = 1`，**entries 顺序即牌序**）。改动后跑 `tutorial` 与 `tutorial_flow` 两个冒烟。 |

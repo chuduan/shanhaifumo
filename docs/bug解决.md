@@ -269,3 +269,23 @@
   - 处理：`_refresh_enemy_intent_display()` 在设置文本后按最小尺寸量宽并把 `Value` 右下角贴主图标右下角；伤害 / 格挡 / 回血颜色与 `combat_number_block_vertical_offset = -42` 进 `InGameSettings` 与 `data/in_game_settings.tres`，格挡固定上移；`data/status_fx_settings.tres` 新增 `thunder_dormancy` → `status_shock_fx.gd` 绑定；流血 `drop_radius` / `drop_highlight_radius` / `pool_radius` 提为导出并以 `parameter_overrides` 取 2.4 / 0.7 / 2.8，`min_scale` 0.5 → 0.3；把属性降低 / 减伤移入 `_enemy_damage_after_modifiers()` 使预览与结算共用；在 `play_card()`、`release_aim()` 的目标路和三选一路调用 `_apply_card_state_markers(card)`；`_wrap_ultimate_tooltip()` 按 28 字折行（优先标点），静态与动态 tooltip 都走它。
 - **回归断言**：`tests/combat_indicators_smoke.gd`、`tests/in_game_smoke.gd`、`tests/status_fx_smoke.gd`、`tests/wuji_cards_smoke.gd` 均补了对应断言。
 - **验证**：全量 `tools/run_smoke_tests.ps1` **49 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**；`git diff --check` 通过；`readme.md` 未改。详见分支决策 98 #1。
+
+## BUG-33 网瘾少年能量图标旋转 / 临时电量优先级 / 悬浮框偏移，敌人状态被手牌遮挡
+
+- **现象**：① 网瘾少年局内电量图标持续旋转；② 消耗电量时临时电量与永久电量优先级错误；③ 能量图标悬浮提示框相对图标偏移；④ 部分敌人的状态图标被手牌遮挡。
+- **解决状态**：已解决
+- **猜测原因（1）**：`_apply_energy_spin_layout()` 用副能量名和能量贴图判定旋转，误把 Wanyin 当成无极；`_pay_wangyin_card_cost()` 只扣 `energy`，未同步 `temporary_energy`；`_show_energy_tip()` 用旋转后的 `get_global_rect()` 定位；敌人 `StatusIcons.z_index = 1`，与悬浮手牌的 `z_index = 1` 同层。
+  - 检测：**已证实**（逐条读码；实机截图与回归断言一致）
+  - 处理：整鱼旋转 / 圆点模式只保留给 `wuji`，Wanyin 恢复普通双能量数字显示；主电量支付先减临时电量再减永久电量（保留回合电量优先）；提示框改用父节点变换与按钮本地矩形计算不受旋转影响的锚点；`StatusIcons.z_index` 提到 2。
+- **回归断言**：`tests/in_game_smoke.gd` 增加 Wanyin 静止 / 双按钮 / 提示框断言与卡组图标断言；`tests/wangyin_cards_smoke.gd` 增加临时电量优先扣减断言；`tests/combat_indicators_smoke.gd` 增加状态图标层级断言。
+- **验证**：`--import` 退出码 0、错误行 0；`wangyin_cards` PASS（日志 `f79882fc`）、`combat_indicators` PASS（日志 `065e8803`）、`in_game` PASS（日志 `3e2cf048`）；全量 **52 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 `eb99c779`）；视觉截图 `.plan-mode/screenshots/visual_wangyin_energy_tip.png`、`visual_enemy_status_over_hand.png`。
+
+## BUG-34 能量枯竭归零后超额出牌只扣污染、牌面效果不结算
+
+- **现象**：能量枯竭层数归零后继续打出非被动牌，只受到最大污染值 5% 的反噬（扣护盾 / 污染），牌面效果没有结算。
+- **解决状态**：已解决
+- **猜测原因（1）**：`_apply_energy_depletion_overplay_damage()` 只要成功扣血就返回 `true`，而 `play_card()`、`release_aim()` 与三选一分支都把它当成“出牌终止”的早退条件，导致 `_apply_effects()` 被跳过；同时函数内没有调用 `_check_combat_end()`，反噬致死也不会结束战斗。
+  - 检测：**已证实**（逐条读码；`play_card()` 与 `release_aim()` 均在 `_apply_effects()` 前按反噬返回值提前 `return true`，反噬函数末尾固定返回 `true` 且无胜负检查）
+  - 处理：反噬函数在 `_notify_player_damaged()` 后返回 `_check_combat_end()`，语义改为“本次反噬是否结束战斗”；未结束（含护盾完全吸收）时继续 `_apply_effects()`，反噬致死时才走早退收尾并中止牌面效果。
+- **回归断言**：`tests/battle_smoke.gd` 增加超额出牌仍造成 4 点伤害、污染 +5、护盾完全吸收仍生效、反噬致死判负且敌人生命不再变化四类断言。
+- **验证**：`battle` 定向 **1 项 PASS**（日志 `141ea11b`）；全量 **53 项 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 `0c0e6718`）；静态验收 `.plan-mode/energy_depletion_acceptance.py` 见 `.plan-mode/P0-EXEC.yml`。详见决策 #296。

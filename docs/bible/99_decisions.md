@@ -2440,3 +2440,76 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **决策内容：**为全部 32 个敌人接入待机动态：在共享战斗单位 shader 的顶点阶段实现呼吸 / 漂浮 / 轻微摆动，按 6 个档位（humanoid / float / serpent / heavy / bird / beast）配置并给每个敌人显式指定档位；待机与受击闪白共用材质，互不覆盖。
 - **理由：**用户要求“帮我给所有怪物都做一个动态吧”，并强调“只做A，先随便做几个看看效果，ui不动”；现有敌人只是静态立绘，且受击闪白会替换材质，若不共用材质会冲掉待机参数。
 - **影响：**修改 `assets/shaders/enemy_hit_flash.gdshader`、`scripts/standing_sprite.gd`、`scripts/enemy_behavior.gd`、`scripts/enemy_hit_feedback.gd`、`scripts/in_game.gd`、`enemies/*.gd`；新增 `data/idle_motion_settings.tres`、`scripts/idle_motion_profile.gd`、`scripts/idle_motion_settings.gd`、`tests/idle_motion_smoke.gd`、`tests/all_enemies_idle_smoke.gd` 及 `tools/idle_motion_preview.gd`、`tools/idle_motion_movie.gd`、`tools/all_enemies_idle_preview.gd`。仅视觉，不改战斗数值与 UI 节点；循环 4.8 秒、首尾帧一致。验证：`--import` 后运行全量冒烟测试 52/52 PASS。
+
+## 决策 #294 — 2026-12-25
+
+- **决策内容：**
+  1. **地图卷轴**：`待加入/卷轴.png` 是 1728×2304 RGB 图，棋盘格底与「豆包AI生成」水印已烘焙。`tools/process_map_scroll.py` 从木轴右侧取连续纸面，缩成 960×1080 后按 200/760 切开，再在轴体上叠木轴，输出 `scroll_axle.png`（200×1080）与 `scroll_desk.png`（760×1080）；闭卷完整覆盖 1920×1080，开卷两侧各留 200px 轴体。原件归档到 `已加入/地图/卷轴.png`。
+  2. **局内卡组按钮**：`tools/process_ui_button_art.py` 从 `deck_edit_button_normal.png` 裁出 `(10,35)–(170,195)` 的卡牌图形，生成 64×64 的 `hud_deck_button.png`，去掉图内「卡组编辑」文字；`DeckButton` 改用该图，保留 64×64 与下方「卡组」标签。
+  3. **主菜单开始按钮**：以 `start_battle_button_normal.png` 为底拉成 436×98，擦除「开始战斗」并用楷体重绘「开始游戏」，输出 `menu_button_normal.png`；`MenuSettings` 新增 `button_label_visible` 并设为 `false`，原 `ButtonLabel` 仍保留文本但隐藏，避免重复。
+  4. **网瘾少年能量**：`_energy_pair_mode` 仅由 `role_id == "wuji"` 开启，Wanyin 恢复电量 / 回合电量两个普通能量按钮与数字角标，主能量按钮保持静止；`_pay_wangyin_card_cost()` 扣主电量时先扣 `temporary_energy`，再扣永久电量，保留先扣回合电量；`_show_energy_tip()` 改用父节点全局变换乘以按钮本地矩形作为锚点，不再使用会随旋转移动的 `get_global_rect()`。
+  5. **敌人状态**：`StatusIcons.z_index` 从 1 提到 2，高于悬浮手牌的 1，避免部分敌人状态被手牌遮挡；名称 / 血条 / 图标自身显隐和鼠标穿透规则不变。
+- **理由：**所有者列出 7 项：地图打开卷轴改用待加入图、局内卡组按钮改用卡组选择按钮贴图、Wanyin 能量图标不旋转 / 临时电量优先 / 悬浮框偏移、敌人状态被手牌遮挡、主菜单开始按钮添加贴图。经确认：卷轴去底去水印后拆件，开始按钮基于现有红金按钮改「开始游戏」，卡组按钮取卡牌图形做 64×64 图标并保留「卡组」标签。
+- **影响：**`assets/textures/map/scroll_axle.png`、`assets/textures/map/scroll_desk.png`、`assets/textures/mainmenu/menu_button_normal.png`、`assets/textures/ui_hud/hud_deck_button.png`；`data/in_game_settings.tres`、`data/menu_settings.tres`；`scripts/in_game.gd`、`scripts/battle.gd`、`scripts/menu_settings.gd`、`scripts/main_menu.gd`；新增 `tools/process_map_scroll.py`、`tools/process_ui_button_art.py`；扩展 `tests/main_menu_smoke.gd`、`tests/in_game_smoke.gd`、`tests/wangyin_cards_smoke.gd`、`tests/combat_indicators_smoke.gd`；素材原图移入 `已加入/地图/卷轴.png`。文档更新 `05_ui_hud/main_menu.md`、`05_ui_hud/battle.md`、`14_roles.md`、`11_assets.md`、`07_file_layout.md`、`08_naming.md`；`.plan-mode/` 留计划、验收和截图产物。
+- **验证：**最终 `--import` 退出码 0、错误行 0；定向 `map_screen,main_menu,in_game` **3 项 PASS**（日志 `3e2cf048`）、`wangyin_cards` **PASS**（日志 `f79882fc`）、`combat_indicators` **PASS**（日志 `065e8803`）；全量 **52 项：PASS 52 / FAIL 0 / TIMEOUT 0 / NOT_RUN 0**（日志 `eb99c779`）；测试数保持 52。视觉验收图：`.plan-mode/screenshots/visual_map_scroll.png`、`visual_ui_buttons.png`、`visual_main_menu_start.png`、`visual_wangyin_energy_tip.png`、`visual_enemy_status_over_hand.png`。静态素材 / 配置 / 文档检查见 `.plan-mode/ui_acceptance.py`。未改 `readme.md`，未提交、未推送。
+
+## 决策 #295 — 2026-12-25
+
+- **决策内容：**
+  1. **音效资源**：将 `待加入` 的 5 个 wav 经 `tools/process_audio_sfx.py` 按 ASCII 事件 id 复制到 `assets/audio/sfx/`（`menu_button` / `start_battle` / `ultimate_click` / `gain_shield` / `attack_hit`），校验 48 kHz / 16-bit、时长与非静音，原件归档到 `已加入/音效/` 并登记哈希。
+  2. **AudioManager 音效入口**：新增 `AudioManager.SFX` 映射、8 路轮转播放池、`play_sfx()` / `sfx_path()` / `sfx_ids()` / `last_sfx_id()` / `sfx_voice_count()` / `button_sfx_id()`；通过 `node_added` 统一监听 `BaseButton.pressed`，`sfx_id` 元数据覆盖默认事件。界面按钮默认 `menu_button`，`InGame` 内战斗操作按钮静默；事件 / 选卡 / 牌组查看 / 教学浮层作为菜单放行。
+  3. **触发接线**：`RoleSelect.StartBattleButton` → `start_battle`；`RoleSelect` 与 `InGame` 的 `UltimateButton` → `ultimate_click`；`InGame` 的 `SettingsButton` / 四个卡牌查看按钮 → `menu_button`。`Battle` 新增 `player_shield_gained` 与 `player_hit_visual`；`InGame` 在实际获得护盾 / 玩家或敌人攻击命中时播 `gain_shield` / `attack_hit`。
+  4. **总线音量**：`AudioManager._apply_bus_volumes()` 从只恢复 Music 扩展为启动时按 `settings.cfg` 的 `master` / `music` / `sfx` 恢复三条总线，避免新音效无视已保存的 SFX 音量。
+  5. **Bible 与测试**：补全 `06_audio.md`（原骨架）并同步资源 / 布局 / 命名 / 交接单 / backlog；新增 `tests/audio_manager_smoke.gd`，扩展 `role_select`、`battle`、`in_game` 测试。
+- **理由：** 用户在待加入中提供了 5 个新音效并确认推荐触发方案：菜单按钮、角色选择「开始战斗」、角色选择与局内「奥义」、玩家获得护盾、任意攻击命中；原有 `AudioManager` 只有音乐，工程内没有 SFX 资源与入口。
+- **影响：** `assets/audio/sfx/*`（5 个 wav + `.import`）、`tools/process_audio_sfx.py`、`scripts/audio_manager.gd`、`scripts/battle.gd`、`scripts/in_game.gd`、`scripts/role_select.gd`、`tests/audio_manager_smoke.gd`、`tests/{role_select,battle,in_game}_smoke.gd`、`docs/bible/{06_audio,07_file_layout,08_naming,11_assets,_index,99_decisions}.md`、`docs/handoff.md`、`docs/Priority_Backlog.md`、`docs/bible/05_ui_hud.md`。未改 `readme.md`，未提交、未推送。
+- **验证：** 最终 `--import` 退出码 0、错误行 0；定向 `audio_manager,role_select,battle,in_game,enemy_combat` **5 项 PASS**（日志 `f79b3b90`）；全量 **53 项：PASS 53 / FAIL 0 / TIMEOUT 0 / NOT_RUN 0**（日志 `20fc4c9f`），测试数 53。静态验收脚本 `.plan-mode/audio_sfx_acceptance.py` 的输出见 `.plan-mode/P0-EXEC.yml`；听感由用户试听确认。
+
+## 决策 #296 — 2026-12-25
+
+- **决策内容：**修复「能量枯竭」层数归零后超额出牌只扣 5% 最大污染值、牌面效果不结算：`Battle._apply_energy_depletion_overplay_damage()` 在扣血 / 护盾、进度与受击通知后返回 `_check_combat_end()`，明确返回值语义为“本次反噬是否结束战斗”；`play_card()`、`release_aim()` 与三选一 `choice_card` 分支只有在反噬致死（战斗结束）时才提前收尾，未结束（含护盾完全吸收）继续 `_apply_effects()` 并正常 `_finish_card_resolution()`。
+- **理由：**用户反馈能量枯竭归零后继续出牌「只扣自己血没有效果」。规则文档要求归零后仍可出牌、每张非被动牌受 5% 反噬；旧实现把“反噬造成伤害”误当成“终止出牌”，三处路径都跳过牌面效果，且反噬致死未调用 `_check_combat_end()`。
+- **影响：**`scripts/battle.gd`（反噬函数与 `_consume_energy_depletion()` 日志）、`tests/battle_smoke.gd`（回归断言）、`docs/bug解决.md`（BUG-34）、`docs/bible/{02_entities,03_rules,04_combat,_index,99_decisions}.md`、`docs/handoff.md`。不改数值、卡牌、护盾或能量规则；未改 `readme.md`，未提交、未推送。
+- **验证：**`battle` 定向 **1 项 PASS**（日志 `141ea11b`）；全量 **53 项：PASS 53 / FAIL 0 / TIMEOUT 0 / NOT_RUN 0**（日志 `0c0e6718`）；静态验收脚本 `.plan-mode/energy_depletion_acceptance.py` 输出见 `.plan-mode/P0-EXEC.yml`。未运行 `--import`（本次只改 `.gd` / `.md`）。
+
+## 决策 #297 — 2026-12-26
+
+- **决策内容：**接入 `待加入/秘技图标/` 的 8 张秘技图标：`tools/process_ultimate_icons.py` 按内容框裁成正方形（`全服掉线断网重连.png` 是含浏览器界面的截图，先定位暗色圆形徽记裁切），统一加抗锯齿圆形透明边并输出 512×512 RGBA 到 `assets/textures/roles/`；`无尽炁海` 覆盖 `yunlan_ultimate.png`，其余按 `ultimate_id` 命名（`yunliu_jueqi` / `wangyin_duanwang` / `baguaguidao` / `yinyang_daozhuan` / `yinian_luocha` / `yinian_jiushi` / `yinian_jingshi_wuliangjie`）。更新 6 个 `data/ultimates/*.tres` 与无极内联「八卦归道」的 `ultimate_texture`；原件归档到 `已加入/秘技图标/`。
+- **理由：**用户提供了 8 项秘技的正式按钮图标；原占位是白底黑螺旋或不透明方图，而角色选择页 `ClickMask` 按 alpha 生成命中区、战斗 HUD 用圆形遮罩，必须处理成圆形透明边。`全服掉线断网重连.png` 本身是截图，需先裁出圆徽。
+- **影响：**`assets/textures/roles/{yunlan_ultimate,yunliu_jueqi,wangyin_duanwang,baguaguidao,yinyang_daozhuan,yinian_luocha,yinian_jiushi,yinian_jingshi_wuliangjie}.png`（8 个 + `.import`）、`tools/process_ultimate_icons.py`、`data/ultimates/*.tres`、`data/roles/wuji.tres`、`tests/ultimate_icons_smoke.gd`、`tests/{role_select,ultimate_play_fx,ultimate,wangyin_ultimate}_smoke.gd`、`docs/bible/{11_assets,14_roles,99_decisions}.md`、`docs/handoff.md`。未改 `readme.md`，未提交、未推送。
+- **验证：**`ultimate_icons` 定向 PASS、全量 57 项 PASS；预览见 `.plan-mode/ultimate_icons_preview.png`（8 张均为圆形、无白 / 黑方底、无截图 UI 残留）。
+
+## 决策 #298 — 2026-12-26
+
+- **决策内容：**接入 `待加入/一念海报.png`（1672×941）与 `待加入/无极海报.png`（1920×1080）。无极右下角有「即梦AI」水印：采用 16:9 重新取景 `(240, 0, 1920, 945)` 后缩放到 1920×1080，去掉水印同时保留「无极」标题、右侧印章与人物主体，输出 `assets/textures/roles/wuji_poster.png` 并写入 `data/roles/wuji.tres` 的 `poster_texture`；一念原图四角与边缘未见水印，等比放大到 1920×1080，覆盖 `assets/textures/roles/yinian_poster.png`。原件归档到 `已加入/`。
+- **理由：**用户要求将两张海报去水印后加入游戏。水印压在云纹 / 纸卷上，邻近克隆会留下明显修补痕迹；16:9 裁切预览更自然且不改变画风。
+- **影响：**`assets/textures/roles/{wuji_poster,yinian_poster}.png`（+ `.import`）、`tools/process_role_posters.py`、`data/roles/wuji.tres`、`tests/role_select_smoke.gd`、`docs/bible/{07_file_layout,11_assets,14_roles,99_decisions}.md`、`docs/handoff.md`。`yinian.tres` 原引用的 `yinian_poster.png` 路径不变，只替换内容；未改 `readme.md`。
+- **验证：**`role_select` 与全量 57 项 PASS；预览见 `.plan-mode/posters_preview.png`。
+
+## 决策 #299 — 2026-12-26
+
+- **决策内容：**(1) **无极能量按钮**：`assets/textures/roles/energy.png` 原为 1280²、漩涡仅占 alpha 内容框 `(52,150,1207,1150)`；`tools/process_wuji_energy_icon.py` 裁掉透明留白并缩到 512×512，使 118×118 按钮里的可见大小与其他角色一致（点击分区仍按归一化坐标采样）。(2) **敌人放大与双敌左移**：`InGameSettings.enemy_max_size` 220×330 → 264×396（+20%）；新增 `enemy_two_left_rise = 70`，`enemy_layout(count)` 在 `count == 2` 时把 index 0 脚底从 746 上移到 676，使其名 / 血条 / 状态图标底（脚底 + 86 = 762）停在手牌区顶边 770 之上；仅双敌左位突破旧的 700 脚底下限。(3) **主界面开始按钮**：`data/menu_settings.tres` 的 `button_area_rect` 从 `Rect2(754,803,436,98)` 改为 `Rect2(754,790,436,124)`（中心仍 972,852），贴图仍 436×98、纵向拉伸。
+- **理由：**用户反馈无极能量按钮偏小、敌人整体偏小、两只敌人时左侧敌人状态栏压手牌区、主界面开始按钮偏矮；截图确认了重叠位置，并量得手牌区顶边 770 / 状态栏底 = 脚底 + 86。
+- **影响：**`scripts/in_game_settings.gd`、`data/in_game_settings.tres`、`assets/textures/roles/energy.png`、`data/menu_settings.tres`、`tools/process_wuji_energy_icon.py`、`tests/{in_game,main_menu}_smoke.gd`、`docs/bible/05_ui_hud/{battle,main_menu}.md`、`docs/bible/{11_assets,99_decisions}.md`、`docs/handoff.md`。不改敌人血量 / 伤害、能量数值、按钮贴图。
+- **验证：**`in_game`、`main_menu` 与全量 57 项 PASS；无极能量可见框 512×512、主界面按钮区域 436×124、敌人落位框 264×396、双敌左侧脚底 676。
+
+## 决策 #300 — 2026-12-26
+
+- **决策内容：**新增四档难度（简单：敌人伤害 ×0.8 / 生命 ×0.9；普通 ×1 / ×1；困难 ×1.25 / ×1.1；地狱 ×1.5 / ×1.25），默认普通、全局共用。新增 `DifficultyLevelDefinition` / `DifficultySettings` 与 `data/difficulty_settings.tres`；`SaveManager` 读写 `settings.cfg` 的 `[game] difficulty`（测试可内存覆盖）；`Battle.start(..., difficulty)` 在开战时应用：敌人生命经 `BattleEnemyState.current_max_health()` 乘倍率（`roundi`，最低 1），敌人每段伤害在 `_enemy_damage_after_modifiers()` 中乘倍率（`roundi`，0 保持 0）；召唤、阶段复活、回血与按最大生命结算统一走带倍率的最大生命。`InGame.start_battle()` 传入当前难度；设置浮层「游戏设置」新增难度下拉，局内禁用并整行置灰，局内「恢复默认」不改难度。
+- **理由：**用户要求设置里可选四档难度、默认普通，并明确倍率与“局内灰色、只能局外调”。
+- **影响：**`scripts/difficulty_level_definition.gd`、`scripts/difficulty_settings.gd`、`data/difficulty_settings.tres`、`scripts/save_manager.gd`、`scripts/battle.gd`、`scripts/battle_enemy_state.gd`、`scripts/in_game.gd`、`scripts/settings_overlay.gd`、`scripts/esc_menu.gd`、`tests/difficulty_smoke.gd`、`docs/bible/{03_rules,05_ui_hud/index,11_assets,99_decisions}.md`、`docs/handoff.md`。未改 `readme.md`。
+- **验证：**`difficulty` 定向 PASS、全量 57 项 PASS；测试覆盖四档倍率、默认普通、敌人生命 / 伤害与设置面板局内只读。
+
+## 决策 #301 — 2026-12-26
+
+- **决策内容：**新增多存档与闯关解锁：(1) `SaveManager` 新增 `user://save/saves.json`（`current` + `saves[]`，每档 `id` / `name` / `cleared_levels`），保存 / 新建 / 选择 / 重命名 / 删除 / 通关 / 解锁接口，信号 `save_slots_changed`；可无限新建，默认名取未占用的最小「存档N」，点击或新建自动成为当前档；删除非当前档不切档，删除当前档切到第一个剩余档，删空自动新建全新「存档1」；损坏 JSON 备份 `.corrupt` 后重建。(2) 解锁：新档只解锁关卡 0，`is_level_unlocked(n)` = 第 0 关或已通关 `n-1`；`InGame._on_combat_ended()` 在阶段 5 胜利时、`clear_level()` 前调用 `mark_level_cleared`；`MapScreen` 未解锁按钮 `disabled` 置灰并监听信号重建。(3) `SettingsOverlay` 新增「存档」导航页：滚动列表、每档名称 + 下一关（1 基；全通关“已通关”）+ 当前档高亮、重命名与删除（二次确认弹窗）、新建存档；局内整页只读。(4) 测试用内存 / 临时路径覆盖，不污染真实存档。
+- **理由：**用户要求设置里新增存档按钮并按参考图实现：存档一 / 二 / 新建存档、显示关卡、重命名 / 删除、选中即当前、未解锁关卡变灰、删除二次确认、删光自动新建存档1；另设闯关制“打过前一关才能解锁后一关”。具体规则由用户确认：可无限新建、下一关 1 基、全局难度。
+- **影响：**`scripts/save_manager.gd`、`scripts/settings_overlay.gd`、`scripts/esc_menu.gd`、`scripts/map_screen.gd`、`scripts/in_game.gd`、`tests/{save_slots,level_unlock}_smoke.gd`、`docs/bible/{05_ui_hud/index,07_file_layout,12_levels,13_outer_flow,99_decisions}.md`、`docs/handoff.md`、`docs/Priority_Backlog.md`。教程已看过标记、山海录页码与难度仍为全局；未改 `readme.md`。
+- **验证：**`save_slots`、`level_unlock` 定向 PASS、全量 57 项 PASS；测试覆盖新建 / 选择 / 重命名 / 删除 / 删空重建 / 持久化 / 损坏恢复 / 解锁置灰 / 弹窗与局内只读。
+
+## 决策 #302 — 2026-12-26
+
+- **决策内容：**三处显示修复。(1) **设置浮层底部突出**：根因是 `ContentPanel`（`PanelContainer`）在 `_ready()` / `open()` 里跑 `_relayout()` 时，「游戏设置」页自动换行的 `TutorialHint` 宽度还是 0、最小高度按「一字一行」暴涨，内容面板被夹到 1105px 并溢出到面板底边之外；之后最小尺寸回落，容器也不会自动缩回。修复：`ContentPanel.minimum_size_changed.connect(_relayout)`，内容面板回到设计高度（正文区高减上下各 24px，1920×1080 下为 600px）。(2) **卡框白边**：云岚 / 一念默认 / 一念神化 / 一念魔化四张卡框的源图是 RGB 无透明通道、四周带渐变底色（白 / 米白 / 桃色→米色 / 黑），原脚本直接裁切把底边整块保留。新增 `tools/card_frame_alpha.py`：每个像素取最近边缘像素的颜色并平滑作为底色场 → 按与底色的差值在过渡带内 smoothstep 得 alpha → 只把与画面边缘连通的底色设为透明（中间 60% 核心区出现底色即判泄漏，逐级收紧阈值重试）→ 不与卡框相连的固体小岛并入底色（去椒盐）→ 透明像素填最近的不透明色再裁切缩放；**几何与画面不变、内部高光保留**。接入 `process_role_card_frames.py`。无极三张 / 默认框 / 网瘾框检查后无残留，未改。(3) **云岚卡面文字压框**：`role_title_rects.yunlan` `(44, 20) 154×34 → (44, 40) 154×34`、`role_description_rects.yunlan` `(24, 54) 194×266 → (24, 74) 194×246`，标题与描述整体下移 20px、描述底边 y=320 不动，让开顶部云纹横条；不缩字号。
+- **理由：**用户反馈设置 UI 底下突出一块、几个手牌外框边缘白底没去干净、云岚卡牌文字压在边框上要整体下移。
+- **影响：**`scripts/settings_overlay.gd`、`data/card_settings.tres`、`scripts/card_settings.gd`、`tools/card_frame_alpha.py`（新增）、`tools/process_role_card_frames.py`、`assets/textures/cards/{yunlan_cardframe_default,yinian_cardframe_default,yinian_cardframe_god,yinian_cardframe_demon}.png`、`tests/settings_layout_smoke.gd`（新增）、`tests/yinian_yunlan_card_face_layout_smoke.gd`（加卡框 alpha 断言）、`docs/bible/{05_ui_hud/index,05_ui_hud/card,07_file_layout,08_naming,11_assets}.md`、`docs/handoff.md`。未改 `readme.md`。
+- **验证：**`--import` 退出码 0；`.plan-mode/settings_bounds_check.gd` 输出 `settings_bounds_ok=true`（修复前 false，内容面板 1105px → 600px）；卡框检查：云岚边缘近白 0.992 → 0、四角 0.984 → 0，四张均输出 RGBA；定向 16 项 PASS、全量 58 项 PASS；截图 `.plan-mode/screenshots/visual_settings_{misc,audio,video,save}_after.png`、`visual_settings_bottom_after.png`、`visual_yunlan_card_zoom_after.png`、`visual_hand_frames_{yinian,yunlan}_after.png`、`.plan-mode/cardframe_edges_preview.png`。
