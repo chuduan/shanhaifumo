@@ -1,45 +1,140 @@
-# 拉取并合并两个新远程分支到本地 main
+# 计划：推送到 main，然后继续数值调整程序
 
-## 目标
+## A. 推送到 main（本次新增）
 
-- 将 `origin/fix/wuji-bug-list-20261225` 与 `origin/feature/enemy-idle-motion` 用显式合并提交并入本地 `main`。
-- 旧的 `origin/feature/pollution-orb` 不合入（已确认只合并本次两个新分支）。
-- 两条分支决策 `#1` 按合并顺序并入 `99_decisions.md`：fix → `#292`，idle → `#293`；清空 `98_branch_decisions.md` 的对应条目并追加合并记录。
-- 本次不推送。`readme.md` 保持 `main` 当前版本时间 `2026年12月25日 17:34`；按项目约定只在实际推送时修改。
+**目标**：把工作区当前全部改动（秘技图标 / 海报 / 难度 / 多存档 / 三处显示修复 / 此前的音频与 BUG-34 等）提交并推送到 `origin/main`。
 
-## 实施步骤
+**顺序步骤**
+1. 核对规则：当前分支是 `main`、仓库根有 `.main_operator`（本机是 main 操作者，决策写 99）、98 号分支决策没有未合并条目。**已完成**：`main` / 有 / 98 只有模板。
+2. 按上传规则把 `readme.md` 改成推送此刻的时间（整份文件只有这一行）。**已完成**：`版本：2026年12月26日 12:15`。
+3. `git_commit_push`：先 `prepare` 看分组（191 个文件 → 按 type(scope) 拆 10 次提交），再 `apply` 并给关键文件写逐条说明；工具若在界面上问是否打标签，由主人在界面回答。
+4. 推送后核对工作区干净、本地与远程一致。
+5. 不再改游戏工程代码后，继续 B。
 
-1. **合并 fix 分支**
-   - 当前 `main` 处于 `2018f35` 且工作区干净。
-   - 执行 `git merge --no-ff --no-commit origin/fix/wuji-bug-list-20261225`。
-   - `readme.md` 冲突时保留 `main` 版本；提交合并提交，标题沿用现有风格：`merge: 合并 fix/wuji-bug-list-20261225（无极 bug 单 7 条）`。
-2. **合并 idle 分支**
-   - 执行 `git merge --no-ff --no-commit origin/feature/enemy-idle-motion`。
-   - 该分支会无冲突地把 `readme.md` 改成 `20:45`，合并后恢复为 `main` 的 `17:34`；提交合并提交：`merge: 合并 feature/enemy-idle-motion（全部敌人待机动态）`。
-3. **决策收口**
-   - 将 fix 的分支决策原样移入 `99` 作为 `#292`，idle 的作为 `#293`（只改编号，不改原决策内容）。
-   - 在 `98` 删除两条分支决策，并在合并记录追加两行（分别 `#1 → #292` / `#1 → #293`）。
-   - 单独提交文档改动。
-4. **验证**
-   - 创建 `.plan-mode/merge_acceptance.ps1`（PowerShell 5.1、UTF-8 BOM）并执行静态检查：两分支已合入、pollution 未合入、决策与合并记录存在、`98` 已清空、`readme` 保持 `17:34`、无未解决冲突、工作区干净。
-   - 运行 Godot `--import`，确认退出码 0、无 `ERROR:` 行。
-   - 运行全量 `tools/run_smoke_tests.ps1`，预期 **52 项全部 PASS**（现有 50 + idle 新增 2）。
-   - 若合并顺序产生额外冲突或测试失败，先修复并重跑，不跳过失败项。
-5. **收尾**
-   - 将本次 `.plan-mode` 计划、证据、P0/P1 和验收结果更新为实测值并提交。
-   - 确认本地 `main` 未推送（`origin/main` 仍为 `2018f35`），保留远程未合并的 `feature/pollution-orb`。
+**验收检查**
+- **PA1** `git rev-parse --abbrev-ref HEAD` → `main`；`test -f .main_operator && echo yes` → `yes`。
+- **PA2** `cat readme.md` → 仅一行 `版本：2026年12月26日 12:15`。
+- **PA3** 推送后 `git status --short | wc -l` → `0`；`git rev-list --left-right --count origin/main...HEAD` → `0	0`。
+- **PA4** 推送前最后一次代码改动之后已跑过全量冒烟测试（`合计 58 项：PASS 58 / FAIL 0`）与 `--import`（退出码 0），之后只改过文档与 `readme.md`，不需重跑。
 
-## 验收检查
+**风险**
+- 改动混合了多批工作：提交信息按 type(scope) 分组，只对关键文件写逐条说明，其余用工具生成的说明。
+- SSH 推送失败（密钥 / 网络）时如实报告，不强制推送、不改写历史。
+- 本地此前领先远程的 8 个提交会一并发布；`.plan-mode` 截图等产物按以往做法一起入库。
 
-- **C1 合并范围**：脚本输出 `IDLE_MERGED=True; FIX_MERGED=True; POLLUTION_MERGED=False`。
-- **C2 决策收口**：`DECISION_292=True; DECISION_293=True; BRANCH_LOG_CLEARED=True; MERGE_RECORDS_OK=True`。
-- **C3 状态完整性**：`README_OK=True; UNMERGED_INDEX=0; CONFLICT_MARKERS=0; WORKTREE_CLEAN=True`。
-- **C4 导入**：`IMPORT_EXIT=0; ERROR_LINES=0`。
-- **C5 全量测试**：`52 项：PASS 52 / FAIL 0 / TIMEOUT 0 / NOT_RUN 0`。
+---
 
-## 风险与处理
+## B. 继续完成数值调整程序（已批准，原文如下）
 
-- **顺序合并可能新增冲突**：合并前预检显示 fix 只有 `readme` 冲突、idle 相对当前 `main` 无冲突；若先合 fix 后再合 idle 出现额外冲突，按功能保留双方改动；无法判断时暂停询问。
-- **readme 被分支版本覆盖**：每次合并后都显式恢复 `main` 的 `17:34`，最后用脚本校验；不因合并而更新版本时间。
-- **决策编号撞号**：两条分支都写 `#1`；按既定合并顺序改为 `#292`、`#293`，并在 `98` 合并记录保留原编号。
-- **测试数量变化**：当前 50 项，idle 分支新增 2 项，最终应为 52 项；如果数量不符，先查 merge 是否完整。
+# 计划：山海伏魔录数值调整程序
+
+## 目标与成功标准
+
+在 `D:\Program Files (x86)\godot\山海伏魔录_素材原件\数值调整\` 做一个 **Python 桌面程序（tkinter，仅标准库）**：
+
+1. 选择游戏根目录后，能浏览并修改 **卡牌 / 敌人 / 秘技 / 状态·规则** 的数值与卡面文案；
+2. 点「确认写入」后只改动对应 `.tres` 的对应行，自动备份；
+3. 关闭并重新运行游戏（从 Godot 编辑器或工程目录运行）即读到新值；
+4. 不改任何值时读写**逐字节一致**；游戏工程本身不改脚本、不改数据。
+
+## 已确认的决定（主人）
+
+- 形式：Python 桌面程序，双击 `数值调整.bat` 启动。
+- 卡面文案：程序提供文案编辑框；改数值时把该条目的文案标黄提醒，由人手动同步。
+- 范围：卡牌 + 敌人 + 秘技数值 + 状态数值。**状态词条本身没有数值字段**，状态相关数字全在 `data/combat_rules.tres`，所以第四页是「状态·规则」（规则数值 + 状态文案）。
+
+## 目录结构
+
+```
+山海伏魔录_素材原件/数值调整/
+├── 数值调整.bat          启动（chcp 65001，优先 pythonw 无黑窗）
+├── value_tuner.py        主程序入口 + 界面
+├── tres_edit/
+│   ├── __init__.py
+│   ├── tres_file.py      .tres 逐行文本模型：读值 / 改值 / 插入缺省键 / 写前校验
+│   ├── catalogue.py      扫描工程脚本的数值字段目录（类型、默认、分组、范围、说明）
+│   ├── project.py        选根目录、扫描四类数据、构建可编辑条目
+│   └── writer.py         改动集、备份、原子写入、changes.json、恢复
+├── tests/                unittest + apply_probe.py
+├── 使用说明.md
+└── settings.json / 备份/   运行后生成
+```
+
+## 详细设计
+
+### 1. `.tres` 读写（只改变动行）
+
+- 文本模型：文件 = 小节列表（`[gd_resource …]` 头、`[ext_resource …]`、`[sub_resource id="…"]`、`[resource]`），每小节保存**原始行**；每行解析成 `key = value_text`，解析不了的整行原样保留。保留换行风格（CRLF / LF）、空行、顺序、文件头（`uid` / `script_class` / `load_steps` 一律不动）。
+- 读值：按字段类型把 `value_text` 转成 int / float / int 列表；文件里没写的键取脚本默认值。
+- 写值：只替换该键所在行的值段；键不存在时在该小节最后一个非空行之后**插入**一行（`load_steps` 只跟资源条数有关，不受影响）。数值格式模仿 Godot：int → `5`，float → `0.75` / `2.0`，数组 → `PackedInt32Array(0, 20, 35)`。
+- 写前校验：对产出文本重新解析，断言「除被改键外每一行都与原文相同」，否则拒绝写入。
+- 子资源与数组的对应：从 `[resource]` 的 `effects` / `actions` / `ultimate_effects` 值里按出现顺序取 `SubResource("id")`；子资源的脚本经 `script = ExtResource(id)` 与 `[ext_resource … path=…]` 解析到脚本文件。
+
+### 2. 字段目录（扫描工程脚本，新增字段自动出现）
+
+- 解析 `@export var 名: int|float = 默认`、`@export_range(最小, 最大, 步长)`、`PackedInt32Array`、`@export_group("…")`（分组名）、字段上方 `##` 注释（说明）；`extends` 父类字段先合并（网瘾卡子类）。
+- 排除非数值：非 int/float 类型（含 typed enum）、`@export_enum`、显式黑名单（`wind_pressure_to` `intent_type` `shield_expiry` `kind` `mode` `tier` `condition_kind` `target*` `polarity` `element`）。
+- 内置中文字段名表（`amount` 主数值、`inject_bonus` 每注入 1 点加成、`damage_per_hit` 每段伤害、`max_health` 生命上限…），未收录的显示原字段名；效果种类名解析 `enum Kind { … }` 并内置常用种类的中文（伤害、施加流血、获得能量、获得护盾、抽牌…）。
+
+### 3. 四个数据页
+
+| 页签 | 来源 | 列表显示 | 右侧可编辑 |
+|---|---|---|---|
+| 卡牌 | `data/cards/*.tres` | 显示名 + card_id；按角色筛选、搜索 | 本体数值（耗电、`role_action_values`）；每条效果一组（效果序号 + 种类名）；`description` / `_short` / `_yang` / `_yin` / `_both` 文案 |
+| 敌人 | `data/enemies/*.tres` | 中文名（取 `enemies/<id>.gd` 的 `display_name`）+ enemy_id | 本体数值（生命、被动、烛龙昼夜、`stage_healths`）；每个行动一组（行动名）；行动描述 |
+| 秘技 | `data/ultimates/*.tres` + `data/ultimate_conditions/*.tres` | 秘技名 + id；解锁条件单列一组 | 冷却回合、临时能量倍率、效果组、秘技文案；条件 `required_value`（共享文件，编辑时提示「被 N 个秘技引用」） |
+| 状态·规则 | `data/combat_rules.tres` + `data/status_catalog.tres` | 规则按 `@export_group` 分组；状态词条列出 | 规则数值（按 `@export_range` 校验）；状态简介文案（词条本身无数值） |
+
+### 4. 界面（tkinter + ttk，默认 1280×820）
+
+- 顶栏：根目录输入框 +「选择目录…」+ 识别结果（✓ 卡牌 N / 敌人 M / 秘技 K / 规则 R；✗ 缺 `project.godot` 或 `data/`）；记忆上次目录。
+- 左侧 `Notebook` 四页：筛选下拉 + 搜索框 + 列表；右侧：条目标题（名称、id、文件路径）+ 表格（分组｜字段｜当前值｜说明）。
+- 数值行双击就地出现输入框，回车应用、Esc 取消；文件里没写、取默认值的行灰字标「默认」；文案行以「文案 ·」前缀列出，双击弹出多行编辑框。
+- 改动提示：改过的行标黄；同一条目有数值改动时其文案行显示「⚠ 数值已改，请核对文案」；底部「未保存改动 N 项 / M 个文件」+「撤销选中」「撤销全部」「确认写入」。
+- 校验：int 字段只收整数、float 收小数、数组用逗号分隔；超出 `@export_range` 标红并阻止写入。
+- 确认写入：弹窗列出将改动的文件与条目 → 备份 → 写入 → 「已写入 N 个文件，重新运行游戏即可生效」+「打开备份文件夹」。
+- 菜单「备份」：列出历史备份并可恢复（恢复前先把当前状态再备份一份）。
+- 外部修改保护：写入前比对文件哈希与载入时一致，不一致则提示重新载入。
+- 自检：`--self-test --root <目录> --screenshot <png>` 加载真实工程、选中条目、把一处改动写到临时副本、截图、退出码 0（不碰真实数据）。
+
+### 5. 写入与备份
+
+- 备份到 `数值调整/备份/<yyyyMMdd_HHmmss>/`，按工程相对路径保存原文件，附 `changes.json`（根目录、时间、文件、小节、键、旧值、新值）。
+- 原子写入：同目录写 `.tmp` 再 `os.replace`；保留原换行风格。
+
+### 6. 启动与说明
+
+- `数值调整.bat`：切到自身目录，优先 `pythonw`（无黑窗）其次 `python`，都没有则提示安装 Python 3。
+- `使用说明.md`：步骤（选目录 → 改值 → 确认 → 重启游戏）、备份与恢复、注意事项（运行中的游戏不会热更新；导出的 exe 不含外部数据；不要同时在 Godot 编辑器里保存同一资源；冒烟测试与 Bible 里写死的数值要在定稿后同步）。
+
+## 测试（工具自带，标准库 unittest）
+
+- `test_tres_file.py`：行解析、改值、插入缺省键、float 格式、数组、换行风格保留、写前校验拒绝破坏性改动。
+- `test_round_trip.py`：对真实工程（默认 `../../山海伏魔录`）全部目标 `.tres` 做逐字节回环；找不到工程则 skip 并说明。
+- `test_catalogue.py`：字段扫描排除枚举、合并父类、分组与范围解析。
+- `apply_probe.py`：P0-C3 的改值 / 恢复脚本；Godot 探针 `.plan-mode/value_tuner_probe.gd` 读取被改资源并打印数值。
+
+## 验收
+
+- **C1** 单元测试 `OK`；**C2** 全部目标 `.tres` 回环逐字节一致；**C3** 经工具改值后 Godot 读到 卡牌伤害 6 / 敌人生命 26 / 每层流血 3 / 冷却 2，恢复后 4 个文件 sha256 与改前一致；**C4** 游戏工程 `data/` 无残留改动且 `card_effects` `enemy_combat` `ultimate` 冒烟 PASS；**C5** 自检退出码 0 并产出截图；**C6** 文件齐全、只依赖标准库；**C7** `readme.md` 未改。
+- P1：T1–T5 界面截图逐张目检（整体布局、卡牌效果分组、改动标黄与文案提醒、确认弹窗、其余三页）。
+
+## 文档同步
+
+- `docs/bible/99_decisions.md` 追加 **#303**；`docs/bible/_index.md` 速查表加一行「批量试调卡牌 / 敌人 / 秘技 / 规则数值」；`docs/handoff.md` 加工具位置与「定稿后同步 Bible / 测试」提醒。游戏脚本与数据不改。
+
+## 风险与对策
+
+- `.tres` 写法多样 → 逐行保留 + 全量回环测试兜底。
+- 新增数值字段没有中文名 → 运行时扫描脚本自动出现（显示原字段名）。
+- 文案数字与数值不一致 → 标黄提醒 + 文案编辑框（主人已选）。
+- 调参后冒烟测试 / Bible 的写死数值失配 → 属预期，说明文档写明，定稿后同步。
+- 共享解锁条件被多处引用 → 编辑时提示影响范围。
+
+## 不在本次范围
+
+- 增删效果 / 行动 / 卡牌（只调已有数值与文案）；「重新生成卡牌实现文档」按钮（主人未选）；导出版本的热更新。
+
+## 假设
+
+- 测试方式是从 Godot 编辑器或工程目录运行游戏；`python` / `pythonw` 在 PATH 上（已验证 3.13.9 + tkinter 8.6）。

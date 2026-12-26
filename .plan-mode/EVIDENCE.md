@@ -1,38 +1,45 @@
-# EVIDENCE — 拉取并合并两个新远程分支到本地 main
+# EVIDENCE — 山海伏魔录数值调整程序
 
-## FACT
+> 标记：✅ 可用命令确认　👁 只能看图　🤷 需先探测
 
-| 编号 | 事实 | 证据 | 标记 |
+## A. 数值存在哪里、是什么格式
+
+| # | 事实 / 约定 / 歧义 / 边界 | 标记 | 来源 |
 |---|---|---|---|
-| F1 | 当前分支 `main`；仓库根存在 `.main_operator`；本地 `main` 与 `origin/main` 同为 `2018f35`；工作区干净。 | `git status -sb`、`git rev-list --left-right --count main...origin/main`、`Test-Path .main_operator` | ✅可命令 |
-| F2 | 远程新增两条分支：`feature/enemy-idle-motion`（`f4220d4`，1 个提交，54 文件 +733/-16）与 `fix/wuji-bug-list-20261225`（`556a43a`，2 个提交，19 文件 +172/-31）。 | `git fetch --all --prune` 输出、`git log`、`git diff --shortstat` | ✅可命令 |
-| F3 | 两条新分支都未合入 `origin/main`；idle 的基点为当前 `main` `2018f35`，fix 的基点为 `6ec7d1c`。 | `git branch -r --no-merged origin/main`、`git merge-base` | ✅可命令 |
-| F4 | 合并预检：idle 相对当前 `main` 无冲突；fix 只在 `readme.md` 冲突；旧的 `feature/pollution-orb` 还冲突 `docs/bible/05_ui_hud/battle.md`、`docs/bible/07_file_layout.md`、`docs/bible/11_assets.md`、`readme.md`。 | `git merge-tree --write-tree --name-only` | ✅可命令 |
-| F5 | 两份分支决策都位于 `98` 的 `#1`：idle 为 2026-12-25 的待机动态，fix 为 2026-12-25 的无极 bug 单 7 条；当前 `98` 没有实际决策条目；当前 `99` 最大编号为 `#291`。 | 分支 `98` diff；`Select-String '^## 决策'`；`99_decisions.md` 末尾 | ✅可命令 |
-| F6 | 当前 `main` 的 `readme.md` 为 `版本：2026年12月25日 17:34`；fix 分支将其改为 `19:15`，idle 改为 `20:45`；项目约定 `readme.md` 只在实际推送时修改。 | `readme.md`、分支 diff、`AGENTS.md` | ✅可命令 |
-| F7 | 当前 `tests` 目录有 50 个 `*_smoke.gd`；idle 分支新增 `all_enemies_idle_smoke.gd`、`idle_motion_smoke.gd` 两个测试。 | `Get-ChildItem tests -Filter '*_smoke.gd'`；`git diff --name-only --diff-filter=A` | ✅可命令 |
-| F8 | 既有分支合并使用 `--no-ff` 显式 merge commit，并在 `98` 记录编号映射、清空分支条目（如 `feature/jiuweihu-fallen-art`）。 | 既有 merge commit、`99` / `98` 内容 | ✅可命令 |
-| F9 | `.plan-mode` 下的文件已纳入版本控制（87 个）。 | `git ls-files '.plan-mode'` | ✅可命令 |
+| A1 | 卡牌 138 份 `data/cards/*.tres`（`CardDefinition`），数值在 `effects` 数组引用的效果子资源里（`CardEffectDefinition`）：`amount` `amount2` `inject_bonus` `inject_bonus2` `inject_threshold` `hit_count` `inject_hits_per_point` `duration_turns`（全部 int） | ✅ | `ls data/cards/*.tres \| wc -l`；读 `scripts/card_effect_definition.gd` 139–168 行 |
+| A2 | 网瘾卡用子类脚本 `scripts/wangyin_card_definition.gd`，多一个 `battery_cost`（耗电）数值行；卡牌本体还有 `role_action_values`（`PackedInt32Array`） | ✅ | `data/cards/wangyin_babi_q.tres` 29 行；`scripts/card_definition.gd` 101 行 |
+| A3 | 卡面文案（`description` / `description_short` / `_yang` / `_yin` / `_both`）是人手写的，数字嵌在文字里（如「造成5点伤害」） | ✅ | `data/cards/qi_spirit_wind_blade.tres` 23 行 |
+| A4 | 敌人 31 份 `data/enemies/*.tres`（`EnemyCombatDefinition`）：`max_health` 等 11 个 int + 2 个 `PackedInt32Array`；每个行动是 `EnemyCombatAction` 子资源，约 30 个数值字段 | ✅ | `ls data/enemies/*.tres \| wc -l`；读两个脚本 |
+| A5 | 敌人中文名不在 `.tres` 里，在工程根 `enemies/<enemy_id>.gd` 的 `display_name = "…"` | ✅ | grep「长右」→ `enemies/changyou.gd:7` |
+| A6 | 枚举型整数不是数值：`kind` `mode` `damage_source` `energy_mode` `energy_pool`（typed enum）、`intent_type` `shield_expiry`（`@export_enum`）、`wind_pressure_to`（普通 int 但语义是档位 0/1/2/-1）、`tier` `condition_kind` `target*` `polarity` `element` | ✅ | 读脚本；`wind_pressure_to` 见 `enemy_combat_action.gd` 71 行 |
+| A7 | 秘技 `data/ultimates/*.tres`（`UltimateDefinition`）：`ultimate_cooldown_rounds` `ultimate_temporary_energy_multiplier` + `ultimate_effects`（与卡牌同一套效果字段）；解锁条件是共享的 `data/ultimate_conditions/*.tres`（6 份，`required_value`） | ✅ | 读 `yinian_luocha.tres` `yunliu_jueqi.tres` `ultimate_condition_definition.gd` |
+| A8 | 状态词条 `data/status_catalog.tres` **数值行为 0**（`StatusDefinition` 只有字符串 / 布尔字段）；状态相关数字全在 `data/combat_rules.tres`（`CombatRules`，30+ 项 int/float/PackedInt32Array，脚本用 `@export_group` 分组、`@export_range` 给了范围） | ✅ | `grep -cE "^[a-z_]+ = -?[0-9.]+$" data/status_catalog.tres` → 0；`cat data/combat_rules.tres` |
+| A9 | `.tres` 文件头有十余种变体（有无 `uid=` / `script_class=` / 不同 `load_steps`），因此**不能整文件重新序列化**，只能逐行保留、仅替换改动行 | ✅ | `head -1 data/{cards,enemies}/*.tres \| uniq -c` |
+| A10 | 缺省值不写进文件（如 `kind = 0`、`amount = 0` 省略）；要改这类值必须在对应小节末尾**插入**一行，`load_steps` 只与资源条数有关，不受影响 | ✅ | `qi_spirit_wind_blade.tres`（`Effect_damage` 没有 `kind` 行）vs `yinian_luocha.tres` |
+| A11 | 子资源与数组的对应关系：`effects = Array[ExtResource("2_effect")]([SubResource("Effect_damage"), …])` 按顺序引用；子资源脚本由 `script = ExtResource("…")` 经 `[ext_resource … path=…]` 解析 | ✅ | 同上 |
+| A12 | 运行期直接 `load()` 这些 `.tres`，重启游戏即读新值；导出的 exe 把数据打进 pck，外部改动不生效 | ✅（约定） | `AGENTS.md` 不变量 2；Godot 资源机制 |
 
-## CONVENTION
+## B. 工具运行环境
 
-| 编号 | 约定 | 证据 | 标记 |
+| # | 事实 | 标记 | 来源 |
 |---|---|---|---|
-| K1 | 本次只合并用户选择的两个新分支；不合并 `feature/pollution-orb`。 | 用户在询问中的选择 | ✅可命令 |
-| K2 | 合并顺序：先 fix 后 idle；两条决策按此顺序编号为 `#292`、`#293`。 | 本计划约定；上一批合并按分支时间顺序 | ✅可命令 |
-| K3 | 本环境使用 Windows PowerShell 5.1，含中文的验收脚本必须保存为 UTF-8 BOM；Godot 可执行文件为 `D:\rj\godot\Godot_v4.7.2-stable_win64_console.exe`。 | 既有验收脚本与命令 | ✅可命令 |
-| K4 | 合并涉及资源、脚本与 3 个以上模块，按项目规则运行 `--import` 与全量冒烟测试；只认输出中的 `test passed`。 | `AGENTS.md`、`docs/handoff.md` 测试映射 | ✅可命令 |
+| B1 | 目标目录 `D:\Program Files (x86)\godot\山海伏魔录_素材原件\数值调整` 已存在且为空 | ✅ | `ls` |
+| B2 | 本机 Python 3.13.9、tkinter 8.6、`pythonw.exe` 可用；Pillow `ImageGrab` 可截图 | ✅ | `python -c "import tkinter"`；`where pythonw` |
+| B3 | 路径含空格与中文（`Program Files (x86)`、`数值调整`）→ 批处理必须加引号、`chcp 65001` | ✅ | 路径本身 |
+| B4 | scipy / numpy 可用，但工具**不依赖**它们（只用标准库），换机器也能跑 | 约定 | 设计决定 |
 
-## AMBIGUITY
+## C. 已由主人确认的决定
 
-- 已解决：是否合并旧的 `feature/pollution-orb` —— 用户选择只合并本次两个新分支。
-- 无其他未决问题。
+| # | 决定 |
+|---|---|
+| C1 | 形式：**Python 桌面程序**（tkinter），双击 `数值调整.bat` 启动 |
+| C2 | 卡面文案：程序提供**文案编辑框**；改数值时把该卡文案标黄提醒，由人手动同步 |
+| C3 | 范围：卡牌 + 敌人 + **秘技数值** + **状态数值**（后者实际落在 `combat_rules.tres`，见 A8） |
 
-## EDGE
+## D. 仍需在实现中探测的边界
 
-| 编号 | 边界情况 | 处理依据 | 标记 |
-|---|---|---|---|
-| E1 | 合并 fix 时 `readme.md` 会冲突，合并 idle 后 `readme.md` 会被自动改成 `20:45`；两次合并后都必须恢复为 `17:34`。 | F6、`AGENTS.md` | ✅可命令 |
-| E2 | `merge-tree` 只验证相对于当前 `main` 的单次合并；先合 fix 后再合 idle 可能出现新的文本冲突，需要按功能保留双方改动。 | F4 | ✅可命令 |
-| E3 | 两条分支的 `98` 决策都叫 `#1`，合并时要改为 `#292` / `#293`，并在 `98` 的合并记录保留原编号。 | F5、F8 | ✅可命令 |
-| E4 | 测试总数预期从 50 增至 52；若数量不足或出现失败，先检查分支是否完整合入。 | F7 | ✅可命令 |
+| # | 事项 | 标记 |
+|---|---|---|
+| D1 | 是否存在效果 / 行动以外的子资源脚本（如一念的 `divine_evolution`），字段扫描要能按脚本路径套用 | 🤷 实现时用全量解析统计 |
+| D2 | `wangyin_card_definition.gd` 的 `extends` 写法（类名还是路径），决定父类字段合并方式 | 🤷 实现时读文件 |
+| D3 | 全部目标 `.tres` 的精确数量（回环测试的期望值） | 🤷 实现时统计 |
