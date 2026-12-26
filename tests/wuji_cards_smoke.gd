@@ -207,10 +207,12 @@ func _run_test() -> void:
 	refund_battle.energy = 5
 	assert(refund_battle.extract_point(0))
 	assert(refund_battle.extract_point(0))
+	assert(refund_battle.extract_point(0))
+	assert(refund_battle.extract_point(0))
 	assert(refund_battle.begin_aim(zhen))
 	assert(refund_battle.release_aim(null, 0))
-	assert(refund_battle.secondary_energy == 2,
-		"阴阳无极·相反：注入 2 点阴应返还 1 点阳（开局 1 + 1）")
+	assert(refund_battle.secondary_energy == 3,
+		"阴阳无极·相反：注入 4 点阴应返还 2 点阳（50%，向下取整；开局 1 + 2）")
 
 	# ---- 被动「道合五行」：金生水 → 伤害减免 +4%（2 回合） ----
 	var wuxing := _card("daohewuxing")

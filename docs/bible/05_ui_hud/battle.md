@@ -19,6 +19,7 @@
 | 玩家 | `Battlefield/Player` | **脚底中心** `(250, 770)`、落位框 `300×500`；贴图取自角色的 `ingame_texture` |
 | 风像残影 | `Battlefield/PlayerClone` | 角色右侧的半透明立绘（复用当前角色 `ingame_texture`，位置 / 尺寸 / 透明度由 `InGameSettings.clone_shade_*` 配置）；头顶 `HealthBar` 显示名称「风像残影」与「生命 X/Y」（当前 / 最大来自 `Battle.clone_health` / `clone_max_health`）。残影生命 > 0 才显示，召唤 / 替玩家受伤 / 归零随 `player_status_changed` 刷新 |
 | 敌群 | `Battlefield/Enemies/Enemy0…N` | 区域 `(1060, 446) 820×300`（脚底线 = 区域底边），单敌落位框上限 `264×396`（2026-12-26 整体放大 20%；决策 #299）；默认 3 个，前后错位；多敌人时按列宽缩小（4 个约 193×290、5 个约 151×227）；**只有两只敌人时左侧（index 0）额外上移 `enemy_two_left_rise = 70`（脚底 676）**，使名 / 血条 / 状态图标（底部 = 脚底 + 86）停在手牌区顶边 770 之上；每个敌人有 `Name` 与 `HealthBar` |
+| 护盾特效 | `Battlefield/ShieldEffects` | 纯显示层，位于 `Enemies` 之后、`StatusEffects` 之前；`ShieldFxController` 按单位护盾值动态增删子节点（决策 #4） |
 | 状态特效 | `Battlefield/StatusEffects` | 纯显示层，位于 `Enemies` 之后、`EffectsBack` 之前；`StatusFxController` 按状态动态增删子节点（决策 #267） |
 | 左上角 | `HUD/HUDTopLeft/PollutionBadge` | `(24, 24) 372×140`：角色剪影 `(8, 38) 64×64` + **高对比度背景蒙版** `IconBackdrop`（圆形暗底 + 浅色描边，包住司南）+ **污染司南** `Sinan` `(80, 6) 128×128`（`SinanCompass`，见下「污染司南」）+ 「污染」`(216, 32)` 与**常显**的「当前 / 上限」`(216, 54) 30px` |
 | 右上角 | `HUD/HUDTopRight/DeckButton`、`SettingsButton`、`EnemyHealthBarButton` | `(1680, 20)`、`(1760, 20)`、`(1840, 20)`，各 `64×64`，下方带短标签；**`DeckButton` 使用 `hud_deck_button.png`（从角色选择「卡组编辑」贴图裁出的卡牌图形，保留 64×64 与「卡组」标签），`SettingsButton` 使用齿轮图标 `hud_settings_button.png`**（单贴图 SmartButton，`EnemyHealthBarButton` 仍用 `hud_square_button_normal.png`）；点击 `DeckButton` 打开**开局卡组**只读查看弹层（决策 #265） |
@@ -165,6 +166,17 @@
 - **配置**：`data/status_fx_settings.tres`（总开关、基准身高、缩放上下限、`bindings`、回血脚本与时长）；单条绑定见 `StatusFxBinding`（`status_id` / `effect_script` / `anchor_mode` / `scale_multiplier` / `parameter_overrides`）。特效内部参数保持各脚本 `@export`，需要微调时走 `parameter_overrides`。
 - **清理与边界**：状态归零、敌人死亡 / 不可见 / 重建、战斗结束（`FINISHED`）、`start_battle()` 重新开局、`_exit_tree()` 都会释放节点；`enabled = false` 时先清空已有节点；无战斗时不生成节点。
 - **测试**：`tests/status_fx_smoke.gd`（配置、映射、锚点 / 缩放、状态归零、死亡 / 结束清理、回血复用与释放、关闭开关）；观感已用临时预览脚本截 `status_fx_preview.png` / `status_fx_preview_heal.png` 人工核对（脚本已删除）。
+
+## 护盾特效（决策 #4）
+
+护盾值大于 0 时在单位身上常驻显示对应风格的能量罩，归零时淡出释放。只做视觉，不改护盾数值、不暂停、不占输入。
+
+- **入口与层级**：`Battlefield/ShieldEffects` 位于 `Enemies` 之后、`StatusEffects` 之前；`InGame` 持有 `ShieldFxController`（`scripts/shield_fx_controller.gd`），每帧 `tick()`，不挂在 `StandingSprite` 下，避免受击震动带着护盾一起动。
+- **风格映射**（`data/shield_fx_settings.tres` / `ShieldFxSettings`）：怪物与武僧普通形态用白色 `jinguang_white`；武僧魔形态用紫色 `jinguang_purple`；武僧神形态用金色 `jinguang`；云岚用气流屏障 `qi_barrier`；无极用八卦 `bagua_shield`；网瘾少年用立方体 `cube_shield`。素材在 `res://shields/` 各子目录，由配置引用各场景。
+- **锚点与尺寸**：球形罩类（白 / 金 / 紫）按角色当前贴图显示高度缩放并锚定身体中心；气流 / 八卦 / 立方体按高度缩放后放在角色身前偏右；具体系数在 `ShieldFxSettings`（`shell_width_ratio`、`front_height_ratio`、`front_offset_ratio`、`cube_size_ratio`）。
+- **云岚气流屏障亮度**：默认 `qi_barrier_use_light = true`，改用 `shields/qi_barrier/art/qi_barrier_bright.png`（白气贴图透明度 ×1.8），避免原墨色贴图在浅色战斗底上过暗、过淡（决策 #5）。
+- **触发与清理**：每帧读玩家 / 敌人 `shield`；>0 创建或保持节点，0 时 `deactivate()` 并按 `fade_time` 释放；`start_battle()`、战斗结束、`_exit_tree()` 清空；角色换形态、换角色或敌人重建时刷新样式；受击时调用对应模块的 `hit()`（护盾吸收量参与强度）。
+- **测试**：`tests/shield_fx_smoke.gd`（映射、创建 / 消失、形态切换、清理）；观感用临时预览脚本在 `shield_shots/` 截图人工核对（脚本已删除）。
 
 ## 卡牌打出特效（决策 #278）
 

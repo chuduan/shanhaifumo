@@ -1,0 +1,29 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://shields/qi_barrier/qi_barrier.gd" id="1_scr"]
+[ext_resource type="Texture2D" path="res://shields/qi_barrier/art/qi_barrier.png" id="2_ink"]
+[ext_resource type="Texture2D" path="res://shields/qi_barrier/art/qi_barrier_light.png" id="3_light"]
+[ext_resource type="Texture2D" path="res://shields/qi_barrier/art/ripple.png" id="4_rip"]
+
+[node name="QiBarrier" type="Node2D"]
+script = ExtResource("1_scr")
+
+[node name="Plane" type="Node2D" parent="."]
+scale = Vector2(0.132, 0.66)
+
+[node name="Ring" type="Sprite2D" parent="Plane"]
+texture = ExtResource("2_ink")
+
+[node name="RingShear" type="Sprite2D" parent="Plane"]
+modulate = Color(1, 1, 1, 0.3)
+texture = ExtResource("2_ink")
+scale = Vector2(1.14, 1.14)
+
+[node name="RingFast" type="Sprite2D" parent="Plane"]
+modulate = Color(1, 1, 1, 0.2)
+texture = ExtResource("2_ink")
+scale = Vector2(0.855, 0.855)
+
+[node name="Ripple" type="Sprite2D" parent="Plane"]
+modulate = Color(1, 1, 1, 0)
+texture = ExtResource("4_rip")
