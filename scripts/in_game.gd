@@ -49,8 +49,6 @@ const MAP_SCENE := "res://scenes/MapScreen.tscn"
 const CIRCULAR_MASK_SHADER := "res://assets/shaders/circular_mask.gdshader"
 ## 地面顶部羽化（见 `assets/shaders/ground_feather.gdshader`）：柔化前景与背景的横向接缝。
 const GROUND_FEATHER_SHADER := "res://assets/shaders/ground_feather.gdshader"
-## 污染值灵核场景（见 `scripts/pollution_orb.gd`）。
-const POLLUTION_ORB_SCENE := "res://scenes/PollutionOrb.tscn"
 ## 卡面场景（提前放到手牌里的那张卡）。
 const CARD_SCENE := "res://scenes/Card.tscn"
 ## 选卡覆盖层配置（现世本我 / 来生预取 / 往生溯回共用）。
@@ -131,7 +129,7 @@ var _status_tip_name: Label
 var _status_tip_desc: Label
 var _badge_silhouette: TextureRect
 var _badge_value: Label
-var _pollution_orb: PollutionOrb
+var _pollution_sinan: SinanCompass
 ## HUD 上的「进度」文字（角色属性，见 `03_rules.md`）；阈值为 0 的角色整条隐藏。
 var _progress_label: Label
 ## 被动卡槽（常驻 UI，屏幕左下角）：缩略卡 + 短状态行，悬停弹出 1:1 卡面与说明。
@@ -2059,9 +2057,9 @@ func _set_end_turn_button_state(disabled: bool, tooltip_text: String = "") -> vo
 	_refresh_icon_modulate(button)
 
 
-## 左上角的污染值面板：角色头像 + 灵核 + **常显**的污染数字。
+## 左上角的污染值面板：角色头像 + 司南 + **常显**的污染数字。
 ## 它与人物完全分离（不贴在人物头顶），也不显示敌人血条。
-## 灵核是唯一玉器元素（不变量 3），外框仍是宣纸墨线风格。
+## 司南是唯一玉器元素（不变量 3），外框仍是宣纸墨线风格。
 func _build_pollution_badge(parent: Node) -> void:
 	_badge = Control.new()
 	_badge.name = "PollutionBadge"
@@ -2084,16 +2082,16 @@ func _build_pollution_badge(parent: Node) -> void:
 	_badge_silhouette = silhouette
 	_refresh_badge_silhouette(_current_role)
 
-	var orb_scene := load(POLLUTION_ORB_SCENE) as PackedScene
-	if orb_scene != null:
-		_pollution_orb = orb_scene.instantiate() as PollutionOrb
-	if _pollution_orb != null:
-		_pollution_orb.name = "Orb"
-		_pollution_orb.position = in_game_settings.pollution_orb_offset
-		_pollution_orb.setup(in_game_settings.pollution_orb_settings)
-		_badge.add_child(_pollution_orb)
-	else:
-		push_warning("找不到灵核场景 %s，左上角只显示数字。" % POLLUTION_ORB_SCENE)
+	# 高对比度背景蒙版：把司南从战场背景里托出来（圆形暗底 + 浅色描边）。
+	_build_pollution_icon_backdrop()
+
+	_pollution_sinan = SinanCompass.new()
+	_pollution_sinan.name = "Sinan"
+	_pollution_sinan.sinan_settings = in_game_settings.pollution_sinan_settings
+	_pollution_sinan.position = in_game_settings.pollution_sinan_offset
+	_pollution_sinan.size = in_game_settings.pollution_sinan_size
+	_pollution_sinan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_badge.add_child(_pollution_sinan)
 
 	var caption := _create_label("Caption", in_game_settings.pollution_caption_text,
 		Rect2(in_game_settings.pollution_caption_offset, Vector2(160, 20)),
@@ -2109,6 +2107,23 @@ func _build_pollution_badge(parent: Node) -> void:
 	_badge_value.add_theme_color_override("font_outline_color", in_game_settings.pollution_value_outline_color)
 	_badge_value.add_theme_constant_override("outline_size", in_game_settings.pollution_value_outline_size)
 	_badge.add_child(_badge_value)
+
+
+## 污染值图标（司南）的高对比度背景蒙版：圆形暗底 + 浅色描边，画在司南下层。
+func _build_pollution_icon_backdrop() -> void:
+	var padding := in_game_settings.pollution_icon_backdrop_padding
+	var backdrop := Panel.new()
+	backdrop.name = "IconBackdrop"
+	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	backdrop.position = in_game_settings.pollution_sinan_offset - Vector2(padding, padding)
+	backdrop.size = in_game_settings.pollution_sinan_size + Vector2(padding, padding) * 2.0
+	var style := StyleBoxFlat.new()
+	style.bg_color = in_game_settings.pollution_icon_backdrop_color
+	style.border_color = in_game_settings.pollution_icon_backdrop_border_color
+	style.set_border_width_all(in_game_settings.pollution_icon_backdrop_border_width)
+	style.set_corner_radius_all(int(round(minf(backdrop.size.x, backdrop.size.y) * 0.5)))
+	backdrop.add_theme_stylebox_override("panel", style)
+	_badge.add_child(backdrop)
 
 
 ## 手牌区：摆**真实卡面**（`Card.tscn`）——鼠标悬浮上浮、左键使用、右键取消，
@@ -4318,8 +4333,8 @@ func _show_unconfigured_stage(stage_number: int) -> void:
 func _refresh_pollution_value() -> void:
 	if _badge_value != null and _battle != null:
 		_badge_value.text = "%d/%d" % [_battle.pollution, _battle.pollution_max]
-		if _pollution_orb != null:
-			_pollution_orb.set_pollution(_battle.pollution, _battle.pollution_max)
+		if _pollution_sinan != null:
+			_pollution_sinan.set_pollution(_battle.pollution, _battle.pollution_max)
 		_refresh_player_status_icons()
 		if _enemies != null:
 			for index in mini(_enemy_states.size(), _enemies.get_child_count()):

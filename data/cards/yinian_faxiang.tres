@@ -9,16 +9,16 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 41
-amount = 50
+amount = 30
 [resource]
 script = ExtResource("1_card")
 card_id = "faxiang"
 role_id = "yinian"
 display_name = "法相真身"
-description = "本回合后续出的牌会额外获得50%的效果。"
-description_short = "基础：本回合后续出的牌会额外获得50%的效果。\n神：佛陀真身：本回合后续卡牌效果+100%。\n魔：罗刹真身：本回合获得20%增伤，后续卡牌附加其造成伤害30%的灼烧。"
-description_yang = "佛陀真身：本回合后续卡牌效果+100%。"
-description_yin = "罗刹真身：本回合获得20%增伤，后续卡牌附加其造成伤害30%的灼烧。"
+description = "本回合后续出的牌会额外获得30%的效果。"
+description_short = "基础：本回合后续出的牌会额外获得30%的效果。\n神：佛陀真身：本回合后续卡牌效果+60%。\n魔：罗刹真身：本回合获得12%增伤，后续卡牌附加其造成伤害20%的灼烧。"
+description_yang = "佛陀真身：本回合后续卡牌效果+60%。"
+description_yin = "罗刹真身：本回合获得12%增伤，后续卡牌附加其造成伤害20%的灼烧。"
 divine_evolution = ExtResource("god")
 demon_evolution = ExtResource("demon")
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])

@@ -6,19 +6,19 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 5
-amount = 15
+amount = 10
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
 kind = 6
-amount = 20
+amount = 12
 duration_turns = 2
 [resource]
 script = ExtResource("1_card")
 card_id = "jingangshen"
 role_id = "yinian"
 display_name = "金刚身"
-description = "金刚身：获得15点护盾与持续2回合的20%减伤。"
-description_short = "金刚身：获得15点护盾与持续2回合的20%减伤。"
+description = "金刚身：获得10点护盾与持续2回合的12%减伤。"
+description_short = "金刚身：获得10点护盾与持续2回合的12%减伤。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 target = 0

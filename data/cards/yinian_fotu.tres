@@ -7,13 +7,13 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 41
-amount = 100
+amount = 60
 [resource]
 script = ExtResource("1_card")
 card_id = "fotu"
 role_id = "yinian"
 display_name = "佛陀真身"
-description = "佛陀真身：本回合后续卡牌效果+100%。"
-description_short = "佛陀真身：本回合后续卡牌效果+100%。"
+description = "佛陀真身：本回合后续卡牌效果+60%。"
+description_short = "佛陀真身：本回合后续卡牌效果+60%。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])
 target = 0

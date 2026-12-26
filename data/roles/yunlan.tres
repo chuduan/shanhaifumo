@@ -18,10 +18,10 @@ ultimate_id = "yunlan_ultimate"
 ultimate_name = "无尽炁海"
 ultimate_texture = ExtResource("4_ultimate")
 ultimate_art = ExtResource("11_yunlan_art")
-ultimate_description = "获得等同于当前非临时炁数量的临时炁。临时炁在玩家回合结束后消失；冷却 0 回合（每个玩家回合最多使用一次）。"
+ultimate_description = "获得等同于当前非临时炁数量的临时炁。临时炁在玩家回合结束后消失；冷却 3 回合（每个玩家回合最多使用一次）。"
 unlock_description = "无需解封"
 ultimate_temporary_energy_multiplier = 1
-ultimate_cooldown_rounds = 0
+ultimate_cooldown_rounds = 3
 
 
 [resource]

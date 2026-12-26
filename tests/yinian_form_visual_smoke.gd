@@ -242,13 +242,13 @@ func _run_test() -> void:
 	assert(button.get_node_or_null("EnergyFormOrbit") == null, "普通形态不应有能量2 轨道")
 	assert(not _has_status(player, "shenhua") and not _has_status(player, "mohua"),
 		"普通形态不应显示神 / 魔标签")
-	battle._yinian_add(90)
+	battle._yinian_add(150)
 	screen.call("_refresh_battle_hud")
 	assert(battle.current_form_id() == "default", "45% 时仍应是普通形态")
 	assert(screen.call("_frame_for_definition", sample_card) == load(YINIAN_FRAME_DEFAULT),
 		"45% 时仍应使用默认卡框")
 	assert(player.texture == yinian.ingame_texture, "45% 时仍用普通立绘")
-	battle._yinian_add(10)
+	battle._yinian_add(20)
 	await process_frame
 	assert(battle.current_form_id() == "god", "50% 应进入神化形态")
 	assert(screen.call("_frame_for_definition", sample_card) == load(YINIAN_FRAME_GOD),
@@ -258,7 +258,7 @@ func _run_test() -> void:
 	assert(_has_status(player, "shenhua"), "50% 后应显示神化标签")
 	assert(not _has_status(player, "mohua"), "神路线不应显示魔化标签")
 	var energy_caption := button.get_node_or_null("Caption") as Label
-	assert(energy_caption != null and energy_caption.text == "50%",
+	assert(energy_caption != null and energy_caption.text == "51%",
 		"形态切换不应丢掉觉醒百分比角标")
 	var screen_settings := screen.in_game_settings as InGameSettings
 	assert(energy_caption.position.y >= button.size.y / 2.0
@@ -279,7 +279,7 @@ func _run_test() -> void:
 	player = screen.get_node_or_null("Battlefield/Player") as StandingSprite
 	button = _energy_button(screen)
 	assert(battle.yinian_route() == "demon", "伏魔罗刹应选为魔路线")
-	battle._yinian_add(100)
+	battle._yinian_add(170)
 	await process_frame
 	assert(battle.current_form_id() == "demon", "魔路线 50% 应进入魔化形态")
 	assert(screen.call("_frame_for_definition", sample_card) == load(YINIAN_FRAME_DEMON),

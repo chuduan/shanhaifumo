@@ -93,7 +93,7 @@ func _run_test() -> void:
 	assert(_card("qian").element_label() == "金", "乾的五行大字是「金」")
 	assert(_card("li").element_label() == "火", "离的五行大字是「火」")
 
-	# ---- 阳路：震·雷罚 造成 8 + 4×1 = 12 点伤害 ----
+	# ---- 阳路：震·雷罚 造成 7 + 3×1 = 10 点伤害 ----
 	var zhen := _card("zhen")
 	var yang_battle := _new_battle(role, zhen)
 	var target := yang_battle.enemy_state(0)
@@ -101,8 +101,8 @@ func _run_test() -> void:
 	assert(yang_battle.extract_point(1), "应能提取 1 点阳")
 	assert(yang_battle.begin_aim(zhen))
 	assert(yang_battle.release_aim(null, 0), "震应能对目标释放")
-	assert(yang_battle.enemy_state(0).health == hp_before - 12,
-		"阳路应只结算伤害（8 + 4×1）")
+	assert(yang_battle.enemy_state(0).health == hp_before - 10,
+		"阳路应只结算伤害（7 + 3×1）")
 	assert(yang_battle.enemy_state(0).damage_reduction_percent == 0,
 		"阳路不该触发阴路的减伤")
 	assert(yang_battle.yin_yang_state == 0, "阳路出牌后应保持阳状态")
@@ -116,10 +116,10 @@ func _run_test() -> void:
 		"阴路出牌后当前阴阳状态应延续为阴，而不是默认回阳")
 	assert(yin_battle.card_display_mode(zhen) == "yin",
 		"出牌后未提取新能量时，手牌应继续显示上一次出牌的阴路")
-	assert(yin_battle.enemy_state(0).damage_reduction_percent == 15,
-		"阴路：10 + 5×1 = 15% 减伤")
-	assert(yin_battle.enemy_state(0).shield_reduction_percent == 50,
-		"阴路：40 + 10×1 = 50% 护盾削减")
+	assert(yin_battle.enemy_state(0).damage_reduction_percent == 11,
+		"阴路：8 + 3×1 = 11% 减伤")
+	assert(yin_battle.enemy_state(0).shield_reduction_percent == 39,
+		"阴路：32 + 7×1 = 39% 护盾削减")
 
 	# ---- 阴阳路：两种都注入才走 BOTH（前 1 阴 + 1 阳是门槛） ----
 	var both_battle := _new_battle_with_passive(role, zhen)
@@ -129,8 +129,8 @@ func _run_test() -> void:
 	assert(both_battle.release_aim(null, 0))
 	assert(both_battle.enemy_states[0].thunder_percent == 3,
 		"阴阳路：敌人获得 3% 惊雷启蛰")
-	assert(both_battle.thunder_count_turns == 2,
-		"阴阳路：自身惊雷启蛰·计数为 2 回合")
+	assert(both_battle.thunder_count_turns == 1,
+		"阴阳路：自身惊雷启蛰·计数为 1 回合")
 	assert(both_battle.enemy_states[0].damage_reduction_percent == 0,
 		"阴阳路不该同时走阴路的减伤")
 
@@ -141,7 +141,7 @@ func _run_test() -> void:
 	assert(shield_battle.extract_point(1))
 	assert(shield_battle.begin_aim(kan))
 	assert(shield_battle.release_aim())
-	assert(shield_battle.player_shield == 11, "坎·壁海 6 + 3×1 + 敏捷 2 = 11 点护盾")
+	assert(shield_battle.player_shield == 10, "坎·壁海 5 + 3×1 + 敏捷 2 = 10 点护盾")
 	assert(shield_battle.retained_shield == 0, "普通护盾不跨回合保留")
 
 	# ---- 灼烧与引爆（离·灼魂） ----
@@ -159,22 +159,22 @@ func _run_test() -> void:
 	assert(blood_battle.extract_point(1))
 	assert(blood_battle.begin_aim(kun))
 	assert(blood_battle.release_aim())
-	assert(blood_battle.player_damage_reduction_percent == 15,
-		"坤·黄裳：10 + 5×1 = 15% 伤害减免")
+	assert(blood_battle.player_damage_reduction_percent == 11,
+		"坤·黄裳：8 + 3×1 = 11% 伤害减免")
 	assert(blood_battle.player_damage_reduction_turns == 3,
 		"坤·黄裳的伤害减免持续 3 回合")
 
-	# ---- 厚土承元：10% 当前生命护盾；先回复，再按回复后的当前生命计算 ----
+	# ---- 厚土承元：8% 当前生命护盾；先回复，再按回复后的当前生命计算 ----
 	var kun_base_battle := _new_battle_with_passive(role, kun)
 	kun_base_battle.pollution = 30
 	assert(kun_base_battle.extract_point(0) and kun_base_battle.extract_point(1))
 	assert(kun_base_battle.begin_aim(kun))
 	assert(kun_base_battle.release_aim())
-	assert(kun_base_battle.pollution == 27, "厚土承元先回复 30 点已损生命的 10%，即 3 点")
-	assert(kun_base_battle.player_shield == 7 and kun_base_battle.retained_shield == 7,
-		"回复后当前生命 73，基础 10% 护盾应为 7，且可跨回合保留")
+	assert(kun_base_battle.pollution == 28, "厚土承元先回复 30 点已损生命的 8%，即 2 点")
+	assert(kun_base_battle.player_shield == 5 and kun_base_battle.retained_shield == 5,
+		"回复后当前生命 72，基础 8% 护盾应为 5，且可跨回合保留")
 	kun_base_battle._player_turn_start()
-	assert(kun_base_battle.player_shield == 7, "厚土承元的保留护盾不应在回合开始消失")
+	assert(kun_base_battle.player_shield == 5, "厚土承元的保留护盾不应在回合开始消失")
 
 	var kun_inject_battle := _new_battle_with_passive(role, kun)
 	kun_inject_battle.pollution = 30
@@ -183,13 +183,13 @@ func _run_test() -> void:
 		and kun_inject_battle.extract_point(1))
 	assert(kun_inject_battle.begin_aim(kun))
 	assert(kun_inject_battle.release_aim())
-	assert(kun_inject_battle.pollution == 26, "额外注入 1 点后回复 15%，30 点已损生命回复 4 点")
-	assert(kun_inject_battle.player_shield == 11 and kun_inject_battle.retained_shield == 11,
-		"回复后当前生命 74，15% 当前生命护盾应向下取整为 11")
-	assert(kun.description_short.contains("10%当前生命值护盾"),
+	assert(kun_inject_battle.pollution == 27, "额外注入 1 点后回复 11%，30 点已损生命回复 3 点")
+	assert(kun_inject_battle.player_shield == 8 and kun_inject_battle.retained_shield == 8,
+		"回复后当前生命 73，11% 当前生命护盾应向下取整为 8")
+	assert(kun.description_short.contains("8%当前生命值护盾"),
 		"简短卡面应与当前生命口径一致")
 
-	# ---- 被动「阴阳无极」：相合 +25%，相反返还一半 ----
+	# ---- 被动「阴阳无极」：相合 +20%，相反返还一半 ----
 	var yinyang := _card("yinyangwuji")
 	var match_battle := Battle.new()
 	assert(match_battle.start(role, PackedStringArray(["changyou"]), -1,
@@ -198,8 +198,8 @@ func _run_test() -> void:
 	assert(match_battle.extract_point(1))
 	assert(match_battle.begin_aim(zhen))
 	assert(match_battle.release_aim(null, 0))
-	assert(match_battle.enemy_state(0).health == match_hp - 15,
-		"阴阳无极·相合：12 点伤害 ×1.25 = 15")
+	assert(match_battle.enemy_state(0).health == match_hp - 12,
+		"阴阳无极·相合：10 点伤害 ×1.2 = 12")
 
 	var refund_battle := Battle.new()
 	assert(refund_battle.start(role, PackedStringArray(["changyou"]), -1,
@@ -212,7 +212,7 @@ func _run_test() -> void:
 	assert(refund_battle.secondary_energy == 2,
 		"阴阳无极·相反：注入 2 点阴应返还 1 点阳（开局 1 + 1）")
 
-	# ---- 被动「道合五行」：金生水 → 伤害减免 +5%（2 回合） ----
+	# ---- 被动「道合五行」：金生水 → 伤害减免 +4%（2 回合） ----
 	var wuxing := _card("daohewuxing")
 	var five_battle := Battle.new()
 	assert(five_battle.start(role, PackedStringArray(["changyou"]), -1,
@@ -224,11 +224,11 @@ func _run_test() -> void:
 	assert(five_battle.begin_aim(kan))
 	assert(five_battle.release_aim())
 	assert(five_battle.metal_water_turns == 2,
-		"道合五行·金生水：获得 2 层「金生水」（每层 5% 减伤，层数=持续回合）")
+		"道合五行·金生水：获得 2 层「金生水」（每层 4% 减伤，层数=持续回合）")
 	assert(five_battle.player_damage_reduction_percent == 0,
 		"「金生水」是独立状态，不再写进通用的伤害减免")
 
-	# ---- 残影效能随注入提高：阴阳路注入 2 阴 + 2 阳 → 额外 2 点，效能 20 + 5×2 = 30 ----
+	# ---- 残影效能随注入提高：阴阳路注入 2 阴 + 2 阳 → 额外 2 点，效能 16 + 4×2 = 24 ----
 	var clone_battle := _new_battle_with_passive(role, _card("xun"))
 	clone_battle.energy = 5
 	clone_battle.secondary_energy = 5
@@ -238,9 +238,9 @@ func _run_test() -> void:
 	assert(clone_battle.extract_point(1))
 	assert(clone_battle.begin_aim(_card("xun")))
 	assert(clone_battle.release_aim(null, 0))
-	assert(clone_battle.clone_efficiency_percent == 30,
-		"残影效能应是 20 + 5×2 = 30%")
-	assert(clone_battle.clone_health == 16, "残影生命应是 10 + 3×2 = 16% 最大生命")
+	assert(clone_battle.clone_efficiency_percent == 24,
+		"残影效能应是 16 + 4×2 = 24%")
+	assert(clone_battle.clone_health == 13, "残影生命应是 9 + 2×2 = 13% 最大生命")
 
 	# ---- 申命：额外打出的那次附带注入点数那么多点阴 ----
 	var extra_battle := _new_battle(role, _card("xun"))
@@ -252,7 +252,7 @@ func _run_test() -> void:
 	assert(extra_battle.shenming_layers == 1,
 		"巽·阴应给予 1 层申命状态，让下一张卡额外打出")
 
-	# ---- 玄渊陷寂：除了立刻 30%，之后每回合再流失 5% ----
+	# ---- 玄渊陷寂：除了立刻 22%，之后每回合再流失 4% ----
 	var decay_battle := _new_battle_with_passive(role, _card("kan"))
 	decay_battle.energy = 5
 	decay_battle.secondary_energy = 5
@@ -260,8 +260,8 @@ func _run_test() -> void:
 	assert(decay_battle.extract_point(1))
 	assert(decay_battle.begin_aim(_card("kan")))
 	assert(decay_battle.release_aim(null, 0))
-	assert(decay_battle.enemy_state(0).stat_reduction_percent == 30,
-		"玄渊陷寂：立刻 30% 数值降低")
+	assert(decay_battle.enemy_state(0).stat_reduction_percent == 22,
+		"玄渊陷寂：立刻 22% 数值降低")
 	assert(decay_battle.enemy_state(0).xuanyuan == 2,
 		"玄渊陷寂：给予 2 回合玄渊")
 
@@ -271,14 +271,14 @@ func _run_test() -> void:
 	var steal_target := steal_battle.enemy_state(0)
 	var steal_action := steal_target.definition.action_for(steal_target.behavior.get_intent())
 	assert(steal_action != null, "夺取需要一个已预告的敌人意图")
-	var steal_expected := floori(30.0 * float(steal_action.damage_per_hit) / 100.0)
+	var steal_expected := floori(23.0 * float(steal_action.damage_per_hit) / 100.0)
 	assert(steal_battle.extract_point(1))
 	assert(steal_battle.begin_aim(dui))
 	assert(steal_battle.release_aim(null, 0))
 	assert(steal_battle.player_temporary_strength == steal_expected,
-		"夺取的力量应是 30%（20 + 10×1）× 基础伤害向下取整（临时力量）")
-	assert(steal_target.stat_reduction_percent == 30,
-		"夺取同时给目标 30% 数值降低")
+		"夺取的力量应是 23%（16 + 7×1）× 基础伤害向下取整（临时力量）")
+	assert(steal_target.stat_reduction_percent == 23,
+		"夺取同时给目标 23% 数值降低")
 
 	# ---- 无极跳过弃牌阶段（决策 #116）----
 	var skip_battle := _new_battle(role, _card("kan"))
@@ -297,20 +297,20 @@ func _run_test() -> void:
 	assert(qian_battle.extract_point(1), "应能提取 1 点阳")
 	assert(qian_battle.begin_aim(zhen))
 	assert(qian_battle.release_aim(null, 0), "震·阳应能对目标释放")
-	assert(qian_target.health == qian_hp_start - 12, "震·阳应造成 12 点实际掉血")
+	assert(qian_target.health == qian_hp_start - 10, "震·阳应造成 10 点实际掉血")
 	assert(qian_battle.extract_point(0), "应能提取 1 点阴")
 	assert(qian_battle.begin_aim(qian))
 	assert(qian_battle.release_aim(), "乾·阴应能打出")
-	assert(qian_battle.damage_dealt_this_round == 12,
+	assert(qian_battle.damage_dealt_this_round == 10,
 		"潜龙应按本回合对敌人的实际掉血累计（实际 %d）" % qian_battle.damage_dealt_this_round)
-	assert(qian_battle.hidden_dragon_guard_percent == 40,
-		"乾·阴·潜龙：30%% + 每点阴 10%% = 40%%（实际 %d）"
+	assert(qian_battle.hidden_dragon_guard_percent == 30,
+		"乾·阴·潜龙：22%% + 每点阴 8%% = 30%%（实际 %d）"
 		% qian_battle.hidden_dragon_guard_percent)
 	var qian_hp_before_turn := qian_target.health
 	qian_battle.set("_skip_enemy_turn_once", true)
 	qian_battle.end_turn()
-	assert(qian_target.health == qian_hp_before_turn - 4,
-		"敌方回合结束后潜龙应直接结算 12×40%% = 4 点伤害（实际 %d → %d）" % [
+	assert(qian_target.health == qian_hp_before_turn - 3,
+		"敌方回合结束后潜龙应直接结算 10×30%% = 3 点伤害（实际 %d → %d）" % [
 			qian_hp_before_turn, qian_target.health])
 
 	# ---- 敌人分级 ----

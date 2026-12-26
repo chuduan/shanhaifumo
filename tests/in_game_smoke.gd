@@ -413,10 +413,18 @@ func _run_test() -> void:
 	assert(badge.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 		"面板改成常显后不再需要悬浮，应该放行鼠标")
 	assert(badge.get_node_or_null("Silhouette") != null, "面板里应有角色剪影")
-	var orb := badge.get_node_or_null("Orb") as PollutionOrb
-	assert(orb != null, "面板里应有污染值灵核")
-	assert(orb.size == settings.pollution_orb_settings.orb_size,
-		"灵核尺寸应与配置一致")
+	var sinan := badge.get_node_or_null("Sinan") as SinanCompass
+	assert(sinan != null, "面板里应有污染值司南")
+	assert(sinan.size == settings.pollution_sinan_size,
+		"司南尺寸应与配置一致")
+	assert(badge.get_node_or_null("IconBackdrop") != null,
+		"局内污染值图标应带高对比度背景蒙版")
+	sinan.set_pollution(25, 100)
+	assert(is_equal_approx(sinan.handle_angle_degrees(), -90.0 + 90.0),
+		"司南柄应随污染值百分比旋转（25%% 时从基准 -90° 转 90°）")
+	sinan.set_pollution(0, 100)
+	assert(is_equal_approx(sinan.handle_angle_degrees(), -90.0),
+		"污染 0 时司南柄指回基准方向")
 	var value_label := badge.get_node_or_null("Value") as Label
 	assert(value_label != null, "面板里应有具体数值文案")
 	assert(value_label.visible, "数值应常显（教程让玩家看左上角的数字）")

@@ -6,14 +6,14 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 40
-amount = 3
+amount = 2
 [resource]
 script = ExtResource("1_card")
 card_id = "laisheng"
 role_id = "yinian"
 display_name = "来生预取"
-description = "来生预取：从抽牌堆抽3张，选1张加入手牌。"
-description_short = "来生预取：从抽牌堆抽3张，选1张加入手牌。"
+description = "来生预取：从抽牌堆抽2张，选1张加入手牌。"
+description_short = "来生预取：从抽牌堆抽2张，选1张加入手牌。"
 choice_pile = "draw"
 choice_play = false
 choice_to_hand = true

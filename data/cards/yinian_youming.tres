@@ -6,19 +6,19 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 0
-amount = 10
+amount = 6
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
 kind = 38
-amount = 5
+amount = 3
 status_id = "burn"
 [resource]
 script = ExtResource("1_card")
 card_id = "youming"
 role_id = "yinian"
 display_name = "幽冥火"
-description = "幽冥火：造成10点伤害并施加5层灼烧。"
-description_short = "幽冥火：造成10点伤害并施加5层灼烧。"
+description = "幽冥火：造成6点伤害并施加3层灼烧。"
+description_short = "幽冥火：造成6点伤害并施加3层灼烧。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 target = 1

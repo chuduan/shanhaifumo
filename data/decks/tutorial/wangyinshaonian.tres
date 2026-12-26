@@ -61,6 +61,6 @@ count = 1
 [resource]
 script = ExtResource("1_deck")
 deck_id = "tutorial_wangyinshaonian"
-display_name = "新手教程·网瘾少年"
+display_name = "新手教程·荧惑"
 passive_card = ExtResource("passive_card")
 entries = Array[ExtResource("2_entry")]([SubResource("Entry_1"), SubResource("Entry_2"), SubResource("Entry_3"), SubResource("Entry_4"), SubResource("Entry_5"), SubResource("Entry_6"), SubResource("Entry_7"), SubResource("Entry_8"), SubResource("Entry_9")])

@@ -7,12 +7,12 @@
 script = ExtResource("2_effect")
 kind = 9
 amount = 20
-inject_bonus = 30
+inject_bonus = 10
 
 [resource]
 script = ExtResource("1_card")
 card_id = "myriad_qi_return_to_origin"
 role_id = "yunlan"
 display_name = "万炁归元"
-description = "本回合自身获得20%属性增强；每注入1点炁额外获得30%。"
+description = "本回合自身获得20%属性增强；每注入1点炁额外获得10%。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_attribute_buff")])

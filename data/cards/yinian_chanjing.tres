@@ -8,7 +8,7 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 21
-amount = 20
+amount = 12
 duration_turns = 1
 apply_to_all = true
 [resource]
@@ -16,10 +16,10 @@ script = ExtResource("1_card")
 card_id = "chanjing"
 role_id = "yinian"
 display_name = "禅经"
-description = "削弱所有敌人20%属性持续1回合。"
-description_short = "基础：削弱所有敌人20%属性持续1回合。\n神：九霄圣经：削弱所有敌人20%属性，并施加3层梵音，持续1回合。\n魔：黄泉讼：所有敌人记录2回合内受到的伤害，结束后额外受到20%伤害。"
-description_yang = "九霄圣经：削弱所有敌人20%属性，并施加3层梵音，持续1回合。"
-description_yin = "黄泉讼：所有敌人记录2回合内受到的伤害，结束后额外受到20%伤害。"
+description = "削弱所有敌人12%属性持续1回合。"
+description_short = "基础：削弱所有敌人12%属性持续1回合。\n神：九霄圣经：削弱所有敌人12%属性，并施加1层梵音，持续1回合。\n魔：黄泉讼：所有敌人记录2回合内受到的伤害，结束后额外受到12%伤害。"
+description_yang = "九霄圣经：削弱所有敌人12%属性，并施加1层梵音，持续1回合。"
+description_yin = "黄泉讼：所有敌人记录2回合内受到的伤害，结束后额外受到12%伤害。"
 divine_evolution = ExtResource("god")
 demon_evolution = ExtResource("demon")
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])

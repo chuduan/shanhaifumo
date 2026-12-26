@@ -1,6 +1,6 @@
 extends SceneTree
 
-## 三选一卡（来生预取 / 往生函归）：选中的牌要真的「到手」，没选的牌回原牌堆。
+## 二选一卡（来生预取 / 往生溯回）：选中的牌要真的「到手」，没选的牌回原牌堆。
 ## 决策 #257：此前 `_start_play_choice()` 把 3 张从牌堆取出后，只处理选中那张，
 ## 另外两张既不回牌堆也不进弃牌堆，直接从卡组消失。
 ## 决策 #305：选中的卡按其真实效果完整结算——往生溯回把自己选出来打要再次进入三选一，
@@ -54,12 +54,12 @@ func _battle_for(role: RoleDefinition, choice_path: String) -> Array:
 		deck.entries.append(filler_entry)
 	var battle := Battle.new()
 	assert(battle.start(role, PackedStringArray([ENEMY]), -1, deck))
-	assert(battle.piles.draw_pile.size() >= 3,
-		"夹具应在开局抽牌后至少留下 3 张牌（实际 %d）" % battle.piles.draw_pile.size())
+	assert(battle.piles.draw_pile.size() >= 2,
+		"夹具应在开局抽牌后至少留下 2 张牌（实际 %d）" % battle.piles.draw_pile.size())
 	battle.piles.hand.add_card(choice_card)
-	# 往生溯回从弃牌堆取 3 张：先放 2 张种子牌；打出的卡本身会进弃牌堆凑足第 3 张。
+	# 往生溯回从弃牌堆取 2 张：先放 1 张种子牌；打出的卡本身会进弃牌堆凑足第 2 张。
 	if String(choice_card.get("choice_pile")) == "discard":
-		for index in 2:
+		for index in 1:
 			var seed_card := CardDefinition.new()
 			seed_card.card_id = "smoke_discard_seed_%d" % index
 			seed_card.role_id = role.role_id
@@ -86,15 +86,14 @@ func _test_choice_to_hand(role: RoleDefinition) -> void:
 	assert(battle.release_aim(null, 0), "来生预取应能释放")
 	assert(battle.awaiting_play_choice, "来生预取应进入三选一")
 	var offered: Array = battle.get("_play_choice_cards").duplicate()
-	assert(offered.size() == 3, "应从抽牌堆取 3 张（实际 %d）" % offered.size())
+	assert(offered.size() == 2, "应从抽牌堆取 2 张（实际 %d）" % offered.size())
 
 	assert(battle.resolve_play_choice(1), "应能选择第 2 张")
 	var chosen = offered[1]
 	assert(battle.piles.hand.has_card(chosen),
 		"选中的「%s」应加入手牌" % chosen.card_id)
-	assert(battle.piles.draw_pile.has_card(offered[0])
-		and battle.piles.draw_pile.has_card(offered[2]),
-		"没选中的两张应回到抽牌堆")
+	assert(battle.piles.draw_pile.has_card(offered[0]),
+		"没选中的一张应回到抽牌堆")
 	assert(not battle.awaiting_play_choice, "选择后应退出等待")
 	assert(battle.aimed_card() == null, "选入手的牌不该进入瞄准态")
 	assert(_pile_total(battle) == total_before,
@@ -115,9 +114,8 @@ func _test_choice_play_conserves(role: RoleDefinition) -> void:
 	assert(battle.aimed_card() == chosen, "选择后应进入该牌的瞄准态")
 	assert(battle.release_aim(null, 0), "选中的牌应能打出")
 	assert(battle.piles.discard_pile.has_card(chosen), "打出的牌应进弃牌堆")
-	assert(battle.piles.discard_pile.has_card(offered[1])
-		and battle.piles.discard_pile.has_card(offered[2]),
-		"没选中的两张应回到弃牌堆（来源牌堆）")
+	assert(battle.piles.discard_pile.has_card(offered[1]),
+		"没选中的一张应回到弃牌堆（来源牌堆）")
 	assert(_pile_total(battle) == total_before,
 		"打出式三选一也不该让卡组变少（期望 %d，实际 %d）" % [
 			total_before, _pile_total(battle)])
@@ -139,7 +137,7 @@ func _test_wangsheng_self_pick(role: RoleDefinition) -> void:
 		if offered[index] == choice_card:
 			self_index = index
 			break
-	assert(self_index >= 0, "弃牌堆只有 3 张时候选应包含往生溯回自己")
+	assert(self_index >= 0, "弃牌堆只有 2 张时候选应包含往生溯回自己")
 
 	assert(battle.resolve_play_choice(self_index), "应能选中往生溯回自己")
 	assert(battle.release_aim(null, 0), "选中的往生溯回应能打出")

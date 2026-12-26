@@ -102,7 +102,7 @@ func _run_test() -> void:
 	var yunlan_ultimate := role.ultimate_for("yunlan_ultimate")
 	assert(yunlan_ultimate != null and yunlan_ultimate.ultimate_name == "无尽炁海")
 	assert(yunlan_ultimate.ultimate_temporary_energy_multiplier == 1)
-	assert(yunlan_ultimate.ultimate_cooldown_rounds == 0)
+	assert(yunlan_ultimate.ultimate_cooldown_rounds == 3)
 	var ultimate_battle := Battle.new()
 	ultimate_battle.start(role, PackedStringArray(), -1, test_deck)
 	assert(ultimate_battle.can_use_ultimate(), "有非临时炁时应能使用秘技")
@@ -117,10 +117,14 @@ func _run_test() -> void:
 	_end_turn(ultimate_battle)
 	assert(ultimate_battle.temporary_energy == 0 and ultimate_battle.energy == 4,
 		"回合结束应退还待注入临时炁、清除临时炁，再回复下一轮能量")
-	assert(ultimate_battle.can_use_ultimate(), "下一玩家回合应重新可用秘技")
+	assert(not ultimate_battle.can_use_ultimate(), "新增 3 回合冷却：第 2 轮仍不可用")
+	_end_turn(ultimate_battle)
+	assert(not ultimate_battle.can_use_ultimate(), "新增 3 回合冷却：第 3 轮仍不可用")
+	_end_turn(ultimate_battle)
+	assert(ultimate_battle.can_use_ultimate(), "冷却 3 回合后应重新可用秘技")
 	assert(ultimate_battle.activate_ultimate())
-	assert(ultimate_battle.energy == 8 and ultimate_battle.temporary_energy == 4,
-		"第二次秘技应按当前 4 点非临时炁计算")
+	assert(ultimate_battle.energy == 12 and ultimate_battle.temporary_energy == 6,
+		"第二次秘技应按当前 6 点非临时炁计算")
 
 	# ---- 出牌：掌心雷有目标，必须先瞄准再释放 ----
 	var hand_card: CardDefinition = battle.piles.hand.get_cards()[0]

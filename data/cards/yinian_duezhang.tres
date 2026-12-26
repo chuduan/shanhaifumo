@@ -6,19 +6,19 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 0
-amount = 10
+amount = 6
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
 kind = 54
-amount = 10
+amount = 6
 status_id = "fanin"
 [resource]
 script = ExtResource("1_card")
 card_id = "duezhang"
 role_id = "yinian"
 display_name = "渡厄掌"
-description = "渡厄掌：造成10点伤害并施加梵音（已造成伤害的10%）。"
-description_short = "渡厄掌：造成10点伤害并施加梵音（已造成伤害的10%）。"
+description = "渡厄掌：造成6点伤害并施加梵音（已造成伤害的6%）。"
+description_short = "渡厄掌：造成6点伤害并施加梵音（已造成伤害的6%）。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 target = 1

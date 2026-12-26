@@ -28,7 +28,7 @@ var _slots: Array[Control] = []
 var _slot_silhouettes: Array[TextureRect] = []
 var _description_panel: TextureRect
 var _name_label: Label
-var _pollution_icon: TextureRect
+var _pollution_icon: SinanCompass
 var _pollution_max_label: Label
 var _intro_label: Label
 var _ability_label: Label
@@ -306,15 +306,16 @@ func _build_description_panel() -> void:
 
 	_name_label = _create_panel_label("NameLabel", role_select_settings.name_font_size,
 		role_select_settings.name_offset)
-	_pollution_icon = TextureRect.new()
+	_pollution_icon = SinanCompass.new()
 	_pollution_icon.name = "PollutionIcon"
-	_pollution_icon.texture = role_select_settings.pollution_icon_texture
-	_pollution_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_pollution_icon.stretch_mode = TextureRect.STRETCH_SCALE
+	_pollution_icon.sinan_settings = role_select_settings.pollution_sinan_settings
 	_pollution_icon.position = role_select_settings.pollution_icon_offset
 	_pollution_icon.size = role_select_settings.pollution_icon_size
 	_pollution_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_description_panel.add_child(_pollution_icon)
+	# 局外：不画黑色扫过区，司南柄缓慢自转（决策 #308）。
+	_pollution_icon.set_sweep_enabled(false)
+	_pollution_icon.set_auto_spin(true)
 
 	_pollution_max_label = _create_panel_label("PollutionMaxLabel",
 		role_select_settings.pollution_max_font_size, role_select_settings.pollution_max_offset)

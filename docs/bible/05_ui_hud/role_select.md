@@ -9,7 +9,7 @@
 | 整屏背景 | `Background` | 当前角色的海报；角色还没有海报时用 `poster_fallback_texture` 兜底，避免整屏空白 |
 | 角色描述面板 | `DescriptionPanel` | 统一贴图背景 + 可变内部文字。顶部一行从左到右固定为「名字 → 污染值图标 → 污染值上限 → 秘技按钮」，三者的**视觉中心落在同一条水平线上**（CJK 文字的墨迹中心 ≈ 偏移 + 0.71×字号） |
 | 名字 / 污染值上限 / 简介 / 能力 | `NameLabel`、`PollutionMaxLabel`、`IntroLabel`、`AbilityLabel` | 名字与污染值一行保持固定顶部布局；`IntroLabel → TaglineLabel → DescriptionLabel → AbilityLabel` 四段文案按配置字号（**不缩小**）从 `intro_offset.y` 起依次向下流式排布，x 取各自偏移，简介与能力按 `description_text_wrap_width` 折行。`DescriptionPanel` 高度随实际内容自动增大，空间不足时优先向上扩展，并用 `description_panel_slot_gap` 与下方角色方框保持间隔 |
-| 污染值图标 | `DescriptionPanel/PollutionIcon` | 单态贴图（模板上的小圆，现在是圆环）。**污染值相当于传统游戏的生命值，但方向相反：满值即失败**；图标旁的数字是**污染值上限** |
+| 污染值司南 | `DescriptionPanel/PollutionIcon` | **司南**（`SinanCompass`：圆盘 + 司南柄），由 `RoleSelectSettings.pollution_sinan_settings` 提供贴图与颜色，**96×96**（决策 #308 从 76×76 放大）。局外不画黑色扫过扇区（`set_sweep_enabled(false)`），司南柄缓慢自转（`set_auto_spin(true)`，`auto_spin_degrees_per_second`）。**污染值相当于传统游戏的生命值，但方向相反：满值即失败**；图标旁的数字是**污染值上限** |
 | 返回按钮 | `BackButton` | 左上角 |
 | 上一个 / 下一个角色 | `PrevButton`、`NextButton` | 下排两侧的箭头 |
 | 卡组编辑 | `DeckEditButton` | 右侧一列顶部的新美术卡片按钮 `180×269`（贴图自带「卡组编辑」文字）；打开 [`deck_editor.md`](deck_editor.md) 描述的卡组编辑界面 |

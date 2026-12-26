@@ -8,22 +8,22 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 0
-amount = 10
+amount = 6
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
 kind = 21
-amount = 20
+amount = 12
 duration_turns = 2
 [resource]
 script = ExtResource("1_card")
 card_id = "bengshan"
 role_id = "yinian"
 display_name = "崩山拳"
-description = "对目标造成10点伤害，且目标接下来2回合所获得的防御减少20%。"
-description_short = "基础：对目标造成10点伤害，且目标接下来2回合所获得的防御减少20%。\n神：渡厄掌：造成10点伤害并施加梵音（已造成伤害的10%）。\n魔：业火拳：造成10点伤害并施加灼烧（已造成伤害的20%）。"
-description_yang = "渡厄掌：造成10点伤害并施加梵音（已造成伤害的10%）。"
-description_yin = "业火拳：造成10点伤害并施加灼烧（已造成伤害的20%）。"
+description = "对目标造成6点伤害，且目标接下来2回合所获得的防御减少12%。"
+description_short = "基础：对目标造成6点伤害，且目标接下来2回合所获得的防御减少12%。\n神：渡厄掌：造成6点伤害并施加梵音（已造成伤害的6%）。\n魔：业火拳：造成6点伤害并施加灼烧（已造成伤害的12%）。"
+description_yang = "渡厄掌：造成6点伤害并施加梵音（已造成伤害的6%）。"
+description_yin = "业火拳：造成6点伤害并施加灼烧（已造成伤害的12%）。"
 divine_evolution = ExtResource("god")
 demon_evolution = ExtResource("demon")
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])

@@ -8,21 +8,21 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 11
-amount = 5
+amount = 3
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
 kind = 5
-amount = 5
+amount = 3
 [resource]
 script = ExtResource("1_card")
 card_id = "xinlian"
 role_id = "yinian"
 display_name = "心莲净世"
-description = "对所有目标造成5点伤害，并获得5点护盾。"
-description_short = "基础：对所有目标造成5点伤害，并获得5点护盾。\n神：佛莲净世：造成目标梵音层数50%的伤害，并施加其层数10%的梵音。\n魔：魔莲净世：造成目标灼烧层数50%的伤害，并施加其层数10%的灼烧。"
-description_yang = "佛莲净世：造成目标梵音层数50%的伤害，并施加其层数10%的梵音。"
-description_yin = "魔莲净世：造成目标灼烧层数50%的伤害，并施加其层数10%的灼烧。"
+description = "对所有目标造成3点伤害，并获得3点护盾。"
+description_short = "基础：对所有目标造成3点伤害，并获得3点护盾。\n神：佛莲净世：造成目标梵音层数30%的伤害，并施加其层数6%的梵音。\n魔：魔莲净世：造成目标灼烧层数30%的伤害，并施加其层数6%的灼烧。"
+description_yang = "佛莲净世：造成目标梵音层数30%的伤害，并施加其层数6%的梵音。"
+description_yin = "魔莲净世：造成目标灼烧层数30%的伤害，并施加其层数6%的灼烧。"
 divine_evolution = ExtResource("god")
 demon_evolution = ExtResource("demon")
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])

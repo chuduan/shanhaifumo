@@ -20,7 +20,7 @@
 | 风像残影 | `Battlefield/PlayerClone` | 角色右侧的半透明立绘（复用当前角色 `ingame_texture`，位置 / 尺寸 / 透明度由 `InGameSettings.clone_shade_*` 配置）；头顶 `HealthBar` 显示名称「风像残影」与「生命 X/Y」（当前 / 最大来自 `Battle.clone_health` / `clone_max_health`）。残影生命 > 0 才显示，召唤 / 替玩家受伤 / 归零随 `player_status_changed` 刷新 |
 | 敌群 | `Battlefield/Enemies/Enemy0…N` | 区域 `(1060, 446) 820×300`（脚底线 = 区域底边），单敌落位框上限 `264×396`（2026-12-26 整体放大 20%；决策 #299）；默认 3 个，前后错位；多敌人时按列宽缩小（4 个约 193×290、5 个约 151×227）；**只有两只敌人时左侧（index 0）额外上移 `enemy_two_left_rise = 70`（脚底 676）**，使名 / 血条 / 状态图标（底部 = 脚底 + 86）停在手牌区顶边 770 之上；每个敌人有 `Name` 与 `HealthBar` |
 | 状态特效 | `Battlefield/StatusEffects` | 纯显示层，位于 `Enemies` 之后、`EffectsBack` 之前；`StatusFxController` 按状态动态增删子节点（决策 #267） |
-| 左上角 | `HUD/HUDTopLeft/PollutionBadge` | `(24, 24) 320×112`：角色剪影 `(8, 24) 64×64` + **污染灵核** `(80, 8) 96×96`（程序化，见下「污染灵核」）+ 「污染」`(186, 22)` 与**常显**的「当前 / 上限」`(186, 42) 30px` |
+| 左上角 | `HUD/HUDTopLeft/PollutionBadge` | `(24, 24) 372×140`：角色剪影 `(8, 38) 64×64` + **高对比度背景蒙版** `IconBackdrop`（圆形暗底 + 浅色描边，包住司南）+ **污染司南** `Sinan` `(80, 6) 128×128`（`SinanCompass`，见下「污染司南」）+ 「污染」`(216, 32)` 与**常显**的「当前 / 上限」`(216, 54) 30px` |
 | 右上角 | `HUD/HUDTopRight/DeckButton`、`SettingsButton`、`EnemyHealthBarButton` | `(1680, 20)`、`(1760, 20)`、`(1840, 20)`，各 `64×64`，下方带短标签；**`DeckButton` 使用 `hud_deck_button.png`（从角色选择「卡组编辑」贴图裁出的卡牌图形，保留 64×64 与「卡组」标签），`SettingsButton` 使用齿轮图标 `hud_settings_button.png`**（单贴图 SmartButton，`EnemyHealthBarButton` 仍用 `hud_square_button_normal.png`）；点击 `DeckButton` 打开**开局卡组**只读查看弹层（决策 #265） |
 | 敌人血条 | `Battlefield/Enemies/Enemy0…N/HealthBar` | 位于敌人贴图正下方并横向居中；红色填充左边缘固定，生命降低时从右侧缩短，中央显示当前 / 最大生命 |
 | 敌人名称 | `Battlefield/Enemies/Enemy0…N/Name` | 位于血条正上方并居中；与对应血条同步显隐，文字来自敌人 `get_display_name()` |
@@ -91,23 +91,18 @@
 - **状态标签**：`_refresh_player_status_icons()` 只在 `current_form_id()` 为 `god` / `demon` 时追加 `shenhua` / `mohua`；普通态不显示。
 - **清理**：普通态、换角色、清空角色或无形态配置时清掉轨道层并断开悬停连接；Wuji 的整鱼旋转、5+5 圆点、提取能量轨道走各自旧逻辑，不复用新字段。
 - **测试**：`tests/yinian_form_visual_smoke.gd`（资源、49/50/100 判定、真实场景 50% 切换、三个卫星、悬停暂停、换角色清理）、`tests/card_view_smoke.gd`（三张无极 242×372 卡面、五层结构与字号）与 `tests/wuji_card_state_smoke.gd`（当前阴阳联动、真实局内换框、局内弹层与局外静态）。
-## 污染灵核
+## 污染司南
 
-左上角徽章里的污染值不是静态图标，而是一颗**程序化灵珠**：`scenes/PollutionOrb.tscn` + `scripts/pollution_orb.gd`，
-着色器 `assets/shaders/pollution_orb.gdshader`，参数在 `data/pollution_orb_settings.tres`（`PollutionOrbSettings`）。
-需求（2026-12-15）：要「两仪封印、灵炁流动、污染侵蚀、金环断裂、崩坏」的**连续**变化，不接受几张图切换。
+左上角徽章里的污染值是一条**司南**（司南圆盘 + 司南柄）：`scripts/sinan_compass.gd`（`SinanCompass`），
+参数在 `data/sinan_compass_settings.tres`（`SinanCompassSettings`）；贴图 `assets/textures/ui_hud/sinan_disc.png` / `sinan_handle.png`（决策 #308）。
+需求（2026-12-26）：用司南圆盘替代污染值图标，司南柄在圆盘上缓慢旋转；局内司南柄随污染值百分比旋转，角度 = 360° × 当前污染 / 上限；司南盘镂空部分为白色，扫过部分变成黑色。
 
-- **连续驱动**：`corruption = 当前污染 / 上限` 直接喂给着色器（不是状态切换），任何一格变化都看得见；
-  显示尺寸 96×96（`orb_size`），画在 `PollutionBadge/Orb` 的 `(80, 8)`。
-- **图层**：外光晕 → 玉壳内阴影 → 两层反向旋转的灵炁流丝 → 中心核心 → 污染场（fbm 阈值从一侧咬进来）→
-  裂纹 → 8 段金色封印弧 → 100 时的崩坏冲击波。四组 `CPUParticles2D`（加法混合）分别是玉色灵气、污染紫雾、
-  金环碎屑与崩坏碎片，透明度随污染连续变化；粒子数量 / 颜色 / 速度都在配置里。
-- **封印随污染失效**：`seal_strength = 1 − 0.75 × corruption`，超过一半后弧段开始闪烁，接近 100 时几乎熄灭。
-- **100 的崩坏只播一次**：`corruption` 从 0 跨到 1 时 `_play_collapse()`，`collapse_duration`（0.55s）内冲击波 + 白闪，
-  之后停在「黑紫吞没、只剩微弱红光」的静置态；回到 0 时自动复原。
-- **数字常显**：`Value` 一直显示「当前 / 上限」，不再悬浮才出现（教程文案本来就要求玩家看左上角的数字）；
-  徽章不再吃鼠标（`MOUSE_FILTER_IGNORE`），删掉 `_on_badge_hover()` 与 `pollution_icon_*` 三个字段。
-- **性能**：一个 96×96 的 `canvas_item` 着色器 + 4 组 CPU 粒子（合计 74 个），对战斗帧率无影响；不依赖 Bloom 等后处理。
+- **局内**：`PollutionBadge/Sinan`（128×128，`pollution_sinan_size`）——`set_pollution(current, max)` 后 `handle_angle_degrees = 基准角(−90°) + 360° × ratio`；`_draw()` 先画白色镂空圆（半径 = 半宽 × `hollow_outer_ratio` 0.62），再从基准角顺时针把已扫过的扇区涂黑（`swept_color`），随后盖圆盘贴图（镂空透明）、最后画绕圆心旋转的司南柄（`handle_base_angle_degrees = −90°`，贴图默认朝右）。**不自动旋转**。
+- **局外**：角色选择的 `DescriptionPanel/PollutionIcon`（96×96，`pollution_icon_size`，决策 #308 从 76×76 放大）同一套 `SinanCompass`，`set_sweep_enabled(false)` 不画黑扇区，`set_auto_spin(true)` 以 `auto_spin_degrees_per_second`（18°/秒）缓慢自转。
+- **高对比度背景蒙版**：局内 `PollutionBadge/IconBackdrop`（圆形暗底 `pollution_icon_backdrop_color` + 浅色描边，比司南每边大 `pollution_icon_backdrop_padding`），把司南从战场背景里托出来。
+- **放大所有污染值图标**（决策 #308）：局内 96→128、角色选择 76→96。
+- **数字常显**：`Value` 一直显示「当前 / 上限」；徽章不吃鼠标（`MOUSE_FILTER_IGNORE`）。
+- **清理**：原程序化灵核（`PollutionOrb` / `pollution_orb.gdshader` / `pollution_orb_settings.tres` / `PollutionOrb.tscn`）已随决策 #308 被司南替换并删除。
 
 ## 敌人受击表现（只对小怪）
 

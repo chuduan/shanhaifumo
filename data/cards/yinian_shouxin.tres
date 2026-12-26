@@ -13,16 +13,16 @@ amount = 1
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
 kind = 5
-amount = 5
+amount = 3
 [resource]
 script = ExtResource("1_card")
 card_id = "shouxin"
 role_id = "yinian"
 display_name = "守心"
-description = "随机移除自身1层负面状态，并获得5点护盾。"
-description_short = "基础：随机移除自身1层负面状态，并获得5点护盾。\n神：明心：随机移除2层负面并获得10点护盾。\n魔：焚心：获得30%增伤；回合结束时受到本回合自身造成伤害10%的伤害。"
-description_yang = "明心：随机移除2层负面并获得10点护盾。"
-description_yin = "焚心：获得30%增伤；回合结束时受到本回合自身造成伤害10%的伤害。"
+description = "随机移除自身1层负面状态，并获得3点护盾。"
+description_short = "基础：随机移除自身1层负面状态，并获得3点护盾。\n神：明心：随机移除2层负面并获得6点护盾。\n魔：焚心：获得20%增伤；回合结束时受到本回合自身造成伤害12%的伤害。"
+description_yang = "明心：随机移除2层负面并获得6点护盾。"
+description_yin = "焚心：获得20%增伤；回合结束时受到本回合自身造成伤害12%的伤害。"
 divine_evolution = ExtResource("god")
 demon_evolution = ExtResource("demon")
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])

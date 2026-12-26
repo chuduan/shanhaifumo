@@ -326,8 +326,8 @@ script = ExtResource("1_status")
 status_id = "five_cal"
 display_name = "煞炁五劫"
 icon_id = "five_calamities"
-description = "使用5点炁后对随机敌人造成5点伤害。"
-description_specific = "X，正面：达到5层时清空，对随机敌人造成5点伤害。"
+description = "使用6点炁后对随机敌人造成4点伤害。"
+description_specific = "X，正面：达到6层时清空，对随机敌人造成4点伤害。"
 description_out_battle = "五劫煞炁缠身。"
 
 [sub_resource type="Resource" id="Status_strength"]
@@ -467,8 +467,8 @@ status_id = "earth_metal"
 display_name = "土生金"
 metric = "百分比"
 icon_id = "earth_metal"
-description = "金之力使你获得5%伤害增幅。"
-description_specific = "X，正面：增加造成的5%点伤害，回合结束时X-1。"
+description = "金之力使你获得4%伤害增幅。"
+description_specific = "X，正面：增加造成的4%点伤害，回合结束时X-1。"
 description_out_battle = "土气生金，锋芒渐长。"
 
 [sub_resource type="Resource" id="Status_metal_water"]
@@ -477,8 +477,8 @@ status_id = "metal_water"
 display_name = "金生水"
 metric = "百分比"
 icon_id = "metal_water"
-description = "水之力使你获得5%受伤减免。"
-description_specific = "X，正面：减少受到的5%点伤害，回合结束时X-1。"
+description = "水之力使你获得4%受伤减免。"
+description_specific = "X，正面：减少受到的4%点伤害，回合结束时X-1。"
 description_out_battle = "金气得水，寒意护身。"
 
 [sub_resource type="Resource" id="Status_drought"]
@@ -928,8 +928,8 @@ status_id = "fenxin"
 display_name = "焚心"
 metric = "标记"
 icon_id = "fenxin"
-description = "回合结束时受到本回合造成伤害 10% 的伤害。"
-description_specific = "特殊：回合结束时按本回合已造成伤害的 10% 反噬自身。"
+description = "回合结束时受到本回合造成伤害 12% 的伤害。"
+description_specific = "特殊：回合结束时按本回合已造成伤害的 12% 反噬自身。"
 description_out_battle = "心火焚身。"
 
 
@@ -939,8 +939,8 @@ status_id = "qixue_barrier"
 display_name = "泣血屏障"
 metric = "点数"
 icon_id = "qixue_barrier"
-description = "回合结束时对全体造成本回合受到伤害 50%。"
-description_specific = "特殊：记录本回合受到的伤害，回合结束时对全体造成记录值 50% 的伤害，然后消失。"
+description = "回合结束时对全体造成本回合受到伤害 30%。"
+description_specific = "特殊：记录本回合受到的伤害，回合结束时对全体造成记录值 30% 的伤害，然后消失。"
 description_out_battle = "血债血偿。"
 
 [sub_resource type="Resource" id="Status_huangquan_suit"]
@@ -949,8 +949,8 @@ status_id = "huangquan_suit"
 display_name = "黄泉讼"
 metric = "回合"
 icon_id = "huangquan_suit"
-description = "持续 X 回合；期间记录自身造成伤害的 20% 为业债。"
-description_specific = "负面：持续 X 回合；自身造成的伤害有 20% 记入「黄泉讼·业债」。重复施加可延长 2 回合。"
+description = "持续 X 回合；期间记录自身造成伤害的 12% 为业债。"
+description_specific = "负面：持续 X 回合；自身造成的伤害有 12% 记入「黄泉讼·业债」。重复施加可延长 2 回合。"
 description_out_battle = "黄泉之下，账要算清。"
 
 [sub_resource type="Resource" id="Status_puti_guard"]
@@ -959,8 +959,8 @@ status_id = "puti_guard"
 display_name = "菩提固御"
 metric = "回合"
 icon_id = "puti_guard"
-description = "接下来 {X} 回合每回合获得 10 点护盾。"
-description_specific = "正面：接下来 2 回合，每回合开始时获得 10 点护盾（不含获得当回合）。"
+description = "接下来 {X} 回合每回合获得 6 点护盾。"
+description_specific = "正面：接下来 2 回合，每回合开始时获得 6 点护盾（不含获得当回合）。"
 description_out_battle = "菩提护体。"
 
 [sub_resource type="Resource" id="Status_daohua_puti"]
@@ -989,8 +989,8 @@ status_id = "luocha_true"
 display_name = "罗刹真身"
 metric = "回合"
 icon_id = "luocha_true"
-description = "本回合后续伤害额外附加 30% 灼烧。"
-description_specific = "正面：本回合后续卡牌造成伤害时，额外附加该次伤害 30% 的灼烧（至少 1 层）。"
+description = "本回合后续伤害额外附加 20% 灼烧。"
+description_specific = "正面：本回合后续卡牌造成伤害时，额外附加该次伤害 20% 的灼烧（至少 1 层）。"
 description_out_battle = "罗刹现形。"
 
 

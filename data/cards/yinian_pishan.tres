@@ -8,16 +8,16 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 0
-amount = 15
+amount = 10
 [resource]
 script = ExtResource("1_card")
 card_id = "pishan"
 role_id = "yinian"
 display_name = "劈山掌"
-description = "对目标造成15点伤害。"
-description_short = "基础：对目标造成15点伤害。\n神：慈悲渡：造成10点伤害并施加3层梵音。\n魔：幽冥火：造成10点伤害并施加5层灼烧。"
-description_yang = "慈悲渡：造成10点伤害并施加3层梵音。"
-description_yin = "幽冥火：造成10点伤害并施加5层灼烧。"
+description = "对目标造成10点伤害。"
+description_short = "基础：对目标造成10点伤害。\n神：慈悲渡：造成6点伤害并施加2层梵音。\n魔：幽冥火：造成6点伤害并施加3层灼烧。"
+description_yang = "慈悲渡：造成6点伤害并施加2层梵音。"
+description_yin = "幽冥火：造成6点伤害并施加3层灼烧。"
 divine_evolution = ExtResource("god")
 demon_evolution = ExtResource("demon")
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])

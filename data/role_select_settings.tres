@@ -8,7 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/deck_edit_button_normal.png" id="12_deck_normal"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/description_panel.png" id="15_panel"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/role_slot_frame.png" id="16_slot_frame"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/pollution_icon.png" id="17_pollution_icon"]
+[ext_resource type="Resource" path="res://data/sinan_compass_settings.tres" id="17_pollution_sinan"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/ultimate_button.png" id="18_ultimate"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/role_poster_placeholder.png" id="19_poster_fallback"]
 [ext_resource type="Texture2D" path="res://assets/textures/ui_hud/start_battle_button_normal.png" id="20_start_battle_normal"]
@@ -26,7 +26,7 @@ deck_edit_texture_normal = ExtResource("12_deck_normal")
 start_battle_texture_normal = ExtResource("20_start_battle_normal")
 description_panel_texture = ExtResource("15_panel")
 role_slot_frame_texture = ExtResource("16_slot_frame")
-pollution_icon_texture = ExtResource("17_pollution_icon")
+pollution_sinan_settings = ExtResource("17_pollution_sinan")
 poster_fallback_texture = ExtResource("19_poster_fallback")
 ultimate_normal_modulate = Color(1, 1, 1, 1)
 ultimate_hover_modulate = Color(1.7, 1.7, 1.7, 1)
@@ -91,7 +91,7 @@ intro_font_size = 26
 ability_font_size = 20
 text_color = Color(0.184314, 0.168627, 0.14902, 1)
 name_offset = Vector2(44, 40)
-pollution_icon_offset = Vector2(288, 33)
+pollution_icon_offset = Vector2(264, 23)
 pollution_max_offset = Vector2(380, 51)
 intro_offset = Vector2(44, 150)
 ability_offset = Vector2(44, 368)
@@ -99,7 +99,7 @@ tagline_offset = Vector2(44, 196)
 description_offset = Vector2(44, 236)
 tagline_font_size = 24
 description_font_size = 19
-pollution_icon_size = Vector2(76, 76)
+pollution_icon_size = Vector2(96, 96)
 description_text_wrap_width = 523.0
 back_target_scene_path = "res://scenes/MapScreen.tscn"
 deck_edit_target_scene_path = "res://scenes/DeckEditor.tscn"

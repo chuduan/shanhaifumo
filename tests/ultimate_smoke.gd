@@ -24,6 +24,8 @@ func _run_test() -> void:
 	assert(yunlan_ultimate.ultimate_texture != null)
 	assert(yunlan_ultimate.ultimate_temporary_energy_multiplier == 1)
 	assert(yunlan_ultimate.unlock_description == "无需解封")
+	assert(yunlan_ultimate.ultimate_cooldown_rounds == 3,
+		"无尽炁海应新增 3 回合冷却")
 	var run_session := root.get_node_or_null("RunSession") as GameSession
 	if run_session == null:
 		run_session = GameSession.new()
@@ -66,10 +68,16 @@ func _run_test() -> void:
 	_end_turn(battle)
 	assert(battle.temporary_energy == 0 and battle.energy == role.starting_energy + role.energy_per_turn,
 		"玩家回合结束应清除临时炁，再进入下一回合")
-	assert(not ultimate_button.disabled, "下一玩家回合秘技应恢复可用")
+	assert(ultimate_button.disabled, "新增 3 回合冷却：下一玩家回合秘技按钮仍应禁用")
 	ultimate_button.pressed.emit()
-	assert(battle.temporary_energy == role.starting_energy + role.energy_per_turn,
-		"秘技应按下一回合的非临时炁量计算")
+	assert(battle.temporary_energy == 0, "冷却期间触发秘技不得获得临时炁")
+	_end_turn(battle)
+	_end_turn(battle)
+	assert(not ultimate_button.disabled, "冷却 3 回合后秘技应恢复可用")
+	var energy_before_second_ultimate := battle.energy
+	ultimate_button.pressed.emit()
+	assert(battle.temporary_energy == energy_before_second_ultimate,
+		"秘技应按冷却结束时的非临时炁量计算")
 
 	var test_ultimate := UltimateDefinition.new()
 	test_ultimate.ultimate_id = "test_double_energy"

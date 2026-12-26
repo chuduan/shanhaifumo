@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SinanCompassSettings" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/sinan_compass_settings.gd" id="1_settings"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/sinan_disc.png" id="2_disc"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui_hud/sinan_handle.png" id="3_handle"]
+
+[resource]
+script = ExtResource("1_settings")
+disc_texture = ExtResource("2_disc")
+handle_texture = ExtResource("3_handle")
+hollow_color = Color(1, 1, 1, 1)
+swept_color = Color(0, 0, 0, 1)
+hollow_outer_ratio = 0.62
+handle_base_angle_degrees = -90.0
+auto_spin_degrees_per_second = 18.0

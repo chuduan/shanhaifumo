@@ -8,15 +8,15 @@ script = ExtResource("2_effect")
 status_id = "steal_strength"
 kind = 37
 mode = 1
-amount = 20
-inject_bonus = 10
+amount = 16
+inject_bonus = 7
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
 kind = 21
 mode = 2
-amount = 10
-inject_bonus = 5
+amount = 8
+inject_bonus = 3
 duration_turns = 3
 
 [sub_resource type="Resource" id="Effect_3"]
@@ -32,10 +32,10 @@ script = ExtResource("1_card")
 card_id = "dui"
 role_id = "wuji"
 display_name = "兑"
-description = "阳·幻泽：本回合根据目标意图夺取目标20%攻击或防御；每注入1点阳，额外夺取10%。阴·泽困：减少目标10%属性，持续3回合；每注入1点阴，额外减少5%。阴阳·泽韵凝和：随机消除2层自身的负面buff，每消除1层，回复5点生命值；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外消除1层负面buff。"
-description_short = "阳：夺取目标20%（每注入1点阳额外10%）：按「减少的百分比 × 敌人基础伤害」给予力量。阴：给予目标10%属性降低（3回合），每注入1点阴额外给予5%。阴阳：消除2层负面状态并每层回复5点生命，每多注入1点阴或阳额外消除1层。"
-description_yang = "幻泽：本回合根据目标意图夺取目标20%攻击或防御；每注入1点阳，额外夺取10%。"
-description_yin = "泽困：减少目标10%属性，持续3回合；每注入1点阴，额外减少5%。"
+description = "阳·幻泽：本回合根据目标意图夺取目标16%攻击或防御；每注入1点阳，额外夺取7%。阴·泽困：减少目标8%属性，持续3回合；每注入1点阴，额外减少3%。阴阳·泽韵凝和：随机消除2层自身的负面buff，每消除1层，回复5点生命值；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外消除1层负面buff。"
+description_short = "阳：夺取目标16%（每注入1点阳额外7%）：按「减少的百分比 × 敌人基础伤害」给予力量。阴：给予目标8%属性降低（3回合），每注入1点阴额外给予3%。阴阳：消除2层负面状态并每层回复5点生命，每多注入1点阴或阳额外消除1层。"
+description_yang = "幻泽：本回合根据目标意图夺取目标16%攻击或防御；每注入1点阳，额外夺取7%。"
+description_yin = "泽困：减少目标8%属性，持续3回合；每注入1点阴，额外减少3%。"
 description_both = "泽韵凝和：随机消除2层自身的负面buff，每消除1层，回复5点生命值；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外消除1层负面buff。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")])
 target = 1

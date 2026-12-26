@@ -75,6 +75,11 @@ func _run_test() -> void:
 	assert(sea.level_buttons[0].button_id == "Level5Button")
 	assert(sea.level_buttons[0].level_number == 5)
 	assert(sea.level_buttons[0].display_name == "钟山极境")
+	assert(sea.level_buttons[0].texture_normal != null,
+		"钟山极境应使用专属按钮贴图（决策 #316）")
+	assert(sea.level_buttons[0].hide_number, "钟山极境按钮图自带关卡名，不再渲染数字")
+	assert(sea.level_buttons[0].button_position == Vector2(960, 540),
+		"钟山极境按钮应在海经地图中央（决策 #316）")
 
 	# 卷轴拆成「轴体 + 桌面」两块：横向拼成一条，两条正好拼满全屏；滑动距离 = 桌面宽度。
 	assert(settings.scroll_axle_texture != null)

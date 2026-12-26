@@ -100,24 +100,24 @@ func _run_test() -> void:
 		assert(breathing_battle.extract_point())
 	assert(breathing_battle.play_card(breathing))
 	assert(breathing_battle.energy == 2, "吐纳术应获得 1 点炁")
-	assert(breathing_battle.pollution == 1, "吐纳术应按注入值降低污染")
+	assert(breathing_battle.pollution == 4, "吐纳术应按注入值降低污染")
 
 	var unload := _card("neutralizing_force_unloading_power")
 	var unload_battle := Battle.new()
 	assert(unload_battle.start(role, PackedStringArray(), -1, _deck_for(unload)))
 	assert(unload_battle.extract_point())
 	assert(unload_battle.play_card(unload))
-	assert(unload_battle.player_damage_reduction_percent == 25)
+	assert(unload_battle.player_damage_reduction_percent == 18)
 	var incoming_attack := EnemyCombatAction.new()
 	incoming_attack.damage_per_hit = 10
-	assert(unload_battle._enemy_damage_per_hit(incoming_attack) == 7,
-		"伤害减免 25% 应将 10 点伤害向下取整为 7 点")
+	assert(unload_battle._enemy_damage_per_hit(incoming_attack) == 8,
+		"伤害减免 18% 应将 10 点伤害向下取整为 8 点")
 	var unload_effect := unload.effects[0]
 	unload_battle._apply_effect(unload_effect, 1)
-	assert(unload_battle.player_damage_reduction_percent == 50,
+	assert(unload_battle.player_damage_reduction_percent == 36,
 		"重复施加伤害减免应按百分比相加")
-	assert(unload_battle._enemy_damage_per_hit(incoming_attack) == 5,
-		"伤害减免 50% 应将 10 点伤害向下取整为 5 点")
+	assert(unload_battle._enemy_damage_per_hit(incoming_attack) == 6,
+		"伤害减免 36% 应将 10 点伤害向下取整为 6 点")
 	unload_battle.player_damage_reduction_percent = 95
 	unload_battle._apply_effect(unload_effect, 1)
 	assert(unload_battle.player_damage_reduction_percent == 100,
@@ -131,11 +131,11 @@ func _run_test() -> void:
 		role, PackedStringArray(["changyou"]), -1, _deck_for(protection)))
 	assert(shield_battle.extract_point())
 	assert(shield_battle.play_card(protection))
-	assert(shield_battle.player_shield == 6)
+	assert(shield_battle.player_shield == 5)
 	incoming_attack = EnemyCombatAction.new()
 	incoming_attack.damage_per_hit = 10
 	assert(not shield_battle._apply_enemy_action(shield_battle.enemy_state(0), incoming_attack))
-	assert(shield_battle.player_shield == 0 and shield_battle.pollution == 4,
+	assert(shield_battle.player_shield == 0 and shield_battle.pollution == 5,
 		"护盾应先抵挡伤害，再扣除污染")
 
 	var calming := _card("calming_qi_focusing_spirit")
@@ -145,8 +145,8 @@ func _run_test() -> void:
 	calming_battle.player_weak_turns = 2
 	assert(calming_battle.extract_point())
 	assert(calming_battle.play_card(calming))
-	assert(calming_battle.player_labor + calming_battle.player_weak_turns == 1,
-		"注入 1 点炁应从玩家负面状态中随机移除 2 层")
+	assert(calming_battle.player_labor + calming_battle.player_weak_turns == 2,
+		"注入 1 点炁应从玩家负面状态中随机移除 1 层")
 
 	var cloud_dew := _card("cloud_dew_condense_qi")
 	var temporary_energy_battle := Battle.new()
@@ -155,9 +155,9 @@ func _run_test() -> void:
 	for _point in 2:
 		assert(temporary_energy_battle.extract_point())
 	assert(temporary_energy_battle.play_card(cloud_dew))
-	assert(temporary_energy_battle.energy == 7
-		and temporary_energy_battle.temporary_energy == 6,
-		"云露凝炁应获得基础 2 点及每注入 1 炁额外 2 点临时炁")
+	assert(temporary_energy_battle.energy == 5
+		and temporary_energy_battle.temporary_energy == 4,
+		"云露凝炁应获得基础 1 点及每注入 2 点炁额外 3 点临时炁")
 	_end_turn(temporary_energy_battle)
 	assert(temporary_energy_battle.temporary_energy == 0,
 		"云露凝炁获得的临时炁应在玩家回合结束时消失")
@@ -168,12 +168,12 @@ func _run_test() -> void:
 	for _point in 2:
 		assert(buff_battle.extract_point())
 	assert(buff_battle.play_card(attribute_buff))
-	assert(buff_battle.player_attribute_buff_percent == 80,
-		"万炁归元应按 20% 基础值及每注入 1 炁增加 30%")
-	assert(buff_battle.damage_of(_card("hand_thunder"), 1) == 12,
+	assert(buff_battle.player_attribute_buff_percent == 40,
+		"万炁归元应按 20% 基础值及每注入 1 炁增加 10%")
+	assert(buff_battle.damage_of(_card("hand_thunder"), 1) == 9,
 		"伤害增幅应向下取整")
 	buff_battle._apply_effect(_card("origin_flow_protection").effects[0], 1)
-	assert(buff_battle.player_shield == 10, "护盾增幅应向下取整")
+	assert(buff_battle.player_shield == 7, "护盾增幅应向下取整")
 	_end_turn(buff_battle)
 	assert(buff_battle.player_attribute_buff_percent == 0,
 		"万炁归元应在下个玩家回合开始时消失")
@@ -228,15 +228,15 @@ func _run_test() -> void:
 
 	# 按回合开始时的炁重算（测试里直接调用这个内部入口，模拟"下一个回合开始"）
 	flow_battle._refresh_passive_qi_snapshot()
-	assert(flow_battle.passive_damage_reduction() == 2, "8 点炁应减伤 2 点（每 4 点 1 点）")
-	assert(flow_battle.passive_damage_bonus() == 1, "8 点炁应加伤 1 点（每 5 点 1 点）")
+	assert(flow_battle.passive_damage_reduction() == 1, "8 点炁应减伤 1 点（每 5 点 1 点）")
+	assert(flow_battle.passive_damage_bonus() == 1, "8 点炁应加伤 1 点（每 6 点 1 点）")
 	assert(flow_battle.damage_of(target_card, 0) == 5, "掌心雷 4 点 + 炁体源流 1 点")
 
 	# 锁定后即使把炁花掉，本回合的加成仍然保留
 	flow_battle.energy = 0
 	assert(flow_battle.passive_damage_bonus() == 1,
 		"本回合已锁定的增伤不该因为花掉炁而消失")
-	assert(flow_battle.passive_damage_reduction() == 2, "减伤同理")
+	assert(flow_battle.passive_damage_reduction() == 1, "减伤同理")
 	flow_battle.energy = 8
 	# 减伤作用在敌人每一段伤害上
 	var changyou_state := flow_battle.enemy_state(0)
@@ -254,13 +254,14 @@ func _run_test() -> void:
 	var turn_battle := Battle.new()
 	assert(turn_battle.start(role, PackedStringArray(["changyou"]), -1, origin_flow_deck))
 	assert(turn_battle.energy == 3 and turn_battle.passive_damage_reduction() == 0)
+	turn_battle.energy = 5
 	_end_turn(turn_battle)
 	assert(turn_battle.round_number == 2, "结束回合应进入第 2 轮")
-	assert(turn_battle.energy == 4, "第 2 轮回复 1 点炁（实际 %d）" % turn_battle.energy)
+	assert(turn_battle.energy == 6, "第 2 轮回复 1 点炁（实际 %d）" % turn_battle.energy)
 	assert(turn_battle.passive_damage_reduction() == 1,
-		"第 2 轮拿到 4 点炁后应在回合开始重算为减伤 1 点（实际 %d）"
+		"第 2 轮拿到 6 点炁后应在回合开始重算为减伤 1 点（实际 %d）"
 		% turn_battle.passive_damage_reduction())
-	assert(turn_battle.passive_damage_bonus() == 0, "4 点炁还不够 5 点，不加伤")
+	assert(turn_battle.passive_damage_bonus() == 1, "6 点炁达到门槛，加伤 1 点")
 
 	# ---- 被动卡「煞炁五劫」（决策 #94） ----
 	var calamities := _card("five_calamities_of_malignant_qi")
@@ -283,15 +284,15 @@ func _run_test() -> void:
 
 	# 先只注入 3 点：进度 3，不触发打击
 	var health_before := calamity_target.health
-	for _point in 3:
+	for _point in 4:
 		assert(calamity_battle.extract_point())
 	assert(calamity_battle.begin_aim(thunder))
 	assert(calamity_battle.release_aim(null, 0))
-	assert(calamity_battle.passive_calamity_progress() == 3, "用掉 3 点炁应积累 3 层进度")
-	assert(health_before - calamity_target.health == calamity_battle.damage_of(thunder, 3),
-		"未满 5 点炁时不该触发煞炁五劫")
+	assert(calamity_battle.passive_calamity_progress() == 4, "用掉 4 点炁应积累 4 层进度")
+	assert(health_before - calamity_target.health == calamity_battle.damage_of(thunder, 4),
+		"未满 6 点炁时不该触发煞炁五劫")
 
-	# 再注入 2 点：累计 5 点，触发一次 5 点打击并清空进度
+	# 再注入 2 点：累计 6 点，触发一次 4 点打击并清空进度
 	var second_thunder := calamity_battle.piles.hand.get_cards()[0]
 	health_before = calamity_target.health
 	for _point in 2:
@@ -299,10 +300,10 @@ func _run_test() -> void:
 	assert(calamity_battle.begin_aim(second_thunder))
 	assert(calamity_battle.release_aim(null, 0))
 	assert(calamity_battle.passive_calamity_progress() == 0,
-		"累计用满 5 点炁后进度应清空")
+		"累计用满 6 点炁后进度应清空")
 	assert(health_before - calamity_target.health
-		== calamity_battle.damage_of(second_thunder, 2) + 5,
-		"煞炁五劫应额外造成 5 点伤害（实际掉 %d）" % (
+		== calamity_battle.damage_of(second_thunder, 2) + 4,
+		"煞炁五劫应额外造成 4 点伤害（实际掉 %d）" % (
 			health_before - calamity_target.health))
 
 	print("Card effects smoke test passed.")

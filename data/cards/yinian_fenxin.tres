@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 37
-amount = 30
+amount = 20
 status_id = "zengshang"
 
 [sub_resource type="Resource" id="Effect_2"]
@@ -19,7 +19,7 @@ script = ExtResource("1_card")
 card_id = "fenxin"
 role_id = "yinian"
 display_name = "焚心"
-description = "焚心：获得30%增伤；回合结束时受到本回合自身造成伤害10%的伤害。"
-description_short = "焚心：获得30%增伤；回合结束时受到本回合自身造成伤害10%的伤害。"
+description = "焚心：获得20%增伤；回合结束时受到本回合自身造成伤害12%的伤害。"
+description_short = "焚心：获得20%增伤；回合结束时受到本回合自身造成伤害12%的伤害。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 target = 0

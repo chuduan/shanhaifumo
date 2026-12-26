@@ -6,19 +6,19 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 0
-amount = 10
+amount = 6
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
 kind = 54
-amount = 20
+amount = 12
 status_id = "burn"
 [resource]
 script = ExtResource("1_card")
 card_id = "yehuoquan"
 role_id = "yinian"
 display_name = "业火拳"
-description = "业火拳：造成10点伤害并施加灼烧（已造成伤害的20%）。"
-description_short = "业火拳：造成10点伤害并施加灼烧（已造成伤害的20%）。"
+description = "业火拳：造成6点伤害并施加灼烧（已造成伤害的12%）。"
+description_short = "业火拳：造成6点伤害并施加灼烧（已造成伤害的12%）。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 target = 1

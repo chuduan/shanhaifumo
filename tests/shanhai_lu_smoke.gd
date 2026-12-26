@@ -216,7 +216,7 @@ func _run_test() -> void:
 		var name_label := cell.get_node_or_null("Name") as Label
 		assert(name_label != null, "人物剪影下方应有名字")
 		role_names.append(name_label.text)
-	assert(role_names == ["云岚", "无极", "网瘾少年", "一念"],
+	assert(role_names == ["云岚", "无极", "荧惑", "一念"],
 		"人物志顺序应取角色列表顺序（实际 %s）" % str(role_names))
 
 	(role_cells[0] as Button).pressed.emit()
@@ -387,14 +387,17 @@ func _run_test() -> void:
 		assert(right_title == null, "生物详情只有一页时右页应留空")
 	assert((lushu_page["entity"]["texture_path"] as String).ends_with("events/lushu/background.png"),
 		"有背景图的奇遇生物应沿用背景图缩略")
-	for missing_event_key in ["event:longchi", "event:qitu"]:
-		var missing_page_index := book.entity_page(missing_event_key)
-		assert(missing_page_index >= 0, "缺图奇遇生物仍应有详情页：%s" % missing_event_key)
-		var missing_page := book.pages()[missing_page_index]
-		assert(String(missing_page["entity"]["texture_path"]) == ENEMY_PLACEHOLDER,
-			"缺图奇遇生物应使用通用占位剪影：%s" % missing_event_key)
-		assert(String(missing_page["body"]).is_empty(),
-			"未匹配图鉴的奇遇正文应保持为空：%s" % missing_event_key)
+	# 六个奇遇的底图都接上之后（决策 #308），longchi/qitu 也沿用各自的背景图缩略。
+	for filled_event_key in ["event:longchi", "event:qitu"]:
+		var filled_page_index := book.entity_page(filled_event_key)
+		assert(filled_page_index >= 0, "奇遇生物仍应有详情页：%s" % filled_event_key)
+		var filled_page := book.pages()[filled_page_index]
+		var filled_event_id := String(filled_event_key).split(":")[-1]
+		assert((filled_page["entity"]["texture_path"] as String).ends_with(
+			"events/%s/background.png" % filled_event_id),
+			"已接入底图的奇遇生物应沿用背景图缩略：%s" % filled_event_key)
+		assert(String(filled_page["body"]).is_empty(),
+			"未匹配图鉴的奇遇正文应保持为空：%s" % filled_event_key)
 
 	# ---- 3b. 图鉴文本的分页完整性 -------------------------------------------
 	for entity_key in expected_text_keys:

@@ -7,7 +7,7 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 41
-amount = 20
+amount = 12
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
@@ -20,7 +20,7 @@ script = ExtResource("1_card")
 card_id = "luochazhenshen"
 role_id = "yinian"
 display_name = "罗刹真身"
-description = "罗刹真身：本回合获得20%增伤，后续卡牌附加其造成伤害30%的灼烧。"
-description_short = "罗刹真身：本回合获得20%增伤，后续卡牌附加其造成伤害30%的灼烧。"
+description = "罗刹真身：本回合获得12%增伤，后续卡牌附加其造成伤害20%的灼烧。"
+description_short = "罗刹真身：本回合获得12%增伤，后续卡牌附加其造成伤害20%的灼烧。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 target = 0

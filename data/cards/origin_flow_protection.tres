@@ -7,12 +7,12 @@
 script = ExtResource("2_effect")
 kind = 5
 amount = 2
-inject_bonus = 4
+inject_bonus = 3
 
 [resource]
 script = ExtResource("1_card")
 card_id = "origin_flow_protection"
 role_id = "yunlan"
 display_name = "源流护体"
-description = "获得2点护盾；每注入1点炁增加4点护盾。"
+description = "获得2点护盾；每注入1点炁增加3点护盾。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_shield")])

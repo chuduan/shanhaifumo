@@ -9,11 +9,12 @@ status_id = "negative_random"
 kind = 37
 amount = 1
 inject_bonus = 1
+inject_threshold = 2
 
 [resource]
 script = ExtResource("1_card")
 card_id = "calming_qi_focusing_spirit"
 role_id = "yunlan"
 display_name = "静炁凝神"
-description = "随机移除自身1层负面状态；每注入1点炁增加1层。"
+description = "随机移除自身1层负面状态；每注入2点炁增加1层。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_remove_weak")])

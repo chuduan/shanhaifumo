@@ -6,19 +6,19 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 0
-amount = 10
+amount = 6
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
 kind = 38
-amount = 3
+amount = 2
 status_id = "fanin"
 [resource]
 script = ExtResource("1_card")
 card_id = "cibei"
 role_id = "yinian"
 display_name = "慈悲渡"
-description = "慈悲渡：造成10点伤害并施加3层梵音。"
-description_short = "慈悲渡：造成10点伤害并施加3层梵音。"
+description = "慈悲渡：造成6点伤害并施加2层梵音。"
+description_short = "慈悲渡：造成6点伤害并施加2层梵音。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 target = 1

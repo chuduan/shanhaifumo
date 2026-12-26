@@ -100,7 +100,9 @@ func _run_test() -> void:
 	screen.call("start_battle", yunlan)
 	await process_frame
 	var battle: Battle = screen.call("battle")
-	assert(battle != null and battle.can_use_ultimate(), "云流绝炁应可在局内释放")
+	assert(battle != null)
+	battle.set("_yunlan_high_injection_plays", 3)
+	assert(battle.can_use_ultimate(), "云流绝炁应可在局内释放")
 	var layer := screen.get_node_or_null("UltimatePlayFxLayer") as CardPlayFx
 	assert(layer != null, "InGame 应有秘技全屏特写层")
 	assert(layer.z_index == 65, "秘技特写层应位于 z=65")

@@ -30,7 +30,7 @@
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：获得跨回合保留护盾，10 | amount=10
+- `yinian·通用`：获得跨回合保留护盾，6 | amount=6
 
 ## 背手负鼠·窗边硬撑（bei_shou）
 
@@ -43,8 +43,8 @@
 
 - 归属角色：`yinian`；目标：`敌人`；被动：否
 
-- `yinian·通用`：造成伤害，10 点 | amount=10
-- `yinian·通用`：降低敌人属性，20，持续 2 回合 | amount=20 duration_turns=2
+- `yinian·通用`：造成伤害，6 点 | amount=6
+- `yinian·通用`：降低敌人属性，12，持续 2 回合 | amount=12 duration_turns=2
 
 ## 显眼包·毕方引火（bi_fang）
 
@@ -65,7 +65,7 @@
 - 归属角色：`yunlan`；目标：`无`；被动：否
 
 - `yunlan·通用`：获得能量，1 点（常驻 / 主池） | amount=1
-- `yunlan·通用`：对自己造成伤害，-3 点（负数为回复） | amount=-3 inject_bonus=-3
+- `yunlan·通用`：对自己造成伤害，-2 点（负数为回复） | amount=-2 inject_bonus=-2
 
 ## 不烧心·规矩立住（bu_shao_xin）
 
@@ -83,7 +83,7 @@
 
 - 归属角色：`yunlan`；目标：`无`；被动：否
 
-- `yunlan·通用`：施加状态，`negative_random` × 1 | amount=1 inject_bonus=1
+- `yunlan·通用`：施加状态，`negative_random` × 1 | amount=1 inject_bonus=1 inject_threshold=2
 
 ## 电子榨菜·餐餐宴（cancan_yan）
 
@@ -95,7 +95,7 @@
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：降低敌人属性，20，持续 1 回合，作用于全体 | amount=20 duration_turns=1
+- `yinian·通用`：降低敌人属性，12，持续 1 回合，作用于全体 | amount=12 duration_turns=1
 
 ## 禅心悟道（chanxin）
 
@@ -127,14 +127,14 @@
 
 - 归属角色：`yinian`；目标：`敌人`；被动：否
 
-- `yinian·通用`：造成伤害，10 点 | amount=10
-- `yinian·通用`：对敌人施加状态，`fanin` × 3 | amount=3
+- `yinian·通用`：造成伤害，6 点 | amount=6
+- `yinian·通用`：对敌人施加状态，`fanin` × 2 | amount=2
 
 ## 云露凝炁（cloud_dew_condense_qi）
 
 - 归属角色：`yunlan`；目标：`无`；被动：否
 
-- `yunlan·通用`：获得能量，2 点（临时 / 主池） | amount=2 inject_bonus=2
+- `yunlan·通用`：获得能量，1 点（临时 / 主池） | amount=1 inject_bonus=3 inject_threshold=2
 
 ## 我的刀盾·空耳防御（dao_dun）
 
@@ -194,15 +194,15 @@
 
 - 归属角色：`yinian`；目标：`敌人`；被动：否
 
-- `yinian·通用`：造成伤害，10 点 | amount=10
-- `yinian·通用`：按上张牌伤害叠状态，10 | amount=10
+- `yinian·通用`：造成伤害，6 点 | amount=6
+- `yinian·通用`：按上张牌伤害叠状态，6 | amount=6
 
 ## 兑（dui）
 
 - 归属角色：`wuji`；目标：`敌人`；被动：否
 
-- `阳`：施加状态，`steal_strength` × 20 | amount=20 inject_bonus=10
-- `阴`：降低敌人属性，10，持续 3 回合 | amount=10 inject_bonus=5 duration_turns=3
+- `阳`：施加状态，`steal_strength` × 16 | amount=16 inject_bonus=7
+- `阴`：降低敌人属性，8，持续 3 回合 | amount=8 inject_bonus=3 duration_turns=3
 - `阴阳`：施加状态，`cleanse_and_heal` × 2 | amount=2 inject_bonus=1
 
 ## 电子包浆（electronic_glaze_passive）
@@ -221,13 +221,13 @@
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：本回合后续效果增强，50 | amount=50
+- `yinian·通用`：本回合后续效果增强，30 | amount=30
 
 ## 焚心（fenxin）
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：施加状态，`zengshang` × 30 | amount=30
+- `yinian·通用`：施加状态，`zengshang` × 20 | amount=20
 - `yinian·通用`：施加状态，`fenxin` × 1 | amount=1
 
 ## 煞炁五劫（five_calamities_of_malignant_qi）
@@ -240,14 +240,14 @@
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：按状态层数造成伤害，50 | amount=50
-- `yinian·通用`：按目标状态叠状态，10 | amount=10
+- `yinian·通用`：按状态层数造成伤害，30 | amount=30
+- `yinian·通用`：按目标状态叠状态，6 | amount=6
 
 ## 佛陀真身（fotu）
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：本回合后续效果增强，100 | amount=100
+- `yinian·通用`：本回合后续效果增强，60 | amount=60
 
 ## 伏魔罗刹（fumo_luosha_passive）
 
@@ -265,12 +265,12 @@
 
 - 归属角色：`wuji`；目标：`敌人`；被动：否
 
-- `阳`：获得伤害减免，30 | amount=30 inject_bonus=5
+- `阳`：获得伤害减免，26 | amount=26 inject_bonus=4
 - `阳`：获得护盾，5 | amount=5 inject_bonus=1
-- `阴`：降低敌人伤害，30，持续 1 回合 | amount=30 inject_bonus=5 duration_turns=1
+- `阴`：降低敌人伤害，26，持续 1 回合 | amount=26 inject_bonus=4 duration_turns=1
 - `阴`：按阶级眩晕 | amount=0 inject_bonus=1
-- `阴阳`：获得伤害减免，20 | amount=20 inject_bonus=5
-- `阴阳`：按最大生命百分比获得护盾，20% | amount=20 inject_bonus=5
+- `阴阳`：获得伤害减免，16 | amount=16 inject_bonus=4
+- `阴阳`：按最大生命百分比获得护盾，16% | amount=16 inject_bonus=4
 
 ## 电量回收·包浆回充（glaze_recharge）
 
@@ -344,31 +344,31 @@
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：获得护盾，15 | amount=15
-- `yinian·通用`：获得伤害减免，20，持续 2 回合 | amount=20 duration_turns=2
+- `yinian·通用`：获得护盾，10 | amount=10
+- `yinian·通用`：获得伤害减免，12，持续 2 回合 | amount=12 duration_turns=2
 
 ## 金钟罩（jinzhongzhao）
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：获得护盾，10 | amount=10
-- `yinian·通用`：获得伤害减免，20，持续 1 回合 | amount=20 duration_turns=1
+- `yinian·通用`：获得护盾，6 | amount=6
+- `yinian·通用`：获得伤害减免，12，持续 1 回合 | amount=12 duration_turns=1
 
 ## 九霄圣经（jiuxiao）
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：降低敌人属性，20，持续 1 回合，作用于全体 | amount=20 duration_turns=1
-- `yinian·通用`：对敌人施加状态，`fanin` × 3，作用于全体 | amount=3
+- `yinian·通用`：降低敌人属性，12，持续 1 回合，作用于全体 | amount=12 duration_turns=1
+- `yinian·通用`：对敌人施加状态，`fanin` × 1，作用于全体 | amount=1
 
 ## 坎（kan）
 
 - 归属角色：`wuji`；目标：`无`；被动：否
 
-- `阳`：获得护盾，6 | amount=6 inject_bonus=3
+- `阳`：获得护盾，5 | amount=5 inject_bonus=3
 - `阴`：获得护盾，4 | amount=4 inject_bonus=2
 - `阴`：施加状态，`water_mirror` × 1，持续 1 回合 | amount=1 duration_turns=1
-- `阴阳`：降低敌人属性，30，持续 2 回合，第二数值 5 | amount=30 inject_bonus=5 duration_turns=2 amount2=5 inject_bonus2=1
+- `阴阳`：降低敌人属性，22，持续 2 回合，第二数值 4 | amount=22 inject_bonus=4 duration_turns=2 amount2=4 inject_bonus2=1
 
 ## 破大防·栲机咆哮（kaoji_roar）
 
@@ -386,18 +386,18 @@
 
 - 归属角色：`wuji`；目标：`无`；被动：否
 
-- `阳`：获得限时伤害减免，10，持续 3 回合 | amount=10 inject_bonus=5 duration_turns=3
+- `阳`：获得限时伤害减免，8，持续 3 回合 | amount=8 inject_bonus=3 duration_turns=3
 - `阳`：施加状态，`yellow_robe` × 1，持续 3 回合 | amount=1 duration_turns=3
-- `阴`：对自己造成伤害，30 点（负数为回复） | amount=30 inject_bonus=10 damage_source=存血百分比
-- `阴阳`：获得限时伤害减免，10，持续 3 回合 | amount=10 inject_bonus=5 duration_turns=3
-- `阴阳`：对自己造成伤害，10 点（负数为回复） | amount=10 inject_bonus=5 damage_source=已损生命百分比
-- `阴阳`：按当前生命百分比获得护盾，10 | amount=10 inject_bonus=5
+- `阴`：对自己造成伤害，22 点（负数为回复） | amount=22 inject_bonus=8 damage_source=存血百分比
+- `阴阳`：获得限时伤害减免，8，持续 3 回合 | amount=8 inject_bonus=3 duration_turns=3
+- `阴阳`：对自己造成伤害，8 点（负数为回复） | amount=8 inject_bonus=3 damage_source=已损生命百分比
+- `阴阳`：按当前生命百分比获得护盾，8 | amount=8 inject_bonus=3
 
 ## 来生预取（laisheng）
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：抽牌后选择弃牌，3 | amount=3
+- `yinian·通用`：抽牌后选择弃牌，2 | amount=2
 
 ## 你个老六·穷奇偷袭（lao_liu）
 
@@ -426,15 +426,15 @@
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：获得属性增益，20，持续 2 回合 | amount=20 duration_turns=2
-- `yinian·通用`：施加状态，`zengshang` × 20，持续 2 回合 | amount=20 duration_turns=2
-- `yinian·通用`：施加状态，`xixue` × 10，持续 2 回合 | amount=10 duration_turns=2
+- `yinian·通用`：获得属性增益，12，持续 2 回合 | amount=12 duration_turns=2
+- `yinian·通用`：施加状态，`zengshang` × 12，持续 2 回合 | amount=12 duration_turns=2
+- `yinian·通用`：施加状态，`xixue` × 6，持续 2 回合 | amount=6 duration_turns=2
 
 ## 罗刹真身（luochazhenshen）
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：本回合后续效果增强，20 | amount=20
+- `yinian·通用`：本回合后续效果增强，12 | amount=12
 - `yinian·通用`：施加状态，`luocha_true` × 1，持续 1 回合 | amount=1 duration_turns=1
 
 ## 明心（mingxin）
@@ -442,7 +442,7 @@
 - 归属角色：`yinian`；目标：`无`；被动：否
 
 - `yinian·通用`：随机清除自身负面状态，2 | amount=2
-- `yinian·通用`：获得护盾，10 | amount=10
+- `yinian·通用`：获得护盾，6 | amount=6
 
 ## 充电宝·墨鸢回巢（mo_yuan_return）
 
@@ -454,8 +454,8 @@
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：按状态层数造成伤害，50 | amount=50
-- `yinian·通用`：按目标状态叠状态，10 | amount=10
+- `yinian·通用`：按状态层数造成伤害，30 | amount=30
+- `yinian·通用`：按目标状态叠状态，6 | amount=6
 
 ## 崩山拳（mountain_break_fist）
 
@@ -473,19 +473,19 @@
 
 - 归属角色：`yunlan`；目标：`无`；被动：否
 
-- `yunlan·通用`：获得属性增益，20 | amount=20 inject_bonus=30
+- `yunlan·通用`：获得属性增益，20 | amount=20 inject_bonus=10
 
 ## 化劲·卸力（neutralizing_force_unloading_power）
 
 - 归属角色：`yunlan`；目标：`无`；被动：否
 
-- `yunlan·通用`：获得伤害减免，20 | amount=20 inject_bonus=5
+- `yunlan·通用`：获得伤害减免，15 | amount=15 inject_bonus=3
 
 ## 源流护体（origin_flow_protection）
 
 - 归属角色：`yunlan`；目标：`无`；被动：否
 
-- `yunlan·通用`：获得护盾，2 | amount=2 inject_bonus=4
+- `yunlan·通用`：获得护盾，2 | amount=2 inject_bonus=3
 
 ## 抱元守御（origin_guard）
 
@@ -497,7 +497,7 @@
 
 - 归属角色：`yinian`；目标：`敌人`；被动：否
 
-- `yinian·通用`：造成伤害，15 点 | amount=15
+- `yinian·通用`：造成伤害，10 点 | amount=10
 
 ## 破大防·栲机咆哮（po_da_fang）
 
@@ -554,10 +554,10 @@
 
 - 归属角色：`wuji`；目标：`无`；被动：否
 
-- `阳`：获得属性增益，30 | amount=30 inject_bonus=20
-- `阴`：施加状态，`hidden_dragon_guard` × 30，持续 1 回合 | amount=30 inject_bonus=10 duration_turns=1
-- `阴阳`：对全体敌人按最大生命百分比造成伤害，8% | amount=8 inject_bonus=4
-- `阴阳`：降低敌人属性，10，持续 3 回合 | amount=10 inject_bonus=5 duration_turns=3
+- `阳`：获得属性增益，25 | amount=25 inject_bonus=14
+- `阴`：施加状态，`hidden_dragon_guard` × 22，持续 1 回合 | amount=22 inject_bonus=8 duration_turns=1
+- `阴阳`：对全体敌人按最大生命百分比造成伤害，6% | amount=6 inject_bonus=2
+- `阴阳`：降低敌人属性，8，持续 3 回合 | amount=8 inject_bonus=3 duration_turns=3
 
 ## 退退退·却邪步（qiesha_step）
 
@@ -632,7 +632,7 @@
 - 归属角色：`yinian`；目标：`无`；被动：否
 
 - `yinian·通用`：随机清除自身负面状态，1 | amount=1
-- `yinian·通用`：获得护盾，5 | amount=5
+- `yinian·通用`：获得护盾，3 | amount=3
 
 ## 我的刀盾·空耳防御（sword_shield）
 
@@ -663,7 +663,7 @@
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：抽牌后选择弃牌，3 | amount=3
+- `yinian·通用`：抽牌后选择弃牌，2 | amount=2
 
 ## 弹幕除污·净屏护体（wangyin_danmu_chuwu）
 
@@ -782,8 +782,8 @@
 
 - 归属角色：`yinian`；目标：`无`；被动：否
 
-- `yinian·通用`：对全体敌人造成伤害，5 | amount=5
-- `yinian·通用`：获得护盾，5 | amount=5
+- `yinian·通用`：对全体敌人造成伤害，3 | amount=3
+- `yinian·通用`：获得护盾，3 | amount=3
 
 ## 挖呀挖·息壤种（xirang_seed）
 
@@ -803,9 +803,9 @@
 
 - 归属角色：`wuji`；目标：`敌人`；被动：否
 
-- `阳`：直接造成伤害，3 | amount=3 inject_bonus=3
+- `阳`：直接造成伤害，3 | amount=3 inject_bonus=2
 - `阴`：施加状态，`shenming` × 1 | amount=1
-- `阴阳`：召唤残影，10，第二数值 20 | amount=10 inject_bonus=3 amount2=20 inject_bonus2=5
+- `阴阳`：召唤残影，9，第二数值 16 | amount=9 inject_bonus=2 amount2=16 inject_bonus2=4
 
 ## 养龙虾·手搓一切（yanglongxia）
 
@@ -817,8 +817,8 @@
 
 - 归属角色：`yinian`；目标：`敌人`；被动：否
 
-- `yinian·通用`：造成伤害，10 点 | amount=10
-- `yinian·通用`：按上张牌伤害叠状态，20 | amount=20
+- `yinian·通用`：造成伤害，6 点 | amount=6
+- `yinian·通用`：按上张牌伤害叠状态，12 | amount=12
 
 ## 遥遥领先·应龙御风（ying_long）
 
@@ -855,8 +855,8 @@
 
 - 归属角色：`yinian`；目标：`敌人`；被动：否
 
-- `yinian·通用`：造成伤害，10 点 | amount=10
-- `yinian·通用`：对敌人施加状态，`burn` × 5 | amount=5
+- `yinian·通用`：造成伤害，6 点 | amount=6
+- `yinian·通用`：对敌人施加状态，`burn` × 3 | amount=3
 
 ## 禅心悟道（zen_heart）
 
@@ -874,10 +874,10 @@
 
 - 归属角色：`wuji`；目标：`敌人`；被动：否
 
-- `阳`：造成伤害，8 点 | amount=8 inject_bonus=4
-- `阴`：降低敌人伤害，10，持续 1 回合，作用于全体 | amount=10 inject_bonus=5 duration_turns=1
-- `阴`：降低敌人护盾，40，持续 1 回合，作用于全体 | amount=40 inject_bonus=10 duration_turns=1
-- `阴阳`：施加惊雷启蛰，3，持续 2 回合，作用于全体 | amount=3 inject_bonus=1 duration_turns=2
+- `阳`：造成伤害，7 点 | amount=7 inject_bonus=3
+- `阴`：降低敌人伤害，8，持续 1 回合，作用于全体 | amount=8 inject_bonus=3 duration_turns=1
+- `阴`：降低敌人护盾，32，持续 1 回合，作用于全体 | amount=32 inject_bonus=7 duration_turns=1
+- `阴阳`：施加惊雷启蛰，3，持续 1 回合，作用于全体 | amount=3 inject_bonus=1 duration_turns=1
 
 ## 赛博上香·烛龙引路（zhulong_guide）
 

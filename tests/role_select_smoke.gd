@@ -91,6 +91,10 @@ func _run_test() -> void:
 
 	# 其余 2 个仍是占位：文案与贴图全空
 	assert(settings.roles[2].role_id == "wangyinshaonian")
+	assert(settings.roles[2].display_name == "荧惑", "第 3 位显示名应为荧惑（决策 #316）")
+	assert(settings.roles[2].poster_texture != null
+		and settings.roles[2].poster_texture.get_size() == Vector2(1920, 1080),
+		"荧惑海报应换成新贴图并放大到 1920×1080")
 	assert(settings.roles[2].ability_text == "电量掌控：出牌不限次数，优先消耗回合电量；总电量低于 20 时，主动与持续伤害减半（最低 1）。三套卡组分别绑定电子包浆、断网重连、弹幕护体。",
 		"网瘾少年能力文案应与确认稿一致")
 	assert(settings.roles[3].role_id == "yinian")
@@ -130,8 +134,10 @@ func _run_test() -> void:
 	assert(settings.description_panel_texture.get_size() == settings.description_panel_size)
 	assert(settings.role_slot_frame_texture != null)
 	assert(settings.role_slot_frame_texture.get_size() == settings.slot_size)
-	assert(settings.pollution_icon_texture != null)
-	assert(settings.pollution_icon_texture.get_size() == settings.pollution_icon_size)
+	assert(settings.pollution_sinan_settings != null, "缺少污染值司南设置")
+	var sinan_settings := settings.pollution_sinan_settings
+	assert(sinan_settings.disc_texture != null and sinan_settings.handle_texture != null,
+		"污染值司南需要圆盘与司南柄两张贴图")
 	assert(settings.ultimate_backdrop_texture != null)
 	assert(settings.ultimate_backdrop_texture.get_size() == settings.ultimate_button_size)
 	assert(settings.poster_fallback_texture != null)
@@ -176,8 +182,8 @@ func _run_test() -> void:
 	assert(settings.pollution_icon_offset.x + settings.pollution_icon_size.x
 		< settings.pollution_max_offset.x)
 	assert(settings.pollution_max_offset.x < settings.ultimate_button_offset.x)
-	# 秘技缩小后仍要明显大于污染值图标，否则和旁边的图标分不出主次
-	assert(settings.ultimate_button_size.x > settings.pollution_icon_size.x * 1.4)
+	# 秘技按钮仍应比污染值图标大（决策 #308 放大污染值图标后，原「明显大于 ×1.4」改为只要求更大）
+	assert(settings.ultimate_button_size.x > settings.pollution_icon_size.x)
 	# 简介排在秘技按钮下方，不会跑到按钮底下
 	assert(settings.intro_offset.y >= settings.ultimate_button_offset.y
 		+ settings.ultimate_button_size.y)
@@ -409,11 +415,12 @@ func _run_test() -> void:
 	# 名字与数字是短文本，不折行
 	assert((panel.get_node_or_null("NameLabel") as Label).autowrap_mode == TextServer.AUTOWRAP_OFF)
 	# 污染值图标（相当于"生命值"，但满值即失败）
-	var pollution_icon := panel.get_node_or_null("PollutionIcon") as TextureRect
-	assert(pollution_icon != null, "描述面板缺少污染值图标")
-	assert(pollution_icon.texture == settings.pollution_icon_texture)
+	var pollution_icon := panel.get_node_or_null("PollutionIcon") as SinanCompass
+	assert(pollution_icon != null, "描述面板缺少污染值司南")
+	assert(pollution_icon.sinan_settings == settings.pollution_sinan_settings)
 	assert(pollution_icon.position == settings.pollution_icon_offset)
 	assert(pollution_icon.size == settings.pollution_icon_size)
+	assert(pollution_icon.is_auto_spinning(), "局外污染值司南应缓慢自转")
 	# 当前角色有海报就用它，没有才回落到兜底背景
 	assert(background.texture == yunlan.poster_texture, "整屏背景应使用云岚的海报")
 

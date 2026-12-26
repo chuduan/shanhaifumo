@@ -2555,3 +2555,75 @@ eflect_turns（坎·水镜旧实现），连同它们在 _apply_effect 的分支
 - **决策内容：**战斗场景左上角的污染值指示，从「44×44 静态图标 + 悬浮才显示的数值」改为**程序化污染灵核**：新增 `assets/shaders/pollution_orb.gdshader`、`scripts/pollution_orb.gd`、`scripts/pollution_orb_settings.gd`、`scenes/PollutionOrb.tscn`、`data/pollution_orb_settings.tres`；徽章从 `108×56` 改为 `320×112`，内部排「角色剪影 64×64 + 灵核 96×96 + 常显的『污染』与『当前/上限』」。
 - **理由：**需求原话「只做污染值的灵核美术就行，其他的你自己弄」，目标是让污染值成为一件随战斗推进变化的「法器」，而不是一个数字图标：0 是青玉灵珠 + 8 段金色封印弧，污染升高时暗紫从一侧侵蚀、出现裂纹、金环闪烁断裂，100 时崩坏一次并停在黑紫吞没态。用着色器**连续**驱动（不是几张图切换），任何一格变化都看得见，窗口放大也不糊。
 - **影响：**新增上述 5 个文件；`scripts/in_game.gd`（`_build_pollution_badge()` 重写、`_refresh_pollution_value()` 接灵核、删 `_on_badge_hover()`）、`scripts/in_game_settings.gd` 与 `data/in_game_settings.tres`（删 `pollution_icon_texture/offset/size`，加灵核配置引用、剪影 offset、标题与常显数字 + 轻描边）；`tests/in_game_smoke.gd`（徽章改为常显 / 灵核 / 不吃鼠标断言）；文档 [`05_ui_hud/battle.md`](05_ui_hud/battle.md)（新增「污染灵核」+ 徽章行 + 鼠标规则）、[`11_assets.md`](11_assets.md)（着色器与配置表）、[`07_file_layout.md`](07_file_layout.md)。验证：`--import` 通过；0/25/50/75/100 五档离屏渲染（`_event_ui_preview/orb_states.png`，含 96px 行）+ 实机徽章截图；视觉模型当轮不可用，改用像素统计（无死白过曝、内部有球面明暗渐变、数字与背景对比足够）核对；按用户要求跳过冒烟测试。
+
+
+## 决策 #308 — 2026-12-26
+
+- **决策内容：**合并 `feature/daily-art-2026-12-26` 分支并落 4 项美术要求：(1) 主菜单「开始游戏」贴图换成用户提供的 `开始游戏.png`（去白底 → `menu_button_normal.png`，384×129），`MenuSettings.button_area_rect` 改为 `Rect2(754, 779, 436, 146)` 保持 384:129 比例、中心 y=852 不变。(2) 新增 `SinanCompass`（`scripts/sinan_compass.gd`）+ `SinanCompassSettings`（`data/sinan_compass_settings.tres`）：司南圆盘 `sinan_disc.png`（源 `司南.png` 去白底、清掉角落水印）+ 司南柄 `sinan_handle.png`（源 `司南柄.png` 去白底、裁掉水印，与圆盘同画幅 768×768，转轴 = 圆心）替代污染值图标。(3) 局内 `PollutionBadge/Sinan`（128×128）：`set_pollution(current,max)` 后 `handle_angle_degrees = −90° + 360°×ratio`，不自动旋转；`_draw()` 画白色镂空圆（半径 = 半宽×0.62）→ 从基准角顺时针把扫过扇区涂黑 → 圆盘贴图 → 绕圆心旋转的司南柄。局外（角色选择 `DescriptionPanel/PollutionIcon`，96×96）用同一控件，不画黑扇区、`set_auto_spin(true)` 以 18°/秒缓慢自转。(4) 放大所有污染值图标（局内 96→128、角色选择 76→96）；局内加**高对比度背景蒙版** `PollutionBadge/IconBackdrop`（圆形暗底 `pollution_icon_backdrop_color` + 浅色描边 + `pollution_icon_backdrop_padding`），徽章 320×112→372×140、剪影/文字随之移位。删除被替代的 `PollutionOrb`（脚本 / 场景 / 着色器 / 设置 / 数据 / 旧 `pollution_icon.png`），`in_game_settings` 字段 `pollution_orb_*` → `pollution_sinan_*`；角色选择字段 `pollution_icon_texture` → `pollution_sinan_settings`。另外随分支合入的 `longchi`/`qitu` 底图让 `shanhai_lu_smoke` 的旧「缺图占位」断言过期，改为断言这俩奇遇生物沿用各自背景图缩略。
+- **理由：**用户原话：「待加入中有新的开始游戏按钮，替换原来的按钮」「待加入中有两张司南的图片，用司南圆盘替代污染值图标，司南柄在圆盘上缓慢旋转」「局内司南柄在司南上，但是不自动旋转，而是随当前污染值百分比旋转，具体角度为360°*（当前污染值/最大污染值），司南盘镂空部分为白色，扫过部分变成黑色」「放大所有污染值图标，在局内为污染值图标添加高对比度背景蒙版」。
+- **影响：**新增 `scripts/sinan_compass.gd`、`scripts/sinan_compass_settings.gd`、`data/sinan_compass_settings.tres`、`assets/textures/ui_hud/sinan_disc.png`、`sinan_handle.png`、`.plan-mode/bugfix308_preview.gd`；修改 `scripts/{in_game,in_game_settings,role_select,role_select_settings,menu_settings,main_menu}.gd`、`data/{in_game_settings,role_select_settings,menu_settings}.tres`、`assets/textures/mainmenu/menu_button_normal.png`、`tests/{in_game_smoke,role_select_smoke,main_menu_smoke,shanhai_lu_smoke}.gd`；删除 `scripts/pollution_orb*.gd`、`scenes/PollutionOrb.tscn`、`assets/shaders/pollution_orb.gdshader`、`data/pollution_orb_settings.tres`、`assets/textures/ui_hud/pollution_icon.png`；Bible `05_ui_hud/battle.md`（污染灵核 → 污染司南）、`05_ui_hud/role_select.md`、`05_ui_hud/main_menu.md`、`07_file_layout.md`、`11_assets.md`、`08_naming.md`、`handoff.md`。合并分支又带入了 `feature/daily-art-2026-12-26` 的 6 条分支决策（98 #2–#7）。
+- **验证：**`--import` 退出码 0 无 ERROR（首轮因新贴图未导入报 2 行 load 错误，第二次导入为 0）；受影响 `main_menu` / `role_select` / `in_game` / `combat_indicators` / `tutorial_flow` / `shanhai_lu` 全 PASS；全量 60 项 PASS 60 / FAIL 0 / TIMEOUT 0；视觉探针 `.plan-mode/bugfix308_preview.gd`：局内 0/25/50/100% 角度 −90°/0°/90°/270°、截图 `fix308_badge_{0,25,50,100}.png`，角色选择 `fix308_role_select_sinan.png`，主菜单 `fix308_main_menu.png`。
+
+
+## 决策 #309 — 2026-12-25
+
+- **决策内容：**把用户新提供的 `蠪蚳-1.png`、`鵸鵌-1.png` 接到 `assets/textures/events/longchi/background.png`、`assets/textures/events/qitu/background.png`，并在 `data/events/longchi.tres`、`data/events/qitu.tres` 里用 `background_texture = ExtResource("4_background")` 引用。鸣蛇不接入（当前没有对应奇遇）。
+- **理由：**用户指出「现在有些里面有些奇遇的图片没有接进入，现在有图片了」，随后确认范围：「「鸣蛇」不用管，蠪蚳和鵸鵌这两个底片接进去就行」。此前 6 个奇遇中只有 4 个有底图，`longchi`（第 2 关）与 `qitu`（第 3 关）走宣纸兜底（决策 #254）。
+- **影响：**新增 `assets/textures/events/{longchi,qitu}/background.png`（及 `.import`）；修改 `data/events/{longchi,qitu}.tres`、`tests/event_popup_all_smoke.gd`（断言六关都有底图，并用去掉底图的副本继续验证宣纸兜底）；同步 `11_assets.md`、`12_levels.md`、`15_event_ui.md`、`05_ui_hud/shanhai_lu.md`。
+- **验证：**`--import` 成功导入 2 张底图；`event_popup_all`、`event_popup`、`event_effects` 三项冒烟通过（`event_popup_all` 的六关底图断言与宣纸兜底检查均通过）。用户说明接入图片不需要冒烟测试，其余不跑。
+
+## 决策 #310 — 2026-12-25
+
+- **决策内容：**接入诸怀三个器官的用户确认终稿：`assets/textures/enemies/zhuhuai_horn/texture.png`（512×512 RGBA）、`assets/textures/enemies/zhuhuai_eye/texture.png`（390×512 RGBA）、`assets/textures/enemies/zhuhuai_ear/texture.png`（428×512 RGBA），由 `EnemyBehavior.art_texture_candidates()` 的 `<enemy_id>/texture.png` 自动候选读取，不改 `data/enemies/*.tres`。
+- **理由：**用户要求补齐「boss 从属的器官」缺失图片；三张图生成并经审阅后，用户确认「可以，那现在接入游戏吧」。
+- **影响：**新增三个器官贴图（及 `.import`），无脚本 / `.tres` / 配置改动；`docs/art_review/zhuhuai_organs/` 保留审阅图并把 README 改为已接入存档；`docs/bible/17_enemy_art_progress.md` 中三器官当前进度从「无贴图」改为 P0（目标仍 P2 未达成），更新「仍无贴图」的描述。
+- **验证：**`--import` 成功导入 3 张贴图；临时 Godot 自检确认三张图按候选路径加载、尺寸为 512 长边、透明底，自检脚本已删除。另跑了 `enemy_art`、`enemy_combat`、`in_game` 三项冒烟，均 `test passed`；`shanhai_lu` 因前序「奇遇底图」提交后的旧占位断言失败（`event:longchi` 已不再走占位，与本次器官贴图无关）。按用户「不用冒烟测试」的要求，不再继续跑测试，其余未运行。
+
+## 决策 #311 — 2026-12-26
+
+- **决策内容：**用 Qwen-Image-3.0 重绘终章领主烛龙的 P0 静态立绘并替换 `assets/textures/enemies/zhulong/texture.png`：终稿 c9 为 420×512 RGBA 透明 PNG，保留人面蛇身、通体朱砂赤色、钟山、日轮残月、寒息炎息，双眼睁开、无角无爪；接入沿用既有的 `<enemy_id>/texture.png` 路径，不改脚本、`.tres` 与配置。
+- **理由：**用户要求重绘终章 Boss 烛龙静态立绘，依据原文与设定、不参考现有静态图；c7 文生图后仍有一侧眼被炎息遮住，图生图精修 c9 露出双眼，贴合「其视乃明」。
+- **影响：**仅替换 `assets/textures/enemies/zhulong/texture.png`（420×512，覆盖旧 512×488，`.import` UID 不变）；新增 `docs/art_review/zhulong_redraw/` 审阅存档（README、终稿副本、新旧对照图）；`docs/bible/17_enemy_art_progress.md` 补烛龙新稿说明（当前仍 P0，目标 P3）。无新变量、节点或信号。
+- **验证：**`--import` 成功；`enemy_art`、`zhulong` 两项冒烟 `test passed`（PASS 2 / NOT_RUN 47）。其后用户说明生成图片也不要进行冒烟测试，故不再跑其余测试。目视与视觉审稿记录见 `docs/art_review/zhulong_redraw/README.md`。
+
+## 决策 #312 — 2026-12-26
+
+- **决策内容：**将四张已审阅确认的 1920×1080 选角底片接入角色选择界面：`assets/textures/roles/yunlan_poster.png`、`yinian_poster.png`、`wangyin_poster.png` 覆盖原占位海报，新增 `wuji_poster.png` 并在 `data/roles/wuji.tres` 的 `poster_texture` 挂上（`load_steps` 24 → 25）；其余配置与场景不改。
+- **理由：**用户看过四张底片后明确「接入选角色的界面」；四名角色的选角界面背景此前仍是纯色占位（无极彻底为空、回落兜底）。
+- **影响：**四张海报贴图及 `wuji_poster.png.import`；`data/roles/wuji.tres`；`tests/role_select_smoke.gd` 的无极海报断言（`null` → 非空）及注释；`docs/art_review/role_plates/README.md` 改为已接入；同步 `docs/bible/11_assets.md`、`14_roles.md`、`05_ui_hud/role_select.md`、`05_ui_hud/status.md`。无新变量、节点或信号。
+- **验证：**`--import` 成功重新导入四张海报（Godot 4.7.2 headless）；图片哈希与审阅稿一致。按用户「不需要进行冒烟测试」，未运行冒烟测试。
+
+## 决策 #313 — 2026-12-26
+
+- **决策内容：**将终章领主烛龙的 P0 静态立绘换为全龙修爪终稿 S1 Pro 去白边版：`assets/textures/enemies/zhulong/texture.png` 为 420×512 RGBA 透明 PNG。沿用 `EnemyBehavior.art_texture_candidates()` 的 `<enemy_id>/texture.png` 自动读取，不改 `data/enemies/zhulong.tres`、脚本、配置或 `.import` UID。
+- **理由：**用户确定全龙、不要人脸的修爪方向并选中候选 E 的返修稿；认可推荐 S1 Pro 后要求「把图片里面的白边去掉就可以接入了」。S1 Pro 修正前爪到颈后胸肩、理顺后爪关节与趾，保留 E 的盘身、龙头、红鳞、腹甲与云气；重做抠图后去掉边缘浅白污染。
+- **影响：**仅替换 `assets/textures/enemies/zhulong/texture.png` 与同字节的 `docs/art_review/zhulong_redraw/zhulong.png`；更新该目录的 `README.md`、`preview_zhulong_redraw.jpg`；同步 `docs/bible/17_enemy_art_progress.md` 与 `10_enemy.md` 的当前立绘/视觉描述。无新变量、节点或信号。
+- **验证：**`--import` 成功重新导入 `texture.png`（UID 不变）；`enemy_art`、`zhulong` 两项冒烟 `test passed`（PASS 2 / NOT_RUN 56），其余未运行。深墨底边外缘的 2× 前后对照经两路视觉复核，处理后浅白边更少且无新白边。审阅板文字、两个放大裁切无重叠或溢出。
+
+## 决策 #314 — 2026-12-26
+
+- **决策内容：**把 2026-12-26 当日全部美术改动与过程稿归档到新分支 `feature/daily-art-2026-12-26`：烛龙终章立绘先后经历 c9 重绘（决策 #311）与全龙修爪去白边终稿（决策 #313），四张选角底片接入角色选择（决策 #312）；新增 `docs/art_review/zhulong_redraw/process/` 保存两轮烛龙重绘的过程稿——`zhulong_redraw/`（c0–c10 候选原图、提示词、生成/抠图/审稿脚本及审阅输出）、`zhulong_redraw_v2/`（E 底稿、r1–r3、S1/S1 Pro 原图与 420 缩放、去白边脚本、审阅板）和 `.dsh-vision-router` 的 10 个审阅图像 artifact（`dsh_vision_router/`），共 214 个文件、约 76.2 MB，仅排除 `__pycache__/*.pyc` 缓存；两次推送也把 `readme.md` 版本时间更新至当时时刻。`docs/art_review/zhulong_redraw/README.md` 同步把 `clean_edge_v3.py` 改为指向随仓库归档的路径并说明过程稿目录。
+- **理由：**用户要求「重新新建一个分支然后上传上去，今天修改的要做98.brach里面写出来，写了之后直接上传把今天的全部都上传」；此前 `feature/zhulong-redraw` 与 `feature/role-plates` 两次推送只上传了终稿和最终审阅板，候选稿、提示词、过程脚本及 `.dsh-vision-router` 仍留在本地。
+- **影响：**仅新增过程归档与文档（`docs/art_review/zhulong_redraw/process/` 214 个文件，含图片、提示词和脚本），更新 `docs/art_review/zhulong_redraw/README.md` 与本文件今日汇总；不改运行时代码、数据或最终贴图。源脚本里的本机绝对路径保持原样，过程目录是存档而非运行入口。今日的 #311、#312、#313 与本条一并位于 `feature/daily-art-2026-12-26` 分支。
+- **验证：**归档前核对 `.dsh-vision-router` 与归档副本的文件名及 SHA-256 为 10/10 一致后才移除本地副本；过程目录 214 个文件约 76.2 MB；归档评审日志原样保留既有的行尾空格与 CRLF，`git diff --cached --check` 会对这些历史文本报 trailing whitespace（未改写原文），非代码/资源问题。无运行时代码或资源变化，未运行冒烟测试。烛龙沿用决策 #311 的 PASS 2 / NOT_RUN 47 与决策 #313 的 PASS 2 / NOT_RUN 56 冒烟结果；角色底片按决策 #312 未运行冒烟。
+
+
+
+## 决策 #315 — 2026-12-26
+
+- **决策内容：**按用户提供的《山海伏魔_无极卡牌当前数值》表（2026-12-26）重调无极数值：
+  1. **8 张主动卡**（基础值 / 每点注入）：乾·君临 `25% / +14%`（原 30% / +20%）、潜龙 `22% / +8%`（原 30% / +10%）、天行昭临 `6% / +2%` 与 `8% / +3%`（原 8% / +4% 与 10% / +5%）；坤·黄裳 `8% / +3%`、养息 `22% / +8%`、厚土承元 `8% / +3%`（三条，原 10% / +5%）；巽·罡风 `3 / +2`（原 3 / +3）、巽风逐影 `9% / +2%` 与 `16% / +4%`（原 10% / +3% 与 20% / +5%）；震·雷罚 `7 / +3`（原 8 / +4）、雷鸣 `8% / +3%` 与 `32% / +7%`（原 10% / +5% 与 40% / +10%）、惊雷启蛰持续 `1` 回合（原 2；基础 `3% / +1%` 不变）；坎·壁海 `5 / +3`（原 6 / +3）、玄渊陷寂 `22% / +4%` 与 `4% / +1%`（原 30% / +5% 与 5% / +1%）；艮·五岳 `26% / +4%` 与 `5 / +1`（原 30% / +5%）、闭阙 `26% / +4%`（原 30% / +5%）、艮岳封关 `16% / +4%` 两条（原 20% / +5%）；兑·幻泽 `16% / +7%`（原 20% / +10%）、泽困 `8% / +3%`（原 10% / +5%）。离三形态、坎·水镜、兑·泽韵凝和与各阈值（闭阙 1/3/4、申命等）不变。
+  2. **2 张被动**：阴阳无极相合 `+20%`（原 +25%；相反返还 50% 不变）；道合五行木生火 `4` 伤害、火生土 `4` 护盾、土生金 `+4%`、金生水 `-4%`（原均 5；水生木降 3 点污染不变）。
+  3. **终极技**八卦归道、阴阳倒转与表一致，未改。
+  改 `data/combat_rules.tres` 的 5 个字段（`yinyang_match_bonus_percent` 25→20，`five_elements_fire_damage`、`five_elements_earth_shield`、`five_elements_metal_bonus_percent`、`five_elements_water_reduction_percent` 5→4）；8 张卡 `.tres` 的 `effects` 数值与 `description` / `description_short` / `description_yang` / `description_yin` / `description_both` 五段卡面文案；两张被动卡文案。
+- **理由：**用户原话「按这个数值对无极卡牌进行数值修改」并给出上表；表中多数数值与改前仓库不同（如乾·君临 30% + 20% → 25% + 14%），以表为目标值执行。用户确认 `docs/setting/cards.md` 的对应数字一并同步（其余文字不动，坤·黄裳「污染值」等旧措辞未改）。
+- **影响：**`data/combat_rules.tres`、`data/cards/{qian,kun,xun,zhen,kan,gen,dui,yinyangwuji,daohewuxing}.tres`、`data/status_catalog.tres`（土生金 / 金生水描述 5%→4%）、`data/in_game_settings.tres`（同两项状态图标描述）、`scripts/battle.gd`（仅 3 处注释）；`tests/wuji_cards_smoke.gd`（29 处期望值）、`tests/deck_editor_smoke.gd`（10 条卡面描述）；Bible `03_rules.md`（无极卡表 + 两张被动表）、`09_cards.md`、`02_entities.md`（土生金 / 金生水 4%）；`docs/setting/cards.md`（20 处数字）。另按用户确认，把 `98_branch_decisions.md` 的未合并分支决策 #2–#7 并入 99（重编号 #309–#314）并清空 98（合并记录已登记），本次决策接续为 #315。无新变量、节点或信号。
+- **验证：**`--import` 退出码 0；全量冒烟 60 项 **PASS 59 / FAIL 0 / TIMEOUT 1**。`role_select` 超时（日志为 `role_select_smoke.gd:99` 的「一念海报应为 1920×1080（实际 (1672.0, 941.0)）」断言，来自另一窗口未提交的 `assets/textures/roles/yinian_poster.png` 改动，与本次无极数值无关）；本次直接相关的 `wuji_cards`、`deck_editor`、`wuji_card_face_layout`、`wuji_card_state`、`in_game`、`ultimate`、`card_play_fx`、`battle` 等均 `test passed`。
+
+
+## 决策 #316 — 2026-12-26
+
+- **决策内容：**三项：(1) 「网瘾少年」**显示名更名「荧惑」**：`data/roles/wangyinshaonian.tres` 的 `display_name` → 「荧惑」；`data/tutorial_settings.tres` 的 12 条教程标题「网瘾少年 · …」→「荧惑 · …」；`data/decks/tutorial/wangyinshaonian.tres` 的 `display_name` →「新手教程·荧惑」；`tests/shanhai_lu_smoke.gd` 的 `role_names` 期望同步。**内部 `role_id` / 文件名 / 类名仍是 `wangyinshaonian` / `wangyin_*` 不动**；按用户选择，描述正文里的「网瘾少年」普通词保留（仅改显示名）。(2) **接入荧惑海报**：把 `待加入/荧惑海报.png`（384×216）放大到 1920×1080 覆盖 `assets/textures/roles/wangyin_poster.png`（与其它海报同规格），`RoleDefinition(poster_texture)` 引用不变。(3) **接入钟山极境按钮并移到海经地图中央**：`待加入/钟山极境按钮.png`（384×135，透明底）→ `assets/textures/map/level_button_level5.png`；`data/map_settings.tres` 的 `LevelButtonDefinition_level5` 加 `texture_normal`、`button_size = Vector2(420, 148)`、`hide_number = true`、`button_position = Vector2(960, 540)`（原 `(1560,700)`，海经背景 1520×1080 居中，画布中心 960,540）。
+- **理由：**用户原话「将“网瘾少年”更名为“荧惑”」「“待加入”中有钟山极境按钮和荧惑的海报，将其接入到游戏中」「终山极境按钮改到海经地图中央区域」。用户确认改名只改显示的「名字」。
+- **影响：**`data/roles/wangyinshaonian.tres`、`data/tutorial_settings.tres`、`data/decks/tutorial/wangyinshaonian.tres`、`data/map_settings.tres`、`assets/textures/roles/wangyin_poster.png`（替换）、新增 `assets/textures/map/level_button_level5.png`、`tests/shanhai_lu_smoke.gd`；Bible `12_levels.md`（按钮位置/贴图）、`11_assets.md`（两张贴图条目）、`14_roles.md`（角色名与海报）、`07_file_layout.md`（文件树）；探针 `.plan-mode/bugfix315_preview.gd` + 截图 `fix315_yinghuo_role_select.png` / `fix315_zhongshan_sea_map.png`。
+- **验证：**`--import` 退出码 0（首轮因新贴图未入缓存报 1 行 load 错，第二次 0 错）；受影响 `map_screen` / `map_switch` / `level_unlock` / `new_roles` / `tutorial` / `shanhai_lu` / `enemy_combat` 均 PASS；`role_select` 超时（`role_select_smoke.gd:99` 「一念海报应为 1920×1080（实际 1672×941）」——来自另一窗口未提交的 `yinian_poster.png`，与本次无关，未运行通过）；探针输出 ROLE name=荧惑 poster=true、SEA button size=(420,148) center=(960,540) hide_label=true texture=true，截图确认。

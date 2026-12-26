@@ -155,6 +155,8 @@ var _card_stored_charge_bonus: int = 0
 var _jingshi_damage_dealt: int = 0
 var _jingshi_damage_blocked: int = 0
 var _jingshi_fanin: int = 0
+## 云岚「云流绝炁」：本场累计打出的高注入主动卡张数（注入点数 ≥ 条件的注入阈值）；释放后清零。
+var _yunlan_high_injection_plays: int = 0
 ## 一念：觉醒值（0-100）、伤害累计余数、路线（god/demon）、已发放阶段。
 var _yinian_awaken: int = 0
 var _yinian_accum: int = 0
@@ -288,9 +290,9 @@ var player_strength: int:
 var player_agility: int:
 	get: return player_status_bag.value_of("agility")
 	set(value): _set_player_status("agility", value)
-## 「土生金」剩余回合数：>0 时造成的伤害 +5%（**每层不叠加**，层数 = 持续回合数，决策 #137）。
+## 「土生金」剩余回合数：>0 时造成的伤害 +4%（**每层不叠加**，层数 = 持续回合数，决策 #137）。
 var earth_metal_turns: int = 0
-## 「金生水」剩余回合数：>0 时受到的伤害 -5%（同上，层数 = 持续回合数）。
+## 「金生水」剩余回合数：>0 时受到的伤害 -4%（同上，层数 = 持续回合数）。
 var metal_water_turns: int = 0
 ## 存血：坤·黄裳记录的本回合损失的生命值。
 var stored_blood: int:
@@ -535,6 +537,7 @@ func start(new_role: RoleDefinition,
 	last_damage = 0
 	_last_resolved_cast_mode = "none"
 	_reset_jingshi_progress()
+	_yunlan_high_injection_plays = 0
 	_aimed_card = null
 	_extracted_points = 0
 	_extracted_temporary_points = 0
@@ -648,6 +651,7 @@ func play_card(card: CardDefinition) -> bool:
 			card.card_id, phase, energy, secondary_energy, pollution])
 	_wangyin_low_battery_resolution = _pay_wangyin_card_cost(card)
 	var injected := _extracted_points
+	_note_yunlan_high_injection_play(card, injected)
 	_record_wuji_secret_technique_form(card)
 	var overplayed := _consume_energy_depletion()
 	if overplayed and _apply_energy_depletion_overplay_damage():
@@ -892,6 +896,7 @@ func release_aim(target: Node = null, target_index: int = -1) -> bool:
 			card.card_id, phase, energy, secondary_energy, pollution])
 	_wangyin_low_battery_resolution = _pay_wangyin_card_cost(card)
 	var injected := _extracted_points
+	_note_yunlan_high_injection_play(card, injected)
 	_aimed_card = null
 	_aim_started_msec = 0
 	_record_wuji_secret_technique_form(card)
@@ -1401,6 +1406,8 @@ func activate_ultimate() -> bool:
 			if effect != null:
 				_apply_effect(effect, 0)
 		_ultimate_used_round = round_number
+		if _uses_yunlan_high_injection_condition(ultimate):
+			_yunlan_high_injection_plays = 0
 		player_status_changed.emit()
 		ultimate_progress_changed.emit()
 		_log("%s：秘技已使用。" % ultimate.ultimate_name)
@@ -1459,7 +1466,46 @@ func _ultimate_condition_current(condition: UltimateConditionDefinition) -> int:
 			return _jingshi_fanin
 		UltimateConditionDefinition.Kind.WANGYIN_PAID_ELECTRICITY:
 			return _wy_total_spent
+		UltimateConditionDefinition.Kind.YUNLAN_HIGH_INJECTION_PLAYS:
+			return _yunlan_high_injection_plays
 	return 0
+
+
+## 该秘技是否以「云岚高注入出牌」为解封 / 再充能条件。
+func _uses_yunlan_high_injection_condition(ultimate: UltimateDefinition) -> bool:
+	if ultimate == null:
+		return false
+	for condition in ultimate.release_conditions:
+		if condition != null \
+				and condition.condition_kind == UltimateConditionDefinition.Kind.YUNLAN_HIGH_INJECTION_PLAYS:
+			return true
+	return false
+
+
+## 当前选中秘技要求的高注入阈值（注入点数下限）；没配该条件时返回 0（不计数）。
+func _yunlan_high_injection_threshold() -> int:
+	var ultimate := _selected_ultimate()
+	if ultimate == null:
+		return 0
+	for condition in ultimate.release_conditions:
+		if condition != null \
+				and condition.condition_kind == UltimateConditionDefinition.Kind.YUNLAN_HIGH_INJECTION_PLAYS:
+			return maxi(condition.injection_threshold, 0)
+	return 0
+
+
+## 云岚高注入出牌计数：只统计玩家实际打出的主动卡，且本次注入点数达到阈值。
+## 残影复制、额外打出与三选一强制牌都直接走 `_apply_effects()`，不经过这里（决策 #316）。
+func _note_yunlan_high_injection_play(card: CardDefinition, injected: int) -> void:
+	if role == null or role.role_id != "yunlan":
+		return
+	if card == null or card.is_passive:
+		return
+	var threshold := _yunlan_high_injection_threshold()
+	if threshold <= 0 or injected < threshold:
+		return
+	_yunlan_high_injection_plays += 1
+	ultimate_progress_changed.emit()
 
 
 ## 当前选中秘技的全部解封条件；每项带当前值（已夹到要求值）、要求值和剩余提示。
@@ -1522,6 +1568,11 @@ func ultimate_condition_rows(ultimate: UltimateDefinition) -> Array[Dictionary]:
 					label = "实际支付电量"
 				if current < required:
 					detail = "还需实际支付 %d 点电量" % (required - current)
+			UltimateConditionDefinition.Kind.YUNLAN_HIGH_INJECTION_PLAYS:
+				if label.is_empty():
+					label = "高注入出牌"
+				detail = "已打出 %d/%d 张注入 %d 点及以上的卡牌" % [
+					current, required, maxi(condition.injection_threshold, 1)]
 		rows.append({
 			"kind": int(condition.condition_kind),
 			"label": label,
@@ -1756,14 +1807,14 @@ func _player_turn_start() -> void:
 		_log("瘅气：增加 %d 点污染（污染 %d/%d）。" % [danqi_damage, pollution, pollution_max])
 		if _check_combat_end():
 			return
-	# 菩提固御：接下来两回合，每回合 +10 护盾（不含获得当回合）。
+	# 菩提固御：接下来两回合，每回合 +6 护盾（不含获得当回合）。
 	if player_status_bag.has("puti_guard"):
 		var puti_left := player_status_bag.value_of("puti_guard")
 		if puti_left > 0:
-			_gain_player_shield(10)
+			_gain_player_shield(6)
 			player_status_bag.set_value("puti_guard", puti_left - 1, 0,
 				STATUS_CATALOG.find("puti_guard"))
-			_log("菩提固御：获得 10 点护盾（剩余 %d 回合）。" % (puti_left - 1))
+			_log("菩提固御：获得 6 点护盾（剩余 %d 回合）。" % (puti_left - 1))
 	_effect_bonus_percent = 0
 	# 一念·神 75%：每回合开始时对敌人施加 20% 属性削减（1 回合，不叠加）。
 	if _yinian_god_reduction:
@@ -2053,14 +2104,14 @@ func _player_resolve_judgement() -> bool:
 		else:
 			player_status_bag.set_turns("huangquan_suit", hq_turns - 1)
 		player_status_changed.emit()
-	# 泣血屏障：回合结束对全体造成记录伤害 50%。
+	# 泣血屏障：回合结束对全体造成记录伤害 30%。
 	if player_status_bag.has("qixue_barrier"):
 		var qixue := player_status_bag.value_of("qixue_barrier")
 		player_status_bag.remove("qixue_barrier")
 		player_status_changed.emit()
 		if qixue > 0:
-			_damage_all_enemies(maxi(floori(float(qixue) * 0.5), 1))
-			_log("泣血屏障：记录 %d，反伤 %d。" % [qixue, maxi(floori(float(qixue) * 0.5), 1)])
+			_damage_all_enemies(maxi(floori(float(qixue) * 0.3), 1))
+			_log("泣血屏障：记录 %d，反伤 %d。" % [qixue, maxi(floori(float(qixue) * 0.3), 1)])
 	_tick_thunder_dormancy()
 	# 恐惧：记录本回合是否恐惧（供朱獳「自詨」判定）。
 	player_feared_last_turn = player_fear
@@ -2636,18 +2687,18 @@ func _apply_effects_internal(card: CardDefinition, injected: int) -> void:
 	_apply_yinyang_wuji(card, cast_mode, mode_injected)
 	_wy_reset_skill_counters()
 	if String(card.get("role_action_id")) == "chanxin_awaken":
-		_yinian_awaken = mini(_yinian_awaken + 5, 100)
+		_yinian_awaken = mini(_yinian_awaken + 3, 100)
 		_yinian_apply_stage()
-		_log("禅心悟道：获得 5% 觉醒。")
+		_log("禅心悟道：获得 3% 觉醒。")
 		return
 	if String(card.get("role_action_id")) == "chanxin_skip":
-		_yinian_awaken = mini(_yinian_awaken + 5, 100)
+		_yinian_awaken = mini(_yinian_awaken + 3, 100)
 		_yinian_apply_stage()
 		# 进化禅心悟道（道化菩提 / 道化阎罗）打出后「消失」：从弃牌堆搬进消耗牌堆，
 		# 本场不再回到抽牌堆 / 弃牌堆（决策 #305）。基础禅心悟道仍正常循环。
 		if piles.exhaust_from_discard(card):
 			_log("%s 消失，进入消耗牌堆。" % card.display_name)
-		_log("禅心悟道：获得 5% 觉醒，跳过本回合。")
+		_log("禅心悟道：获得 3% 觉醒，跳过本回合。")
 		end_turn()
 		return
 	if String(card.get("role_action_id")) == "sanjian":
@@ -2742,7 +2793,7 @@ func _apply_effects_internal(card: CardDefinition, injected: int) -> void:
 				enemy.temporary_strength += xulei
 
 
-## 被动「阴阳无极」（决策 #115）：注入的能量与这张卡的八卦属性**相合**时，本张卡效果 +25%；
+## 被动「阴阳无极」（决策 #115）：注入的能量与这张卡的八卦属性**相合**时，本张卡效果 +20%；
 ## **相反**时返还一半注入量到另一种能量。**阴阳同时注入不触发**这两条。
 func _apply_yinyang_wuji(card: CardDefinition, cast_mode: CardEffectDefinition.Mode,
 		injected: int) -> void:
@@ -4684,7 +4735,7 @@ func _yinian_route_id() -> String:
 	return _yinian_route
 
 
-## 累积符合条件的伤害：每 10 点 +5% 觉醒，余数保留。
+## 累积符合条件的伤害：每 10 点 +3% 觉醒，余数保留。
 ## 一念觉醒值（0-100），供 HUD 显示。
 func awaken_percent() -> int:
 	return _yinian_awaken
@@ -4705,13 +4756,18 @@ func current_form_id() -> String:
 
 
 ## 现世本我：玩家选定弃掉第 discard_index 张，其余保留在手牌。
-## 三选一：从指定牌堆取最多 3 张，等待玩家选择后直接打出。
+## 三选一：从指定牌堆取至该卡效果 amount 张，等待玩家选择后直接打出。
 func _start_play_choice(card: CardDefinition) -> void:
 	_play_choice_source = String(card.get("choice_pile"))
 	_play_choice_to_hand = bool(card.get("choice_to_hand"))
+	var choice_count := 1
+	for effect in card.effects:
+		if effect != null and effect.kind == CardEffectDefinition.Kind.XIANSHI_DRAW_CHOOSE:
+			choice_count = maxi(effect.amount, 1)
+			break
 	var pile := _choice_source_pile(card)
 	_play_choice_cards.clear()
-	while _play_choice_cards.size() < 3 and not pile.is_empty():
+	while _play_choice_cards.size() < choice_count and not pile.is_empty():
 		var picked := pile.take_at(0)
 		if picked != null:
 			_play_choice_cards.append(picked)
@@ -4826,7 +4882,7 @@ func _yinian_add(amount: int) -> void:
 	_yinian_accum += amount
 	while _yinian_accum >= 10:
 		_yinian_accum -= 10
-		_yinian_awaken = mini(_yinian_awaken + 5, 100)
+		_yinian_awaken = mini(_yinian_awaken + 3, 100)
 		_yinian_apply_stage()
 	ultimate_progress_changed.emit()
 	player_status_changed.emit()
@@ -4834,11 +4890,11 @@ func _yinian_add(amount: int) -> void:
 
 ## 阶段奖励：25 / 50 / 75 / 100。
 func _yinian_apply_stage() -> void:
-	while _yinian_stage_given < _yinian_awaken:
-		var next_stage := _yinian_stage_given + 5
-		_yinian_stage_given = next_stage
-		if next_stage % 25 != 0:
+	# 觉醒每次 +3%，阶段仍按 25/50/75/100 四个阈值发放：
+	for next_stage in [25, 50, 75, 100]:
+		if next_stage <= _yinian_stage_given or next_stage > _yinian_awaken:
 			continue
+		_yinian_stage_given = next_stage
 		var demon := _yinian_route_id() == "demon"
 		match next_stage:
 			25:
@@ -4915,14 +4971,14 @@ func _damage_enemy(index: int, amount: int, from_player_attack: bool = false,
 		_wy_on_hit_negative(enemy)
 		# 黄泉讼：记录自身造成伤害的 20% 为业债（结算伤害不再记录）。
 		if not _huangquan_settling and player_status_bag.has("huangquan_suit"):
-			var debt_gain := floori(float(health_loss) * 0.2)
+			var debt_gain := floori(float(health_loss) * 0.12)
 			if debt_gain > 0:
 				var debt_now := player_status_bag.value_of("huangquan_debt")
 				player_status_bag.set_value("huangquan_debt", debt_now + debt_gain, 0,
 					STATUS_CATALOG.find("huangquan_debt"))
-		# 罗刹真身：本回合后续伤害附加 30% 灼烧。
+		# 罗刹真身：本回合后续伤害附加 20% 灼烧。
 		if player_status_bag.has("luocha_true"):
-			enemy.burn += maxi(floori(float(health_loss) * 0.3), 1)
+			enemy.burn += maxi(floori(float(health_loss) * 0.2), 1)
 		# 吸血：按实际伤害回复污染值。
 		var xixue := player_status_bag.value_of("xixue")
 		if xixue > 0 and health_loss > 0:

@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## 选卡覆盖层冒烟：居中高亮、整屏压暗、选中只改高亮、确认才结算、重开替换与清理。
-## 覆盖现世本我（2 选 1 弃）与来生/往生三选一（3 选 1）两条真实 InGame 信号。
+## 覆盖现世本我（2 选 1 弃）与来生/往生选卡（当前抽 2 张选 1 张）两条真实 InGame 信号。
 ## Run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_smoke_tests.ps1 -Only card_choice_ui
 
 const IN_GAME_SCENE := "res://scenes/InGame.tscn"

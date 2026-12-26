@@ -7,5 +7,5 @@ script = ExtResource("1_card")
 card_id = "qi_body_origin_flow"
 role_id = "yunlan"
 display_name = "炁体源流"
-description = "被动；玩家每持有4点炁减少1点受到的伤害，每持有5点炁增加1点造成的伤害。"
+description = "被动；玩家每持有5点炁减少1点受到的伤害，每持有6点炁增加1点造成的伤害。"
 is_passive = true

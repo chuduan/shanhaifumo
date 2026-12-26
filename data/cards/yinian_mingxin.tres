@@ -11,13 +11,13 @@ amount = 2
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
 kind = 5
-amount = 10
+amount = 6
 [resource]
 script = ExtResource("1_card")
 card_id = "mingxin"
 role_id = "yinian"
 display_name = "明心"
-description = "明心：随机移除2层负面并获得10点护盾。"
-description_short = "明心：随机移除2层负面并获得10点护盾。"
+description = "明心：随机移除2层负面并获得6点护盾。"
+description_short = "明心：随机移除2层负面并获得6点护盾。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2")])
 target = 0

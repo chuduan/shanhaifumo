@@ -31,9 +31,9 @@ class_name RoleSelectSettings
 @export var description_panel_texture: Texture2D
 ## 下方角色方框的外框（内部透明，用于承载剪影）。
 @export var role_slot_frame_texture: Texture2D
-## 描述面板里的**污染值图标**（模板上的小圆）。
+## 描述面板里的**污染值司南**（司南圆盘 + 缓慢旋转的司南柄，决策 #308）。
 ## 污染值相当于传统游戏的生命值，但方向相反：**满值即失败**（见 03_rules.md）。
-@export var pollution_icon_texture: Texture2D
+@export var pollution_sinan_settings: SinanCompassSettings
 ## 角色没有海报时的兜底背景，避免整屏空白。
 @export var poster_fallback_texture: Texture2D
 
@@ -168,15 +168,15 @@ func ultimate_color(pressed: bool, hovered: bool) -> Color:
 ## 名字/图标/上限三者的**视觉中心落在同一条水平线上**（约 y=71）；
 ## CJK 文字的墨迹中心 ≈ 偏移 + 0.71×字号，改字号时这里要跟着调。
 @export var name_offset: Vector2 = Vector2(44, 40)
-@export var pollution_icon_offset: Vector2 = Vector2(288, 33)
+@export var pollution_icon_offset: Vector2 = Vector2(264, 23)
 @export var pollution_max_offset: Vector2 = Vector2(380, 51)
 ## 简介与能力都排在**秘技按钮下方**（秘技底边 y=136），避免文字跑到按钮底下；两者按换行宽度折行。
 @export var intro_offset: Vector2 = Vector2(44, 150)
 @export var ability_offset: Vector2 = Vector2(44, 392)
 @export var tagline_offset: Vector2 = Vector2(44, 196)
 @export var description_offset: Vector2 = Vector2(44, 236)
-## 污染值图标的尺寸。贴图是圆环，画布尺寸与此一致。
-@export var pollution_icon_size: Vector2 = Vector2(76, 76)
+## 污染值图标的尺寸（司南）：放大到 96×96（决策 #308）。
+@export var pollution_icon_size: Vector2 = Vector2(96, 96)
 ## 描述面板里长文本（简介 / 能力）的换行宽度，单位：像素。默认 = 面板宽 611 − 左右各 44。
 @export var description_text_wrap_width: float = 523.0
 

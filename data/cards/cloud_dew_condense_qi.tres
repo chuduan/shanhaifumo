@@ -7,13 +7,14 @@
 script = ExtResource("2_effect")
 energy_mode = 1
 kind = 2
-amount = 2
-inject_bonus = 2
+amount = 1
+inject_bonus = 3
+inject_threshold = 2
 
 [resource]
 script = ExtResource("1_card")
 card_id = "cloud_dew_condense_qi"
 role_id = "yunlan"
 display_name = "云露凝炁"
-description = "获取2点临时炁；每注入1点炁额外获得2点临时炁。"
+description = "获取1点临时炁；每注入2点炁额外获得3点临时炁。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_gain_temporary_energy")])

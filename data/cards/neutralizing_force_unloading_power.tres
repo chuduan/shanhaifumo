@@ -6,13 +6,13 @@
 [sub_resource type="Resource" id="Effect_unload"]
 script = ExtResource("2_effect")
 kind = 6
-amount = 20
-inject_bonus = 5
+amount = 15
+inject_bonus = 3
 
 [resource]
 script = ExtResource("1_card")
 card_id = "neutralizing_force_unloading_power"
 role_id = "yunlan"
 display_name = "化劲·卸力"
-description = "减少受到的20%伤害（向下取整）；每注入1点炁额外减少5%伤害。"
+description = "减少受到的15%伤害（向下取整）；每注入1点炁额外减少3%伤害。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_unload")])

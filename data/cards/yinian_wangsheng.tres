@@ -6,14 +6,14 @@
 [sub_resource type="Resource" id="Effect_1"]
 script = ExtResource("2_effect")
 kind = 40
-amount = 3
+amount = 2
 [resource]
 script = ExtResource("1_card")
 card_id = "wangsheng"
 role_id = "yinian"
 display_name = "往生溯回"
-description = "往生溯回：从弃牌堆抽3张，选1张打出。"
-description_short = "往生溯回：从弃牌堆抽3张，选1张打出。"
+description = "往生溯回：从弃牌堆抽2张，选1张打出。"
+description_short = "往生溯回：从弃牌堆抽2张，选1张打出。"
 choice_pile = "discard"
 choice_play = true
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1")])

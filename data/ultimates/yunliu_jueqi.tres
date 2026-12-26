@@ -1,9 +1,11 @@
-[gd_resource type="Resource" script_class="UltimateDefinition" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="UltimateDefinition" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/ultimate_definition.gd" id="1_ult"]
 [ext_resource type="Script" path="res://scripts/card_effect_definition.gd" id="2_effect"]
 [ext_resource type="Texture2D" path="res://assets/textures/roles/yunliu_jueqi.png" id="3_icon"]
 [ext_resource type="Texture2D" path="res://assets/textures/effects/ultimate/yunliu_jueqi.png" id="4_art"]
+[ext_resource type="Script" path="res://scripts/ultimate_condition_definition.gd" id="5_condition_script"]
+[ext_resource type="Resource" path="res://data/ultimate_conditions/yunlan_high_injection_3.tres" id="6_condition_high_injection"]
 
 [sub_resource type="Resource" id="UltDamage"]
 script = ExtResource("2_effect")
@@ -30,6 +32,7 @@ ultimate_name = "云流绝炁"
 ultimate_texture = ExtResource("3_icon")
 ultimate_art = ExtResource("4_art")
 ultimate_description = "对所有敌人造成其30%最大生命值伤害；对存活敌人施加相当于其10%最大生命值的「生机断绝」。「生机断绝」：怪物回合开始时失去对应层数的生命值，层数不衰减，重复施加叠加。属性增强：云岚本回合伤害与护盾提高10%。"
-unlock_description = "无需解封"
+unlock_description = "打出三张注入5点及以上炁的卡牌后解封（每次使用后需重新累计）。"
 ultimate_effects = Array[ExtResource("2_effect")]([SubResource("UltDamage"), SubResource("UltSever"), SubResource("UltAttribute")])
 ultimate_cooldown_rounds = 0
+release_conditions = Array[ExtResource("5_condition_script")]([ExtResource("6_condition_high_injection")])

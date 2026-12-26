@@ -22,6 +22,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/map/level_button_level2.png" id="61_level2"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/level_button_level3.png" id="62_level3"]
 [ext_resource type="Texture2D" path="res://assets/textures/map/level_button_level4.png" id="63_level4"]
+[ext_resource type="Texture2D" path="res://assets/textures/map/level_button_level5.png" id="64_level5"]
 [ext_resource type="Resource" path="res://data/events/dangkang.tres" id="30_event_dangkang"]
 [ext_resource type="Resource" path="res://data/events/longchi.tres" id="30_event_longchi"]
 [ext_resource type="Resource" path="res://data/events/qitu.tres" id="30_event_qitu"]
@@ -254,7 +255,10 @@ button_id = "Level5Button"
 level_number = 5
 display_name = "钟山极境"
 scripture_name = ""
-button_position = Vector2(1560, 700)
+button_position = Vector2(960, 540)
+texture_normal = ExtResource("64_level5")
+button_size = Vector2(420, 148)
+hide_number = true
 target_scene_path = "res://scenes/RoleSelect.tscn"
 encounters = Array[ExtResource("19_level_encounter_definition")]([SubResource("Encounter_level5_stage_1"), SubResource("Encounter_level5_stage_2"), SubResource("Encounter_level5_stage_3"), SubResource("Encounter_level5_stage_5")])
 events = Array[ExtResource("20_level_event_definition")]([SubResource("Event_level5_stage_4")])

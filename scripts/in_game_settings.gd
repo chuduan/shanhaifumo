@@ -285,27 +285,35 @@ class_name InGameSettings
 @export_group("玩家污染值（左上角）")
 ## 污染值面板左上角坐标。面板含**角色剪影 + 灵核 + 污染值数字**，与人物分离（不贴在人物头顶）。
 @export var pollution_badge_position: Vector2 = Vector2(24, 24)
-## 面板尺寸。灵核是常驻主视觉，所以比旧版（108×56）大一圈。
-@export var pollution_badge_size: Vector2 = Vector2(320, 112)
-## 灵核的可调参数（shader / 粒子 / 崩坏时长）。
-@export var pollution_orb_settings: PollutionOrbSettings
-## 灵核相对面板左上角的位置（96×96）。
-@export var pollution_orb_offset: Vector2 = Vector2(80, 8)
-## 角色头像（复用角色剪影贴图）。留空时面板只有灵核与数字。
+## 面板尺寸。司南是常驻主视觉，所以比旧版（108×56）大一圈。
+@export var pollution_badge_size: Vector2 = Vector2(372, 140)
+## 山南（污染值图标）的可调参数（贴图 / 颜色 / 比例 / 扫过区）。
+@export var pollution_sinan_settings: SinanCompassSettings
+## 司南相对面板左上角的位置（128×128）。
+@export var pollution_sinan_offset: Vector2 = Vector2(80, 6)
+## 司南的显示尺寸。
+@export var pollution_sinan_size: Vector2 = Vector2(128, 128)
+## 司南背后**高对比度背景蒙版**（局内用）：圆形暗底 + 浅色描边，把图标从战场背景里托出来。
+@export var pollution_icon_backdrop_color: Color = Color(0.05, 0.04, 0.03, 0.86)
+@export var pollution_icon_backdrop_border_color: Color = Color(0.94, 0.88, 0.72, 0.9)
+@export var pollution_icon_backdrop_border_width: int = 2
+## 蒙版比司南大出的边（每边）。
+@export var pollution_icon_backdrop_padding: float = 6.0
+## 角色头像（复用角色剪影贴图）。留空时面板只有司南与数字。
 @export var pollution_silhouette_texture: Texture2D
 ## 头像的显示尺寸与位置（相对面板左上角）。
-@export var pollution_silhouette_offset: Vector2 = Vector2(8, 24)
+@export var pollution_silhouette_offset: Vector2 = Vector2(8, 38)
 @export var pollution_silhouette_size: Vector2 = Vector2(64, 64)
 ## 头像的叠色：默认原色。
 @export var pollution_silhouette_modulate: Color = Color(1, 1, 1, 1)
 ## 「污染」说明字（用正文原字，不造新术语）。
 @export var pollution_caption_text: String = "污染"
-@export var pollution_caption_offset: Vector2 = Vector2(186, 22)
+@export var pollution_caption_offset: Vector2 = Vector2(216, 32)
 @export var pollution_caption_font_size: int = 16
 @export var pollution_caption_color: Color = Color(0.36, 0.30, 0.24, 1)
 ## 战斗状态尚未启动时显示的污染值占位文案；启动后由 Battle 状态覆盖。
 @export var pollution_value_text: String = "100/100"
-@export var pollution_value_offset: Vector2 = Vector2(186, 42)
+@export var pollution_value_offset: Vector2 = Vector2(216, 54)
 @export var pollution_value_font_size: int = 30
 @export var pollution_value_color: Color = Color("#2F2B26")
 ## 数字的描边：浅色战斗背景上以深字为主，描边只做极轻的一层，避免糊成一团墨。

@@ -32,4 +32,4 @@ class_name MenuSettings
 ## 当前值来自对 `menu_background.png` 的实测：横匾的暖褐填充体在 1920 空间是
 ## x 750–1189、y 803–901（约 439×98，中心 969,852）。按钮要落在**填充体**内，
 ## 不要按匾两侧的云纹角饰外沿去量——那样会宽出一百多像素、左右都溢出。
-@export var button_area_rect: Rect2 = Rect2(754, 803, 436, 98)
+@export var button_area_rect: Rect2 = Rect2(754, 779, 436, 146)
