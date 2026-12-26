@@ -1,0 +1,50 @@
+﻿[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://shields/jinguang/jinguang.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://shields/jinguang/art/aura.png" id="2_aura"]
+[ext_resource type="Texture2D" path="res://shields/jinguang/art/flow.png" id="3_flow"]
+[ext_resource type="Texture2D" path="res://shields/jinguang/art/ripple.png" id="4_ripple"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add2"]
+blend_mode = 1
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add3"]
+blend_mode = 1
+
+[node name="JinGuang" type="Node2D"]
+script = ExtResource("1_script")
+
+[node name="Plane" type="Node2D" parent="."]
+scale = Vector2(0.41, 0.6355)
+
+[node name="Aura" type="Sprite2D" parent="Plane"]
+texture = ExtResource("2_aura")
+modulate = Color(1, 1, 1, 0.92)
+
+[node name="Rim" type="Sprite2D" parent="Plane"]
+material = SubResource("CanvasItemMaterial_add")
+texture = ExtResource("2_aura")
+modulate = Color(1, 0.96, 0.8, 0.4)
+z_index = 1
+
+[node name="FlowA" type="Sprite2D" parent="Plane"]
+material = SubResource("CanvasItemMaterial_add2")
+texture = ExtResource("3_flow")
+modulate = Color(1, 0.94, 0.7, 0.55)
+z_index = 1
+
+[node name="FlowB" type="Sprite2D" parent="Plane"]
+material = SubResource("CanvasItemMaterial_add3")
+texture = ExtResource("3_flow")
+modulate = Color(1, 0.9, 0.62, 0.3)
+scale = Vector2(-0.92, 0.92)
+z_index = 1
+
+[node name="Ripple" type="Sprite2D" parent="Plane"]
+texture = ExtResource("4_ripple")
+modulate = Color(1, 0.95, 0.72, 0)
+z_index = 2
+visible = false

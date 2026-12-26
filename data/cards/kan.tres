@@ -7,7 +7,7 @@
 script = ExtResource("2_effect")
 kind = 5
 mode = 1
-amount = 6
+amount = 5
 inject_bonus = 3
 
 [sub_resource type="Resource" id="Effect_2"]
@@ -29,10 +29,10 @@ duration_turns = 1
 script = ExtResource("2_effect")
 kind = 21
 mode = 3
-amount = 30
-inject_bonus = 5
+amount = 22
+inject_bonus = 4
 duration_turns = 2
-amount2 = 5
+amount2 = 4
 inject_bonus2 = 1
 
 [resource]
@@ -40,11 +40,11 @@ script = ExtResource("1_card")
 card_id = "kan"
 role_id = "wuji"
 display_name = "坎"
-description = "阳·壁海：获得6点护盾；每注入1点阳，额外获得3点护盾。阴·水镜：获得 4 点护盾。你受到伤害时，对来源反弹等同于本次伤害的伤害，上限为你当前护盾值；每注入1点阴，额外获得2点护盾。阴阳·玄渊陷寂：目标立刻失去30%属性，且每回合结束额外永久失去5%属性，持续2回合；除去原先1点阴和1点阳，每额外注入1点阴或阳，立刻额外失去5%属性，每回合额外永久失去1%。"
-description_short = "阳：获得6点护盾，每注入1点阳额外获得3点。阴：获得4点护盾并给予反弹（上限为当前护盾），每注入1点阴额外获得2点。阴阳：给予目标30%属性降低（2回合），此后每回合再给予5%，每多注入1点阴或阳额外给予5% / 1%。"
-description_yang = "壁海：获得6点护盾；每注入1点阳，额外获得3点护盾。"
+description = "阳·壁海：获得5点护盾；每注入1点阳，额外获得3点护盾。阴·水镜：获得 4 点护盾。你受到伤害时，对来源反弹等同于本次伤害的伤害，上限为你当前护盾值；每注入1点阴，额外获得2点护盾。阴阳·玄渊陷寂：目标立刻失去22%属性，且每回合结束额外永久失去4%属性，持续2回合；除去原先1点阴和1点阳，每额外注入1点阴或阳，立刻额外失去4%属性，每回合额外永久失去1%。"
+description_short = "阳：获得5点护盾，每注入1点阳额外获得3点。阴：获得4点护盾并给予反弹（上限为当前护盾），每注入1点阴额外获得2点。阴阳：给予目标22%属性降低（2回合），此后每回合再给予4%，每多注入1点阴或阳额外给予4% / 1%。"
+description_yang = "壁海：获得5点护盾；每注入1点阳，额外获得3点护盾。"
 description_yin = "水镜：获得 4 点护盾。你受到伤害时，对来源反弹等同于本次伤害的伤害，上限为你当前护盾值；每注入1点阴，额外获得2点护盾。"
-description_both = "玄渊陷寂：目标立刻失去30%属性，且每回合结束额外永久失去5%属性，持续2回合；除去原先1点阴和1点阳，每额外注入1点阴或阳，立刻额外失去5%属性，每回合额外永久失去1%。"
+description_both = "玄渊陷寂：目标立刻失去22%属性，且每回合结束额外永久失去4%属性，持续2回合；除去原先1点阴和1点阳，每额外注入1点阴或阳，立刻额外失去4%属性，每回合额外永久失去1%。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3"), SubResource("Effect_4")])
 polarity = 2
 element = 3

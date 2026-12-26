@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="ShieldFxSettings" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/shield_fx_settings.gd" id="1_settings"]
+[ext_resource type="PackedScene" path="res://shields/jinguang_white/jinguang_white.tscn" id="2_white"]
+[ext_resource type="PackedScene" path="res://shields/jinguang/jinguang.tscn" id="3_gold"]
+[ext_resource type="PackedScene" path="res://shields/jinguang_purple/jinguang_purple.tscn" id="4_purple"]
+[ext_resource type="PackedScene" path="res://shields/qi_barrier/qi_barrier.tscn" id="5_qi"]
+[ext_resource type="PackedScene" path="res://shields/bagua_shield/bagua_shield.tscn" id="6_bagua"]
+[ext_resource type="PackedScene" path="res://shields/cube_shield/cube_shield.tscn" id="7_cube"]
+
+[resource]
+script = ExtResource("1_settings")
+enabled = true
+role_styles = {
+"wangyinshaonian": "cube",
+"wuji": "bagua",
+"yunlan": "qi_barrier"
+}
+yinian_form_styles = {
+"default": "white",
+"demon": "purple",
+"god": "gold"
+}
+enemy_style = "white"
+fallback_style = "white"
+qi_barrier_use_light = true
+shell_width_ratio = 0.68
+front_height_ratio = 0.92
+front_offset_ratio = Vector2(0.34, -0.4)
+cube_size_ratio = 0.082
+fade_time = 0.26
+use_light = false
+white_scene = ExtResource("2_white")
+gold_scene = ExtResource("3_gold")
+purple_scene = ExtResource("4_purple")
+qi_barrier_scene = ExtResource("5_qi")
+bagua_scene = ExtResource("6_bagua")
+cube_scene = ExtResource("7_cube")

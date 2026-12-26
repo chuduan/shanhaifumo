@@ -201,8 +201,8 @@
 
 - 归属角色：`wuji`；目标：`敌人`；被动：否
 
-- `阳`：施加状态，`steal_strength` × 20 | amount=20 inject_bonus=10
-- `阴`：降低敌人属性，10，持续 3 回合 | amount=10 inject_bonus=5 duration_turns=3
+- `阳`：施加状态，`steal_strength` × 16 | amount=16 inject_bonus=7
+- `阴`：降低敌人属性，8，持续 3 回合 | amount=8 inject_bonus=3 duration_turns=3
 - `阴阳`：施加状态，`cleanse_and_heal` × 2 | amount=2 inject_bonus=1
 
 ## 电子包浆（electronic_glaze_passive）
@@ -265,12 +265,12 @@
 
 - 归属角色：`wuji`；目标：`敌人`；被动：否
 
-- `阳`：获得伤害减免，30 | amount=30 inject_bonus=5
+- `阳`：获得伤害减免，26 | amount=26 inject_bonus=4
 - `阳`：获得护盾，5 | amount=5 inject_bonus=1
-- `阴`：降低敌人伤害，30，持续 1 回合 | amount=30 inject_bonus=5 duration_turns=1
+- `阴`：降低敌人伤害，26，持续 1 回合 | amount=26 inject_bonus=4 duration_turns=1
 - `阴`：按阶级眩晕 | amount=0 inject_bonus=1
-- `阴阳`：获得伤害减免，20 | amount=20 inject_bonus=5
-- `阴阳`：按最大生命百分比获得护盾，20% | amount=20 inject_bonus=5
+- `阴阳`：获得伤害减免，16 | amount=16 inject_bonus=4
+- `阴阳`：按最大生命百分比获得护盾，16% | amount=16 inject_bonus=4
 
 ## 电量回收·包浆回充（glaze_recharge）
 
@@ -365,10 +365,10 @@
 
 - 归属角色：`wuji`；目标：`无`；被动：否
 
-- `阳`：获得护盾，6 | amount=6 inject_bonus=3
+- `阳`：获得护盾，5 | amount=5 inject_bonus=3
 - `阴`：获得护盾，4 | amount=4 inject_bonus=2
 - `阴`：施加状态，`water_mirror` × 1，持续 1 回合 | amount=1 duration_turns=1
-- `阴阳`：降低敌人属性，30，持续 2 回合，第二数值 5 | amount=30 inject_bonus=5 duration_turns=2 amount2=5 inject_bonus2=1
+- `阴阳`：降低敌人属性，22，持续 2 回合，第二数值 4 | amount=22 inject_bonus=4 duration_turns=2 amount2=4 inject_bonus2=1
 
 ## 破大防·栲机咆哮（kaoji_roar）
 
@@ -386,12 +386,12 @@
 
 - 归属角色：`wuji`；目标：`无`；被动：否
 
-- `阳`：获得限时伤害减免，10，持续 3 回合 | amount=10 inject_bonus=5 duration_turns=3
+- `阳`：获得限时伤害减免，8，持续 3 回合 | amount=8 inject_bonus=3 duration_turns=3
 - `阳`：施加状态，`yellow_robe` × 1，持续 3 回合 | amount=1 duration_turns=3
-- `阴`：对自己造成伤害，30 点（负数为回复） | amount=30 inject_bonus=10 damage_source=存血百分比
-- `阴阳`：获得限时伤害减免，10，持续 3 回合 | amount=10 inject_bonus=5 duration_turns=3
-- `阴阳`：对自己造成伤害，10 点（负数为回复） | amount=10 inject_bonus=5 damage_source=已损生命百分比
-- `阴阳`：按当前生命百分比获得护盾，10 | amount=10 inject_bonus=5
+- `阴`：对自己造成伤害，22 点（负数为回复） | amount=22 inject_bonus=8 damage_source=存血百分比
+- `阴阳`：获得限时伤害减免，8，持续 3 回合 | amount=8 inject_bonus=3 duration_turns=3
+- `阴阳`：对自己造成伤害，8 点（负数为回复） | amount=8 inject_bonus=3 damage_source=已损生命百分比
+- `阴阳`：按当前生命百分比获得护盾，8 | amount=8 inject_bonus=3
 
 ## 来生预取（laisheng）
 
@@ -554,10 +554,10 @@
 
 - 归属角色：`wuji`；目标：`无`；被动：否
 
-- `阳`：获得属性增益，30 | amount=30 inject_bonus=20
-- `阴`：施加状态，`hidden_dragon_guard` × 30，持续 1 回合 | amount=30 inject_bonus=10 duration_turns=1
-- `阴阳`：对全体敌人按最大生命百分比造成伤害，8% | amount=8 inject_bonus=4
-- `阴阳`：降低敌人属性，10，持续 3 回合 | amount=10 inject_bonus=5 duration_turns=3
+- `阳`：获得属性增益，25 | amount=25 inject_bonus=14
+- `阴`：施加状态，`hidden_dragon_guard` × 22，持续 1 回合 | amount=22 inject_bonus=8 duration_turns=1
+- `阴阳`：对全体敌人按最大生命百分比造成伤害，6% | amount=6 inject_bonus=2
+- `阴阳`：降低敌人属性，8，持续 3 回合 | amount=8 inject_bonus=3 duration_turns=3
 
 ## 退退退·却邪步（qiesha_step）
 
@@ -803,9 +803,9 @@
 
 - 归属角色：`wuji`；目标：`敌人`；被动：否
 
-- `阳`：直接造成伤害，3 | amount=3 inject_bonus=3
+- `阳`：直接造成伤害，3 | amount=3 inject_bonus=2
 - `阴`：施加状态，`shenming` × 1 | amount=1
-- `阴阳`：召唤残影，10，第二数值 20 | amount=10 inject_bonus=3 amount2=20 inject_bonus2=5
+- `阴阳`：召唤残影，9，第二数值 16 | amount=9 inject_bonus=2 amount2=16 inject_bonus2=4
 
 ## 养龙虾·手搓一切（yanglongxia）
 
@@ -874,10 +874,10 @@
 
 - 归属角色：`wuji`；目标：`敌人`；被动：否
 
-- `阳`：造成伤害，8 点 | amount=8 inject_bonus=4
-- `阴`：降低敌人伤害，10，持续 1 回合，作用于全体 | amount=10 inject_bonus=5 duration_turns=1
-- `阴`：降低敌人护盾，40，持续 1 回合，作用于全体 | amount=40 inject_bonus=10 duration_turns=1
-- `阴阳`：施加惊雷启蛰，3，持续 2 回合，作用于全体 | amount=3 inject_bonus=1 duration_turns=2
+- `阳`：造成伤害，7 点 | amount=7 inject_bonus=3
+- `阴`：降低敌人伤害，8，持续 1 回合，作用于全体 | amount=8 inject_bonus=3 duration_turns=1
+- `阴`：降低敌人护盾，32，持续 1 回合，作用于全体 | amount=32 inject_bonus=7 duration_turns=1
+- `阴阳`：施加惊雷启蛰，3，持续 1 回合，作用于全体 | amount=3 inject_bonus=1 duration_turns=1
 
 ## 赛博上香·烛龙引路（zhulong_guide）
 

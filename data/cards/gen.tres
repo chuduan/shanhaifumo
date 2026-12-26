@@ -7,8 +7,8 @@
 script = ExtResource("2_effect")
 kind = 6
 mode = 1
-amount = 30
-inject_bonus = 5
+amount = 26
+inject_bonus = 4
 
 [sub_resource type="Resource" id="Effect_2"]
 script = ExtResource("2_effect")
@@ -21,8 +21,8 @@ inject_bonus = 1
 script = ExtResource("2_effect")
 kind = 22
 mode = 2
-amount = 30
-inject_bonus = 5
+amount = 26
+inject_bonus = 4
 duration_turns = 1
 
 [sub_resource type="Resource" id="Effect_4"]
@@ -35,26 +35,26 @@ inject_bonus = 1
 script = ExtResource("2_effect")
 kind = 6
 mode = 3
-amount = 20
-inject_bonus = 5
+amount = 16
+inject_bonus = 4
 
 [sub_resource type="Resource" id="Effect_6"]
 script = ExtResource("2_effect")
 kind = 17
 mode = 3
-amount = 20
-inject_bonus = 5
+amount = 16
+inject_bonus = 4
 
 [resource]
 script = ExtResource("1_card")
 card_id = "gen"
 role_id = "wuji"
 display_name = "艮"
-description = "阳·五岳：获得30%伤害减免，并获得5点护盾；每注入1点阳，额外获得5%伤害减免和1点护盾。阴·闭阙：减少目标30%伤害；每注入1点阴，额外减少5%，达到1点可让小怪眩晕1回合，达到3点可让精英怪眩晕1回合，达到4点可让BOSS眩晕1回合。阴阳·艮岳封关：获得20%伤害减免，和20%最大生命值护盾（此护盾可跨回合保留）；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外获得5%伤害减免和5%最大生命值护盾。"
-description_short = "阳：获得30%伤害减免与5点护盾，每注入1点阳额外获得5%与1点。阴：给予目标30%伤害降低，每注入1点阴额外给予5%；阴达到1 / 3 / 4点可眩晕小怪 / 精英 / BOSS。阴阳：获得20%伤害减免与20%最大生命值护盾（可跨回合），每多注入1点阴或阳额外获得5%与5%。"
-description_yang = "五岳：获得30%伤害减免，并获得5点护盾；每注入1点阳，额外获得5%伤害减免和1点护盾。"
-description_yin = "闭阙：减少目标30%伤害；每注入1点阴，额外减少5%，达到1点可让小怪眩晕1回合，达到3点可让精英怪眩晕1回合，达到4点可让BOSS眩晕1回合。"
-description_both = "艮岳封关：获得20%伤害减免，和20%最大生命值护盾（此护盾可跨回合保留）；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外获得5%伤害减免和5%最大生命值护盾。"
+description = "阳·五岳：获得26%伤害减免，并获得5点护盾；每注入1点阳，额外获得4%伤害减免和1点护盾。阴·闭阙：减少目标26%伤害；每注入1点阴，额外减少4%，达到1点可让小怪眩晕1回合，达到3点可让精英怪眩晕1回合，达到4点可让BOSS眩晕1回合。阴阳·艮岳封关：获得16%伤害减免，和16%最大生命值护盾（此护盾可跨回合保留）；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外获得4%伤害减免和4%最大生命值护盾。"
+description_short = "阳：获得26%伤害减免与5点护盾，每注入1点阳额外获得4%与1点。阴：给予目标26%伤害降低，每注入1点阴额外给予4%；阴达到1 / 3 / 4点可眩晕小怪 / 精英 / BOSS。阴阳：获得16%伤害减免与16%最大生命值护盾（可跨回合），每多注入1点阴或阳额外获得4%与4%。"
+description_yang = "五岳：获得26%伤害减免，并获得5点护盾；每注入1点阳，额外获得4%伤害减免和1点护盾。"
+description_yin = "闭阙：减少目标26%伤害；每注入1点阴，额外减少4%，达到1点可让小怪眩晕1回合，达到3点可让精英怪眩晕1回合，达到4点可让BOSS眩晕1回合。"
+description_both = "艮岳封关：获得16%伤害减免，和16%最大生命值护盾（此护盾可跨回合保留）；除去原先1点阴和1点阳，每额外注入1点阴或阳，额外获得4%伤害减免和4%最大生命值护盾。"
 effects = Array[ExtResource("2_effect")]([SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3"), SubResource("Effect_4"), SubResource("Effect_5"), SubResource("Effect_6")])
 target = 1
 polarity = 2

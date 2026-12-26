@@ -43,6 +43,8 @@ const CARD_COLLECTION_VIEWER_SCENE := "res://scenes/CardCollectionViewer.tscn"
 const HIT_FX_SETTINGS_PATH := "res://data/enemy_hit_fx_settings.tres"
 ## 状态特效配置（状态 → 特效脚本绑定、缩放、回血一次性特效）。
 const STATUS_FX_SETTINGS_PATH := "res://data/status_fx_settings.tres"
+## 护盾特效配置（角色/形态 → 护盾样式、尺寸与位置）。
+const SHIELD_FX_SETTINGS_PATH := "res://data/shield_fx_settings.tres"
 ## 一关完成或战败后返回地图界面。
 const MAP_SCENE := "res://scenes/MapScreen.tscn"
 ## 把方形图案裁成圆形的遮罩（见 `assets/shaders/circular_mask.gdshader`）。
@@ -74,6 +76,9 @@ var _hit_fx_all: Array[EnemyHitFx] = []
 ## 状态特效层（Battlefield 内、Enemies 之后、EffectsBack 之前）与控制器。
 var _status_fx_layer: Control
 var _status_fx: StatusFxController
+## 护盾特效层（Battlefield 内、Enemies 之后、StatusEffects 之前）与控制器。
+var _shield_fx_layer: Control
+var _shield_fx: ShieldFxController
 ## 卡牌打出后的屏幕中央书法特效层（独立于战场，不阻塞输入）。
 var _card_play_fx: CardPlayFx
 ## 秘技释放全屏特写层（与卡牌打出特写共用 CardPlayFx，但使用独立配置和层）。
@@ -278,6 +283,8 @@ func _exit_tree() -> void:
 	_dispose_hit_fx()
 	if _status_fx != null:
 		_status_fx.clear()
+	if _shield_fx != null:
+		_shield_fx.clear()
 	if _card_play_fx != null:
 		_card_play_fx.clear()
 	if _ultimate_play_fx != null:
@@ -303,6 +310,8 @@ func show_role(role: RoleDefinition) -> void:
 	# 角色替换后重新解析形态：神 / 魔态要在 show_role 当下就显示，而不是等下一次 HUD 刷新。
 	_role_form_key = ""
 	_refresh_role_form_visuals()
+	if _shield_fx != null:
+		_shield_fx.sync()
 	# 换角色时清掉上一角色留下的神 / 魔标签。
 	_refresh_player_status_icons()
 	_refresh_hand_area()
@@ -326,6 +335,8 @@ func start_battle(role: RoleDefinition,
 	_clear_extracted_energy_views()
 	if _status_fx != null:
 		_status_fx.clear()
+	if _shield_fx != null:
+		_shield_fx.clear()
 	if _card_play_fx != null:
 		_card_play_fx.clear()
 	if _ultimate_play_fx != null:
@@ -1588,6 +1599,8 @@ func _build_battlefield() -> void:
 	_player.add_child(player_status_icons)
 
 	_enemies = _create_group(battlefield, "Enemies")
+	# 护盾特效：在敌人之上、状态特效之下；只做视觉，不挂到单位节点下。
+	_shield_fx_layer = _create_group(battlefield, "ShieldEffects")
 	# 状态特效：在敌人之上、受击灵炁特效之下；只做视觉，不挂到敌人节点下。
 	_status_fx_layer = _create_group(battlefield, "StatusEffects")
 	# 受击灵炁特效：两层的绘制顺序 = 添加顺序，都夹在敌人之后、HUD 之前。
@@ -3436,6 +3449,8 @@ func _refresh_role_form_visuals() -> void:
 		_player.set_sprite(ingame_texture)
 		_reset_player_rest_position()
 	_apply_energy_form_visual(form_id)
+	if _shield_fx != null:
+		_shield_fx.sync()
 	# 50% 门槛达到后，神魔标签与立绘、能量图同步出现。
 	_refresh_player_status_icons()
 
@@ -4042,6 +4057,13 @@ func _setup_battle() -> void:
 	if status_fx_settings == null:
 		push_warning("状态特效配置缺失：%s" % STATUS_FX_SETTINGS_PATH)
 	_status_fx.configure(status_fx_settings, _status_fx_layer, _player, _enemies, _battle)
+	if _shield_fx != null:
+		_shield_fx.clear()
+	_shield_fx = ShieldFxController.new()
+	var shield_fx_settings := load(SHIELD_FX_SETTINGS_PATH) as ShieldFxSettings
+	if shield_fx_settings == null:
+		push_warning("护盾特效配置缺失：%s" % SHIELD_FX_SETTINGS_PATH)
+	_shield_fx.configure(shield_fx_settings, _shield_fx_layer, _player, _enemies, _battle)
 	var session := get_node_or_null("/root/RunSession") as GameSession
 	var role := in_game_settings.character_role
 	var enemy_ids := PackedStringArray()
@@ -4065,6 +4087,8 @@ func _setup_battle() -> void:
 func _on_combat_ended(victory: bool) -> void:
 	if _status_fx != null:
 		_status_fx.clear()
+	if _shield_fx != null:
+		_shield_fx.clear()
 	if _card_play_fx != null:
 		_card_play_fx.clear()
 	if _ultimate_play_fx != null:
@@ -4402,6 +4426,8 @@ func _setup_aim_layer() -> void:
 func _process(delta: float) -> void:
 	if _status_fx != null:
 		_status_fx.tick(delta)
+	if _shield_fx != null:
+		_shield_fx.tick(delta)
 	_refresh_enemy_health_bar_visibility(get_global_mouse_position())
 	_tick_zhulong_snowfall(delta)
 	_tick_energy_gesture(delta)
@@ -5382,6 +5408,8 @@ func _on_enemy_hit_visual(index: int, amount: int, absorbed: int, health_loss: i
 		hit_index: int, hit_total: int) -> void:
 	# 命中音效独立于受击演出：小怪关的演出门控不会把声音一起关掉。
 	_play_sfx("attack_hit")
+	if _shield_fx != null:
+		_shield_fx.hit_enemy(index, _shield_hit_strength(absorbed, health_loss))
 	if not _hit_feedback_enabled():
 		return
 	if index < 0 or index >= _enemies.get_child_count():
@@ -5392,15 +5420,25 @@ func _on_enemy_hit_visual(index: int, amount: int, absorbed: int, health_loss: i
 
 
 ## 敌人攻击命中玩家：护盾完全吸收也算命中，每段播一次命中音。
-func _on_player_hit_visual(_index: int, _amount: int, _absorbed: int, _health_loss: int,
+func _on_player_hit_visual(_index: int, _amount: int, absorbed: int, health_loss: int,
 		_hit_index: int, _hit_total: int) -> void:
 	_play_sfx("attack_hit")
+	if _shield_fx != null:
+		_shield_fx.hit_player(_shield_hit_strength(absorbed, health_loss))
+
+
+## 护盾受击强度：按这次命中实际吸掉 / 打掉的血量给 0.6~1.6 档。
+func _shield_hit_strength(absorbed: int, health_loss: int) -> float:
+	var weight := absorbed if absorbed > 0 else health_loss
+	return clampf(0.6 + float(weight) / 40.0, 0.6, 1.6)
 
 
 ## 玩家实际获得护盾时播放护盾音；`amount` 由 Battle 的同一信号传入。
 func _on_player_shield_gained(amount: int) -> void:
 	if amount > 0:
 		_play_sfx("gain_shield")
+		if _shield_fx != null:
+			_shield_fx.sync()
 
 
 ## 攻击分级（顺序固定，见需求文档）：完全被护盾吸收 → 护盾档；

@@ -1,0 +1,73 @@
+# 白色护体（薄边能量罩 · 白色版）
+
+一枚罩住角色的**薄而淡**的白色能量罩：只保留外圈一道冷白细边（外加极淡的壳体明暗，让罩子看起来是个立着的球）。默认没有气浪纹路、没有高光点、没有浮光粒子；受击时薄边闪一下、外面扩一圈细涟漪。
+
+- 纯 2D 贴图 + 内建 `GPUParticles2D`，**不依赖 shader、autoload、任何插件**
+- 在 Godot **4.7.2** 上验证；4.2+ 应该都能用
+
+```
+jinguang_white/
+├── jinguang_white.tscn
+├── jinguang_white.gd   # class_name JinGuangWhite
+├── README.md
+└── art/
+    ├── aura.png         # 罩体：冷白薄边 + 极淡壳（1024²）
+    ├── aura_light.png   # 深色背景用的亮白版
+    ├── flow.png         # 白色气流纹路（默认关，可开）
+    ├── spark.png        # 浮起光点（默认关，可开）
+    └── ripple.png       # 受击细涟漪
+```
+
+## 1. 接入（3 步）
+
+1. 把整个 `jinguang_white/` 文件夹拖进项目（例如 `res://jinguang_white/`）。
+2. 打开角色场景，把 `jinguang_white.tscn` 实例化到**角色节点下面**（子节点）。
+3. `position` 摆到身体中心，调 `width_px` 让它正好包住角色：
+
+```gdscript
+@onready var bai: JinGuangWhite = $JinGuangWhite
+
+func 开护体() -> void: bai.activate()
+func 受击() -> void: bai.hit(1.0)      # 0.6 轻 / 1.0 普通 / 1.6 重
+func 关护体() -> void: bai.deactivate()
+```
+
+## 2. 接口
+
+| 方法 | 说明 |
+|---|---|
+| `activate(duration := 0.32)` | 开：淡入 + 轻微鼓起 + 一圈细涟漪 |
+| `deactivate(duration := 0.26)` | 关：淡出并复位（与开启前逐像素一致，无残留） |
+| `hit(strength := 1.0)` | 受击：薄边闪 + 弹性回弹 + 涟漪 |
+| `set_quality(0 / 1 / 2)` | 0 全开；1 去掉一层气流；2 只留薄边 |
+| `is_active() -> bool` | 是否开着 |
+| `set_dark(true)` | 深色背景换更亮的白版贴图 |
+
+## 3. 调参
+
+| 导出变量 | 默认 | 作用 |
+|---|---|---|
+| `width_px` | 420 | 罩的宽度（屏幕像素）；高度 = `width_px × height_ratio` |
+| `height_ratio` | 1.55 | 竖向拉长倍数；正圆护罩设 1.0 |
+| `active_alpha` | 0.90 | 整体浓度。要"淡淡"就往下调到 0.6~0.8 |
+| `breathe` / `breathe_speed` | 0.016 / 1.2 | 呼吸幅度与频率 |
+| `flow_speed` | 16.0 | 气流流动速度（度/秒），负值反向 |
+| `flow_alpha` | 0.0 | 气流纹路浓度，默认 0（只要外圈）；要气浪调到 0.6~0.7 |
+| `rim_alpha` | 0.40 | 薄边强度；调大边就变亮（但厚度不变） |
+| `use_light` | false | 深色背景改 true |
+| `motes_enabled` | false | 罩面浮起的小光点（默认关） |
+
+## 4. 三个坑
+
+1. **别开太猛的泛光**。白边的颜色已经接近纯白，泛光再叠会糊成白斑。项目里若有 glow，建议 `glow_intensity ≤ 1.2`、`hdr_threshold ≥ 0.95`。
+2. **HDR 要开**（`rendering/viewport/hdr_2d=true`）：边缘亮度超过 1.0，靠 HDR 才不被削平。
+3. **光点在代码里建**（`_build_motes()`），挂在护体根节点下、`local_coords = true`，角色移动会跟着走。若把护体挂到会改 `scale` 的容器下，光点会被拉伸——保持 `motes_enabled = false` 最省事。
+
+## 5. 观感调整小抄
+
+| 想要 | 改什么 |
+|---|---|
+| 更淡、更"若有若无" | `active_alpha` 0.6 |
+| 更亮 | `rim_alpha` 0.7 |
+| 更像正球 | `height_ratio` 1.0，`width_px` 460 |
+| 想要气浪回来 | `flow_alpha` 0.7，`motes_enabled` true |
