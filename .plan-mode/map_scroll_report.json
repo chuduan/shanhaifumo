@@ -1,0 +1,30 @@
+{
+  "source": "D:\\Program Files (x86)\\godot\\山海伏魔录_素材原件\\已加入\\地图\\卷轴.png",
+  "source_size": [
+    1728,
+    2304
+  ],
+  "source_mode": "RGB",
+  "source_format": "PNG",
+  "archive": "D:\\Program Files (x86)\\godot\\山海伏魔录_素材原件\\已加入\\地图\\卷轴.png",
+  "source_sha256": "8BC4AECFFD06CD704467F403B9341AAB3E226CE21161D7A269376F25FE9C0168",
+  "outputs": {
+    "scroll_axle.png": {
+      "size": [
+        200,
+        1080
+      ],
+      "mode": "RGBA",
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "transparent_pixels": 0
+    },
+    "scroll_desk.png": {
+      "size": [
+        760,
+        1080
+      ],
+      "mode": "RGB"
+    }
+  }
+}

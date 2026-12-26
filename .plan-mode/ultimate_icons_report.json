@@ -1,0 +1,127 @@
+{
+  "target_size": 512,
+  "icons": [
+    {
+      "source": "九转轮回身.png",
+      "output": "yinian_jiushi.png",
+      "size": [
+        512,
+        512
+      ],
+      "alpha_bbox": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 565256
+    },
+    {
+      "source": "云流绝炁.png",
+      "output": "yunliu_jueqi.png",
+      "size": [
+        512,
+        512
+      ],
+      "alpha_bbox": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 528375
+    },
+    {
+      "source": "全服掉线断网重连.png",
+      "output": "wangyin_duanwang.png",
+      "size": [
+        512,
+        512
+      ],
+      "alpha_bbox": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 583650
+    },
+    {
+      "source": "八卦归道.png",
+      "output": "baguaguidao.png",
+      "size": [
+        512,
+        512
+      ],
+      "alpha_bbox": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 535168
+    },
+    {
+      "source": "净世无量劫.png",
+      "output": "yinian_jingshi_wuliangjie.png",
+      "size": [
+        512,
+        512
+      ],
+      "alpha_bbox": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 585894
+    },
+    {
+      "source": "无尽炁海.png",
+      "output": "yunlan_ultimate.png",
+      "size": [
+        512,
+        512
+      ],
+      "alpha_bbox": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 559710
+    },
+    {
+      "source": "罗刹焚世炎.png",
+      "output": "yinian_luocha.png",
+      "size": [
+        512,
+        512
+      ],
+      "alpha_bbox": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 575380
+    },
+    {
+      "source": "阴阳倒转.png",
+      "output": "yinyang_daozhuan.png",
+      "size": [
+        512,
+        512
+      ],
+      "alpha_bbox": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 565514
+    }
+  ],
+  "preview": ".plan-mode/ultimate_icons_preview.png",
+  "archive_dir": "D:\\Program Files (x86)\\godot\\山海伏魔录_素材原件\\已加入\\秘技图标"
+}

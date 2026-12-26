@@ -1,0 +1,43 @@
+{
+  "target_size": [
+    1920,
+    1080
+  ],
+  "posters": [
+    {
+      "source": "无极海报.png",
+      "output": "wuji_poster.png",
+      "source_size": [
+        1920,
+        1080
+      ],
+      "crop": [
+        240,
+        0,
+        1920,
+        945
+      ],
+      "output_size": [
+        1920,
+        1080
+      ],
+      "bytes": 3184107
+    },
+    {
+      "source": "一念海报.png",
+      "output": "yinian_poster.png",
+      "source_size": [
+        1672,
+        941
+      ],
+      "crop": null,
+      "output_size": [
+        1920,
+        1080
+      ],
+      "bytes": 3133416
+    }
+  ],
+  "preview": ".plan-mode/posters_preview.png",
+  "archive_dir": "D:\\Program Files (x86)\\godot\\山海伏魔录_素材原件\\已加入"
+}

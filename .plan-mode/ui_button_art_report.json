@@ -1,0 +1,37 @@
+{
+  "menu_button": {
+    "source": "D:\\Program Files (x86)\\godot\\山海伏魔录\\assets\\textures\\ui_hud\\start_battle_button_normal.png",
+    "source_sha256": "8EC596A3F6EC13AED1FF2C4F93F2C4F8FD84D2080680D2EA4F525B9090BDDB7A",
+    "output": "D:\\Program Files (x86)\\godot\\山海伏魔录\\assets\\textures\\mainmenu\\menu_button_normal.png",
+    "size": [
+      436,
+      98
+    ],
+    "mode": "RGBA",
+    "text": "开始游戏",
+    "text_center": [
+      266,
+      57
+    ],
+    "text_size": [
+      238,
+      32
+    ]
+  },
+  "deck_icon": {
+    "source": "D:\\Program Files (x86)\\godot\\山海伏魔录\\assets\\textures\\ui_hud\\deck_edit_button_normal.png",
+    "source_sha256": "640E52920F2F726A809C15C6FD771E6FDB676CED1CA55A1F7618B55450612A3F",
+    "output": "D:\\Program Files (x86)\\godot\\山海伏魔录\\assets\\textures\\ui_hud\\hud_deck_button.png",
+    "size": [
+      64,
+      64
+    ],
+    "mode": "RGBA",
+    "source_crop": [
+      10,
+      35,
+      170,
+      195
+    ]
+  }
+}

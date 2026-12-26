@@ -1,38 +1,45 @@
 version: 1
-summary: { total: 5, passed: 5, failed: 0 }
+summary: { total: 7, passed: 0, failed: 0 }
 checks:
   - id: C1
-    assert: "两个选定的新分支均已完整合入本地 main，旧 pollution-orb 未合入"
-    source: "EVIDENCE F2/F3/K1"
-    run: 'powershell -NoProfile -ExecutionPolicy Bypass -File ".plan-mode\merge_acceptance.ps1"'
-    expect: "IDLE_MERGED=True; FIX_MERGED=True; POLLUTION_MERGED=False"
-    measured: "IDLE_MERGED=True; FIX_MERGED=True; POLLUTION_MERGED=False"
-    result: pass
+    assert: "工具自带单元测试通过（解析 / 写回 / 插入缺省键 / 数组 / 字段目录 / 改动集）"
+    run: "cd '<素材原件>/数值调整' && python -m unittest discover -s tests -v"
+    expect: "OK（退出码 0，0 failed / 0 error）"
+    measured: "pending"
+    result: fail
   - id: C2
-    assert: "分支决策已并入 99（#292 fix / #293 idle），98 的对应条目已清空并记录原编号映射"
-    source: "EVIDENCE F5/F8/K2"
-    run: 'powershell -NoProfile -ExecutionPolicy Bypass -File ".plan-mode\merge_acceptance.ps1"'
-    expect: "DECISION_292=True; DECISION_293=True; BRANCH_LOG_CLEARED=True; MERGE_RECORDS_OK=True"
-    measured: "DECISION_292=True; DECISION_293=True; BRANCH_LOG_CLEARED=True; MERGE_RECORDS_OK=True"
-    result: pass
+    assert: "不改任何值时，读入再写回与原文件逐字节一致（覆盖卡牌 / 敌人 / 秘技 / 解锁条件 / 状态词条 / 规则全部 .tres）"
+    run: "同 C1（test_round_trip_real_project）"
+    expect: "N 个文件全部 byte-identical，N = data/cards + data/enemies + data/ultimates + data/ultimate_conditions + status_catalog.tres + combat_rules.tres 的文件数"
+    measured: "pending"
+    result: fail
   - id: C3
-    assert: "readme 保持 17:34，索引无未合并项，无冲突标记，最终工作区干净"
-    source: "EVIDENCE F6/E1"
-    run: 'powershell -NoProfile -ExecutionPolicy Bypass -File ".plan-mode\merge_acceptance.ps1"'
-    expect: "README_OK=True; UNMERGED_INDEX=0; CONFLICT_MARKERS=0; WORKTREE_CLEAN=True"
-    measured: "README_OK=True; UNMERGED_INDEX=0; CONFLICT_MARKERS=0; WORKTREE_CLEAN=True"
-    result: pass
+    assert: "经工具 API 改值后 Godot 能原样加载并读到新值：卡牌伤害 5→6、敌人生命 25→26、规则每层流血 2→3、秘技冷却 0→2"
+    run: "python tests/apply_probe.py --root '<工程根>'（改值）→ Godot --headless --path <工程根> --script res://.plan-mode/value_tuner_probe.gd → python tests/apply_probe.py --restore"
+    expect: "探针输出 amount=6 max_health=26 enemy_bleed_damage_per_layer=3 ultimate_cooldown_rounds=2；恢复后 4 个文件 sha256 与改前一致"
+    measured: "pending"
+    result: fail
   - id: C4
-    assert: "合并后的资源与脚本可被 Godot 正常导入"
-    source: "EVIDENCE F2/F7/K4"
-    run: '$out = & "D:\rj\godot\Godot_v4.7.2-stable_win64_console.exe" --headless --path "D:\Program Files (x86)\godot\山海伏魔录" --import 2>&1; $code = $LASTEXITCODE; Write-Output "IMPORT_EXIT=$code"; Write-Output ("ERROR_LINES=" + @($out | Select-String -Pattern "ERROR:").Count)'
-    expect: "IMPORT_EXIT=0; ERROR_LINES=0"
-    measured: "IMPORT_EXIT=0; ERROR_LINES=0"
-    result: pass
+    assert: "恢复后游戏工程数据未被留下改动，相关冒烟测试仍通过"
+    run: "git -C '<工程根>' status --short -- data/ ；run_smoke_tests.ps1 -Only card_effects,enemy_combat,ultimate"
+    expect: "data/ 下没有本任务新增的改动条目；合计 PASS 3 / FAIL 0"
+    measured: "pending"
+    result: fail
   - id: C5
-    assert: "合并后全量冒烟测试无回归（新增 2 个待机动态测试后应为 52 项）"
-    source: "EVIDENCE F7/K4"
-    run: 'powershell -NoProfile -ExecutionPolicy Bypass -File "tools\run_smoke_tests.ps1" -GodotPath "D:\rj\godot\Godot_v4.7.2-stable_win64_console.exe" -TimeoutSeconds 300 -KeepLogs'
-    expect: "52 项：PASS 52 / FAIL 0 / TIMEOUT 0 / NOT_RUN 0"
-    measured: "52 项：PASS 52 / FAIL 0 / TIMEOUT 0 / NOT_RUN 0（日志 shanhai_smoke_11f2f3b4）"
-    result: pass
+    assert: "界面自检：加载真实工程、选中一张卡、程序化改一个值并写入临时副本后正常退出，同时产出截图"
+    run: "python value_tuner.py --self-test --root '<工程根>' --screenshot '<工程根>/.plan-mode/screenshots/visual_value_tuner.png'"
+    expect: "退出码 0，输出 self-test ok，截图文件存在"
+    measured: "pending"
+    result: fail
+  - id: C6
+    assert: "双击启动所需的文件齐全，且不需要非标准库依赖"
+    run: "ls '<素材原件>/数值调整' ；grep -rnE '^(import|from) ' value_tuner.py tres_edit/*.py | grep -vE 'tkinter|__future__|os|sys|re|json|shutil|hashlib|tempfile|pathlib|datetime|dataclasses|typing|collections|unittest|argparse|subprocess|threading'"
+    expect: "有 数值调整.bat、value_tuner.py、tres_edit/、tests/、使用说明.md；grep 无输出（只依赖标准库）"
+    measured: "pending"
+    result: fail
+  - id: C7
+    assert: "游戏工程只多了计划产物与文档，readme.md 未改"
+    run: "git -C '<工程根>' diff --stat -- readme.md ；git -C '<工程根>' diff --check"
+    expect: "readme.md 无差异；diff --check 无输出"
+    measured: "pending"
+    result: fail
