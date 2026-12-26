@@ -308,8 +308,9 @@ var player_damage_reduction_turns: int:
 ## 巽·申命：下一张卡额外打出一次；额外那一次会「附带」这么多点阴。
 var extra_cast_pending: bool = false
 var extra_cast_yin_bonus: int = 0
-## 风像残影：生命值与复制效能（0 = 没有残影）。
+## 风像残影：当前生命、最大生命与复制效能（0 = 没有残影）。
 var clone_health: int = 0
+var clone_max_health: int = 0
 var clone_efficiency_percent: int = 0
 ## 本轮已经打出的伤害总量（乾·潜龙在敌人回合结束时按比例回响）。
 var damage_dealt_this_round: int = 0
@@ -502,6 +503,7 @@ func start(new_role: RoleDefinition,
 	player_damage_reduction_turns = 0
 	extra_cast_pending = false
 	clone_health = 0
+	clone_max_health = 0
 	clone_efficiency_percent = 0
 	damage_dealt_this_round = 0
 	thunder_count_turns = 0
@@ -847,14 +849,21 @@ func release_aim(target: Node = null, target_index: int = -1) -> bool:
 			_play_choice_chosen = null
 			_active_target_index = -1
 			return true
-		_apply_card_state_markers(choice_card)
-		_apply_effects(choice_card, 0)
+		# 选中的卡按「正常出牌」完整结算（决策 #305）：先入弃牌堆、放回没选中的牌，
+		# 再补结算闸门与 `_current_cast_card`——次序与 `play_card` 一致。
+		# 否则现世本我族卡（往生溯回把自己从弃牌堆选出来打）会因
+		# `_current_cast_card` 为空落回基础「抽2选1弃」分支；且嵌套三选一会清空
+		# `_play_choice_cards`，外层未选中的牌必须在此之前归还，否则直接丢失。
 		piles.discard_pile.add_card(choice_card)
 		_return_unchosen_choice_cards(choice_card)
-		_trigger_ten_wings(choice_card)
-		card_resolved.emit(choice_card)
-		_play_choice_chosen = null
+		_is_settling = true
+		_current_cast_card = choice_card
+		_settling_started_msec = Time.get_ticks_msec()
+		_apply_card_state_markers(choice_card)
+		_apply_effects(choice_card, 0)
 		_active_target_index = -1
+		_finish_card_resolution()
+		_play_choice_chosen = null
 		hand_changed.emit()
 		player_status_changed.emit()
 		return true
@@ -2634,6 +2643,10 @@ func _apply_effects_internal(card: CardDefinition, injected: int) -> void:
 	if String(card.get("role_action_id")) == "chanxin_skip":
 		_yinian_awaken = mini(_yinian_awaken + 5, 100)
 		_yinian_apply_stage()
+		# 进化禅心悟道（道化菩提 / 道化阎罗）打出后「消失」：从弃牌堆搬进消耗牌堆，
+		# 本场不再回到抽牌堆 / 弃牌堆（决策 #305）。基础禅心悟道仍正常循环。
+		if piles.exhaust_from_discard(card):
+			_log("%s 消失，进入消耗牌堆。" % card.display_name)
 		_log("禅心悟道：获得 5% 觉醒，跳过本回合。")
 		end_turn()
 		return
@@ -3013,7 +3026,9 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 			xianshi_choice_required.emit(drawn_cards)
 			_log("现世本我：请选择 1 张弃掉。")
 		CardEffectDefinition.Kind.RAKSHA_BURN:
-			var player_lost := maxi(pollution_max - pollution, 0)
+			# 「已损失污染值」= 当前已累计的污染值（污染值越接近上限越接近战败）。
+			# 不能写成 pollution_max - pollution：那等于当前剩余生命，开局满血反而打出最大伤害。
+			var player_lost := maxi(pollution, 0)
 			var snapshot: Array[Dictionary] = []
 			for enemy in enemy_states:
 				if enemy == null or not enemy.is_alive():
@@ -3096,7 +3111,8 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 		CardEffectDefinition.Kind.MODIFY_CARDS_PER_TURN:
 			var extra_cards := maxi(_effect_value(effect, injected), 0)
 			if extra_cards > 0:
-				player_energy_depletion = maxi(player_energy_depletion - extra_cards, 0)
+				# 本回合可出牌数 +N：能量枯竭的层数就是剩余出牌额度，要加上去（现世本我）。
+				player_energy_depletion += extra_cards
 				player_status_changed.emit()
 				_log("本回合可出牌数 +%d。" % extra_cards)
 		CardEffectDefinition.Kind.GAIN_ENERGY:
@@ -3175,7 +3191,6 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 		CardEffectDefinition.Kind.DAMAGE_ALL_ENEMIES:
 			var all_damage := _player_damage_after_modifiers(_effect_value(effect, injected)) \
 				+ maxi(_card_stored_charge_bonus, 0)
-			damage_dealt_this_round += all_damage
 			_damage_all_enemies(all_damage)
 			_log("对全体敌人造成 %d 点伤害。" % all_damage)
 		CardEffectDefinition.Kind.DAMAGE_PERCENT_MAX_HEALTH_ALL:
@@ -3185,7 +3200,6 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 		CardEffectDefinition.Kind.DAMAGE_DIRECT:
 			var direct_damage := maxi(_effect_value(effect, injected), 0) \
 				+ maxi(_card_stored_charge_bonus, 0)
-			damage_dealt_this_round += direct_damage
 			if player_status_bag.has("fati_final") and not _effect_force_all:
 				for index in enemy_states.size():
 					if _is_live_enemy(index):
@@ -3274,7 +3288,6 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 					+ maxi(_card_stored_charge_bonus, 0)
 				burn_target.burn = 0
 				enemy_states_changed.emit()
-				damage_dealt_this_round += detonate_damage
 				_damage_enemy(_active_target_index, detonate_damage)
 				_log("引爆 %d 层灼烧，造成 %d 点伤害。" % [layers, detonate_damage])
 		CardEffectDefinition.Kind.APPLY_TIMED_DAMAGE_REDUCTION:
@@ -3296,6 +3309,7 @@ func _apply_effect(effect: CardEffectDefinition, injected: int) -> void:
 		CardEffectDefinition.Kind.SUMMON_CLONE:
 			var clone_percent := maxi(_effect_value(effect, injected), 0)
 			clone_health = maxi(floori(float(pollution_max) * float(clone_percent) / 100.0), 1)
+			clone_max_health = clone_health
 			clone_efficiency_percent = maxi(effect.amount2 + effect.inject_bonus2 * injected, 0)
 			player_status_changed.emit()
 			_log("召唤风像残影：生命 %d（最大生命 %d%%），效能 %d%%。" % [
@@ -3668,7 +3682,7 @@ func _player_negative_status_count(status_id: String) -> int:
 	return player_status_bag.value_of(status_id)
 
 
-## 玩家受到伤害时的统一钩子：黄裳转存血、水镜反伤、潜龙·守挂潜龙·攻。
+## 玩家受到伤害时的统一钩子：黄裳转存血、水镜反伤。
 ## **进度不在这里加**（伤害路径已经统一结算过，重复加会把进度算两遍）。
 func _player_take_damage(amount: int, shield_lost: int = 0, source_enemy: int = -1) -> int:
 	if amount <= 0 and shield_lost <= 0:
@@ -3714,13 +3728,6 @@ func _player_take_damage(amount: int, shield_lost: int = 0, source_enemy: int = 
 		if target >= 0:
 			_damage_enemy(target, shield_lost, true)
 			_log("水镜：损失 %d 点护盾，对敌人反击 %d 点。" % [shield_lost, shield_lost])
-	# 潜龙·守（states.md）：受伤时所有敌人获得「伤害 × X%」点潜龙·攻。
-	if hidden_dragon_guard_percent > 0 and remaining > 0:
-		var attack := maxi(ceili(float(remaining) * float(hidden_dragon_guard_percent) / 100.0), 1)
-		for enemy in enemy_states:
-			if enemy != null and enemy.is_alive():
-				enemy.hidden_dragon_attack += attack
-		_log("潜龙·守：敌人获得 %d 点潜龙·攻。" % attack)
 	# 黄裳：记录本回合受到的污染值为存血（伤害照常扣污染）。
 	if yellow_robe_turns > 0:
 		stored_blood += remaining
@@ -4578,7 +4585,8 @@ func _apply_generic_status(status_id: String, layers: int, turns: int, heal_per_
 	_log("状态 %s %+d 层（%d 回合）。" % [status_id, layers, turns])
 
 
-## 回合结束：潜龙·守（乾·阴）——本轮玩家造成的伤害总额 X% 打全体（cards.md 口径）。
+## 敌方回合结束：乾·阴「潜龙」——本回合玩家造成的实际掉血总额 X% 直接打全体。
+## 累计在 `_damage_enemy` / `_damage_enemy_direct` 统一完成（不再用受伤转潜龙·攻的旧路径）。
 func _tick_hidden_dragon_attack() -> void:
 	if hidden_dragon_guard_percent <= 0:
 		return
@@ -4893,6 +4901,8 @@ func _damage_enemy(index: int, amount: int, from_player_attack: bool = false,
 		_emit_combat_number("damage", "enemy", index, health_loss)
 	enemy.health -= health_loss
 	if health_loss > 0:
+		# 乾·阴「潜龙」按本回合对敌人造成的实际掉血累计（护盾吸收不计）。
+		damage_dealt_this_round += health_loss
 		_note_jingshi_damage_dealt(health_loss)
 	# 视觉层信号：每次结算只发一次（护盾与掉血合并），持续伤害不发。
 	if from_player_attack or card_hit:
@@ -5471,6 +5481,8 @@ func _damage_enemy_direct(index: int, amount: int, hit_index: int = 1,
 	enemy.health = maxi(enemy.health - amount, 0)
 	var lost := before_health - enemy.health
 	if lost > 0:
+		# 直伤（无视护盾）同样计入本回合实际掉血，供乾·阴「潜龙」回响。
+		damage_dealt_this_round += lost
 		_note_jingshi_damage_dealt(lost)
 		enemy_hit_visual.emit(index, amount, 0, lost, hit_index, hit_total)
 	enemy_states_changed.emit()
@@ -5674,6 +5686,7 @@ func _finish_combat(result: CombatResult) -> void:
 	metal_water_turns = 0
 	retained_shield = 0
 	clone_health = 0
+	clone_max_health = 0
 	clone_efficiency_percent = 0
 	thunder_count_turns = 0
 	yellow_robe_turns = 0

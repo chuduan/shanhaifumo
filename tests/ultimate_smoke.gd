@@ -332,13 +332,17 @@ func _test_yinian_secret_techniques(role_settings: RoleSelectSettings) -> bool:
 	raksha.set("_yinian_awaken", 49)
 	assert(not raksha.can_use_ultimate(), "觉醒 49% 时一念秘技仍应封印")
 	raksha.set("_yinian_awaken", 50)
-	raksha.pollution = 80
+	# 已损失污染值 = 当前累计污染值；满血（污染 0）时只按基础 20 点算，不能把剩余生命算进去。
+	raksha.pollution = 0
+	var raksha_enemy := raksha.enemy_state(0)
+	var raksha_max_health := raksha_enemy.current_max_health()
 	assert(raksha.can_use_ultimate(), "觉醒 50% 后不应再要求普通能量")
 	assert(raksha.activate_ultimate(), "罗刹焚世炎应能真正释放")
-	assert(raksha.enemy_state(0).health == 60,
-		"当前生命 20 + 基础 20 应对满血诸怀造成 40 点直接伤害")
-	assert(raksha.enemy_state(0).burn == 9,
-		"当前生命 20 应提供 4 层额外灼烧，加基础 5 共 9 层")
+	assert(raksha_enemy.health == raksha_max_health - 20,
+		"污染值 0 时应只造成基础 20 点直接伤害（实际 %d → %d）" % [
+			raksha_max_health, raksha_enemy.health])
+	assert(raksha_enemy.burn == 5,
+		"污染值 0、敌人未掉血时应为基础 5 层灼烧（实际 %d）" % raksha_enemy.burn)
 	assert(raksha.energy == 0 and raksha.temporary_energy == 0,
 		"一念秘技不应走云岚的临时能量复制")
 	assert(not raksha.activate_ultimate(), "同一回合不能重复释放一念秘技")
@@ -346,6 +350,19 @@ func _test_yinian_secret_techniques(role_settings: RoleSelectSettings) -> bool:
 	assert(not raksha.can_use_ultimate(), "冷却 3 回合内仍应禁用")
 	raksha.round_number += 1
 	assert(raksha.can_use_ultimate(), "累计等待满 3 回合时应重新可用")
+	# 已损失污染值 30：伤害 = 20 + 30 = 50，灼烧 = 5 + floor(30/5) = 11。
+	var raksha_mid := Battle.new()
+	assert(raksha_mid.start(yinian, PackedStringArray(["zhuhuai"]), -1, deck))
+	raksha_mid.set("_yinian_awaken", 50)
+	raksha_mid.pollution = 30
+	var raksha_mid_enemy := raksha_mid.enemy_state(0)
+	var raksha_mid_max := raksha_mid_enemy.current_max_health()
+	assert(raksha_mid.activate_ultimate(), "罗刹焚世炎应能真正释放")
+	assert(raksha_mid_enemy.health == raksha_mid_max - 50,
+		"已损失污染值 30 时伤害应为 20 + 30 = 50（实际 %d → %d）" % [
+			raksha_mid_max, raksha_mid_enemy.health])
+	assert(raksha_mid_enemy.burn == 11,
+		"已损失污染值 30 应提供 6 层额外灼烧，加基础 5 共 11 层（实际 %d）" % raksha_mid_enemy.burn)
 
 	run_session.select_passive_card(yinian, god_passive)
 	assert(run_session.selected_ultimate_for(yinian) == yinian.ultimate_for("yinian_jiushi"),
@@ -398,6 +415,19 @@ func _test_yinian_secret_techniques(role_settings: RoleSelectSettings) -> bool:
 		and net.get("_jingshi_fanin") == 0,
 		"释放净世无量劫后三项进度应清零")
 	assert(not net.can_use_ultimate(), "进度清零后净世无量劫不应立即可再次释放")
+	assert(jingshi.ultimate_cooldown_rounds == 3,
+		"净世无量劫应设 3 回合冷却（实际 %d）" % jingshi.ultimate_cooldown_rounds)
+	assert(jingshi.unlock_description.contains("冷却 3 回合"),
+		"净世无量劫解锁说明应写明冷却 3 回合")
+	# 即使三条进度重新满足，3 回合冷却内也不能再放。
+	net.set("_jingshi_damage_dealt", 75)
+	net.set("_jingshi_damage_blocked", 75)
+	net.set("_jingshi_fanin", 20)
+	assert(not net.can_use_ultimate(), "刚释放完、3 回合冷却内不能再放（即使进度重新满足）")
+	net.round_number += 2
+	assert(not net.can_use_ultimate(), "冷却未满 3 回合时仍应禁用")
+	net.round_number += 1
+	assert(net.can_use_ultimate(), "等满 3 回合后净世无量劫应恢复可用")
 
 	assert(not yinian.uses_energy, "一念应是不使用能量的角色")
 	for ultimate in yinian.ultimates:

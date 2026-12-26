@@ -275,6 +275,7 @@
 | `assets/audio/sfx/ultimate_click.wav` | 角色选择 / 局内 HUD 的「奥义」按钮 |
 | `assets/audio/sfx/gain_shield.wav` | 玩家实际获得护盾 |
 | `assets/audio/sfx/attack_hit.wav` | 玩家或敌人攻击命中 |
+| `assets/audio/voice/opening_narration.mp3` | 开场演出旁白（序章原文；`AudioManager.NARRATION["opening"]`，决策 #306；edge-tts 男声合成，可替换为正式配音） |
 
 - 统一入口：autoload **`AudioManager`**（`scripts/audio_manager.gd`），游戏脚本禁止直接操作 `AudioStreamPlayer`；事件、总线与按钮规则见 [`06_audio.md`](06_audio.md)。
 - 音效源文件来自工程外 `..\山海伏魔录_素材原件\待加入\`，接入后原稿归档到 `已加入\音效\`；由 `tools/process_audio_sfx.py` 完成复制、非静音校验与哈希登记。5 个 wav 均为 48 kHz / 16-bit PCM。

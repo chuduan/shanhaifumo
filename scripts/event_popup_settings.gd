@@ -40,6 +40,15 @@ class_name EventPopupSettings
 @export var overlay_card_spacing: int = 14
 @export var overlay_description_width: float = 1150.0
 
+@export_group("顶部信息条（污染值 / 卡组，决策 #306）")
+## 顶部信息条字号与上边距。
+@export var overlay_top_bar_font_size: int = 24
+@export var overlay_top_bar_margin: int = 28
+## 「卡组」按钮文案。
+@export var deck_button_text: String = "卡组"
+## 污染值显示格式：第一个 %d = 当前污染值，第二个 %d = 污染上限。
+@export var pollution_format: String = "污染值 %d / %d"
+
 @export_group("旧版中央面板配置（已不再参与渲染，仅保留兼容）")
 @export var panel_size: Vector2 = Vector2(1320, 900)
 @export var image_size: Vector2 = Vector2(1120, 260)

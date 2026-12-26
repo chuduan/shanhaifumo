@@ -61,6 +61,8 @@ const DEV_CONSOLE_SETTINGS_PATH := "res://data/dev_console_settings.tres"
 const EVENT_POPUP_SCENE := "res://scenes/EventPopup.tscn"
 
 var _player: StandingSprite
+## 风像残影的可见化身：半透明立绘 + 血条（数值来自 Battle.clone_health / clone_max_health）。
+var _clone_shade: StandingSprite
 var _enemies: Control
 var _enemy_states: Array[BattleEnemyState] = []
 ## 受击灵炁特效：后景层（流带/光尘）与前景层（光丝/光珠/冲击波），都在 Battlefield 内。
@@ -303,6 +305,8 @@ func show_role(role: RoleDefinition) -> void:
 	# 角色替换后重新解析形态：神 / 魔态要在 show_role 当下就显示，而不是等下一次 HUD 刷新。
 	_role_form_key = ""
 	_refresh_role_form_visuals()
+	# 残影立绘沿用当前角色的局内贴图，换角色后也要跟着换。
+	_refresh_clone_shade()
 	# 换角色时清掉上一角色留下的神 / 魔标签。
 	_refresh_player_status_icons()
 	_refresh_hand_area()
@@ -697,7 +701,9 @@ func _create_enemy_intent_display(enemy: Control) -> void:
 	intent.size = in_game_settings.intent_icon_size
 	intent.position = Vector2((enemy.size.x - intent.size.x) / 2.0,
 		-intent.size.y - in_game_settings.intent_vertical_gap)
-	intent.z_index = 1
+	# 不提高 z：z=1 会让意图绘制在 z=0 的 HUD / 瞄准卡 / 选卡覆盖层之上（决策 #306）。
+	# 意图是敌人节点的子节点，同 z 时按树序仍绘制在敌人立绘之后（在头顶）。
+	intent.z_index = 0
 	var icon := _create_indicator_texture("Icon", intent.size)
 	intent.add_child(icon)
 	var value := _create_indicator_value("Value", intent.size,
@@ -844,6 +850,8 @@ func _refresh_enemy_intent_display(enemy: Control, enemy_state: BattleEnemyState
 		description = definition.description
 	value.text = _battle.enemy_intent_display_value(enemy_index) \
 		if action.intent_type == EnemyCombatAction.IntentType.ATTACK else ""
+	# 伤害为 0（被属性降低 / 减伤压到 0）时文本为空：显式隐藏，不留旧数字（决策 #306）。
+	value.visible = not value.text.is_empty()
 	# 多段攻击的数字（如「8（3*4）」）比原矩形宽：保持右下角对齐重新量宽，
 	# 让它向左伸展，避免被右侧的附加意图图标遮住。
 	if not value.text.is_empty():
@@ -1586,6 +1594,7 @@ func _build_battlefield() -> void:
 	player_status_icons.name = "StatusIcons"
 	player_status_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_player.add_child(player_status_icons)
+	_build_clone_shade(battlefield)
 
 	_enemies = _create_group(battlefield, "Enemies")
 	# 状态特效：在敌人之上、受击灵炁特效之下；只做视觉，不挂到敌人节点下。
@@ -1593,6 +1602,112 @@ func _build_battlefield() -> void:
 	# 受击灵炁特效：两层的绘制顺序 = 添加顺序，都夹在敌人之后、HUD 之前。
 	_hit_fx_back = _create_group(battlefield, "EffectsBack")
 	_hit_fx_front = _create_group(battlefield, "EffectsFront")
+
+
+## 风像残影的可见化身：站在角色右侧的半透明立绘，头顶带名称与「生命 X/Y」血条。
+## 它只显示 `Battle.clone_health / clone_max_health`，不参与规则结算。
+func _build_clone_shade(battlefield: Control) -> void:
+	_clone_shade = StandingSprite.new()
+	_clone_shade.name = "PlayerClone"
+	_clone_shade.foot_center = in_game_settings.character_foot
+	_clone_shade.max_size = in_game_settings.clone_shade_max_size
+	_clone_shade.visible = false
+	battlefield.add_child(_clone_shade)
+	_clone_shade.set_sprite(in_game_settings.character_texture)
+	_clone_shade.self_modulate = in_game_settings.clone_shade_modulate
+
+	var bar := Control.new()
+	bar.name = "HealthBar"
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.size = in_game_settings.clone_shade_bar_size
+	_clone_shade.add_child(bar)
+
+	var frame := Panel.new()
+	frame.name = "Frame"
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var frame_style := StyleBoxFlat.new()
+	frame_style.bg_color = in_game_settings.enemy_health_bar_background_color
+	frame_style.border_color = in_game_settings.enemy_health_bar_border_color
+	frame_style.set_border_width_all(in_game_settings.enemy_health_bar_border_width)
+	frame.add_theme_stylebox_override("panel", frame_style)
+	bar.add_child(frame)
+
+	var fill := ColorRect.new()
+	fill.name = "Fill"
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fill.color = in_game_settings.enemy_health_bar_fill_color
+	fill.position = in_game_settings.enemy_health_bar_inset
+	fill.size = _clone_shade_bar_content_size()
+	bar.add_child(fill)
+
+	var value_label := _create_label("Value", "", Rect2(Vector2.ZERO, bar.size),
+		in_game_settings.enemy_health_bar_font_size,
+		in_game_settings.enemy_health_bar_text_color)
+	bar.add_child(value_label)
+
+	var name_label := _create_label("Name", in_game_settings.clone_shade_name,
+		Rect2(Vector2(0, -26), Vector2(bar.size.x, 24)),
+		in_game_settings.clone_shade_name_font_size,
+		in_game_settings.enemy_health_bar_text_color)
+	name_label.add_theme_constant_override("outline_size", 4)
+	name_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	bar.add_child(name_label)
+
+
+func _clone_shade_bar_content_size() -> Vector2:
+	return in_game_settings.clone_shade_bar_size - in_game_settings.enemy_health_bar_inset * 2.0
+
+
+## 残影数值 / 角色变化后刷新立绘与血条；没有残影（生命 <= 0）时整块隐藏。
+func _refresh_clone_shade() -> void:
+	if _clone_shade == null:
+		return
+	var has_clone := _battle != null and _battle.clone_health > 0
+	_clone_shade.visible = has_clone
+	if not has_clone:
+		return
+	var role_texture: Texture2D = _current_role.ingame_texture if _current_role != null else null
+	if role_texture == null:
+		role_texture = in_game_settings.character_texture
+	if _clone_shade.texture != role_texture:
+		_clone_shade.set_sprite(role_texture)
+	_layout_clone_shade()
+	var bar := _clone_shade.get_node_or_null("HealthBar") as Control
+	if bar == null:
+		return
+	var name_label := bar.get_node_or_null("Name") as Label
+	if name_label != null:
+		name_label.text = in_game_settings.clone_shade_name
+	var fill := bar.get_node_or_null("Fill") as ColorRect
+	var value_label := bar.get_node_or_null("Value") as Label
+	if fill == null or value_label == null:
+		return
+	var max_health := maxi(_battle.clone_max_health, _battle.clone_health)
+	var current := maxi(_battle.clone_health, 0)
+	var ratio := 0.0 if max_health <= 0 \
+		else clampf(float(current) / float(max_health), 0.0, 1.0)
+	fill.size = _clone_shade_bar_content_size()
+	fill.size.x *= ratio
+	value_label.text = "生命 %d/%d" % [current, max_health]
+
+
+## 把残影摆在角色贴图右侧、脚底对齐同一地面线，血条挂在头顶。
+func _layout_clone_shade() -> void:
+	if _clone_shade == null or _player == null:
+		return
+	var clone_size := _clone_shade.displayed_size()
+	var foot_x := _player.position.x + _player.size.x \
+		+ in_game_settings.clone_shade_gap + clone_size.x / 2.0
+	_clone_shade.foot_center = Vector2(foot_x, in_game_settings.character_foot.y)
+	_clone_shade.apply_layout()
+	var bar := _clone_shade.get_node_or_null("HealthBar") as Control
+	if bar == null:
+		return
+	bar.size = in_game_settings.clone_shade_bar_size
+	bar.position = Vector2(
+		round((_clone_shade.size.x - bar.size.x) / 2.0),
+		round(-bar.size.y - in_game_settings.clone_shade_bar_gap))
 
 
 func _build_hud() -> void:
@@ -3088,6 +3203,7 @@ func _refresh_battle_hud() -> void:
 		return
 	# 觉醒跨过神 / 魔门槛时，立绘、能量主图、三个能量2 轨道与神魔标签一起换。
 	_refresh_role_form_visuals()
+	_refresh_clone_shade()
 	# 教程：本回合已经打出过牌，就满足「出牌」类提示的等待条件。
 	if _battle.cards_played_this_turn > 0:
 		_mark_tutorial_condition(TutorialStep.Condition.CARD_PLAYED)
@@ -3114,11 +3230,7 @@ func _refresh_battle_hud() -> void:
 	_refresh_energy_dots()
 	_refresh_secondary_energy_visibility()
 	_update_energy_button_tooltip()
-	var ultimate_button := _hud_buttons.get(ULTIMATE_SLOT_ID) as TextureButton
-	if ultimate_button != null:
-		ultimate_button.disabled = not _battle.can_use_ultimate()
-		_refresh_icon_modulate(ultimate_button)
-	_refresh_ultimate_counter()
+	_refresh_ultimate_button()
 	if _battle.phase != Battle.Phase.FINISHED:
 		_set_slot_label(END_TURN_SLOT_ID,
 			in_game_settings.turn_end_label_template % _battle.round_number)
@@ -3306,6 +3418,19 @@ func _ultimate_tooltip(role: RoleDefinition) -> String:
 	if not ultimate.unlock_description.is_empty():
 		description += "\n解封条件：" + ultimate.unlock_description
 	return _wrap_ultimate_tooltip(description)
+
+
+## 刷新秘技按钮的可用态、冷却计数与悬浮说明。
+## 提取 / 放回能量、举手牌取消等不经过完整 HUD 刷新的入口也必须调用它，
+## 否则「阴阳倒转」在提取后仍是灰的（必须举手牌再取消才亮）。
+func _refresh_ultimate_button() -> void:
+	if _battle == null:
+		return
+	var ultimate_button := _hud_buttons.get(ULTIMATE_SLOT_ID) as TextureButton
+	if ultimate_button != null:
+		ultimate_button.disabled = not _battle.can_use_ultimate()
+		_refresh_icon_modulate(ultimate_button)
+	_refresh_ultimate_counter()
 
 
 ## 局内秘技计数 + 悬浮：条件进度来自 Battle；按钮只负责文本。
@@ -4034,6 +4159,8 @@ func _setup_battle() -> void:
 	_battle.progress_changed.connect(_refresh_progress_label)
 	_battle.progress_changed.connect(_refresh_player_status_icons)
 	_battle.ultimate_progress_changed.connect(_refresh_ultimate_counter)
+	# 风像残影：召唤 / 替玩家承受伤害都会发 player_status_changed，用它驱动血条。
+	_battle.player_status_changed.connect(_refresh_clone_shade)
 	_battle.combat_ended.connect(_on_combat_ended)
 	if _status_fx != null:
 		_status_fx.clear()
@@ -4134,9 +4261,18 @@ func _open_event_popup(stage_number: int) -> void:
 		push_error("奇遇弹窗场景根节点类型错误：%s" % EVENT_POPUP_SCENE)
 		return
 	_event_popup.event_completed.connect(_on_event_completed)
+	_event_popup.deck_view_requested.connect(_on_event_deck_view_requested)
 	add_child(_event_popup)
 	_event_popup.present_event(event, stage_number,
 		_battle.pollution, _battle.pollution_max)
+
+
+## 奇遇界面点「卡组」：打开本场开局卡组的只读查看弹层（决策 #306）。
+func _on_event_deck_view_requested() -> void:
+	if _battle == null:
+		return
+	_open_card_collection_viewer(in_game_settings.deck_viewer_title,
+		_battle.opening_deck_cards)
 
 
 ## 取某阶段的奇遇定义（`_open_event_popup` 用；分开写是为了让教程钩子先跑）。
@@ -4948,6 +5084,8 @@ func _refresh_energy_gesture_hud() -> void:
 	_sync_extracted_energy_views()
 	_refresh_player_status_icons()
 	_refresh_hand_descriptions()
+	# 提取 / 放回会改变「阴阳倒转」是否可用的条件（至少 1 点已提取能量）。
+	_refresh_ultimate_button()
 
 
 ## 提取 / 退还能量后，手牌描述与卡框按**当前要打出的那一路**一起刷新

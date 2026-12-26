@@ -71,6 +71,7 @@ godot --path <仓库根目录> --headless --script res://tests/encounter_integra
 ### 4.2 数据与代码的分工
 
 - **可调数值、文案、贴图路径一律进 `data/` 的 `.tres`**；新增可调项要 `@export` 成字段，别写死在脚本里。
+- **试调数值**可用工程外的数值调整程序 `../山海伏魔录_素材原件/数值调整/`（双击 `数值调整.bat`，决策 #303）：能改卡牌 / 敌人 / 秘技 / 规则数值与文案，只改 `data/` 里对应 `.tres` 的对应行并自动备份；**定稿后**要按 `prompt/update_bible.md` 同步 `bible/03_rules.md` 的数值表、重生成 `16_cards_implementation.md`，并把写死旧数值的冒烟测试一并更新（否则那些断言会按预期失败）。
 - **贴图画布尺寸必须等于它的显示尺寸**（不一致就会被拉伸）；改贴图尺寸要同时改配置里的尺寸。
 - **贴图改名/移动要同时改两处**：`data/` 里的 `path=` 与 `.png.import` 里的 `source_file=`，改完让编辑器重导入一次。
 
@@ -162,7 +163,7 @@ git diff --cached --name-only   # 已暂存
 | `data/cards/<id>.tres` 的**描述 / 名称**（已无插画字段） | `deck_editor`（**唯一硬编码了 12 张卡文案的测试**，改文案必挂）、`card_view`（断言卡面取自定义） | 若同时改了效果数值，再加 `card_effects` |
 | `data/cards/` 新增卡牌资源 | `card_effects`、`deck_editor` | `card_view`、`in_game` |
 | `data/deck_editor_settings.tres`（卡池 / 数量要求 / 文案） | `deck_editor` | `role_select`（`is_deck_ready` 读同一份数量要求）、`card_view`、`card_effects` |
-| `data/in_game_settings.tres`（HUD / 血条 / 状态图标 / 弃牌界面 / 敌人落位） | `in_game` | `enemy_health_bar`、`combat_indicators`、`discard_phase`、`ultimate` |
+| `data/in_game_settings.tres`、`scripts/in_game_settings.gd`（HUD / 血条 / 状态图标 / 弃牌界面 / 敌人落位 / `clone_shade_*` 残影显示） | `in_game` | `enemy_health_bar`、`combat_indicators`、`discard_phase`、`ultimate` |
 | `data/difficulty_settings.tres`、`scripts/difficulty_*.gd` | `difficulty` | **SaveManager 预加载 → 按 §5.6 跑全量** |
 | `data/ultimates/*.tres`、`assets/textures/roles/*`（秘技图标 / 海报 / 能量） | `ultimate_icons`、`role_select`、`ultimate_play_fx`、`in_game` | `ultimate`、`wangyin_ultimate`、`yunliu_jueqi`、`main_menu`（按钮贴图） |
 | `data/combat_rules.tres`（战斗数值） | `enemy_combat` | `battle`、`card_effects`、`encounter_integration`、`ultimate`（`Battle` / `GameSession` 都 `preload` 它） |
@@ -170,12 +171,16 @@ git diff --cached --name-only   # 已暂存
 | `data/map_settings.tres`、`data/levels*` | `map_switch`、`map_screen` | `encounter_integration`、`enemy_combat`（关卡阶段配置） |
 | `data/role_select_settings.tres` | `role_select` | **所有读角色 / 卡组的测试 → 直接按 §5.6 跑全量** |
 | `scripts/card_view.gd` + `data/card_settings.tres` | `card_view`、`yinian_yunlan_card_face_layout` | `deck_editor`、`in_game`、`wuji_card_face_layout` |
-| `scripts/card_pile.gd` / `card_piles.gd` | `card_piles` | `battle`、`discard_phase`、`card_effects` |
+| `scripts/card_pile.gd` / `card_piles.gd`（含 `exhaust_from_discard`，决策 #305） | `card_piles` | `battle`、`discard_phase`、`card_effects`、`choice_cards` |
 | `scripts/battle.gd` 的**单个功能方法**（如弃牌、某条效果） | `battle` | 对应功能测试：弃牌 → `discard_phase`；卡牌效果 → `card_effects`；秘技 → `ultimate`；难度倍率 → `difficulty` |
 | `scripts/battle.gd` 的**阶段机 / 信号 / 公共字段 / 结算顺序 / 胜负 / 牌堆守恒** | 见 §5.6 → **全量 18** | — |
 | `scripts/enemy_behavior.gd` / `enemy_combat_action.gd` / `enemy_combat_definition.gd` | `enemy_combat`、`enemy_library` | `battle`、`encounter_integration`、`enemy_health_bar`、`combat_indicators` |
 | `enemies/<id>.gd`、`data/enemies/<id>.tres` | `enemy_combat`、`enemy_library` | `encounter_integration`、`combat_indicators`（意图图标） |
-| `scripts/in_game.gd`（战斗界面 / 手牌 / 瞄准 / 弃牌 UI） | `in_game` | `card_choice_ui`、`discard_phase`、`enemy_health_bar`、`combat_indicators`、`ultimate` |
+| `scripts/in_game.gd`（战斗界面 / 手牌 / 瞄准 / 弃牌 UI；含 `PlayerClone` 残影显示、提取后秘技按钮刷新） | `in_game` | `card_choice_ui`、`discard_phase`、`enemy_health_bar`、`combat_indicators`、`ultimate` |
+| `scripts/opening_cinematic.gd`、`assets/audio/voice/`（开场演出 / 旁白，决策 #306） | `opening_cinematic`、`main_menu` | `settings_layout`、`audio_manager` |
+| `scripts/{audio_manager,save_manager,settings_overlay,main_menu}.gd`（旁白通道 / 开场与教程标志 / 设置重播，决策 #306） | `opening_cinematic`、`main_menu`、`settings_layout`、`audio_manager` | `role_select_tutorial`、`tutorial` |
+| `scripts/{event_popup,event_popup_settings}.gd`（奇遇顶部污染值 / 卡组按钮，决策 #306） | `event_popup`、`event_popup_all` | `in_game` |
+| `scripts/{role_select,tutorial_settings}.gd`、`data/tutorial_settings.tres`（角色选择教程，决策 #306） | `role_select`、`role_select_tutorial` | `tutorial`、`tutorial_flow` |
 | `scripts/card_choice_overlay.gd` / `card_choice_settings.gd` / `data/card_choice_settings.tres` | `card_choice_ui` | `in_game`、`discard_phase`、`card_play_fx` |
 | `scripts/audio_manager.gd`、`assets/audio/sfx/**` | `audio_manager` | **Autoload 音频入口 → 按 §5.6 跑全量**；直接关联 `role_select`、`battle`、`in_game`、`enemy_combat` |
 | `scripts/role_select.gd`、`scenes/RoleSelect.tscn` | `role_select` | `deck_editor`（从本界面进入）、`main_menu`（返回路径） |
@@ -441,7 +446,10 @@ func _init() -> void:
 - 全部布局在 `data/in_game_settings.tres`（`InGameSettings`）：地面矩形、**玩家脚底中心点**（`character_foot`，注意是脚底不是左上角）、敌群区域与纵深参数、手牌区与卡面缩放 / 悬浮上浮量、准星与瞄准半径、污染值面板、以及 HUD 元素数组 `hud_slots`。
 - **要加一个纯显示 HUD 元素**：往 `hud_slots` 加一条 `HudSlotDefinition`（`slot_id` 即节点名、`group` 选 `HUDTopLeft` / `HUDTopRight` / `CardPiles` / `HandArea`、单张贴图（悬停 / 按下由 `SmartButton` 程序化表态，见 [`bible/05_ui_hud.md`](bible/05_ui_hud.md#按钮交互规范)）、位置尺寸、`label_text` / `caption_text`）。若需要交互行为，还需在 `scripts/in_game.gd` 接线。
 - **人物必须脚底贴地**：用 `StandingSprite`（`scripts/standing_sprite.gd`），它把贴图底边压到 `foot_center.y`。别改成 `STRETCH_KEEP_ASPECT_CENTERED` 居中放置——那样脚底会随画布留白上下飘。
+- **风像残影显示（决策 #304）**：`Battlefield/PlayerClone` = `StandingSprite` 半透明立绘 + 头顶 `HealthBar`（名称「风像残影」+「生命 X/Y」）；数值取 `Battle.clone_health` / `clone_max_health`，位置 / 尺寸 / 透明度 / 血条在 `InGameSettings.clone_shade_*`；`clone_health <= 0` 隐藏。召唤与替玩家受伤都会发 `player_status_changed`，`InGame._refresh_clone_shade()` 监听它。
 - **能量 / 秘技圆圈显示角色图案**：`RoleDefinition.energy_texture`（云岚 = `yunlan_energy.png`；无极 = `energy.png`，已裁透明留白填满 512²）/ `ultimate_texture`（8 项秘技各用 `assets/textures/roles/` 下 512² 圆形透明图标；云岚「无尽炁海」为 `yunlan_ultimate.png`）。取图顺序是 **角色图案 → `InGameSettings.character_energy_texture` / `character_ultimate_texture`（暂定值）→ 元素自己的占位圆圈**。图案是单态贴图，状态靠 `modulate` 明暗；显示图案时会套 `assets/shaders/circular_mask.gdshader` 把白底方图裁成圆形。
+- **秘技按钮禁用态刷新（决策 #304）**：提取 / 放回能量走 `InGame._refresh_energy_gesture_hud()`，必须调用 `_refresh_ultimate_button()`（同时更新 `disabled`、冷却计数、tooltip）；否则「阴阳倒转」（要求至少 1 点已提取能量）提取后仍灰着，要举手牌再取消才亮。
+- **打出后「消失」的卡与三选一选中卡结算（决策 #305）**：`chanxin_skip`（道化菩提 / 道化阎罗）打出后在 `end_turn()` 前经 `CardPiles.exhaust_from_discard()` 进消耗牌堆（基础禅心悟道保留循环）；`release_aim()` 的三选一选中卡按「正常出牌」完整结算（先入弃牌堆、归还外层未选牌、带 `_current_cast_card` + `_finish_card_resolution()`），否则现世本我族卡落回基础「抽2选1弃」分支。
 - 战斗中的 `UltimateButton` 在玩家出牌阶段调用 `Battle.activate_ultimate()`；秘技名称与说明来自角色资源，能量提示显示临时炁数量。云岚「无尽炁海」按当前未消耗的非临时炁计量（包括已提取但未注入的常规炁），每玩家回合最多一次；卡牌消耗时临时炁优先，剩余临时炁在玩家回合结束时清除。云岚「云流绝炁」按效果列表结算 30% 最大生命值伤害、10% 最大生命值「生机断绝」与自身本回合 10% 属性增强；「生机断绝」在敌方回合开始、行动前直接扣血，不衰减、重复施加叠加（决策 #281）。网瘾少年「断网重连·全服掉线」需本场实际支付 200 电解锁，不耗电、立即结束当前回合并跳过敌方；`Battle.current_ultimate().ultimate_art` 由 `InGame/UltimatePlayFxLayer`（z=65）播放全屏特写（决策 #282）。一念三秘技与「阴阳倒转」的全屏特写已补齐，8 个秘技均有特写；一念必须先确认被动卡后才可选对应路线秘技（罗刹焚世炎 = 魔；九转轮回身 / 净世无量劫 = 神），且一念为无能量角色（不能提取、跨战斗不补发，能量圆钮只显示觉醒程度，决策 #290）。
 - **多个敌人**：`InGame.set_enemies(textures)` 是唯一入口；排布算法在 `InGameSettings.enemy_layout()`（等分 + 前后错位 + 列宽限制贴图宽度）。
 - **中央战场（400–1500 × 180–680）不放常驻 UI**。敌人名称与血条默认隐藏，悬停本体、血条或状态栏时显示，右上角按钮切换全体；状态图标随血条显隐，意图图标显示在敌人头顶，眩晕时覆盖原意图。玩家状态在角色上方常驻显示；状态提示使用状态设定中的简介。由 `tests/combat_indicators_smoke.gd` 与 `tests/enemy_health_bar_smoke.gd` 覆盖。

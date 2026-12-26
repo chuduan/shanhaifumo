@@ -27,6 +27,22 @@ func _run_test() -> void:
 	assert(popup.visible)
 	assert(popup.current_step() == EventPopup.Step.BRANCH)
 
+	# ---- 顶部信息条：当前污染值 +「卡组」按钮（决策 #306） ----
+	var pollution_label := popup.get_node_or_null("PollutionLabel") as Label
+	assert(pollution_label != null, "奇遇界面应显示当前污染值")
+	assert(pollution_label.text == "污染值 85 / 100",
+		"污染值文本应正确（实际 %s）" % pollution_label.text)
+	assert(pollution_label.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"污染值标签不应挡住点击")
+	var deck_button := popup.get_node_or_null("DeckButton") as Button
+	assert(deck_button != null and deck_button.visible, "奇遇界面应有「卡组」按钮")
+	assert(deck_button.text == "卡组", "卡组按钮文案应为「卡组」")
+	var deck_requests := []
+	popup.deck_view_requested.connect(func() -> void: deck_requests.append(true))
+	deck_button.pressed.emit()
+	await process_frame
+	assert(deck_requests.size() == 1, "点击卡组按钮应发出 deck_view_requested")
+
 	var background := popup.get_node("Background") as TextureRect
 	assert(background != null, "奇遇界面应有一层整屏底图")
 	assert(background.size == popup.size,

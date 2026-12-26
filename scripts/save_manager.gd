@@ -29,6 +29,12 @@ const SAVE_NAME_MAX_LENGTH := 16
 const SECTION_PROGRESS := "progress"
 ## 新手教程是否已经看过：看过之后第 0 关不再播教程（决策见 99_decisions）。
 const KEY_TUTORIAL_SEEN := "tutorial_seen"
+## 开场演出是否已经看过：看过之后主菜单「开始游戏」不再自动播放开场。
+const KEY_OPENING_SEEN := "opening_seen"
+## 设置里的「播放下次开场」一次性待播标记（下次点开始游戏播放，播完清掉）。
+const KEY_OPENING_REPLAY_PENDING := "opening_replay_pending"
+## 角色选择界面的新手教程是否已看过（决策 #306）。
+const KEY_ROLE_SELECT_TUTORIAL_SEEN := "role_select_tutorial_seen"
 ## 山海录当前页码（左页的 0 基偶数索引，决策 #269）。
 const SECTION_SANHAI_LU := "shanhai_lu"
 const KEY_SANHAI_LU_PAGE := "current_page"
@@ -36,6 +42,13 @@ const KEY_SANHAI_LU_PAGE := "current_page"
 ## 「教程已看过」的**内存覆盖**：`null` = 读存档；`true`/`false` = 只认这个值且不落盘。
 ## 仅供测试与调试使用，玩家侧的重置入口是 `reset_tutorial_seen()`。
 var _tutorial_seen_override: Variant = null
+
+## 开场演出标记的内存覆盖（`null` = 读存档；测试/调试用，不碰真实存档）。
+var _opening_seen_override: Variant = null
+var _opening_replay_override: Variant = null
+
+## 角色选择界面教程标记的内存覆盖（`null` = 读存档；测试/调试用）。
+var _role_select_tutorial_seen_override: Variant = null
 
 ## 山海录页码的**内存覆盖**：`null` = 读存档；其它值 = 只认这个值且不落盘（测试/调试用）。
 var _shanhai_lu_page_override: Variant = null
@@ -125,9 +138,80 @@ func set_tutorial_seen(value: Variant) -> void:
 
 
 ## 玩家主动「重新观看教程」：把存档里的标记置回 `false`，下次进第 0 关重新播放。
+## 同时重置角色选择界面的新手教程标记（决策 #306）。
 func reset_tutorial_seen() -> void:
 	_tutorial_seen_override = null
+	_role_select_tutorial_seen_override = null
 	set_setting(SECTION_PROGRESS, KEY_TUTORIAL_SEEN, false)
+	set_setting(SECTION_PROGRESS, KEY_ROLE_SELECT_TUTORIAL_SEEN, false)
+
+
+## 开场演出是否已经看过（看过之后「开始游戏」不再自动播放）。
+func is_opening_seen() -> bool:
+	if _opening_seen_override != null:
+		return bool(_opening_seen_override)
+	return bool(get_setting(SECTION_PROGRESS, KEY_OPENING_SEEN, false))
+
+
+## 记录开场演出已看过（播放结束或按 Esc 跳过都会调用）。
+func mark_opening_seen() -> void:
+	if _opening_seen_override != null:
+		_opening_seen_override = true
+		return
+	set_setting(SECTION_PROGRESS, KEY_OPENING_SEEN, true)
+
+
+## 只在内存里改「开场已看过」（测试/调试用）；传 `null` 清除覆盖、回到读存档。
+func set_opening_seen(value: Variant) -> void:
+	_opening_seen_override = value
+
+
+## 设置里是否请求「下一次点击开始游戏时播放开场」。
+func is_opening_replay_pending() -> bool:
+	if _opening_replay_override != null:
+		return bool(_opening_replay_override)
+	return bool(get_setting(SECTION_PROGRESS, KEY_OPENING_REPLAY_PENDING, false))
+
+
+## 设置里的「播放下次开场」：只置一次性待播标记，不动「已看过」。
+func request_opening_replay() -> void:
+	if _opening_replay_override != null:
+		_opening_replay_override = true
+		return
+	set_setting(SECTION_PROGRESS, KEY_OPENING_REPLAY_PENDING, true)
+
+
+## 消费待播标记（开场真正播放后调用）。
+func clear_opening_replay() -> void:
+	if _opening_replay_override != null:
+		_opening_replay_override = false
+		return
+	set_setting(SECTION_PROGRESS, KEY_OPENING_REPLAY_PENDING, false)
+
+
+## 只在内存里改待播标记（测试/调试用）；传 `null` 清除覆盖、回到读存档。
+func set_opening_replay_pending(value: Variant) -> void:
+	_opening_replay_override = value
+
+
+## 角色选择界面新手教程是否已看过。
+func is_role_select_tutorial_seen() -> bool:
+	if _role_select_tutorial_seen_override != null:
+		return bool(_role_select_tutorial_seen_override)
+	return bool(get_setting(SECTION_PROGRESS, KEY_ROLE_SELECT_TUTORIAL_SEEN, false))
+
+
+## 记录角色选择界面新手教程已看过（走完或跳过时调用）。
+func mark_role_select_tutorial_seen() -> void:
+	if _role_select_tutorial_seen_override != null:
+		_role_select_tutorial_seen_override = true
+		return
+	set_setting(SECTION_PROGRESS, KEY_ROLE_SELECT_TUTORIAL_SEEN, true)
+
+
+## 只在内存里改角色选择教程标记（测试/调试用）；传 `null` 清除覆盖。
+func set_role_select_tutorial_seen(value: Variant) -> void:
+	_role_select_tutorial_seen_override = value
 
 
 ## 读取山海录上次停留的页码（左页 0 基索引）；没有记录时返回 default_value。

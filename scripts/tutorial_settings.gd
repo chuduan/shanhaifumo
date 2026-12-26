@@ -87,6 +87,9 @@ class_name TutorialSettings
 ## 各角色的专属提示与教程卡组。
 @export var role_steps: Array[TutorialRoleSteps] = []
 
+## 角色选择界面的新手教程步骤（决策 #306）：按顺序高亮返回 / 切换 / 卡组编辑 / 秘技 / 开始战斗等按钮。
+@export var role_select_steps: Array[TutorialStep] = []
+
 
 ## 这一关的阶段是否需要有序抽牌（固定牌序）。
 func is_ordered_draw_stage(stage_number: int) -> bool:

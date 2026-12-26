@@ -1,9 +1,31 @@
-# P1-TARGETS — 数值调整程序（只能看图的项）
-
-| 编号 | 目标 | 证据文件 | 判定标准 | 结论 |
-|---|---|---|---|---|
-| T1 | 主窗口整体：根目录栏、四个页签、左侧列表 + 右侧数值表、底部改动计数与按钮，文字不重叠、中文不乱码 | `.plan-mode/screenshots/visual_value_tuner.png` | 布局完整可读，路径与统计显示正确 | pending |
-| T2 | 选中一张多效果卡牌：效果分组标题（效果序号 + 种类中文名）、字段中文名、当前值、缺省值标注 | `.plan-mode/screenshots/visual_value_tuner_card.png` | 能看清「炁灵风刃」两条效果的全部数值字段 | pending |
-| T3 | 改一个值后该行标黄、同卡文案行出现「数值已改，请核对文案」提示、底部计数 +1 | `.plan-mode/screenshots/visual_value_tuner_changed.png` | 三处提示同时出现 | pending |
-| T4 | 确认写入弹窗列出将改动的文件与条目，可取消 | `.plan-mode/screenshots/visual_value_tuner_confirm.png` | 列表内容与改动一致 | pending |
-| T5 | 敌人 / 秘技 / 状态·规则三页各一张：敌人显示中文名、秘技显示冷却与效果、规则按 export_group 分组 | `.plan-mode/screenshots/visual_value_tuner_{enemy,ultimate,rules}.png` | 四类数据都能浏览和编辑 | pending |
+version: 1
+summary: { total: 4, passed: 4, failed: 0 }
+targets:
+  - id: T1
+    name: 开场演出字幕滚动 + 旁白
+    method: ".plan-mode/bugfix306_preview.gd 真实窗口：MainMenu 点击开始游戏 → 截图 2.2s 与 14.2s 字幕；检查 AudioManager 旁白状态；Esc 跳过"
+    expect: "首次播放、字幕滚动、旁白在播、Esc 跳过并记已看过"
+    measured: "opening playing=true narration=true duration=98.6s；after esc seen=true；截图 fix306_opening_story.png / fix306_opening_story_mid.png / fix306_opening_story_mid_bottom.png（字幕在提示上方裁剪区消失）"
+    result: pass
+    source: EVIDENCE F3/F4/F6
+  - id: T2
+    name: 奇遇界面显示污染值与卡组按钮
+    method: ".plan-mode/bugfix306_preview.gd：EventPopup 实例 present_event(lushu, 4, 85, 100) 截图并读文本"
+    expect: "显示「污染值 85 / 100」与「卡组」按钮"
+    measured: "C pollution='污染值 85 / 100' deck='卡组'；截图 fix306_event_ui.png（左上「卡组」、右上「污染值 85 / 100」）"
+    result: pass
+    source: EVIDENCE F8
+  - id: T3
+    name: 角色选择界面新手教程
+    method: ".plan-mode/bugfix306_preview.gd：tutorial_mode=true、未看过 → 进入 RoleSelect 截图第 1 步与第 5 步"
+    expect: "覆盖层高亮按钮并显示说明文案"
+    measured: "B step=rs_deck_edit（5/7）；截图 fix306_role_tutorial_1.png（角色方框 + 1/7 说明）、fix306_role_tutorial_5.png（卡组编辑 + 5/7 说明）"
+    result: pass
+    source: EVIDENCE F12/F14
+  - id: T4
+    name: 敌人意图层级与 0 伤害隐藏
+    method: "tests/combat_indicators_smoke.gd 断言 + 探针 .plan-mode/probe_intent_zero.gd"
+    expect: "意图 z=0；伤害 0 时 Value 文本空且不可见；恢复后可见"
+    measured: "探针：baseline value='8'；属性降低 100% 后 value=''、per_hit=0（Value.visible=false）；意图 z_index=0；combat_indicators 断言 PASS"
+    result: pass
+    source: EVIDENCE F10/F11

@@ -62,6 +62,8 @@ var _active_section: String = "misc"
 var _volumes: Dictionary = DEFAULT_VOLUMES.duplicate()
 ## 「其他」页上给玩家看的重置反馈文字（点过「重新观看新手教程」后改写）。
 var _tutorial_hint: Label
+## 「下一次点击播放开场」按钮的说明标签（决策 #306）。
+var _opening_hint: Label
 ## 难度一行与下拉框（局内只读）。
 var _difficulty_row: Control
 var _difficulty_option: OptionButton
@@ -252,6 +254,22 @@ func _build() -> void:
 	_tutorial_hint.add_theme_font_size_override("font_size", 24)
 	_tutorial_hint.add_theme_color_override("font_color", TEXT_COLOR)
 	misc_box.add_child(_tutorial_hint)
+
+	# 开场演出：只设「下一次点击开始游戏时播放」的一次性标记（决策 #306）。
+	var opening_row := HBoxContainer.new()
+	opening_row.name = "OpeningRow"
+	opening_row.add_theme_constant_override("separation", 24)
+	misc_box.add_child(opening_row)
+	opening_row.add_child(_create_button("播放下次开场", "ReplayOpeningButton",
+		_on_replay_opening))
+
+	_opening_hint = Label.new()
+	_opening_hint.name = "OpeningHint"
+	_opening_hint.text = "下次点击主菜单「开始游戏」时会先播放开场演出（含旁白朗读）。"
+	_opening_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_opening_hint.add_theme_font_size_override("font_size", 24)
+	_opening_hint.add_theme_color_override("font_color", TEXT_COLOR)
+	misc_box.add_child(_opening_hint)
 	_section_pages["misc"] = misc_box
 
 	_build_save_page(content)
@@ -576,6 +594,17 @@ func _on_reset_tutorial() -> void:
 	saves.reset_tutorial_seen()
 	if _tutorial_hint != null:
 		_tutorial_hint.text = "已重置：下次进入青丘密林（第 0 关）会重新播放教程。"
+
+
+## 「播放下次开场」（决策 #306）：只置一次性待播标记；下次点「开始游戏」时播放开场，播完自动清掉。
+func _on_replay_opening() -> void:
+	var saves := _save_manager()
+	if saves == null or not saves.has_method("request_opening_replay"):
+		push_warning("缺少 SaveManager，无法设置开场重播标记。")
+		return
+	saves.request_opening_replay()
+	if _opening_hint != null:
+		_opening_hint.text = "已设置：下次点击主菜单「开始游戏」时会先播放开场演出。"
 
 
 # ---------- 存档页 ----------

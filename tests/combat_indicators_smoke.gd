@@ -216,6 +216,22 @@ func _run_test() -> void:
 	screen.call("_refresh_pollution_value")
 	assert(battle.enemy_intent_display_value(1) == "22",
 		"属性降低效果结束后预告伤害应恢复")
+	# ---- 意图层级与 0 伤害隐藏（决策 #306） ----
+	assert((changyou_intent as Control).z_index == 0,
+		"意图图标不该高于 z=0 的 HUD / 瞄准卡 / 覆盖层")
+	changyou_behavior._current_intent = "lament"
+	battle.enemy_state(0).stat_reduction_percent = 100
+	screen.call("_refresh_enemy_displays")
+	assert(battle.enemy_intent_display_value(0) == "",
+		"意图伤害归 0 时应返回空文本")
+	assert((changyou_value as Label).text == "",
+		"意图伤害归 0 时不应显示数字")
+	assert(not (changyou_value as Label).visible,
+		"意图伤害归 0 时数值标签应隐藏")
+	battle.enemy_state(0).stat_reduction_percent = 0
+	screen.call("_refresh_enemy_displays")
+	assert((changyou_value as Label).visible, "恢复正常伤害后数值标签应重新显示")
+
 	battle.player_labor = 2
 	screen.call("_refresh_pollution_value")
 	assert((huaihuai.get_node("Intent/Value") as Label).text.is_empty(),

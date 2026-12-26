@@ -84,6 +84,17 @@ func exhaust_card(card: CardDefinition) -> bool:
 	return true
 
 
+## **消耗**一张已在弃牌堆里的牌 → 消耗牌堆（规则 4）：进去之后不再回到抽牌堆/弃牌堆。
+## 用于打出后「消失」的卡（道化菩提 / 道化阎罗）：出牌时卡已先进弃牌堆，
+## 结算时再从这里搬进消耗堆，本场不再出现。
+func exhaust_from_discard(card: CardDefinition) -> bool:
+	if discard_pile.take_card(card) == null:
+		push_warning("消耗失败：这张牌不在弃牌堆里。")
+		return false
+	exhaust_pile.add_card(card)
+	return true
+
+
 ## 把整手牌弃掉（回合末等场合）→ 全部进弃牌堆。
 func discard_hand() -> Array[CardDefinition]:
 	var discarded := hand.take_all()

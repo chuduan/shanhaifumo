@@ -17,6 +17,12 @@ const SLOT_COUNT := 3
 
 var _current_index: int = 0
 
+## 角色选择界面新手教程（决策 #306）：仅教程模式 + 未看过时创建。
+const TUTORIAL_SETTINGS_PATH := "res://data/tutorial_settings.tres"
+var _role_select_overlay: TutorialOverlay
+var _role_select_steps: Array[TutorialStep] = []
+var _role_select_step_index: int = 0
+
 var _background: TextureRect
 var _slots: Array[Control] = []
 var _slot_silhouettes: Array[TextureRect] = []
@@ -55,6 +61,129 @@ func _ready() -> void:
 	_build_ultimate_chooser()
 	_restore_selected_role()
 	_refresh()
+	_setup_role_select_tutorial()
+
+
+## 教程模式下首次进入角色选择：用提示层逐步高亮各按钮并说明作用（决策 #306）。
+func _setup_role_select_tutorial() -> void:
+	var session := get_node_or_null("/root/RunSession") as GameSession
+	if session == null or not session.tutorial_mode:
+		return
+	var saves := get_node_or_null("/root/SaveManager")
+	if saves != null and saves.has_method("is_role_select_tutorial_seen") \
+			and saves.is_role_select_tutorial_seen():
+		return
+	var settings := load(TUTORIAL_SETTINGS_PATH) as TutorialSettings
+	if settings == null or settings.role_select_steps.is_empty():
+		return
+	_role_select_steps.clear()
+	for step in settings.role_select_steps:
+		if step != null:
+			_role_select_steps.append(step)
+	_role_select_step_index = 0
+	_role_select_overlay = TutorialOverlay.new()
+	_role_select_overlay.name = "RoleSelectTutorial"
+	_role_select_overlay.settings = settings
+	add_child(_role_select_overlay)
+	_role_select_overlay.advance_requested.connect(_on_role_select_tutorial_advance)
+	_show_role_select_tutorial_step()
+
+
+func _show_role_select_tutorial_step() -> void:
+	if _role_select_overlay == null:
+		return
+	if _role_select_step_index < 0 or _role_select_step_index >= _role_select_steps.size():
+		_finish_role_select_tutorial()
+		return
+	var step := _role_select_steps[_role_select_step_index]
+	_role_select_overlay.show_step(step.title, step.text,
+		_role_select_anchor_rects(step.anchor), true,
+		_role_select_step_index + 1, _role_select_steps.size())
+
+
+func _on_role_select_tutorial_advance() -> void:
+	if _role_select_overlay == null:
+		return
+	_role_select_step_index += 1
+	if _role_select_step_index >= _role_select_steps.size():
+		_finish_role_select_tutorial()
+	else:
+		_show_role_select_tutorial_step()
+
+
+func _finish_role_select_tutorial() -> void:
+	if _role_select_overlay != null:
+		_role_select_overlay.hide_overlay()
+		_role_select_overlay.queue_free()
+		_role_select_overlay = null
+	var saves := get_node_or_null("/root/SaveManager")
+	if saves != null and saves.has_method("mark_role_select_tutorial_seen"):
+		saves.mark_role_select_tutorial_seen()
+	_role_select_steps.clear()
+	_role_select_step_index = 0
+
+
+## 锚点字段 → 一组屏幕矩形：支持用 `|` 写多个锚点（如 `prev|next`）。
+func _role_select_anchor_rects(anchor_field: String) -> Array[Rect2]:
+	var rects: Array[Rect2] = []
+	if anchor_field.is_empty():
+		return rects
+	for anchor_id in anchor_field.split("|", false):
+		var rect := _role_select_anchor_rect(anchor_id.strip_edges())
+		if rect.has_area():
+			rects.append(rect)
+	return rects
+
+
+## 单个锚点名 → 屏幕矩形（`slots` 是三个角色方框的并集）。
+func _role_select_anchor_rect(anchor_id: String) -> Rect2:
+	if anchor_id == "slots":
+		var union := Rect2()
+		for slot in _slots:
+			if slot == null or not slot.is_visible_in_tree():
+				continue
+			var slot_rect := slot.get_global_rect()
+			if not slot_rect.has_area():
+				continue
+			union = slot_rect if not union.has_area() else union.merge(slot_rect)
+		return union
+	var node := _role_select_anchor_node(anchor_id)
+	return node.get_global_rect() if node != null else Rect2()
+
+
+## 单个锚点名 → 角色选择界面上的控件。
+func _role_select_anchor_node(anchor_id: String) -> Control:
+	match anchor_id:
+		"back":
+			return _back_button
+		"prev":
+			return _prev_button
+		"next":
+			return _next_button
+		"deck_edit":
+			return _deck_edit_button
+		"ultimate":
+			return _ultimate_button
+		"start":
+			return _start_battle_button
+		"description":
+			return _description_panel
+		"slots":
+			return get_node_or_null("RoleSlots") as Control
+	return null
+
+
+## 当前是否正在显示角色选择新手教程（测试/调试用）。
+func is_role_select_tutorial_showing() -> bool:
+	return _role_select_overlay != null
+
+
+## 当前显示的教程步骤（没有则为 null）。
+func current_role_select_tutorial_step() -> TutorialStep:
+	if _role_select_steps.is_empty() or _role_select_step_index < 0 \
+			or _role_select_step_index >= _role_select_steps.size():
+		return null
+	return _role_select_steps[_role_select_step_index]
 
 
 func _restore_selected_role() -> void:

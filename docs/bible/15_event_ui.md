@@ -26,6 +26,7 @@
 - `ContentStack`：底部对齐的纵向栈，依次为标题、正文（仅分支页有事件文本）、卡片列表；标题与描述居中，宽度由 `overlay_description_width` 限制。
 - 卡片：深色半透明圆角条，默认 / 悬停 / 按下 / 不可选四态各一套 `StyleBoxFlat`；分支页 2 张窄卡（`overlay_card_width_branch`）、效果页 2–4 张宽卡（`overlay_card_width_option`，保留效果说明）、结果页一张「继续」短卡（`overlay_card_width_continue`）；4 个选项时自动换成 `overlay_card_height_compact`。
 - `BackButton`：固定左下角小字「← 返回」，只在效果选择页可见。
+- **顶部信息条（决策 #306）**：左上 `DeckButton`（`deck_button_text`，默认「卡组」）→ 点按发 `EventPopup.deck_view_requested`，由 `InGame._on_event_deck_view_requested()` 打开现有 `CardCollectionViewer` 显示本场开局卡组（`opening_deck_cards`）；右上 `PollutionLabel`（`pollution_format`，默认「污染值 %d / %d」）显示当前污染值 / 上限，`mouse_filter=IGNORE`。两者在所有 step 保持可见，字号 / 上边距由 `EventPopupSettings.overlay_top_bar_font_size` / `overlay_top_bar_margin` 配置，颜色随底图模式（深色底 / 宣纸）切换。
 
 叠层全部按 1920×1080 设计空间相对定位，所有奇遇共用同一套；布局、颜色、字号、卡片尺寸与遮罩参数集中在 `data/event_popup_settings.tres`，遵守 [`05_ui_hud.md`](05_ui_hud.md) 的设计空间与水墨调性。旧版中央面板字段保留在配置资源里但不再参与渲染。
 

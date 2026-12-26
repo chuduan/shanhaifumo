@@ -1,0 +1,128 @@
+=== yinian_baoyuan | 抱元守御 | ra=- | raw=
+  desc: 获得10点护盾，且你的格挡可以保留到下回合。
+  effects: SubResource("Effect_1")
+  flags: 
+=== yinian_bengshan | 崩山拳 | ra=- | raw=
+  desc: 对目标造成10点伤害，且目标接下来2回合所获得的防御减少20%。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 
+=== yinian_chanjing | 禅经 | ra=- | raw=
+  desc: 削弱所有敌人20%属性持续1回合。
+  effects: SubResource("Effect_1")
+  flags: 
+=== yinian_chanxin | 禅心悟道 | ra=chanxin_awaken | raw=
+  desc: 获得5%觉醒值。
+  effects: 无
+  flags: 
+=== yinian_cibei | 慈悲渡 | ra=- | raw=
+  desc: 慈悲渡：造成10点伤害并施加3层梵音。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 
+=== yinian_daohua_puti | 道化菩提 | ra=chanxin_skip | raw=
+  desc: 道化菩提：仅首牌可打；跳过本回合并消失；此后每打1张牌获得2点护盾，每受1次攻击给目标1层梵音。
+  effects: SubResource("Effect_1")
+  flags: 
+=== yinian_daohua_yanluo | 道化阎罗 | ra=chanxin_skip | raw=
+  desc: 道化阎罗：仅首牌可打；跳过本回合并消失；此后每打1张牌对所有敌人施加1层灼烧。
+  effects: SubResource("Effect_1")
+  flags: 
+=== yinian_duezhang | 渡厄掌 | ra=- | raw=
+  desc: 渡厄掌：造成10点伤害并施加梵音（已造成伤害的10%）。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 
+=== yinian_faxiang | 法相真身 | ra=- | raw=
+  desc: 本回合后续出的牌会额外获得50%的效果。
+  effects: SubResource("Effect_1")
+  flags: 
+=== yinian_fenxin | 焚心 | ra=- | raw=
+  desc: 焚心：获得30%增伤；回合结束时受到本回合自身造成伤害10%的伤害。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 
+=== yinian_folian | 佛莲净世 | ra=- | raw=
+  desc: 佛莲净世：造成目标梵音层数50%的伤害，并施加其层数10%的梵音。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 
+=== yinian_fotu | 佛陀真身 | ra=- | raw=
+  desc: 佛陀真身：本回合后续卡牌效果+100%。
+  effects: SubResource("Effect_1")
+  flags: 
+=== yinian_huangquan | 黄泉讼 | ra=- | raw=
+  desc: 黄泉讼：所有敌人记录2回合内受到的伤害，结束后额外受到20%伤害。
+  effects: SubResource("Effect_1")
+  flags: 
+=== yinian_jingangshen | 金刚身 | ra=- | raw=
+  desc: 金刚身：获得15点护盾与持续2回合的20%减伤。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 
+=== yinian_jinzhongzhao | 金钟罩 | ra=- | raw=
+  desc: 获得10点护盾，以及持续1回合的20%伤害减免。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 
+=== yinian_jiuxiao | 九霄圣经 | ra=- | raw=
+  desc: 九霄圣经：削弱所有敌人20%属性，并施加3层梵音，持续1回合。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 
+=== yinian_laisheng | 来生预取 | ra=- | raw=
+  desc: 来生预取：从抽牌堆抽3张，选1张加入手牌。
+  effects: SubResource("Effect_1")
+  flags: choice_pile=draw
+=== yinian_luochashen | 罗刹身 | ra=- | raw=
+  desc: 罗刹身：获得20%增伤与10%吸血，持续2回合。
+  effects: SubResource("Effect_1"), SubResource("Effect_2"), SubResource("Effect_3")
+  flags: 
+=== yinian_luochazhenshen | 罗刹真身 | ra=- | raw=
+  desc: 罗刹真身：本回合获得20%增伤，后续卡牌附加其造成伤害30%的灼烧。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 
+=== yinian_mingxin | 明心 | ra=- | raw=
+  desc: 明心：随机移除2层负面并获得10点护盾。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 
+=== yinian_molian | 魔莲净世 | ra=- | raw=
+  desc: 魔莲净世：造成目标灼烧层数50%的伤害，并施加其层数10%的灼烧。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 
+=== yinian_passive_fati | 法天象地 | ra=yinian_passive_fati | raw=
+  desc: 每造成或格挡10点伤害获得5%觉醒；25%属性增幅、50%神卡组、75%属性增幅与削减、100%全体攻击。
+  effects: 无
+  flags: 
+=== yinian_passive_luocha | 伏魔罗刹 | ra=yinian_passive_luocha | raw=
+  desc: 每造成或受到10点伤害获得5%觉醒；25%增伤、50%魔卡组、75%增伤与回血、100%无视护盾与吸血。
+  effects: 无
+  flags: 
+=== yinian_pishan | 劈山掌 | ra=- | raw=
+  desc: 对目标造成15点伤害。
+  effects: SubResource("Effect_1")
+  flags: 
+=== yinian_puti | 菩提固御 | ra=- | raw=
+  desc: 菩提固御：接下来两回合每回合获得10点护盾（不含本回合）。
+  effects: SubResource("Effect_1")
+  flags: 
+=== yinian_qixue | 泣血屏障 | ra=- | raw=
+  desc: 泣血屏障：回合结束时对所有敌人造成本回合受到伤害总量50%的伤害。
+  effects: SubResource("Effect_1")
+  flags: 
+=== yinian_shouxin | 守心 | ra=- | raw=
+  desc: 随机移除自身1层负面状态，并获得5点护盾。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 
+=== yinian_wangsheng | 往生溯回 | ra=- | raw=
+  desc: 往生溯回：从弃牌堆抽3张，选1张打出，该牌不计出牌数。
+  effects: SubResource("Effect_1")
+  flags: choice_pile=discard
+=== yinian_xianshi | 现世本我 | ra=- | raw=
+  desc: 抽2张牌，选择其中1张置入弃牌堆、另1张置于抽牌堆顶；本回合出牌数+1。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 
+=== yinian_xinlian | 心莲净世 | ra=- | raw=
+  desc: 对所有目标造成5点伤害，并获得5点护盾。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 
+=== yinian_yehuoquan | 业火拳 | ra=- | raw=
+  desc: 业火拳：造成10点伤害并施加灼烧（已造成伤害的20%）。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 
+=== yinian_youming | 幽冥火 | ra=- | raw=
+  desc: 幽冥火：造成10点伤害并施加5层灼烧。
+  effects: SubResource("Effect_1"), SubResource("Effect_2")
+  flags: 

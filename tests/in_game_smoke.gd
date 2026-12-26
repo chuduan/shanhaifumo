@@ -1307,6 +1307,68 @@ func _run_test() -> void:
 	assert(wuji_battle.energy == 0 and wuji_battle.secondary_energy == 1,
 		"跨半区松手也只应退回阳池 1 点")
 	wuji_battle.cancel_all_extractions()
+
+	# ---- 阴阳倒转：提取 1 点能量后按钮应直接点亮（不需要举手牌再取消） ----
+	assert(session.select_ultimate(wuji, "yinyang_daozhuan"),
+		"无极应能选择阴阳倒转")
+	screen.start_battle(wuji, PackedStringArray())
+	await process_frame
+	var reverse_battle: Battle = screen.battle()
+	var reverse_button := screen.get_node("HUD/HandArea/UltimateButton") as TextureButton
+	assert(reverse_button.disabled, "尚未提取能量时阴阳倒转应禁用")
+	reverse_battle.energy = 1
+	reverse_battle.secondary_energy = 1
+	screen.call("_refresh_battle_hud")
+	assert(reverse_button.disabled, "只有可提取能量、尚未提取时阴阳倒转仍应禁用")
+	_click_energy_at(wuji_energy_button, yin_point, MOUSE_BUTTON_LEFT)
+	assert(reverse_battle.extracted_points() == 1, "单击阴半区应提取 1 点阴")
+	assert(not reverse_button.disabled,
+		"提取能量后阴阳倒转按钮应直接点亮，不需要先举手牌再取消")
+
+	# ---- 风像残影：巽·阴阳 生成立绘 + 血条，受击后数字更新，归零隐藏 ----
+	screen.start_battle(wuji, PackedStringArray())
+	await process_frame
+	var clone_battle: Battle = screen.battle()
+	var clone_node := screen.get_node_or_null("Battlefield/PlayerClone") as StandingSprite
+	assert(clone_node != null, "战场应有 PlayerClone 残影节点")
+	assert(not clone_node.visible, "没有残影时 PlayerClone 应隐藏")
+	var xun := load("res://data/cards/xun.tres") as CardDefinition
+	assert(xun != null, "应能加载巽")
+	clone_battle.piles.hand.add_card(xun)
+	clone_battle.energy = 5
+	clone_battle.secondary_energy = 5
+	assert(clone_battle.extract_point(0) and clone_battle.extract_point(1),
+		"带阴阳无极时应能同时提取阴与阳")
+	assert(clone_battle.begin_aim(xun), "巽应能拿起")
+	assert(clone_battle.release_aim(null, 0), "巽·阴阳应能释放")
+	await process_frame
+	assert(clone_battle.clone_health > 0
+		and clone_battle.clone_max_health == clone_battle.clone_health,
+		"巽·阴阳应生成一个满血残影")
+	assert(clone_node.visible, "召唤残影后 PlayerClone 应可见")
+	var clone_bar := clone_node.get_node_or_null("HealthBar") as Control
+	assert(clone_bar != null, "残影应带血条")
+	var clone_name := clone_bar.get_node_or_null("Name") as Label
+	var clone_value := clone_bar.get_node_or_null("Value") as Label
+	assert(clone_name != null and clone_name.text == "风像残影",
+		"残影名称应为「风像残影」（实际 %s）" % (
+			clone_name.text if clone_name != null else "null"))
+	var clone_max_hp := clone_battle.clone_max_health
+	assert(clone_value != null
+		and clone_value.text == "生命 %d/%d" % [clone_max_hp, clone_max_hp],
+		"残影血条应显示「生命 X/Y」（实际 %s）" % (
+			clone_value.text if clone_value != null else "null"))
+	clone_battle.clone_health = clone_max_hp - 3
+	clone_battle.player_status_changed.emit()
+	assert(clone_value.text == "生命 %d/%d" % [clone_max_hp - 3, clone_max_hp],
+		"残影受击后血条数字应更新（实际 %s）" % clone_value.text)
+	clone_battle.clone_health = 0
+	clone_battle.player_status_changed.emit()
+	assert(not clone_node.visible, "残影生命归零后应隐藏")
+	# 恢复默认秘技与干净战斗，后面的用例继续用
+	session.select_ultimate(wuji, "baguaguidao")
+	screen.start_battle(wuji, PackedStringArray())
+	await process_frame
 	session.clear_level()
 
 	# 关卡背景：选了关就按「关_阶段_变体 → 关_变体 → 关_阶段 → 关」取，未选关回退到设置里的默认图。

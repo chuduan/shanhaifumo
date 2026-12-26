@@ -1,140 +1,53 @@
-# 计划：推送到 main，然后继续数值调整程序
+# 计划：2026-12-26 第三批（开场演出 / 奇遇 UI / 意图 UI / 角色选择教程 / 卡牌秘技审查）
 
-## A. 推送到 main（本次新增）
+## 0. 范围与成功标准
 
-**目标**：把工作区当前全部改动（秘技图标 / 海报 / 难度 / 多存档 / 三处显示修复 / 此前的音频与 BUG-34 等）提交并推送到 `origin/main`。
+1. **开场演出**：首次点主菜单「开始游戏」时，在切场景前播放全屏开场：`shanhai_lu_content.tres` 的 `preface_text` 以字幕滚动播放 + 男声旁白朗读（`assets/audio/voice/opening_narration.mp3`，AudioManager 统一播放入口）；Esc 可跳过直接进目标场景；播完/跳过后记 `opening_seen`，后续点击不再出现；「游戏设置」页新增「播放下次开场」按钮，只设一次 pending，下次点击开始游戏时播放。
+2. **奇遇界面 UI**：EventPopup 增加当前污染值显示（X/Y）与「卡组」按钮（点击打开现有 CardCollectionViewer 显示本场开局卡组）。
+3. **意图 UI bug**：意图图标不再盖住 HUD / 瞄准卡 / 选卡覆盖层（去掉 `z_index = 1` 提升）；意图数值为空时显式隐藏（0 伤害不显示数字，并加回归断言）。
+4. **角色选择新手教程**：教程模式下首次进入角色选择时用 TutorialOverlay 逐步高亮所有按钮（返回、左右切换、卡组编辑、秘技、开始战斗、角色方框），全部说明其作用；完成/跳过后记 `role_select_tutorial_seen`；设置里「重新观看新手教程」一并重置。
+5. **卡牌/秘技审查**：全量核对所有卡牌（含一念进化卡）与 8 个秘技的描述 vs 实现；明确冲突直接修（description 改或实现改，以需求原文为准），含糊项列给用户；结果记入 `docs/bug解决.md` + 相关同步。
 
-**顺序步骤**
-1. 核对规则：当前分支是 `main`、仓库根有 `.main_operator`（本机是 main 操作者，决策写 99）、98 号分支决策没有未合并条目。**已完成**：`main` / 有 / 98 只有模板。
-2. 按上传规则把 `readme.md` 改成推送此刻的时间（整份文件只有这一行）。**已完成**：`版本：2026年12月26日 12:15`。
-3. `git_commit_push`：先 `prepare` 看分组（191 个文件 → 按 type(scope) 拆 10 次提交），再 `apply` 并给关键文件写逐条说明；工具若在界面上问是否打标签，由主人在界面回答。
-4. 推送后核对工作区干净、本地与远程一致。
-5. 不再改游戏工程代码后，继续 B。
+## 1. 开场演出
 
-**验收检查**
-- **PA1** `git rev-parse --abbrev-ref HEAD` → `main`；`test -f .main_operator && echo yes` → `yes`。
-- **PA2** `cat readme.md` → 仅一行 `版本：2026年12月26日 12:15`。
-- **PA3** 推送后 `git status --short | wc -l` → `0`；`git rev-list --left-right --count origin/main...HEAD` → `0	0`。
-- **PA4** 推送前最后一次代码改动之后已跑过全量冒烟测试（`合计 58 项：PASS 58 / FAIL 0`）与 `--import`（退出码 0），之后只改过文档与 `readme.md`，不需重跑。
+- 资源：用 `edge-tts` 的 `zh-CN-YunjianNeural`（Male/Passion，rate/pitch 调低更雄浑）把 `preface_text` 合成 `assets/audio/voice/opening_narration.mp3`；`--import` 生成 `.import`。（已试合成可用；文案不改 `docs/setting`。）
+- `scripts/audio_manager.gd`：新增旁白通道（独立 `AudioStreamPlayer`，SFX 总线，`process_mode ALWAYS`；`NARRATION` 路径表 + `play_narration(id)` / `stop_narration()` / `is_narration_playing()` / `current_narration_id()`），不改现有音乐/SFX 行为。
+- `scripts/save_manager.gd`：`SECTION_PROGRESS` 新键 `opening_seen`、`opening_replay_pending`（加 `is_opening_seen/mark_opening_seen/is_opening_replay_pending/request_opening_replay/clear_opening_replay`，带测试用内存覆盖，与 tutorial 同模式）；`reset_tutorial_seen` 额外清 `role_select_tutorial_seen`。
+- `scripts/main_menu.gd`：`_on_button_pressed(START_GAME)` → 若 `should_play_opening()`（未 seen 或 pending）：创建 `scripts/opening_cinematic.gd` 全屏覆盖层（遮罩 + 滚动 Label + 旁白 +「Esc 跳过」提示），`finished` 后记 seen/清 pending 再 `_change_to_target_scene`；播放中防重复点击；已看过且无 pending 直接切场景。
+- `scripts/opening_cinematic.gd`：自绘（或场景）全屏 Control；`start(preface_text, narration_id)`；字幕用 Label + 裁剪容器从下往上滚动（tween），时长取音频长度（`AudioStream.get_length()`）或按文字长度兜底；`_unhandled_input` 捕获 Esc → `_finish()`；播完/跳过后隐藏释放并 emit `finished(skipped)`。
+- `scripts/settings_overlay.gd`：misc 页（难度/重置教程之后）加「播放下次开场」按钮 + 提示 label；点击调 `SaveManager.request_opening_replay()`，提示「已设置：下次点击「开始游戏」时播放开场。」。
+- 测试 `tests/opening_cinematic_smoke.gd`：overlay 节点结构/字幕文本/滚动 tween 存在；AudioManager `narration` 播放状态；Esc 跳过 → finished；SaveManager flags（用 override）；MainMenu START_GAME 首次播放/后续直接走/设置重播。
 
-**风险**
-- 改动混合了多批工作：提交信息按 type(scope) 分组，只对关键文件写逐条说明，其余用工具生成的说明。
-- SSH 推送失败（密钥 / 网络）时如实报告，不强制推送、不改写历史。
-- 本地此前领先远程的 8 个提交会一并发布；`.plan-mode` 截图等产物按以往做法一起入库。
+## 2. 奇遇界面 UI
 
----
+- `scripts/event_popup.gd`：`_build_popup()` 加顶部右侧污染值 Label（`污染值 X / Y`，`mouse_filter IGNORE`；颜色取 `overlay_text_color`/`overlay_secondary_text_color`，字号新 `@export` 或沿用 `overlay_small_font_size`）+ 顶部左侧「卡组」按钮（flat 样式同 BackButton；`pressed` → `deck_view_requested.emit()` 新信号）；`present_event`/`_render_step` 时刷新 label 文本；按钮在所有 step 保持可见。
+- `scripts/event_popup_settings.gd`：新增可调参数（如 `overlay_pollution_font_size`、`deck_button_text`、`pollution_format`），默认值可用。
+- `scripts/in_game.gd`：`_open_event_popup` 连接 `_event_popup.deck_view_requested` → `_open_opening_deck_viewer()`（若 `_battle == null` 则忽略）；无需新 viewer 逻辑。
+- 测试：`tests/event_popup_smoke.gd` 补断言：`PollutionLabel` 文本 = `污染值 X / Y`（随 present_event 更新）；`DeckButton` 存在可见、点击发出 `deck_view_requested`；`in_game_smoke`/`event_popup_all_smoke` 视需要补接线断言。
 
-## B. 继续完成数值调整程序（已批准，原文如下）
+## 3. 意图 UI
 
-# 计划：山海伏魔录数值调整程序
+- `scripts/in_game.gd`：`_create_enemy_intent_display` 去掉 `intent.z_index = 1`（回 0，仍在 sprite 之后绘制）；`_refresh_enemy_intent_display` 里 `value.visible = not value.text.is_empty()`（空串显式隐藏；`format` 不再残留旧数字）。
+- 测试：`tests/combat_indicators_smoke.gd` 补：意图 `z_index == 0`（低于 HUD/瞄准层 z=0 之后的树序；可断言 `intent.z_index <= 0` 且悬浮手牌 z=1 更高）；属性降低 100% 后 `Value.text == ""` 且 `Value.visible == false`；多段 0 同理。
 
-## 目标与成功标准
+## 4. 角色选择新手教程
 
-在 `D:\Program Files (x86)\godot\山海伏魔录_素材原件\数值调整\` 做一个 **Python 桌面程序（tkinter，仅标准库）**：
+- `scripts/tutorial_settings.gd`：新增 `@export var role_select_steps: Array[TutorialStep] = []`；`data/tutorial_settings.tres` 加步骤（MANUAL，`anchor` 用角色选择自定义锚名：`back` / `prev` / `next` / `deck_edit` / `ultimate` / `start` / `slots` / `description`），文本说明每个按钮作用（教程关卡组编辑禁用原因也写清）。
+- `scripts/role_select.gd`：`_ready()` 末尾 `_setup_role_select_tutorial()`：仅当 `session.tutorial_mode` 且 `not saves.is_role_select_tutorial_seen()`；创建 `TutorialOverlay`（最后 add_child，覆盖屏幕）、`advance_requested` 连 `_on_role_select_tutorial_advance`；`_role_select_anchor_rects(anchor)` 把按钮/方框/描述面板的 global rect 给 overlay；推进到最后一步 → `saves.mark_role_select_tutorial_seen()` + 隐藏；每步高亮对应控件。
+- `scripts/save_manager.gd`：`KEY_ROLE_SELECT_TUTORIAL_SEEN`（progress）+ `is_role_select_tutorial_seen/mark_role_select_tutorial_seen`（带内存覆盖）+ `reset_tutorial_seen` 一并重置。
+- 测试 `tests/role_select_tutorial_smoke.gd`（新）：教程模式未 seen → overlay 可见、步骤数 = 配置数、每个按钮锚点都有对应 step 且 rect 非空；逐步推进后 overlay 关闭 + flag 置位；再次进入不再弹；非教程模式不弹；reset 后重新弹。
 
-1. 选择游戏根目录后，能浏览并修改 **卡牌 / 敌人 / 秘技 / 状态·规则** 的数值与卡面文案；
-2. 点「确认写入」后只改动对应 `.tres` 的对应行，自动备份；
-3. 关闭并重新运行游戏（从 Godot 编辑器或工程目录运行）即读到新值；
-4. 不改任何值时读写**逐字节一致**；游戏工程本身不改脚本、不改数据。
+## 5. 卡牌 / 秘技审查
 
-## 已确认的决定（主人）
+- 覆盖 `data/cards/*.tres` 全部（含一念神/魔进化卡）与 `data/ultimates/*.tres` 8 个秘技。
+- 方法：枚举 `card_effect_definition.gd` 的 kind → 逐卡读 `effects` 与描述文本 → `battle.gd` 对应 `Kind.XXX` 分支与 `role_action_id` 分支逐句核对（数值/目标/次数/持续/条件/费用/解锁条件与冷却）；状态语义抽查 `status_catalog.tres`。
+- 已派子代理 `audit-yinian`（一念+网瘾）并行；云岚+无极由我自查或同一子代理结果补充。
+- 处理：明确冲突 → 修（description 与实现二选一，以 `docs/setting/cards.md` 原文为权威；没有原文时以卡面描述为权威、改实现）；改动 `.tres` 描述要同步 `tests/deck_editor_smoke.gd` 期望 + `docs/bible/16_cards_implementation.md`；结果逐条记 `docs/bug解决.md`（新 BUG 条目）+ 决策 #306。
 
-- 形式：Python 桌面程序，双击 `数值调整.bat` 启动。
-- 卡面文案：程序提供文案编辑框；改数值时把该条目的文案标黄提醒，由人手动同步。
-- 范围：卡牌 + 敌人 + 秘技数值 + 状态数值。**状态词条本身没有数值字段**，状态相关数字全在 `data/combat_rules.tres`，所以第四页是「状态·规则」（规则数值 + 状态文案）。
+## 6. 验证与收尾
 
-## 目录结构
-
-```
-山海伏魔录_素材原件/数值调整/
-├── 数值调整.bat          启动（chcp 65001，优先 pythonw 无黑窗）
-├── value_tuner.py        主程序入口 + 界面
-├── tres_edit/
-│   ├── __init__.py
-│   ├── tres_file.py      .tres 逐行文本模型：读值 / 改值 / 插入缺省键 / 写前校验
-│   ├── catalogue.py      扫描工程脚本的数值字段目录（类型、默认、分组、范围、说明）
-│   ├── project.py        选根目录、扫描四类数据、构建可编辑条目
-│   └── writer.py         改动集、备份、原子写入、changes.json、恢复
-├── tests/                unittest + apply_probe.py
-├── 使用说明.md
-└── settings.json / 备份/   运行后生成
-```
-
-## 详细设计
-
-### 1. `.tres` 读写（只改变动行）
-
-- 文本模型：文件 = 小节列表（`[gd_resource …]` 头、`[ext_resource …]`、`[sub_resource id="…"]`、`[resource]`），每小节保存**原始行**；每行解析成 `key = value_text`，解析不了的整行原样保留。保留换行风格（CRLF / LF）、空行、顺序、文件头（`uid` / `script_class` / `load_steps` 一律不动）。
-- 读值：按字段类型把 `value_text` 转成 int / float / int 列表；文件里没写的键取脚本默认值。
-- 写值：只替换该键所在行的值段；键不存在时在该小节最后一个非空行之后**插入**一行（`load_steps` 只跟资源条数有关，不受影响）。数值格式模仿 Godot：int → `5`，float → `0.75` / `2.0`，数组 → `PackedInt32Array(0, 20, 35)`。
-- 写前校验：对产出文本重新解析，断言「除被改键外每一行都与原文相同」，否则拒绝写入。
-- 子资源与数组的对应：从 `[resource]` 的 `effects` / `actions` / `ultimate_effects` 值里按出现顺序取 `SubResource("id")`；子资源的脚本经 `script = ExtResource(id)` 与 `[ext_resource … path=…]` 解析到脚本文件。
-
-### 2. 字段目录（扫描工程脚本，新增字段自动出现）
-
-- 解析 `@export var 名: int|float = 默认`、`@export_range(最小, 最大, 步长)`、`PackedInt32Array`、`@export_group("…")`（分组名）、字段上方 `##` 注释（说明）；`extends` 父类字段先合并（网瘾卡子类）。
-- 排除非数值：非 int/float 类型（含 typed enum）、`@export_enum`、显式黑名单（`wind_pressure_to` `intent_type` `shield_expiry` `kind` `mode` `tier` `condition_kind` `target*` `polarity` `element`）。
-- 内置中文字段名表（`amount` 主数值、`inject_bonus` 每注入 1 点加成、`damage_per_hit` 每段伤害、`max_health` 生命上限…），未收录的显示原字段名；效果种类名解析 `enum Kind { … }` 并内置常用种类的中文（伤害、施加流血、获得能量、获得护盾、抽牌…）。
-
-### 3. 四个数据页
-
-| 页签 | 来源 | 列表显示 | 右侧可编辑 |
-|---|---|---|---|
-| 卡牌 | `data/cards/*.tres` | 显示名 + card_id；按角色筛选、搜索 | 本体数值（耗电、`role_action_values`）；每条效果一组（效果序号 + 种类名）；`description` / `_short` / `_yang` / `_yin` / `_both` 文案 |
-| 敌人 | `data/enemies/*.tres` | 中文名（取 `enemies/<id>.gd` 的 `display_name`）+ enemy_id | 本体数值（生命、被动、烛龙昼夜、`stage_healths`）；每个行动一组（行动名）；行动描述 |
-| 秘技 | `data/ultimates/*.tres` + `data/ultimate_conditions/*.tres` | 秘技名 + id；解锁条件单列一组 | 冷却回合、临时能量倍率、效果组、秘技文案；条件 `required_value`（共享文件，编辑时提示「被 N 个秘技引用」） |
-| 状态·规则 | `data/combat_rules.tres` + `data/status_catalog.tres` | 规则按 `@export_group` 分组；状态词条列出 | 规则数值（按 `@export_range` 校验）；状态简介文案（词条本身无数值） |
-
-### 4. 界面（tkinter + ttk，默认 1280×820）
-
-- 顶栏：根目录输入框 +「选择目录…」+ 识别结果（✓ 卡牌 N / 敌人 M / 秘技 K / 规则 R；✗ 缺 `project.godot` 或 `data/`）；记忆上次目录。
-- 左侧 `Notebook` 四页：筛选下拉 + 搜索框 + 列表；右侧：条目标题（名称、id、文件路径）+ 表格（分组｜字段｜当前值｜说明）。
-- 数值行双击就地出现输入框，回车应用、Esc 取消；文件里没写、取默认值的行灰字标「默认」；文案行以「文案 ·」前缀列出，双击弹出多行编辑框。
-- 改动提示：改过的行标黄；同一条目有数值改动时其文案行显示「⚠ 数值已改，请核对文案」；底部「未保存改动 N 项 / M 个文件」+「撤销选中」「撤销全部」「确认写入」。
-- 校验：int 字段只收整数、float 收小数、数组用逗号分隔；超出 `@export_range` 标红并阻止写入。
-- 确认写入：弹窗列出将改动的文件与条目 → 备份 → 写入 → 「已写入 N 个文件，重新运行游戏即可生效」+「打开备份文件夹」。
-- 菜单「备份」：列出历史备份并可恢复（恢复前先把当前状态再备份一份）。
-- 外部修改保护：写入前比对文件哈希与载入时一致，不一致则提示重新载入。
-- 自检：`--self-test --root <目录> --screenshot <png>` 加载真实工程、选中条目、把一处改动写到临时副本、截图、退出码 0（不碰真实数据）。
-
-### 5. 写入与备份
-
-- 备份到 `数值调整/备份/<yyyyMMdd_HHmmss>/`，按工程相对路径保存原文件，附 `changes.json`（根目录、时间、文件、小节、键、旧值、新值）。
-- 原子写入：同目录写 `.tmp` 再 `os.replace`；保留原换行风格。
-
-### 6. 启动与说明
-
-- `数值调整.bat`：切到自身目录，优先 `pythonw`（无黑窗）其次 `python`，都没有则提示安装 Python 3。
-- `使用说明.md`：步骤（选目录 → 改值 → 确认 → 重启游戏）、备份与恢复、注意事项（运行中的游戏不会热更新；导出的 exe 不含外部数据；不要同时在 Godot 编辑器里保存同一资源；冒烟测试与 Bible 里写死的数值要在定稿后同步）。
-
-## 测试（工具自带，标准库 unittest）
-
-- `test_tres_file.py`：行解析、改值、插入缺省键、float 格式、数组、换行风格保留、写前校验拒绝破坏性改动。
-- `test_round_trip.py`：对真实工程（默认 `../../山海伏魔录`）全部目标 `.tres` 做逐字节回环；找不到工程则 skip 并说明。
-- `test_catalogue.py`：字段扫描排除枚举、合并父类、分组与范围解析。
-- `apply_probe.py`：P0-C3 的改值 / 恢复脚本；Godot 探针 `.plan-mode/value_tuner_probe.gd` 读取被改资源并打印数值。
-
-## 验收
-
-- **C1** 单元测试 `OK`；**C2** 全部目标 `.tres` 回环逐字节一致；**C3** 经工具改值后 Godot 读到 卡牌伤害 6 / 敌人生命 26 / 每层流血 3 / 冷却 2，恢复后 4 个文件 sha256 与改前一致；**C4** 游戏工程 `data/` 无残留改动且 `card_effects` `enemy_combat` `ultimate` 冒烟 PASS；**C5** 自检退出码 0 并产出截图；**C6** 文件齐全、只依赖标准库；**C7** `readme.md` 未改。
-- P1：T1–T5 界面截图逐张目检（整体布局、卡牌效果分组、改动标黄与文案提醒、确认弹窗、其余三页）。
-
-## 文档同步
-
-- `docs/bible/99_decisions.md` 追加 **#303**；`docs/bible/_index.md` 速查表加一行「批量试调卡牌 / 敌人 / 秘技 / 规则数值」；`docs/handoff.md` 加工具位置与「定稿后同步 Bible / 测试」提醒。游戏脚本与数据不改。
-
-## 风险与对策
-
-- `.tres` 写法多样 → 逐行保留 + 全量回环测试兜底。
-- 新增数值字段没有中文名 → 运行时扫描脚本自动出现（显示原字段名）。
-- 文案数字与数值不一致 → 标黄提醒 + 文案编辑框（主人已选）。
-- 调参后冒烟测试 / Bible 的写死数值失配 → 属预期，说明文档写明，定稿后同步。
-- 共享解锁条件被多处引用 → 编辑时提示影响范围。
-
-## 不在本次范围
-
-- 增删效果 / 行动 / 卡牌（只调已有数值与文案）；「重新生成卡牌实现文档」按钮（主人未选）；导出版本的热更新。
-
-## 假设
-
-- 测试方式是从 Godot 编辑器或工程目录运行游戏；`python` / `pythonw` 在 PATH 上（已验证 3.13.9 + tkinter 8.6）。
+- C1 `--import` 无 ERROR；C2 受影响 10 项；C3 新测试 2 项；C4 全量；C5 补丁范围（readme/setting 不动）；C6 审查覆盖记录；C7 奇遇/意图断言。
+- P1 截图：T1 开场字幕 + 旁白；T2 奇遇污染值/卡组按钮 + 查看器；T3 角色选择教程高亮；T4 意图不盖覆盖层 + 0 伤害隐藏。
+- 文档：决策 **#306**、`docs/bug解决.md`（每条）、Bible（`05_ui_hud/battle.md` 意图层级与 0 隐藏、`05_ui_hud.md` / 角色选择教程、`11_assets.md` 旁白音频、`14_roles.md` 若涉及、`handoff.md` 映射）；`_index.md` 如涉及。
+- 未提交、未推送；不改 `readme.md`、`docs/setting/`。
+- 风险：新增 mp3 需在 `.gitignore` 检查（应可提交）；开场 Esc 输入与其他层冲突（overlay 自己 `_unhandled_input` 处理并 accept）；角色选择教程不能挡住非教程用户的按钮（只有 overlay 创建后才有覆盖层；非教程无 overlay）；审查若需要改卡牌描述要谨慎同步全部期望（deck_editor_smoke）。

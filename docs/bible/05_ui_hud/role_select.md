@@ -34,3 +34,10 @@
 - **命中区的区别对待**（承上「命中区」约定）：
   - **秘技按钮**：命中区**跟随当前角色的图案**——按贴图 alpha 生成 `texture_click_mask`，图案随角色变化时掩码随之重建。角色的图案画布往往与按钮尺寸不同，所以生成掩码时**把贴图缩放到按钮尺寸再取样**，让掩码尺寸恒等于按钮矩形：这样无论引擎在「画布 ≠ 控件尺寸」时怎么换算采样点，命中区都落在与视觉一致的位置。图案完全不透明时掩码整块为真（整个按钮可点）；回落到圆形底衬时掩码就是内切圆（四角为死区）。
   - **返回 / 切换角色 / 卡组编辑 / 开始战斗是图标按钮**，贴图透明边距**有意保留为额外的点击余量**——它们不与任何控件相邻重叠，把命中区放大一点更好点，因此**不加掩码**。
+
+## 新手教程（决策 #306）
+
+- 教程模式下**首次**进入角色选择界面（`GameSession.tutorial_mode` 且 `SaveManager.is_role_select_tutorial_seen()` 为假）会在本界面创建 `TutorialOverlay`（节点名 `TutorialOverlay`，步骤来自 `TutorialSettings.role_select_steps`，共 7 步、全为 MANUAL）：角色方框（`slots`，三方框并集）→ 左右切换（`prev|next`）→ 角色信息（`description`）→ 秘技（`ultimate`）→ 卡组编辑（`deck_edit`）→ 开始战斗（`start`）→ 返回（`back`）。每步说明该按钮的作用；卡组编辑一步同时说明教程关卡按钮不可用的原因。
+- 走完或跳过（走至结尾）后隐藏并释放覆盖层，`SaveManager.mark_role_select_tutorial_seen()` 记 `role_select_tutorial_seen`；之后不再弹。非教程模式、或已看过时不创建任何节点。
+- 设置「游戏设置」页的「重新观看新手教程」经 `SaveManager.reset_tutorial_seen()` 一并重置 `tutorial_seen` 与 `role_select_tutorial_seen`。
+- 测试：`tests/role_select_tutorial_smoke.gd`（步骤覆盖全部按钮锚点、锚点解析出非空矩形、推进结束关闭并记看过、已看过/非教程模式不弹）。

@@ -287,6 +287,32 @@ func _run_test() -> void:
 	assert(skip_battle.phase != Battle.Phase.PLAYER_DISCARD,
 		"无极点回合结束后不该停在弃牌阶段")
 
+	# ---- 乾·阴「潜龙」：敌方回合结束时按本回合实际掉血的 X% 直接打全体 ----
+	var qian := _card("qian")
+	var qian_battle := Battle.new()
+	assert(qian_battle.start(role, PackedStringArray(["changyou"]), -1,
+		_deck_with(null, [zhen, qian])))
+	var qian_target := qian_battle.enemy_state(0)
+	var qian_hp_start := qian_target.health
+	assert(qian_battle.extract_point(1), "应能提取 1 点阳")
+	assert(qian_battle.begin_aim(zhen))
+	assert(qian_battle.release_aim(null, 0), "震·阳应能对目标释放")
+	assert(qian_target.health == qian_hp_start - 12, "震·阳应造成 12 点实际掉血")
+	assert(qian_battle.extract_point(0), "应能提取 1 点阴")
+	assert(qian_battle.begin_aim(qian))
+	assert(qian_battle.release_aim(), "乾·阴应能打出")
+	assert(qian_battle.damage_dealt_this_round == 12,
+		"潜龙应按本回合对敌人的实际掉血累计（实际 %d）" % qian_battle.damage_dealt_this_round)
+	assert(qian_battle.hidden_dragon_guard_percent == 40,
+		"乾·阴·潜龙：30%% + 每点阴 10%% = 40%%（实际 %d）"
+		% qian_battle.hidden_dragon_guard_percent)
+	var qian_hp_before_turn := qian_target.health
+	qian_battle.set("_skip_enemy_turn_once", true)
+	qian_battle.end_turn()
+	assert(qian_target.health == qian_hp_before_turn - 4,
+		"敌方回合结束后潜龙应直接结算 12×40%% = 4 点伤害（实际 %d → %d）" % [
+			qian_hp_before_turn, qian_target.health])
+
 	# ---- 敌人分级 ----
 	var huaihuai := load("res://data/enemies/huaihuai.tres") as EnemyCombatDefinition
 	var gudiao := load("res://data/enemies/gudiao.tres") as EnemyCombatDefinition

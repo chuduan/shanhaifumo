@@ -23,6 +23,11 @@ const SFX := {
 	"attack_hit": "res://assets/audio/sfx/attack_hit.wav",
 }
 
+## 旁白朗读：id -> 资源路径（开场演出等；男声合成配音，可替换为正式配音）。
+const NARRATION := {
+	"opening": "res://assets/audio/voice/opening_narration.mp3",
+}
+
 ## 环境音乐目录；下列 id 即目录内的文件名（不含扩展名），按序号排列。
 const AMBIENT_DIR := "res://assets/audio/music/ambient/"
 const AMBIENT_TRACK_IDS := [
@@ -86,6 +91,11 @@ var _sfx_streams: Dictionary = {}
 var _sfx_cursor: int = 0
 var _last_sfx_id: String = ""
 
+## 旁白朗读播放器（独立于音效池；不参与轮转，不打断音效）。
+var _narration: AudioStreamPlayer
+var _narration_id: String = ""
+var _last_narration_id: String = ""
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -96,6 +106,7 @@ func _ready() -> void:
 	_ambient.finished.connect(_on_ambient_finished)
 	for index in SFX_VOICE_COUNT:
 		_sfx_players.append(_create_sfx_player("SfxPlayer%d" % index))
+	_narration = _create_sfx_player("NarrationPlayer")
 	# 统一监听场景里新加入的按钮；按钮也可以自己带 `sfx_id` 元数据覆盖默认音效。
 	get_tree().node_added.connect(_on_node_added)
 	_apply_bus_volumes()
@@ -231,6 +242,69 @@ func play_sfx(sfx_id: String) -> bool:
 	player.play()
 	_last_sfx_id = sfx_id
 	return true
+
+
+# ---------------------------------------------------------------- 旁白朗读
+
+## 一条旁白（开场演出等）的资源路径；未知 id 返回空串。
+func narration_path(narration_id: String) -> String:
+	return str(NARRATION.get(narration_id, ""))
+
+
+## 全部旁白 id（按常量顺序）。
+func narration_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for key in NARRATION:
+		ids.append(str(key))
+	return ids
+
+
+## 播放旁白：独立播放器（SFX 总线），先停掉上一条；未知 id 或资源缺失告警并返回 false。
+func play_narration(narration_id: String) -> bool:
+	var path := narration_path(narration_id)
+	if path.is_empty() or not ResourceLoader.exists(path):
+		push_warning("旁白资源不存在：%s" % narration_id)
+		return false
+	var stream := load(path) as AudioStream
+	if stream == null or _narration == null:
+		return false
+	stop_narration()
+	_narration.stream = stream
+	_narration.play()
+	_narration_id = narration_id
+	_last_narration_id = narration_id
+	return true
+
+
+## 停止当前旁白（没有在播时也清空当前 id）。
+func stop_narration() -> void:
+	if _narration != null and _narration.playing:
+		_narration.stop()
+	_narration_id = ""
+
+
+## 当前是否在播旁白（供界面判断/测试）。
+func is_narration_playing() -> bool:
+	return _narration != null and _narration.playing
+
+
+## 当前正在播的旁白 id；没有则为空串。
+func current_narration_id() -> String:
+	return _narration_id
+
+
+## 最近一次开始播放的旁白 id（即使已播完/停止也保留）。
+func last_narration_id() -> String:
+	return _last_narration_id
+
+
+## 旁白音频时长（秒）；资源缺失返回 0。
+func narration_length(narration_id: String) -> float:
+	var path := narration_path(narration_id)
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return 0.0
+	var stream := load(path) as AudioStream
+	return stream.get_length() if stream != null else 0.0
 
 
 ## 按钮在按下时该播哪个音效：

@@ -572,6 +572,69 @@ role_id = "wangyinshaonian"
 deck = ExtResource("deck_wangyinshaonian")
 steps = Array[ExtResource("2_step")]([SubResource("Wangyinshaonian_1"), SubResource("Wangyinshaonian_2"), SubResource("Wangyinshaonian_3"), SubResource("Wangyinshaonian_4"), SubResource("Wangyinshaonian_5"), SubResource("Wangyinshaonian_6"), SubResource("Wangyinshaonian_7"), SubResource("Wangyinshaonian_8"), SubResource("Wangyinshaonian_9"), SubResource("Wangyinshaonian_10"), SubResource("Wangyinshaonian_11"), SubResource("Wangyinshaonian_12")])
 
+[sub_resource type="Resource" id="RoleSelect_1"]
+script = ExtResource("2_step")
+step_id = "rs_slots"
+title = "角色选择 · 角色方框"
+text = "下方三个方框预览上一个、当前和下一个角色的立绘，当前角色高亮显示；用左右按钮切换后这里会跟着变化。"
+anchor = "slots"
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="RoleSelect_2"]
+script = ExtResource("2_step")
+step_id = "rs_switch"
+title = "角色选择 · 切换角色"
+text = "点「←」或「→」切换到上一个 / 下一个角色（循环切换）。"
+anchor = "prev|next"
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="RoleSelect_3"]
+script = ExtResource("2_step")
+step_id = "rs_info"
+title = "角色选择 · 角色信息"
+text = "这里显示当前角色的名字、污染值上限、简介与能力说明；切换角色后内容会随之变化。"
+anchor = "description"
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="RoleSelect_4"]
+script = ExtResource("2_step")
+step_id = "rs_ultimate"
+title = "角色选择 · 秘技"
+text = "点右上角的秘技按钮查看并选择本角色可用的秘技（部分角色需要先确定路线 / 被动卡）。"
+anchor = "ultimate"
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="RoleSelect_5"]
+script = ExtResource("2_step")
+step_id = "rs_deck_edit"
+title = "角色选择 · 卡组编辑"
+text = "点这里进入卡组编辑器，调整该角色本局使用的卡组；新手教程关卡使用默认卡组，此按钮暂不可用。"
+anchor = "deck_edit"
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="RoleSelect_6"]
+script = ExtResource("2_step")
+step_id = "rs_start"
+title = "角色选择 · 开始战斗"
+text = "确认角色与卡组后点这里进入关卡；普通关卡需要先用卡组编辑完成一套合法卡组，新手教程关卡直接开打。"
+anchor = "start"
+advance_mode = 0
+condition = 0
+
+[sub_resource type="Resource" id="RoleSelect_7"]
+script = ExtResource("2_step")
+step_id = "rs_back"
+title = "角色选择 · 返回"
+text = "点这里回到地图，重新选择关卡。"
+anchor = "back"
+advance_mode = 0
+condition = 0
+
 [resource]
 script = ExtResource("1_settings")
 tutorial_level_number = 0
@@ -623,3 +686,4 @@ role_select_hint_text = "本关是新手教程：将使用默认卡组，不需�
 deck_edit_disabled_hint_text = "新手教程使用默认卡组，不需要配置卡组。"
 common_steps = Array[ExtResource("2_step")]([SubResource("Common_1"), SubResource("Common_2"), SubResource("Common_3"), SubResource("Common_4"), SubResource("Common_5"), SubResource("Common_6"), SubResource("Common_7")])
 role_steps = Array[ExtResource("3_role_steps")]([SubResource("Group_yunlan"), SubResource("Group_wuji"), SubResource("Group_yinian"), SubResource("Group_wangyinshaonian")])
+role_select_steps = Array[ExtResource("2_step")]([SubResource("RoleSelect_1"), SubResource("RoleSelect_2"), SubResource("RoleSelect_3"), SubResource("RoleSelect_4"), SubResource("RoleSelect_5"), SubResource("RoleSelect_6"), SubResource("RoleSelect_7")])

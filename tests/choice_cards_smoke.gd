@@ -3,6 +3,8 @@ extends SceneTree
 ## 三选一卡（来生预取 / 往生函归）：选中的牌要真的「到手」，没选的牌回原牌堆。
 ## 决策 #257：此前 `_start_play_choice()` 把 3 张从牌堆取出后，只处理选中那张，
 ## 另外两张既不回牌堆也不进弃牌堆，直接从卡组消失。
+## 决策 #305：选中的卡按其真实效果完整结算——往生溯回把自己选出来打要再次进入三选一，
+## 不能落回基础现世本我「抽2选1弃」，外层未选中的牌也不能在嵌套选择时丢失。
 ## Run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_smoke_tests.ps1 -Only choice_cards
 
 const ROLE_SELECT_SETTINGS := preload("res://data/role_select_settings.tres")
@@ -20,6 +22,7 @@ func _run_test() -> void:
 	assert(role != null, "一念应注册在角色选择列表")
 	_test_choice_to_hand(role)
 	_test_choice_play_conserves(role)
+	_test_wangsheng_self_pick(role)
 	print("choice_cards_smoke: test passed")
 	quit()
 
@@ -117,4 +120,43 @@ func _test_choice_play_conserves(role: RoleDefinition) -> void:
 		"没选中的两张应回到弃牌堆（来源牌堆）")
 	assert(_pile_total(battle) == total_before,
 		"打出式三选一也不该让卡组变少（期望 %d，实际 %d）" % [
+			total_before, _pile_total(battle)])
+
+
+## 往生溯回把自己选出来打（决策 #305）：选中卡必须按其真实效果结算——
+## 再次进入三选一（awaiting_play_choice），而不是落回基础现世本我「抽2选1弃」。
+func _test_wangsheng_self_pick(role: RoleDefinition) -> void:
+	var bundle := _battle_for(role, WANGSHENG)
+	var battle: Battle = bundle[0]
+	var choice_card: CardDefinition = bundle[1]
+	var total_before := _pile_total(battle)
+
+	assert(battle.begin_aim(choice_card) and battle.release_aim(null, 0))
+	assert(battle.awaiting_play_choice, "往生溯回应进入三选一")
+	var offered: Array = battle.get("_play_choice_cards").duplicate()
+	var self_index := -1
+	for index in offered.size():
+		if offered[index] == choice_card:
+			self_index = index
+			break
+	assert(self_index >= 0, "弃牌堆只有 3 张时候选应包含往生溯回自己")
+
+	assert(battle.resolve_play_choice(self_index), "应能选中往生溯回自己")
+	assert(battle.release_aim(null, 0), "选中的往生溯回应能打出")
+	assert(battle.awaiting_play_choice and not battle.awaiting_xianshi,
+		"选中的往生溯回应按其真实效果再次进入三选一（而非基础抽2选1弃）")
+	# 第二轮改选一张普通候选打出，收尾后应退出所有选卡等待且牌堆守恒。
+	var offered_again: Array = battle.get("_play_choice_cards").duplicate()
+	var seed_index := -1
+	for index in offered_again.size():
+		if (offered_again[index] as CardDefinition).card_id != "wangsheng":
+			seed_index = index
+			break
+	assert(seed_index >= 0, "第二轮候选里应有普通牌可打")
+	assert(battle.resolve_play_choice(seed_index) and battle.release_aim(null, 0),
+		"第二轮候选应能打出")
+	assert(not battle.awaiting_play_choice and not battle.awaiting_xianshi,
+		"第二轮打出后应退出所有选卡等待")
+	assert(_pile_total(battle) == total_before,
+		"自选循环也不该让卡组变少（期望 %d，实际 %d）" % [
 			total_before, _pile_total(battle)])

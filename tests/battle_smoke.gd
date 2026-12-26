@@ -329,6 +329,63 @@ func _run_test() -> void:
 		% dual.player_energy_depletion)
 	assert(dual.can_play_more_cards(), "新回合又可以出牌了")
 
+	# ---- 现世本我：本回合出牌数 +1 应把能量枯竭加回去（不是再减）----
+	var xianshi_role := _role("yinian")
+	assert(xianshi_role != null, "角色列表里应有一念")
+	var xianshi_deck := DeckDefinition.new()
+	xianshi_deck.deck_id = "yinian"
+	xianshi_deck.entries = []
+	var xianshi_entry := DeckEntryDefinition.new()
+	xianshi_entry.card = load("res://data/cards/yinian_xianshi.tres") as CardDefinition
+	xianshi_entry.count = 1
+	xianshi_deck.entries.append(xianshi_entry)
+	var xianshi_battle := Battle.new()
+	assert(xianshi_battle.start(xianshi_role, PackedStringArray(["changyou"]), -1, xianshi_deck))
+	assert(xianshi_battle.player_energy_depletion == 3, "一念开局能量枯竭应为 3")
+	var xianshi_card := load("res://data/cards/yinian_xianshi.tres") as CardDefinition
+	assert(xianshi_battle.piles.hand.has_card(xianshi_card), "现世本我应在手牌里")
+	assert(xianshi_battle.play_card(xianshi_card), "现世本我应能直接打出")
+	assert(xianshi_battle.player_energy_depletion == 3,
+		"打出消耗 1 层、效果 +1 层后能量枯竭应回到 3（实际 %d）"
+		% xianshi_battle.player_energy_depletion)
+
+	# ---- 进化禅心悟道：打出后「消失」进消耗牌堆；基础禅心悟道仍进弃牌堆循环（决策 #305）----
+	var chanxin_role := _role("yinian")
+	assert(chanxin_role != null, "角色列表里应有一念")
+	var daohua_deck := DeckDefinition.new()
+	daohua_deck.deck_id = "yinian_chanxin"
+	daohua_deck.entries = []
+	var daohua_entry := DeckEntryDefinition.new()
+	daohua_entry.card = load("res://data/cards/yinian_daohua_puti.tres") as CardDefinition
+	daohua_entry.count = 1
+	daohua_deck.entries.append(daohua_entry)
+	var daohua_battle := Battle.new()
+	assert(daohua_battle.start(chanxin_role, PackedStringArray(["changyou"]), -1, daohua_deck))
+	var daohua_card := load("res://data/cards/yinian_daohua_puti.tres") as CardDefinition
+	assert(daohua_battle.piles.hand.has_card(daohua_card), "道化菩提应在手牌里")
+	assert(daohua_battle.play_card(daohua_card), "道化菩提应能作为首牌打出")
+	assert(daohua_battle.piles.exhaust_pile.has_card(daohua_card),
+		"道化菩提打出后应进消耗牌堆（消失）")
+	assert(not daohua_battle.piles.discard_pile.has_card(daohua_card),
+		"道化菩提不应留在弃牌堆里")
+	assert(daohua_battle.piles.exhaust_pile.size() == 1, "消耗牌堆应恰有 1 张")
+	# 基础禅心悟道：没有消失条款，打出后照常进弃牌堆循环（用户裁定不消耗）。
+	var base_battle := Battle.new()
+	var base_deck := DeckDefinition.new()
+	base_deck.deck_id = "yinian_chanxin_base"
+	base_deck.entries = []
+	var base_entry := DeckEntryDefinition.new()
+	base_entry.card = load("res://data/cards/yinian_chanxin.tres") as CardDefinition
+	base_entry.count = 1
+	base_deck.entries.append(base_entry)
+	assert(base_battle.start(chanxin_role, PackedStringArray(["changyou"]), -1, base_deck))
+	var base_card := load("res://data/cards/yinian_chanxin.tres") as CardDefinition
+	if base_battle.piles.hand.has_card(base_card):
+		assert(base_battle.play_card(base_card), "基础禅心悟道应能打出")
+		assert(base_battle.piles.discard_pile.has_card(base_card),
+			"基础禅心悟道打出后应进弃牌堆（不消耗）")
+		assert(base_battle.piles.exhaust_pile.size() == 0, "基础禅心悟道不应进消耗牌堆")
+
 	# ---- 能量枯竭：超额出牌反噬后仍应结算牌面效果（BUG-34）----
 	var overplay_effect_battle := Battle.new()
 	assert(overplay_effect_battle.start(_role("wuji"), PackedStringArray(["changyou"]),

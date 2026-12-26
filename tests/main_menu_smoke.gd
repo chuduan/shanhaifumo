@@ -132,12 +132,19 @@ func _run_test() -> void:
 	probe.queue_free()
 
 	# 「开始游戏」必须跳到地图界面（局外流程的第二步）。
+	# 已看过开场（或没有开场标记覆盖）时直接切场景；首次播放由 opening_cinematic_smoke 覆盖（决策 #306）。
+	var saves := root.get_node_or_null("SaveManager")
+	assert(saves != null, "应注册 SaveManager")
+	saves.set_opening_seen(true)
+	saves.set_opening_replay_pending(false)
 	start_button.pressed.emit()
 	await process_frame
 	await process_frame
 	assert(root.get_node_or_null("MainMenu") == null)
 	assert(current_scene != null)
 	assert(current_scene.name == "MapScreen")
+	saves.set_opening_seen(null)
+	saves.set_opening_replay_pending(null)
 
 	print("Main menu smoke test passed.")
 	quit()

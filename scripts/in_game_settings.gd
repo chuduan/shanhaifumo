@@ -98,6 +98,22 @@ class_name InGameSettings
 ## 留空且没有角色选择结果时，界面保持纯布局状态。
 @export var character_role: RoleDefinition
 
+@export_group("风像残影")
+## 风像残影站在角色右侧：与角色贴图右边缘的间距（设计像素）。
+@export var clone_shade_gap: float = 28.0
+## 残影立绘的落位框最大尺寸（比角色小一圈）。
+@export var clone_shade_max_size: Vector2 = Vector2(210, 350)
+## 残影立绘自身的色调（半透明虚影；不作用到血条与文字上）。
+@export var clone_shade_modulate: Color = Color(0.72, 1.0, 0.94, 0.48)
+## 残影血条尺寸（显示在虚影头顶）。
+@export var clone_shade_bar_size: Vector2 = Vector2(170, 28)
+## 血条与虚影顶部的间距。
+@export var clone_shade_bar_gap: float = 30.0
+## 残影名称文案（血条上方）。
+@export var clone_shade_name: String = "风像残影"
+## 残影名称字号。
+@export var clone_shade_name_font_size: int = 16
+
 @export_group("敌群（屏幕右侧，支持多个）")
 ## 敌人的默认占位贴图。敌人行为资源提供正式贴图前，遭遇敌人使用此图。
 @export var enemy_texture: Texture2D

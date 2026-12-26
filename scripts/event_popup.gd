@@ -2,6 +2,8 @@ extends Control
 class_name EventPopup
 
 signal event_completed(event_id: String, stage_number: int, branch_id: String, option_id: String)
+## 玩家在奇遇界面点击「卡组」：由宿主（InGame）打开卡牌查看弹层（决策 #306）。
+signal deck_view_requested
 
 enum Step {
 	BRANCH,
@@ -29,6 +31,9 @@ var _shade: TextureRect
 var _stack: VBoxContainer
 var _option_list: VBoxContainer
 var _back_button: Button
+## 顶部信息条：污染值显示与「卡组」按钮（决策 #306）。
+var _pollution_label: Label
+var _deck_button: Button
 
 
 ## 无底图时切到「宣纸模式」：浅纸底 + 深墨字。
@@ -165,6 +170,43 @@ func _build_popup() -> void:
 	_back_button.visible = false
 	add_child(_back_button)
 
+	# 顶部信息条：左上「卡组」按钮（打开卡牌查看），右上当前污染值（决策 #306）。
+	_deck_button = Button.new()
+	_deck_button.name = "DeckButton"
+	_deck_button.text = settings.deck_button_text
+	_deck_button.flat = true
+	_deck_button.focus_mode = Control.FOCUS_NONE
+	_deck_button.add_theme_font_size_override("font_size", settings.overlay_top_bar_font_size)
+	_deck_button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	_deck_button.add_theme_stylebox_override("hover", _flat_style(Color(1, 1, 1, 0.08)))
+	_deck_button.add_theme_stylebox_override("pressed", _flat_style(Color(1, 1, 1, 0.14)))
+	_deck_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_deck_button.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_deck_button.offset_left = float(settings.overlay_side_margin)
+	_deck_button.offset_right = float(settings.overlay_side_margin) + 200.0
+	_deck_button.offset_top = float(settings.overlay_top_bar_margin)
+	_deck_button.offset_bottom = float(settings.overlay_top_bar_margin) + 48.0
+	_deck_button.pressed.connect(_on_deck_button_pressed)
+	add_child(_deck_button)
+
+	_pollution_label = Label.new()
+	_pollution_label.name = "PollutionLabel"
+	_pollution_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pollution_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_pollution_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_pollution_label.add_theme_font_size_override("font_size", settings.overlay_top_bar_font_size)
+	_pollution_label.add_theme_color_override("font_shadow_color",
+		settings.overlay_text_shadow_color)
+	_pollution_label.add_theme_constant_override("shadow_offset_x", 2)
+	_pollution_label.add_theme_constant_override("shadow_offset_y", 2)
+	_pollution_label.add_theme_constant_override("shadow_outline_size", 6)
+	_pollution_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_pollution_label.offset_right = -float(settings.overlay_side_margin)
+	_pollution_label.offset_left = -float(settings.overlay_side_margin) - 360.0
+	_pollution_label.offset_top = float(settings.overlay_top_bar_margin)
+	_pollution_label.offset_bottom = float(settings.overlay_top_bar_margin) + 48.0
+	add_child(_pollution_label)
+
 
 func _settings() -> EventPopupSettings:
 	if popup_settings != null:
@@ -190,6 +232,7 @@ func _build_shade_texture(settings: EventPopupSettings) -> GradientTexture2D:
 func _render_step() -> void:
 	_clear_stack()
 	_apply_background()
+	_refresh_top_bar()
 	match _step:
 		Step.BRANCH:
 			_render_branch_step()
@@ -198,6 +241,26 @@ func _render_step() -> void:
 		Step.RESULT:
 			_render_result_step()
 	_back_button.visible = _step == Step.OPTION
+
+
+## 顶部信息条：污染值文本 + 按当前底图模式（深色底 / 宣纸）刷新颜色。
+func _refresh_top_bar() -> void:
+	if _pollution_label != null:
+		_pollution_label.text = _settings().pollution_format % [_pollution, _pollution_max]
+		_pollution_label.add_theme_color_override("font_color", _ink_color())
+	if _deck_button != null:
+		_deck_button.add_theme_color_override("font_color", _ink_secondary_color())
+		_deck_button.add_theme_color_override("font_hover_color", _ink_color())
+		_deck_button.add_theme_color_override("font_pressed_color", _ink_color())
+
+
+## 当前显示在顶部的污染值文本（测试/调试用）。
+func pollution_text() -> String:
+	return _pollution_label.text if _pollution_label != null else ""
+
+
+func _on_deck_button_pressed() -> void:
+	deck_view_requested.emit()
 
 
 func _clear_stack() -> void:

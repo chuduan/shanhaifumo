@@ -289,3 +289,122 @@
   - 处理：反噬函数在 `_notify_player_damaged()` 后返回 `_check_combat_end()`，语义改为“本次反噬是否结束战斗”；未结束（含护盾完全吸收）时继续 `_apply_effects()`，反噬致死时才走早退收尾并中止牌面效果。
 - **回归断言**：`tests/battle_smoke.gd` 增加超额出牌仍造成 4 点伤害、污染 +5、护盾完全吸收仍生效、反噬致死判负且敌人生命不再变化四类断言。
 - **验证**：`battle` 定向 **1 项 PASS**（日志 `141ea11b`）；全量 **53 项 PASS / 0 FAIL / 0 TIMEOUT / 0 NOT_RUN**（日志 `0c0e6718`）；静态验收 `.plan-mode/energy_depletion_acceptance.py` 见 `.plan-mode/P0-EXEC.yml`。详见决策 #296。
+
+## BUG-35 阴阳倒转按钮在提取能量后仍是灰的，要举手牌再取消才亮
+
+- **现象**：选「阴阳倒转」后直接提取 1 点能量，秘技按钮仍禁用；必须拿起一张手牌再取消，按钮才亮。
+- **解决状态**：已解决
+- **猜测原因（1）**：`Battle.can_use_ultimate()` 对阴阳倒转要求 `_extracted_points > 0`；提取 / 放回走 `InGame._refresh_energy_gesture_hud()`，只刷新了提取视图 / 状态图标 / 手牌描述，没有刷新 `UltimateButton.disabled`；举手牌再取消会走完整 `_refresh_battle_hud()`。
+  - 检测：**已证实**（读码 + `in_game_smoke` 复现：提取后 `disabled` 仍为 true）
+  - 处理：抽出 `InGame._refresh_ultimate_button()`（disabled + 冷却计数 + tooltip），在 `_refresh_energy_gesture_hud()` 末尾调用；`_refresh_battle_hud()` 复用同一入口。
+- **回归断言**：`tests/in_game_smoke.gd` 起真实无极战斗：未提取时禁用；单击阴半区提取 1 点后按钮直接可用。
+- **验证**：`in_game` 定向 PASS；截图 `.plan-mode/screenshots/fix_yinyang_button_{disabled,ready}_hud.png`。详见决策 #304。
+
+## BUG-36 乾·阴「潜龙」没有效果，应在敌方回合结束后按伤害结算
+
+- **现象**：打出乾·阴后，敌方回合结束没有按本回合伤害回响；旧的「潜龙·守」受伤转潜龙·攻也看不到结算。
+- **解决状态**：已解决
+- **猜测原因（1）**：`damage_dealt_this_round` 只在群体伤害 / 直伤 / 引爆三处手动累加，普通单体 `DAMAGE` 等掉血路径没计入。
+  - 检测：**已证实**（`grep damage_dealt_this_round` 仅 3 处累加）
+  - 处理：累计移到 `_damage_enemy()` / `_damage_enemy_direct()` 的实际掉血 `health_loss` / `lost`，删掉三处手动累加防重复；`_tick_hidden_dragon_attack()` 仍在敌方回合结束直接对全体结算 X%。
+- **猜测原因（2）**：旧「潜龙·守」在 `_player_take_damage()` 给敌人加 `hidden_dragon_attack`，但全仓没有该状态的伤害结算代码。
+  - 检测：**已证实**（grep 只有赋值与回合 tick）
+  - 处理：删掉该旧挂钩；潜龙·守状态仍作为百分比标记，由敌方回合结束的统一回响结算。
+- **回归断言**：`tests/wuji_cards_smoke.gd`：震·阳 12 点实际掉血后用 1 点阴打乾·阴 → 潜龙 40%，跳过敌方行动后敌方掉 `floor(12×40%)=4` 点。
+- **验证**：`wuji_cards` 定向 PASS。详见决策 #304。
+
+## BUG-37 巽·阴阳「巽风逐影」看不见残影、也不知道残影血量
+
+- **现象**：打出巽·阴阳后只有日志写着召唤残影，战场上没有虚影，也看不到残影还剩多少血。
+- **解决状态**：已解决
+- **猜测原因（1）**：`Battle` 只有 `clone_health` / `clone_efficiency_percent` 两个数值，`InGame` 没有建立任何残影显示节点。
+  - 检测：**已证实**（`grep clone` 在 `in_game.gd` 无业务命中）
+  - 处理：`Battle` 新增 `clone_max_health`（召唤时设为初始生命）；`InGameSettings` 新增 `clone_shade_*` 配置；`Battlefield/PlayerClone` = 半透明立绘 + 头顶血条（「风像残影」/「生命 X/Y」），`clone_health <= 0` 隐藏；随 `player_status_changed` 刷新（召唤与替玩家受伤都会 emit）。
+- **回归断言**：`tests/in_game_smoke.gd`：初始隐藏；巽·阴阳后可见且血条为「生命 10/10」；扣 3 点后为「生命 7/10」；归零隐藏。
+- **验证**：`in_game` 定向 PASS；截图 `.plan-mode/screenshots/fix_clone_shade_{spawn,absorb}*.png`。详见决策 #304。
+
+## BUG-38 阴·申命描述改为「下一张打出的卡额外打出一次…附带1点同属性能量」
+
+- **现象**：卡面写「下一张卡额外打出一次…附带1点阴」，要求改为强调「打出的卡」与「同属性能量」。
+- **解决状态**：已完成（文案需求变更）
+- **处理**：`data/cards/xun.tres` 的 `description` / `description_short` / `description_yin` 与 `data/status_catalog.tres`「申命」词条同步；`tests/deck_editor_smoke.gd` 的期望全文同步。机制仍为「额外一次附带等同于注入点数的同属性能量」。
+- **验证**：`deck_editor` 定向 PASS；截图 `.plan-mode/screenshots/fix_xun_card_text.png` 中短描述 / 阴路 / 阴阳路三种卡面都完整不溢出。详见决策 #304。
+
+## BUG-39 现世本我把能量枯竭从 3 变成 1
+
+- **现象**：一念开局 3 层能量枯竭，打出「现世本我」后变成 1。
+- **解决状态**：已解决
+- **猜测原因（1）**：`MODIFY_CARDS_PER_TURN` 把「本回合出牌数 +1」写成 `player_energy_depletion = maxi(player_energy_depletion - extra_cards, 0)`；打出先扣 1（3→2），效果又减 1（2→1）。
+  - 检测：**已证实**
+  - 处理：改为 `player_energy_depletion += extra_cards`（消耗 1 + 效果 +1 → 回到 3）。
+- **回归断言**：`tests/battle_smoke.gd`：一念打出「现世本我」后能量枯竭回到 3。
+- **验证**：`battle` 定向 PASS。详见决策 #304。
+
+## BUG-40 一念使用秘技后没有进入 CD，且 Boss 被直接秒杀
+
+- **现象**：一念使用秘技后冷却没有生效；另一项秘技一开战就把 Boss 秒杀。
+- **解决状态**：已解决
+- **猜测原因（1）**：净世无量劫数据缺 `ultimate_cooldown_rounds`（默认 0 → 有效值 1），下回合即恢复。
+  - 检测：**已证实**（读 tres + `_ultimate_rounds_remaining()` 取 `maxi(..., 1)`）
+  - 处理：补 `ultimate_cooldown_rounds = 3`，解锁说明写明「冷却 3 回合」。
+- **猜测原因（2）**：罗刹焚世炎 `RAKSHA_BURN` 的「已损失污染值」写成 `pollution_max - pollution`（剩余生命），开局污染 0 时给出 20 + 100 = 120 点直伤。
+  - 检测：**已证实**
+  - 处理：改为 `maxi(pollution, 0)`（当前累计污染值），灼烧按同一值计算。
+- **回归断言**：`tests/ultimate_smoke.gd`：污染 0 时只造成基础 20 点伤害、5 层灼烧；污染 30 时 20+30=50 伤害、11 层灼烧；净世冷却 3 回合内即使进度重新满足也不可再放，满 3 回合后恢复。
+- **验证**：`ultimate` 定向 PASS。详见决策 #304。
+
+## BUG-41 禅心悟道打出后没有进入消耗牌堆
+- **现象**：打出进化禅心悟道（道化菩提 / 道化阎罗）后，卡回到弃牌堆继续循环，与描述「跳过本回合并消失」不符。
+- **猜测原因（1）**：`CardPiles.exhaust_card()` 全工程无调用方——消耗牌堆机制从未接线，打出的牌一律进弃牌堆。
+  - 检测：**已证实**（探针实测：道化菩提打出后 弃牌堆=1 / 消耗堆=0）。
+  - 处理：新增 `CardPiles.exhaust_from_discard(card)`；`chanxin_skip` 分支在 `end_turn()` 前把卡从弃牌堆搬进消耗牌堆并记日志「消失，进入消耗牌堆」。
+- **范围裁定（用户确认）**：只进化卡消耗；基础禅心悟道描述无消失条款，保留循环提供觉醒，描述不改。
+- **回归断言**：`tests/battle_smoke.gd`：道化菩提打出后 `exhaust_pile` 恰 1 张且弃牌堆不含；基础禅心悟道打出后仍在弃牌堆、消耗堆为 0。
+- **验证**：`battle` 定向 PASS；HUD 消耗牌堆计数 = 1（`.plan-mode/screenshots/fix_daohua_exhaust_hud.png`）。详见决策 #305。
+
+## BUG-42 现世本我进化后效果和没进化一样
+- **现象**：打出进化后的现世本我（来生预取 / 往生溯回），效果仍是基础「抽2张选1张弃掉」。
+- **猜测原因（1）**：三选一「打出选中卡」路径不设置 `_current_cast_card` / `_is_settling`，收尾不走 `_finish_card_resolution()`；现世本我族卡靠 `_current_cast_card` 分流进化行为，为空就落回基础分支。
+  - 检测：**已证实**（探针：往生溯回打出后自己就在弃牌堆候选里，选中自己打出 → `awaiting_xianshi=true`、日志「现世本我：请选择 1 张弃掉」；用户确认场景）。
+  - 处理：选中卡按「正常出牌」完整结算——先入弃牌堆、归还外层未选中的牌（防嵌套 `_play_choice_cards` 清空丢牌），再设结算闸门与 `_current_cast_card`，用 `_finish_card_resolution()` 收尾。
+  - 效果：选中往生溯回 → 按其真实效果再次进入三选一（每次占 1 行动）；选中普通卡与正常出牌结算一致。
+- **回归断言**：`tests/choice_cards_smoke.gd`：往生溯回自选打出后 `awaiting_play_choice=true` 且 `awaiting_xianshi=false`；第二轮打出后退出等待、四牌堆总数守恒。
+- **验证**：`choice_cards` / `card_choice_ui` / `battle` / `card_effects` / `card_piles` / `in_game` 定向全 PASS；全量 58 项 PASS。自选后再入三选一截图 `.plan-mode/screenshots/fix_wangsheng_selfpick_{first,again}.png`。详见决策 #305。
+
+## BUG-43 敌人意图伤害归零后显示数字 / 意图图层压住界面
+- **现象**：敌人攻击意图被属性降低等压到 0 后，意图上仍显示「0」（用户报告）；意图图标层级过高，会盖住 HUD / 瞄准卡 / 选卡覆盖层。
+- **猜测原因（1）**：数值标签刷新时未显式隐藏空文本（`_refresh_enemy_intent_display` 只写 `value.text`）；`intent.z_index = 1` 高于 z=0 的 HUD / 瞄准层 / 覆盖层。
+  - 检测：**已证实**（探针：长右「悲鸣」8 → 属性降低 100% 后 `Battle.enemy_intent_display_value()` 返回空串，但标签控件未显式隐藏；意图 `z_index=1`，各覆盖层 z=0）。用户提到的「显示 0」在探针里未能复现，按防御修法处理。
+  - 处理：`value.visible = not value.text.is_empty()`；`intent.z_index = 0`（同 z 时按树序仍在敌人立绘之后、头顶位置不变）。
+- **回归断言**：`tests/combat_indicators_smoke.gd`：意图 `z_index == 0`；100% 属性降低后 `Value.text == ""` 且 `visible == false`；恢复伤害后重新可见；多段 0 同样不显示。
+- **验证**：`combat_indicators` PASS。详见决策 #306。
+
+## BUG-44 角色选择界面缺少新手教程
+- **现象**：首次进入角色选择界面时，各按钮没有说明，新玩家不知道每个按钮的作用。
+- **处理**：`TutorialSettings.role_select_steps` + `data/tutorial_settings.tres` 7 步（角色方框 / 左右切换 / 角色信息 / 秘技 / 卡组编辑 / 开始战斗 / 返回）；`RoleSelect` 在教程模式首次进入创建 `TutorialOverlay` 逐步高亮并说明；走完或跳过记 `role_select_tutorial_seen`（SaveManager，含测试内存覆盖）；「重新观看新手教程」一并重置；非教程模式不创建。
+- **回归断言**：`tests/role_select_tutorial_smoke.gd`：步骤覆盖全部按钮锚点且有非空矩形；推进到结尾后关闭并记已看过；已看过/非教程模式不弹。
+- **验证**：`role_select_tutorial`、`role_select` PASS；截图 `.plan-mode/screenshots/fix306_role_tutorial_{1,5}.png`。详见决策 #306。
+
+## BUG-45 首次点击「开始游戏」没有开场演出
+- **现象**：第一次点「开始游戏」直接进地图，没有开篇背景故事字幕与朗读；用户要求 Esc 跳过、后续不再出现、设置里可让下一次点击播放。
+- **处理**：新增 `scripts/opening_cinematic.gd`（`OpeningCinematic`：全屏暗底 + `preface_text` 字幕滚动 + 「按 Esc 跳过」，底部为提示留空带）；`assets/audio/voice/opening_narration.mp3`（edge-tts `zh-CN-YunjianNeural` 男声合成，425 字，约 97 秒）；`AudioManager` 旁白通道；`SaveManager` `opening_seen` / `opening_replay_pending`（含测试内存覆盖）；`MainMenu._begin_start_game()`；设置页「播放下次开场」。
+- **回归断言**：`tests/opening_cinematic_smoke.gd`：首次点击播开场、字幕载入序章原文、旁白开始播放、Esc 跳过记已看过并停止旁白、后续点击不播、设置重播只播一次。
+- **验证**：`opening_cinematic`、`main_menu` PASS；截图 `.plan-mode/screenshots/fix306_opening_story*.png`。详见决策 #306。
+
+## BUG-46 奇遇界面看不到卡组与当前污染值
+- **现象**：奇遇弹窗里没有卡组查看入口，也看不到当前污染值。
+- **处理**：`EventPopup` 顶部信息条——左上「卡组」按钮发 `deck_view_requested`（`InGame._on_event_deck_view_requested()` 打开 `CardCollectionViewer` 显示本场开局卡组）、右上「污染值 X / Y」（`pollution_format`）；`EventPopupSettings` 新增 `overlay_top_bar_font_size` / `overlay_top_bar_margin` / `deck_button_text` / `pollution_format`；标签不接鼠标。
+- **回归断言**：`tests/event_popup_smoke.gd`：`PollutionLabel.text == "污染值 85 / 100"`、点击 `DeckButton` 发 `deck_view_requested`。
+- **验证**：`event_popup`、`event_popup_all`、`in_game` PASS；截图 `.plan-mode/screenshots/fix306_event_ui.png`。详见决策 #306。
+
+## BUG-47 卡牌 / 秘技描述与实现不一致（全量审查）
+- **现象**：审查 138 张卡 + 7 个秘技，发现 6 处描述与实现冲突。
+- **处理（只改描述，不改实现数值）**：
+  1. `yinian_wangsheng`：删「，该牌不计出牌数」（决策 #210 已改实现，描述遗留）。
+  2. `yinian_xianshi`：基础「另1张留在手牌」；神「来生预取：…选1张加入手牌」；魔「往生溯回：…选1张打出」。
+  3. `yinian_passive_fati`：属性增幅 25%→20%；75% 注明每回合削减敌人 20% 属性；100% 补「单体伤害+50%」。
+  4. `yinian_passive_luocha`：去掉未实现的「75%回血」；100% 写明「25%吸血」。
+  5. `yinian_luocha`：灼烧写明 `5 + floor(已损失污染值/5) + floor(敌人已损失生命值/5)`。
+  6. `yinian_jingshi_wuliangjie`：「最少施加5层」→「至少额外施加5层」。
+- **审查范围与结论**：138 张卡（实际卡组/卡池引用 58 张）+ 7 个秘技（6 个文件 + 无极内联「八卦归道」）；卡牌效果均走 `effects` 的 `Kind` 分支或 `role_action_id` 的 battle.gd 分支；除上述 6 条外未发现新的数值冲突。已知既存差异（网瘾三张抽牌卡 kind 40、`_apply_generic_status` 未知状态）不在本次范围。审查底稿 `.plan-mode/audit_cards.txt`。
+- **验证**：`card_effects`、`deck_editor`、`ultimate`、`yinian_yunlan_card_face_layout`、`choice_cards`、`card_choice_ui`、`battle`、`new_roles`、`new_cards` 全 PASS。详见决策 #306。

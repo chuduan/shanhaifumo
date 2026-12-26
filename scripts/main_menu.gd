@@ -7,6 +7,13 @@ extends Control
 
 @export var menu_settings: MenuSettings
 
+## 开场演出（决策 #306）：剧情底色与文字来自山经图鉴的「序章」原文。
+const PRELUDE_CONTENT_PATH := "res://data/shanhai_lu_content.tres"
+const OPENING_SCRIPT := preload("res://scripts/opening_cinematic.gd")
+
+## 当前正在播放的开场覆层（没有则为 null）。
+var _opening: Control
+
 
 func _ready() -> void:
 	var audio := get_node_or_null("/root/AudioManager")
@@ -93,11 +100,52 @@ func _create_button_label(definition: MenuButtonDefinition) -> Label:
 func _on_button_pressed(definition: MenuButtonDefinition) -> void:
 	match definition.action:
 		MenuButtonDefinition.MenuAction.START_GAME:
-			_change_to_target_scene(definition)
+			_begin_start_game(definition)
 		MenuButtonDefinition.MenuAction.QUIT:
 			_quit_game()
 		_:
 			push_warning("Menu button \"%s\" has no action." % definition.button_id)
+
+
+## 点击「开始游戏」：从未看过开场、或设置里请求了「下次点击播放」时，先播开场再切场景。
+func _begin_start_game(definition: MenuButtonDefinition) -> void:
+	if _opening != null and is_instance_valid(_opening):
+		return
+	if not should_play_opening():
+		_change_to_target_scene(definition)
+		return
+	var content := load(PRELUDE_CONTENT_PATH) as ShanhaiLuContent
+	var story := content.preface_text if content != null else ""
+	if story.strip_edges().is_empty():
+		_change_to_target_scene(definition)
+		return
+	_opening = OPENING_SCRIPT.new()
+	_opening.name = "OpeningCinematic"
+	add_child(_opening)
+	_opening.finished.connect(_on_opening_finished.bind(definition))
+	_opening.start(story)
+
+
+## 是否该播放开场：设置里请求过「下次点击播放」，或从未看过。
+func should_play_opening() -> bool:
+	var saves := get_node_or_null("/root/SaveManager")
+	if saves == null:
+		return false
+	if saves.has_method("is_opening_replay_pending") and saves.is_opening_replay_pending():
+		return true
+	return saves.has_method("is_opening_seen") and not saves.is_opening_seen()
+
+
+## 开场播完 / 按 Esc 跳过：记「已看过」、清掉待播标记，再进入原目标场景。
+func _on_opening_finished(_skipped: bool, definition: MenuButtonDefinition) -> void:
+	_opening = null
+	var saves := get_node_or_null("/root/SaveManager")
+	if saves != null:
+		if saves.has_method("mark_opening_seen"):
+			saves.mark_opening_seen()
+		if saves.has_method("clear_opening_replay"):
+			saves.clear_opening_replay()
+	_change_to_target_scene(definition)
 
 
 func _change_to_target_scene(definition: MenuButtonDefinition) -> void:
