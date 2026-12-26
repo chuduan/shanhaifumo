@@ -415,8 +415,8 @@ func _run_test() -> void:
 	assert(badge.get_node_or_null("Silhouette") != null, "面板里应有角色剪影")
 	var orb := badge.get_node_or_null("Orb") as PollutionOrb
 	assert(orb != null, "面板里应有污染值灵核")
-	assert(orb.size == Vector2(settings.pollution_orb_settings.orb_size,
-		settings.pollution_orb_settings.orb_size), "灵核尺寸应与配置一致")
+	assert(orb.size == settings.pollution_orb_settings.orb_size,
+		"灵核尺寸应与配置一致")
 	var value_label := badge.get_node_or_null("Value") as Label
 	assert(value_label != null, "面板里应有具体数值文案")
 	assert(value_label.visible, "数值应常显（教程让玩家看左上角的数字）")
