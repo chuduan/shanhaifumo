@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="EventDefinition" load_steps=15 format=3]
+[gd_resource type="Resource" script_class="EventDefinition" load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/event_definition.gd" id="1_event"]
 [ext_resource type="Script" path="res://scripts/event_branch_definition.gd" id="2_branch"]
 [ext_resource type="Script" path="res://scripts/event_option_definition.gd" id="3_option"]
+[ext_resource type="Texture2D" path="res://assets/textures/events/longchi/background.png" id="4_background"]
 
 [sub_resource type="Resource" id="Option_horn_brush"]
 script = ExtResource("3_option")
@@ -75,4 +76,5 @@ script = ExtResource("1_event")
 event_id = "longchi"
 display_name = "蠪蚳"
 event_text = "昆吾山赤铜矿脉深处，一头猪形有角的蠪蚳伏在碎石间，号声低沉如夜哭。它角上缠着梦境般的暗纹，靠近时，你脑中那些反复压来的噩梦画面忽然退了一层。"
+background_texture = ExtResource("4_background")
 branches = Array[ExtResource("2_branch")]([SubResource("Branch_calm_dream"), SubResource("Branch_swallow_sound")])

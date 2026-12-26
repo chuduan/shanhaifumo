@@ -39,9 +39,9 @@
 | 山挥 | `shanhui` | 精英 | P0 | P2 |
 | 相繇 | `xiangyao` | 精英 | P0 | P2 |
 | 狰 | `zheng` | 精英 | P0 | P2 |
-| 彘耳 | `zhuhuai_ear` | 器官 | 无贴图 | P2 |
-| 人目 | `zhuhuai_eye` | 器官 | 无贴图 | P2 |
-| 四角 | `zhuhuai_horn` | 器官 | 无贴图 | P2 |
+| 彘耳 | `zhuhuai_ear` | 器官 | P0 | P2 |
+| 人目 | `zhuhuai_eye` | 器官 | P0 | P2 |
+| 四角 | `zhuhuai_horn` | 器官 | P0 | P2 |
 | 朱獳 | `zhuru` | 精英 | P0 | P2 |
 | 蜚 | `fei` | 领主 | P0 | P3 |
 | 鼓 | `gu` | 领主 | P0 | P3 |
@@ -59,7 +59,9 @@
 - 多阶段 / 多形态（九尾狐 `three_tail` / `six_tail` / `nine_tail`，马腹 `human` / `tiger`）：`<enemy_id>/<变体键>.png`；
 - 蜚的三个绝境场地只换**场景图**（见 `11_assets.md` 的 `levels/`），立绘共用 `texture.png`。
 
-立绘统一为 512 长边的 RGBA 透明图，由 1536×1536 不透明美术抠背景后缩得；`zhuhuai_ear` / `zhuhuai_eye` / `zhuhuai_horn` 三个器官仍无贴图。
+立绘统一为 512 长边的 RGBA 透明图，由 1536×1536 不透明美术抠背景后缩得；诸怀的三个器官也按同一口径接入了 P0 静态图：`zhuhuai_ear/texture.png`、`zhuhuai_eye/texture.png`、`zhuhuai_horn/texture.png`。当前为 P0，目标 P2 未达成。
+
+2026-12-26 烛龙领主立绘换为全龙修爪终稿（S1 Pro 去白边版）：`zhulong/texture.png` 为 420×512 RGBA 透明 PNG，由 1216×1536 白底底稿经 Qwen-Image 图生图修爪、边界去白边及预乘 alpha 缩放得到，仍为 P0、目标 P3 未达成；审阅存档见 `docs/art_review/zhulong_redraw/`。
 
 ### 倒地立绘（多阶段 Boss）
 

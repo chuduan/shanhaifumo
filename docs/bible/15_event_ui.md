@@ -38,7 +38,7 @@
 ## 图片资源位置
 
 - 通用奇遇 UI 素材放在 `assets/textures/events/common/`。
-- 事件专属底图放在 `assets/textures/events/<event_id>/background.png`：一张整场共用，按 16:9、≥1920×1080 准备，主体（如神兽）留在上方 45% 内，下半屏留给文字与卡片。鹿蜀已接入正式底图。
+- 事件专属底图放在 `assets/textures/events/<event_id>/background.png`：一张整场共用，按 16:9、≥1920×1080 准备，主体（如神兽）留在上方 45% 内，下半屏留给文字与卡片。六个关卡的奇遇均已接入正式底图（`longchi` / `qitu` 见分支决策 #2）。
 - 旧的分步插画资源位（`branch_selection.png`、`effect_selection.png`、`release_result.png`、`consume_result.png`）保留回退能力，但不再要求每个事件配齐；缺图时依次回退到深色兜底，不显示占位框文字。
 - 逐项清单、配置引用与替换流程见 [`11_assets.md`](11_assets.md)；目录职责见 [`07_file_layout.md`](07_file_layout.md)。
 
@@ -51,12 +51,11 @@
 | 关卡 | 阶段 | 事件 | event_id | 底图 |
 |---|---|---|---|---|
 | 1（龙隐竹林） | 4 | 当康 | `dangkang` | `assets/textures/events/dangkang/background.png` |
-| 2（枯山荒谷） | 4 | 蠪蚳 | `longchi` | 无（深色兜底） |
-| 3（风岩石林） | 4 | 鵸鵌 | `qitu` | 无（深色兜底） |
+| 2（枯山荒谷） | 4 | 蠪蚳 | `longchi` | `assets/textures/events/longchi/background.png` |
+| 3（风岩石林） | 4 | 鵸鵌 | `qitu` | `assets/textures/events/qitu/background.png` |
 | 4（泑泽水渊） | 4 | 鳛鳛鱼 | `xixiyu` | `assets/textures/events/xixiyu/background.png` |
 | 5（钟山极境） | 4 | 乘黄 | `chenghuang` | `assets/textures/events/chenghuang/background.png` |
 
 - 均为「第一层二选一 → 第二层三选一 → 结果页」；
 - 鹿蜀底图已替换为 `待加入/蜀鹿.png`；
 - 第 1–5 关共 30 个选项全部实现（决策 #275）：11 类状态（丰饶/饱食/解厌/御凶/不眯/抵梦/御火/清瘅/瘅气/十翼回风/翼鳞反火）已进入 `status_catalog.tres` 与 HUD，敌人首次攻击 +2、开战/首回合末失血、每回合增污与临时污染上限等附属效果也由 `EventOptionDefinition` 新字段和 `Battle` 统一结算；`tests/event_effects_smoke.gd` 覆盖全部映射与边界。
-
